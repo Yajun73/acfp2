@@ -1,0 +1,8 @@
+.idea
+.vscode
+tools/__pycache__/
+python/__pycache__/
+*.xlsx
+*.bin
+./php/plot*.png 
+

@@ -1,0 +1,3636 @@
+                - :cmd: 'Get Line Ingress DSP Status'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x08, 0x00, 0xB8, 0x00, 0x1C, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'wAmplitudeHi'
+                         :type: 'unsigned short'
+                         :description: 'Amplitude value Hi'
+                         :position: [4, 0, 16]
+                         :eval: '{0:d} / 32768'
+                         :display_holder: '%.4f'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 15
+                         
+
+                       - :name: 'wAmplitudeHq'
+                         :type: 'unsigned short'
+                         :description: 'Amplitude value Hq'
+                         :position: [6, 0, 16]
+                         :eval: '{0:d} / 32768'
+                         :display_holder: '%.4f'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 15
+                         
+                       - :name: 'wAmplitudeVi'
+                         :type: 'unsigned short'
+                         :description: 'Amplitude value Vi'
+                         :position: [8, 0, 16]
+                         :eval: '{0:d} / 32768'
+                         :display_holder: '%.4f'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 15
+                        
+
+                       - :name: 'wAmplitudeVq'
+                         :type: 'unsigned short'
+                         :description: 'Amplitude value Vq'
+                         :position: [10, 0, 16]
+                         :eval: '{0:d} / 32768'
+                         :display_holder: '%.4f'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 15
+
+                       - :name: 'wMseHi'
+                         :type: 'unsigned short'
+                         :description: 'Mean Square Error for Hi'
+                         :position: [12, 0, 16]
+                         :eval: '10 * math.log10( {0:d} / 2048 )'
+                         :display_holder: '%.4f dB'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 11
+                       - :name: 'wMseHQ'
+                         :type: 'unsigned short'
+                         :description: 'Mean Square Error for Hq'
+                         :position: [14, 0, 16]
+                         :eval: '10 * math.log10( {0:d} / 2048 )'
+                         :display_holder: '%.4f dB'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 11
+                       - :name: 'wMseVI'
+                         :type: 'unsigned short'
+                         :description: 'Mean Square Error for Vi'
+                         :position: [16, 0, 16]
+                         :eval: '10 * math.log10( {0:d} / 2048 )'
+                         :display_holder: '%.4f dB'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 11
+                       - :name: 'wMseVQ'
+                         :type: 'unsigned short'
+                         :description: 'Mean Square Error for Vq'
+                         :position: [18, 0, 16]
+                         :eval: '10 * math.log10( {0:d} / 2048 )'
+                         :display_holder: '%.4f dB'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 11
+                       - :name: 'wCgH'
+                         :type: 'unsigned short'
+                         :description: 'FFE Center of Gravity for H'
+                         :position: [20, 0, 16]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 8
+                       - :name: 'wCgV'
+                         :type: 'unsigned short'
+                         :description: 'FFE Center of Gravity for V'
+                         :position: [22, 0, 16]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 8
+                       - :name: 'wEvmH'
+                         :type: 'unsigned short'
+                         :description: 'Error Vector Magnitude for H(mean square)'
+                         :position: [24, 0, 16]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 11
+                       - :name: 'wEvmV'
+                         :type: 'unsigned short'
+                         :description: 'Error Vector Magnitude for V(mean square)'
+                         :position: [26, 0, 16]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 11
+
+                - :cmd: 'Get Main Controller Status'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x08, 0x00, 0xFB, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'State Machine'
+                        :type: 'Choice'
+                        :choices: ['0 - Line Ingress SM', '1 - Host Egress SM ChA', '2 - Host Egress SM ChB']
+                        :position: [6, 0, 16]
+                  :response-decode:
+                       - :name: 'Line Ingress Status 0-LOS 1-ADC Cal 2-Checking 255-Accomplished'
+                         :type: 'unsigned short'
+                         :description: 'aStatusResponse'
+                         :position: [4, 0, 8]
+
+                - :cmd: 'Get Error Correction Statistics'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x08, 0x00, 0xA8, 0x00, 0xAC, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Interface Signal'
+                        :type: 'Choice'
+                        :choices: ['1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                      - :name: 'qAccBitCount'
+                        :type: 'unsigned short'
+                        :description: 'denominator'
+                        :position: [4, 0, 64]
+                      - :name: 'qAccCorrectedErrCount'
+                        :type: 'unsigned short'
+                        :description: 'numerator'
+                        :cal: 'true'
+                        :position: [12, 0, 64]
+                      - :name: 'qAccCorrected0Count'
+                        :type: 'unsigned short'
+                        :description: 'qAccCorrected0Count'
+                        :position: [20, 0, 64]
+                      - :name: 'qAccUncorrectedCodewordCount'
+                        :type: 'unsigned short'
+                        :description: 'qAccUncorrectedCodewordCount'
+                        :position: [28, 0, 64]
+
+                - :cmd: 'Get OTU Error Statistics'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x08, 0x00, 0xA9, 0x00, 0x34, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'qAccFasBitCount'
+                         :type: 'unsigned short'
+                         :description: 'Accumulated FAS bit count'
+                         :position: [4, 0, 64]
+                       - :name: 'qAccFasErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Accumulated FAS Error count'
+                         :position: [12, 0, 64]
+                       - :name: 'qMaxFasBitCount'
+                         :type: 'unsigned short'
+                         :description: 'Instantaneous FAS Bit count for max Instantaneous FAS err count'
+                         :position: [20, 0, 64]
+                       - :name: 'qMaxFasErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Max Instantaneous FAS err count'
+                         :position: [28, 0, 64]
+                       - :name: 'qMinFasBitCount'
+                         :type: 'unsigned short'
+                         :description: 'Instantaneous FAS Bit count for min Instantaneous FAS err count'
+                         :position: [36, 0, 64]
+                       - :name: 'qMinFasErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Min Instantaneous FAS err count'
+                         :position: [44, 0, 64]
+
+                - :cmd: 'Set Traffic Performance Monitoring'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x08, 0x00, 0x46, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Enable Statistics'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [6, 0, 1]
+                      - :name: 'Latch Source'
+                        :type: 'Choice'
+                        :choices: ['0 - Manual', '1 - External']
+                        :position: [7, 0, 1]
+
+                #Mode of Operation
+                - :cmd: 'Get Transceiver Mode'
+                  :type: 'DSP-API'
+                  #:emphasize: True
+                  :cmdword: [0x08, 0x00, 0x84, 0x00, 0x20, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['1 - Ingress', '2 - Egress', '0 - Both']
+                        :position: [6, 0, 2]
+                  :response-decode:
+                       - :name: 'bmLineFEC 0-No FEC 5-SDFEC 6-HDFEC'
+                         :type: 'unsigned short'
+                         :description: 'bmLineFEC'
+                         :position: [4, 0, 4]
+                       - :name: 'bmPilotSymbolSeparation'
+                         :type: 'unsigned short'
+                         :description: 'bmPilotSymbolSeparation'
+                         :position: [5, 0, 6]
+                       - :name: 'bmLineModulation 6-Differential 7-NonDiff 8-Auto Cfg'
+                         :type: 'unsigned short'
+                         :description: 'bmLineModulation'
+                         :position: [6, 0, 4]
+                       - :name: 'bmLineBCD 0-Bypass 2-25 8-10/12 9-40'
+                         :type: 'unsigned short'
+                         :description: 'bmLineBCD'
+                         :position: [7, 0, 4]
+                       - :name: 'bmLineSymbolRate'
+                         :type: 'unsigned short'
+                         :description: 'bmLineSymbolRate'
+                         :position: [8, 0, 32]
+                       - :name: 'bmLineEgressMode 0-NRZ   OverSampling 1-4/3 2-5/3'
+                         :type: 'unsigned short'
+                         :description: 'bmLineEgressMode'
+                         :position: [12, 0, 2]
+                       - :name: 'bmLineIngressMode OverSampling 0-4/3 1-5/3'
+                         :type: 'unsigned short'
+                         :description: 'bmLineIngressMode'
+                         :position: [12, 2, 1]
+                       - :name: 'bmSignalTypeA 0-ChannelOff  3-OTU4/OTL4.10 OTUC1/OTL1.10  4-CAUI10  7-OTU4/OTL4.4 OTUC1/OUL1.4  8-CAUI4  9-CAUI4 802.3BJ'
+                         :type: 'unsigned short'
+                         :description: 'bmSignalTypeA'
+                         :position: [16, 0, 4]
+                       - :name: 'bmLineMappingA 0-Auto  1-Non  2-Sigle Stage  3-Dual Statge'
+                         :type: 'unsigned short'
+                         :description: 'bmLineMappingA'
+                         :position: [19, 0, 2]
+                       - :name: 'bmHostLaneRateA'
+                         :type: 'unsigned short'
+                         :description: 'bmHostLaneRateA'
+                         :position: [20, 0, 32]
+                       - :name: 'bmSignalTypeB 0-ChannelOff  3-OTU4/OTL4.10 OTUC1/OTL1.10  4-CAUI10  7-OTU4/OTL4.4  OTUC1/OUL1.4  8-CAUI4  9-CAUI4 802.3BJ'
+                         :type: 'unsigned short'
+                         :description: 'bmSignalTypeB'
+                         :position: [24, 0, 4]
+                       - :name: 'bmLineMappingB 0-Auto  1-Non  2-Sigle Stage  3-Dual Statge'
+                         :type: 'unsigned short'
+                         :description: 'bmLineMappingB'
+                         :position: [27, 0, 2]
+                       - :name: 'bmHostLaneRateB'
+                         :type: 'unsigned short'
+                         :description: 'bmHostLaneRateB'
+                         :position: [28, 0, 32]
+
+                # - :cmd: 'Set Transceiver Mode'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x24, 0x00, 0x04, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'Path Direction'
+                #         :type: 'Choice'
+                #         :choices: ['0 - EGRESS and INGRESS', '1 - INGRESS only', '2 - EGRESS only']
+                #         :position: [6, 0, 4]
+                #       - :name: 'Line Egress Mode'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Driver Mode NRZ', '1 - DAC Mode Oversampling 4/3', '2 - DAC Mode Oversampling 5/3']
+                #         :position: [7, 0, 2]
+                #       - :name: 'Line Ingress Mode'
+                #         :type: 'Choice'
+                #         :choices: ['0 - DAC Mode Oversampling 4/3', '1 - DAC Mode Oversampling 5/3']
+                #         :position: [7, 2, 1]
+                #       - :name: 'Line FEC Mode'
+                #         :type: 'Choice'
+                #         :choices: ['0 - No FEC', '5 - SDFEC', '6 - HDFEC']
+                #         :position: [8, 0, 4]
+                #       - :name: 'Pilot Symbol Index'
+                #         :type: 'Number'
+                #         :range: [0, 40]
+                #         :position: [9, 0, 6]
+                #       - :name: 'Line Modulation Selection'
+                #         :type: 'Choice'
+                #         :choices: ['6 - Differential', '7 - No Differential', '8 - HDFEC']
+                #         :position: [10, 0, 4]
+                #       - :name: 'BCD Compensation Mode'
+                #         :type: 'Choice'
+                #         :choices: [ '0 - BCD bypassed',
+                #                     '2 - 25 ns/nm',
+                #                     '8 - 10 or 12 ns/nm',
+                #                     '9 - 40 ns/nm']
+                #         :position: [11, 0, 4]
+                #       - :name: 'Line Symbol Rate in Kbps'
+                #         :type: 'Number'
+                #         :range: [0, -1]
+                #         :position: [12, 0, 32]
+                #       - :name: 'Signal Type for Channel A'
+                #         :type: 'Choice'
+                #         :choices: [ '0 - Channel off',
+                #                     '3 - OTU4/OTL4.10 or OTUC1/OTLC1.10',
+                #                     '4 - CAUI-10',
+                #                     '7 - OTU4/OTL4.4 or OTUC1/OTLC1.4',
+                #                     '8 - CAUI-4',
+                #                     '9 - CAUI-4 with 802.3BJ RS FEC' ]
+                #         :position: [20, 0, 4]
+                #       - :name: 'Line Mapping for Channel A'
+                #         :type: 'Choice'
+                #         :choices: [ '0 - Automatic',
+                #                     '1 - No',
+                #                     '2 - Single Stage',
+                #                     '3 - Dual Stage' ]
+                #         :position: [23, 0, 2]
+                #       - :name: 'Host Lane Rate in Kbps for Channel A'
+                #         :type: 'Number'
+                #         :range: [0, -1]
+                #         :position: [24, 0, 32]
+                #       - :name: 'Signal Type for Channel B'
+                #         :type: 'Choice'
+                #         :choices: [ '0 - Channel off',
+                #                     '3 - OTU4/OTL4.10 or OTUC1/OTLC1.10',
+                #                     '4 - CAUI-10',
+                #                     '7 - OTU4/OTL4.4 or OTUC1/OTLC1.4',
+                #                     '8 - CAUI-4',
+                #                     '9 - CAUI-4 with 802.3BJ RS FEC' ]
+                #         :position: [28, 0, 4]
+                #       - :name: 'Line Mapping for Channel B'
+                #         :type: 'Choice'
+                #         :choices: [ '0 - Automatic',
+                #                     '1 - No',
+                #                     '2 - Single Stage',
+                #                     '3 - Dual Stage' ]
+                #         :position: [31, 0, 2]
+                #       - :name: 'Host Lane Rate in Kbps for Channel B'
+                #         :type: 'Number'
+                #         :range: [0, -1]
+                #         :position: [32, 0, 32]
+
+                - :cmd: 'Set Dynamic Reprovisioning'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x47, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'mChannel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'mSignalType'
+                        :type: 'Choice'
+                        :choices: ['0 - Off', '3 - OTU4/OTL4.10 OTUC1/OTLC1.10', '4 - CAUI10', '7 - OTL4.4 OTLC1.4',
+                                   '8 - CAUI4', '9 - CAUI4 802.3BJ']
+                        :position: [6, 4, 4]
+                      - :name: 'bmStage'
+                        :type: 'Choice'
+                        :choices: ['0 - first', '1 - second']
+                        :position: [7, 0, 1]
+
+                - :cmd: 'Ctrl Background Routine'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x45, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'bRoutineSelect'
+                        :type: 'Choice'
+                        :choices: ['0 - No Action', '1 - Line Ingress AFE', '2 - Line Ingress Skew',
+                                   '3 - Line Ingress ORTHO',  '4 - Linew Ingress Constell Shaper',
+                                   '5 - Line Ingress BPS', '6 - BER Manager']
+                        :position: [6, 0, 8]
+                      - :name: 'bAction'
+                        :type: 'Choice'
+                        :choices: ['0 - Stop', '1 - Start/Resume Routine', '2 - Pause', '3 - No Action']
+                        :position: [7, 0, 8]
+                  :response-decode:
+                       - :name: 'RunningRoutines AFE'
+                         :type: 'unsigned short'
+                         :description: 'RunningRoutines AFE'
+                         :position: [4, 0, 1]
+                       - :name: 'RunningRoutines RxSkew'
+                         :type: 'unsigned short'
+                         :description: 'RunningRoutines RxSkew'
+                         :position: [4, 1, 1]
+                       - :name: 'RunningRoutines ORTHO'
+                         :type: 'unsigned short'
+                         :description: 'RunningRoutines ORTHO'
+                         :position: [4, 2, 1]
+                       - :name: 'RunningRoutines Constellation Shaper'
+                         :type: 'unsigned short'
+                         :description: 'RunningRoutines Constellation Shaper'
+                         :position: [4, 3, 1]
+                       - :name: 'RunningRoutines BPS Window Length'
+                         :type: 'unsigned short'
+                         :description: 'RunningRoutines BPS Window Length'
+                         :position: [4, 4, 1]
+                       - :name: 'RunningRoutines Line Ingress BPS Filter Length Cal'
+                         :type: 'unsigned short'
+                         :description: 'RunningRoutines Line Ingress BPS Filter Length Cal'
+                         :position: [4, 5, 1]
+                       - :name: 'RunningRoutines BER Manager'
+                         :type: 'unsigned short'
+                         :description: 'RunningRoutines BER Manager'
+                         :position: [4, 6, 1]
+
+                - :cmd: 'Ctrl AVS'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0xA4, 0x00, 0x18, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'wCurrentV mV'
+                        :type: 'Number'
+                        :range: [0, 65535]
+                        :position: [6, 0, 16]
+                      - :name: 'bVstep mV'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [8, 0, 8]
+                      - :name: 'mCtrl'
+                        :type: 'Choice'
+                        :choices: ['0 - Stop', '1 - Start 1 AVS Analysis']
+                        :position: [9, 0, 1]
+                      - :name: 'mMarginFlag'
+                        :type: 'Number'
+                        :range: [0, 32]
+                        :position: [9, 1, 5]
+                      - :name: 'bAVSRate'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [10, 0, 8]
+                  :response-decode:
+                       - :name: 'AVS Analysis Ruuning'
+                         :type: 'unsigned short'
+                         :description: 'AVS Analysis Ruuning'
+                         :position: [4, 0, 1]
+                       - :name: 'AVS Analysis Finished'
+                         :type: 'unsigned short'
+                         :description: 'AVS Analysis Finished'
+                         :position: [4, 1, 1]
+                       - :name: 'AVS Ready'
+                         :type: 'unsigned short'
+                         :description: 'AVS Ready'
+                         :position: [4, 2, 1]
+                       - :name: 'AVS Status 0-GOOD 1-HIGH 2-LOW'
+                         :type: 'unsigned short'
+                         :description: 'AVS Status'
+                         :position: [4, 3, 2]
+
+                #Internal Loopback Mode
+                - :cmd: 'Get Loopback Mode'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x86, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - Host Near', '2 - Host Framer', '3 - Line Framer', '5 - Line Far',
+                                   '7 - Host Mid',  '8 - Host Far']
+                        :position: [6, 0, 8]
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - BOth', '1 - ChannelA', '2 - ChannelB']
+                        :position: [7, 0, 4]
+                  :response-decode:
+                       - :name: '0-Disable, 1-Enable'
+                         :type: 'unsigned short'
+                         :description: 'Loopback Mode'
+                         :position: [4, 0, 1]
+
+                - :cmd: 'Set Loopback Mode'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x06, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - Host Near', '2 - Host Framer', '3 - Line Framer', '5 - Line Far',
+                                   '6 - None',  '7 - Host Mid',  '8 - Host Far']
+                        :position: [6, 0, 8]
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [7, 0, 4]
+                      - :name: 'En/Dis'
+                        :type: 'Choice'
+                        :choices: ['1 - Enable', '0 - Disable']
+                        :position: [7, 4, 1]
+
+                #Line Egress
+                - :cmd: 'Get Line Egress Pulse Shaping'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x8C, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [6, 0, 2]
+                  :response-decode:
+                       - :name: 'Roll-off Factor'
+                         :type: 'unsigned short'
+                         :description: 'Roll-off Factor'
+                         :position: [4, 0, 4]
+                       - :name: 'Filter Type 0-RC 1-RRC'
+                         :type: 'unsigned short'
+                         :description: 'Filter Type'
+                         :position: [4, 4, 1]
+                       - :name: 'Enable Convolution with Pre-emp Coef in DAC Mode'
+                         :type: 'unsigned short'
+                         :description: 'Enable Convolution'
+                         :position: [4, 5, 1]
+
+                - :cmd: 'Set Line Egress Pulse Shaping'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x0A, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Lane'
+                        :type: 'Choice'
+                        :choices: ['15 - All', '1 - HI', '2 - HQ', '4 - VI', '8 - VQ']
+                        :position: [6, 0, 4]
+                      - :name: 'Roll Off Factor (1 - 10)'
+                        :type: 'Number'
+                        :range: [1, 10]
+                        :position: [7, 0, 4]
+                      - :name: 'SQRT Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - RC', '1 - SRRC']
+                        :position: [7, 4, 1]
+                      - :name: 'Enable Convolution'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [7, 5, 1]
+
+                - :cmd: 'Get Line Egress Pre-emphasis'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x91, 0x00, 0x6C, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'laneSelect'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [6, 0, 2]
+                  :response-decode:
+                       - :name: 'preEmp fatctor A1'
+                         :type: 'signed short'
+                         :description: 'preEmp factor A1'
+                        #  :eval: '{0:d} / 128'
+                         :position: [23, 0, 8]
+                       - :name: 'preEmp fatctor B'
+                         :type: 'signed short'
+                         :description: 'preEmp factor B'
+                         :position: [24, 0, 8]
+                       - :name: 'preEmp fatctor A2'
+                         :type: 'signed short'
+                         :description: 'preEmp factor A2'
+                         :position: [25, 0, 8]
+
+                - :cmd: 'Set Line Egress Pre-emphasis'
+                  :type: 'DSP-API'
+                  :cmdword: [0x6C, 0x00, 0x11, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'laneSelect'
+                        :type: 'Choice'
+                        :choices: ['15 - All lanes', '1 - HI', '2 - HQ', '4 - VI', '8 - VQ']
+                        :position: [6, 0, 4]
+                      - :name: 'Pre-emphasis1 (0.0 - 1.0)'
+                        :type: 'Float'
+                        :range: [ 0.0, 1.0 ]
+                        :multiply_factor: -128
+                        :position: [26, 0, 8]
+                      - :name: 'Pre-emphasisBase (0.0 - 1.0)'
+                        :type: 'Float'
+                        :range: [ 0.0, 1.0 ]
+                        :multiply_factor: 128
+                        :position: [27, 0, 8]
+                      - :name: 'Pre-emphasis2 (0.0 - 1.0)'
+                        :type: 'Float'
+                        :range: [ 0.0, 1.0 ]
+                        :multiply_factor: -128
+                        :position: [28, 0, 8]
+                      - :name: 'mMode'
+                        :type: 'Choice'
+                        :choices: ['0 - Auto Computation', '1 - Manual']
+                        :position: [7, 0, 1]
+                      - :name: 'Enable2.5dB'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [7, 1, 1]
+
+
+                - :cmd: 'Get Line Egress Lane Skew'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x98, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [6, 0, 2]
+                  :response-decode:
+                       - :name: 'wSkewUi'
+                         :type: 'signed short'
+                         :description: 'Skew value * 256'
+                         :position: [4, 0, 16]
+                         :eval: '{0:d} / 8192'
+                         :display_holder: '%.4f'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 16
+                         :fractional_bits: 13
+                         
+                       - :name: 'wSkewfs Driver Mode Only'
+                         :type: 'signed short'
+                         :description: 'wSkewfs = skew(fs)/70fs'
+                         :position: [6, 0, 16]
+                        
+
+
+                - :cmd: 'Set Line Egress Lane Skew'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x0D, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Lane'
+                        :type: 'Choice'
+                        :choices: ['15 - All', '1 - HI', '2 - HQ', '4 - VI', '8 - VQ']
+                        :position: [6, 0, 4]
+                      - :name: 'Skew (-3.0 to 3.0)'
+                        :type: 'Float'
+                        :range: [ -3.0, 3.0 ]
+                        :multiply_factor: 8192
+                        :position: [7, 0, 16]
+                      - :name: 'wSkewfs (0 to 255) Driver Mode Only'
+                        :type: 'Number'
+                        :range: [ 0, 255 ]
+                        :position: [9, 0, 16]
+
+                - :cmd: 'Get Line Egress Attenuation'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x99, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [6, 0, 2]
+                  :response-decode:
+                       - :name: 'wAttenuation DAC Mode'
+                         :type: 'unsigned short'
+                         :description: 'Attenuation * 65536'
+                         :position: [4, 0, 16]
+                         :eval: '{0:d} / 65536'
+                         :display_holder: '%.4f'
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 16
+                         :fractional_bits: 16
+                       - :name: 'bAnalogSwing 0-High 1-Medium 2-Low'
+                         :type: 'unsigned short'
+                         :description: 'bAnalogSwing'
+                         :position: [6, 0, 8]
+
+                - :cmd: 'Set Line Egress Attenuation'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x10, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Lane'
+                        :type: 'Choice'
+                        :choices: ['15 - All', '1 - HI', '2 - HQ', '4 - VI', '8 - VQ']
+                        :position: [6, 0, 4]
+                      - :name: 'wAttenuation (0 to 1.0) DAC Mode'
+                        :type: 'Float'
+                        :range: [ 0, 1.0 ]
+                        :multiply_factor: 65536
+                        :position: [7, 0, 16]
+                      - :name: 'bAnalogSwing'
+                        :type: 'Choice'
+                        :choices: ['0 - High', '1 - Medium', '2 - Low']
+                        :position: [9, 0, 8]
+                      - :name: 'bReciprocal'
+                        :type: 'Choice'
+                        :choices: ['0 - Normal', '1 - Gain']
+                        :position: [10, 0, 8]
+
+                - :cmd: 'Get Line Egress Polarity'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xC1, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'HI 0-Not Invert, 1-Invert'
+                         :type: 'unsigned short'
+                         :description: 'Polarity'
+                         :position: [4, 0, 1]
+                       - :name: 'HQ 0-Not Invert, 1-Invert'
+                         :type: 'unsigned short'
+                         :description: 'Polarity'
+                         :position: [4, 1, 1]
+                       - :name: 'VI 0-Not Invert, 1-Invert'
+                         :type: 'unsigned short'
+                         :description: 'Polarity'
+                         :position: [4, 2, 1]
+                       - :name: 'VQ 0-Not Invert, 1-Invert'
+                         :type: 'unsigned short'
+                         :description: 'Polarity'
+                         :position: [4, 3, 1]
+
+                - :cmd: 'Set Line Egress Polarity'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x1D, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'HI Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - Not Invert', '1 - Invert']
+                        :position: [6, 0, 1]
+                      - :name: 'HQ Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - Not Invert', '1 - Invert']
+                        :position: [6, 1, 1]
+                      - :name: 'VI Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - Not Invert', '1 - Invert']
+                        :position: [6, 2, 1]
+                      - :name: 'VQ Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - Not Invert', '1 - Invert']
+                        :position: [6, 3, 1]
+
+                - :cmd: 'Set Line Egress Lane Mute'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x28, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Mute Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - None', '15 - All', '1 - HI', '2 - HQ', '4 - VI', '8 - VQ', '16 - TxMonClk']
+                        :position: [6, 0, 5]
+                      - :name: 'Select UnMute Lane'
+                        :type: 'Choice'
+                        :choices: ['0 - None', '1 - HI', '2 - HQ', '4 - VI', '8 - VQ', '16 - TxMonClk']
+                        :position: [7, 0, 5]
+                #Line Ingress
+                - :cmd: 'Get Rx Skew Calibration Words'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x94, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Polarization'
+                        :type: 'Choice'
+                        :choices: ['0 - H', '2 - V']
+                        :position: [6, 0, 2]
+                  :response-decode:
+                       - :name: 'wSkew'
+                         :type: 'unsigned short'
+                         :description: 'wSkew'
+                         :position: [4, 0, 8]
+                         :eval: '({0:d} / 64) - 2'
+                         :display_holder: '%.4f'
+
+                - :cmd: 'Set Rx Skew Calibration Words'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x14, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Polarization'
+                        :type: 'Choice'
+                        :choices: ['1 - H', '4 - V']
+                        :position: [6, 0, 3]
+                      - :name: 'wSkew (0 - 255)'
+                        :type: 'Number'
+                        :range: [ 0, 255 ]
+                        :position: [8, 0, 8]
+                    #   - :name: 'wSkew (-2.0 - 2.0)'
+                    #     :type: 'Float'
+                    #     :range: [ -2.0, 2.0 ]
+                    #     :position: [8, 0, 8]
+                    #     :eval: '({0:f} + 2) * 64'
+
+                - :cmd: 'Get Line Ingress BPS'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x95, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'bBpsH'
+                         :type: 'unsigned short'
+                         :description: 'bBpsH'
+                         :position: [4, 0, 8]
+                       - :name: 'bBpsV'
+                         :type: 'unsigned short'
+                         :description: 'bBpsV'
+                         :position: [5, 0, 8]
+                       - :name: 'Bypass BPS Filter'
+                         :type: 'unsigned short'
+                         :description: 'Bypass BPS Filter'
+                         :position: [6, 0, 1]
+                       - :name: 'BPS Cal Mode 0-Maual 1-Background BPS Cal'
+                         :type: 'unsigned short'
+                         :description: 'BPS Cal Mode'
+                         :position: [7, 0, 1]
+
+                - :cmd: 'Set Line Ingress BPS'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x15, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'bPS H'
+                        :type: 'Number'
+                        :range: [ 2, 127]
+                        :position: [6, 0, 8]
+                      - :name: 'bPS V'
+                        :type: 'Number'
+                        :range: [ 2, 127]
+                        :position: [7, 0, 8]
+                      - :name: 'Bypass BPS Filter'
+                        :type: 'Choice'
+                        :choices: [ '0 - Disable', '1 - Enable' ]
+                        :position: [8, 0, 1]
+
+                - :cmd: 'Get Line Ingress CCR'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x2B, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'CCR Enable'
+                         :type: 'unsigned short'
+                         :description: 'CCR Enable'
+                         :position: [4, 0, 1]
+
+                - :cmd: 'Set Line Ingress CCR'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x1F, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'CCR Enable'
+                        :type: 'Choice'
+                        :choices: [ '0 - Disable', '1 - Enable' ]
+                        :position: [6, 0, 1]
+
+                - :cmd: 'Get Line Ingress BCD'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x2C, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'Roll-off Factor'
+                         :type: 'unsigned short'
+                         :description: 'Roll-off Factor'
+                         :position: [4, 0, 4]
+                       - :name: 'Spectral Shaping Filter 0-RC 1-RRC'
+                         :type: 'unsigned short'
+                         :description: 'Spectral Shaping Filter'
+                         :position: [4, 4, 1]
+                       - :name: 'Bypass Spectral Shaping'
+                         :type: 'unsigned short'
+                         :description: 'Bypass Spectral Shaping'
+                         :position: [4, 5, 1]
+                       - :name: 'Override Auto CD Compensation 0-Normal 1-CD Compensation to wCd'
+                         :type: 'unsigned short'
+                         :description: 'Override Auto CD Compensation 0-Normal 1-CD Compensation to wCd'
+                         :position: [4, 7, 1]
+                       - :name: 'wCd'
+                         :type: 'unsigned short'
+                         :description: 'wCd'
+                         :position: [5, 0, 16]
+
+                - :cmd: 'Set Line Ingress BCD'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x18, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Roll Off Factor (1 - 8)'
+                        :type: 'Number'
+                        :range: [1, 8]
+                        :position: [7, 0, 4]
+                      - :name: 'Spectral Shaping Filter'
+                        :type: 'Choice'
+                        :choices: ['0 - RC', '1 - RRC']
+                        :position: [7, 4, 1]
+                      - :name: 'Bypass Spectral Shaping'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [7, 5, 1]
+                      - :name: 'mIgnoredCd: Override Auto CD Compst'
+                        :type: 'Choice'
+                        :choices: ['0 - Normal', '1 - CD forced to wCd']
+                        :position: [7, 7, 1]
+                      - :name: 'wCd'
+                        :type: 'Number'
+                        :range: [ 0, 65535 ]
+                        :position: [8, 0, 16]
+
+                - :cmd: 'Set ADC Peak Detect'
+                  :type: 'DSP-API'
+                  :cmdword: [0x10, 0x00, 0x22, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'PeakThresh VH1'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [6, 0, 8]
+                      - :name: 'PeakThresh VL1'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [7, 0, 8]
+                      - :name: 'PeakThresh VL2'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [8, 0, 8]
+                      - :name: 'PeakThresh VH2'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [9, 0, 8]
+                      - :name: 'ADC Peak Detect Window'
+                        :type: 'Number'
+                        :range: [0, 16777216]
+                        :position: [10, 0, 24]
+                      - :name: 'ADC Peak Detect Enable'
+                        :type: 'Choice'
+                        :choices: [ '0 - Disable', '1 - Enable' ]
+                        :position: [10, 24, 1]
+                      - :name: 'ADC Peak Detect Mode'
+                        :type: 'Choice'
+                        :choices: [ '0 - Free Running', '1 - Slave' ]
+                        :position: [10, 25, 1]
+
+                - :cmd: 'Get ADC Peak Detect'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xC3, 0x00, 0x24, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'dHighCountHi'
+                         :type: 'unsigned short'
+                         :description: 'dHighCountHi'
+                         :position: [4, 0, 32]
+                       - :name: 'dLowCountHi'
+                         :type: 'unsigned short'
+                         :description: 'dLowCountHi'
+                         :position: [8, 0, 32]
+                       - :name: 'dHighCountHq'
+                         :type: 'unsigned short'
+                         :description: 'dHighCountHq'
+                         :position: [12, 0, 32]
+                       - :name: 'dLowCountHq'
+                         :type: 'unsigned short'
+                         :description: 'dLowCountHq'
+                         :position: [16, 0, 32]
+                       - :name: 'dHighCountVi'
+                         :type: 'unsigned short'
+                         :description: 'dHighCountVi'
+                         :position: [20, 0, 32]
+                       - :name: 'dLowCountVi'
+                         :type: 'unsigned short'
+                         :description: 'dLowCountVi'
+                         :position: [24, 0, 32]
+                       - :name: 'dHighCountVq'
+                         :type: 'unsigned short'
+                         :description: 'dHighCountVq'
+                         :position: [28, 0, 32]
+                       - :name: 'dLowCountVq'
+                         :type: 'unsigned short'
+                         :description: 'dLowCountVq'
+                         :position: [32, 0, 32]
+
+                - :cmd: 'Set ADC RMS Detect'
+                  :type: 'DSP-API'
+                  :cmdword: [0x10, 0x00, 0x25, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'RMSThresh VH2'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [6, 0, 8]
+                      - :name: 'RMSThresh VL2'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [7, 0, 8]
+                      - :name: 'RMSThresh VH1'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [8, 0, 8]
+                      - :name: 'RMSThresh VL1'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [9, 0, 8]
+                      - :name: 'ADC RMS Detect Window'
+                        :type: 'Number'
+                        :range: [0, 16777216]
+                        :position: [10, 0, 24]
+                      - :name: 'ADC RMS Detect Enable'
+                        :type: 'Choice'
+                        :choices: [ '0 - Disable', '1 - Enable' ]
+                        :position: [10, 24, 1]
+                      - :name: 'ADC RMS Detect Mode'
+                        :type: 'Choice'
+                        :choices: [ '0 - Free Running', '1 - Slave' ]
+                        :position: [10, 25, 1]
+
+                - :cmd: 'Get ADC RMS Flag'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xC4, 0x00, 0x14, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'HI VinRMS Above VH2_RMS or VinRMS Below VH1_RMS'
+                         :type: 'unsigned short'
+                         :description: 'VinRMS Above VH2 or VinRMS Below VH1'
+                         :position: [4, 0, 1]
+                       - :name: 'HI VinRMS Below VL2 and Above VL1'
+                         :type: 'unsigned short'
+                         :description: 'VinRMS Below VL2 and Above VL1'
+                         :position: [4, 1, 1]
+                       - :name: 'HQ VinRMS Above VH2_RMS or VinRMS Below VH1_RMS'
+                         :type: 'unsigned short'
+                         :description: 'VinRMS Above VH2 or VinRMS Below VH1'
+                         :position: [8, 0, 1]
+                       - :name: 'HQ VinRMS Below VL2 and Above VL1'
+                         :type: 'unsigned short'
+                         :description: 'VinRMS Below VL2 and Above VL1'
+                         :position: [8, 1, 1]
+                       - :name: 'VI VinRMS Above VH2_RMS or VinRMS Below VH1_RMS'
+                         :type: 'unsigned short'
+                         :description: 'VinRMS Above VH2 or VinRMS Below VH1'
+                         :position: [12, 0, 1]
+                       - :name: 'VI VinRMS Below VL2 and Above VL1'
+                         :type: 'unsigned short'
+                         :description: 'VinRMS Below VL2 and Above VL1'
+                         :position: [12, 1, 1]
+                       - :name: 'VQ VinRMS Above VH2_RMS or VinRMS Below VH1_RMS'
+                         :type: 'unsigned short'
+                         :description: 'VinRMS Above VH2 or VinRMS Below VH1'
+                         :position: [16, 0, 1]
+                       - :name: 'VQ VinRMS Below VL2 and Above VL1'
+                         :type: 'unsigned short'
+                         :description: 'VinRMS Below VL2 and Above VL1'
+                         :position: [16, 1, 1]
+
+                - :cmd: 'Get Host Egress Lane Polarity'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xad, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'lane'
+                         :type: 'unsigned short'
+                         :description: 'lane'
+                         :position: [4, 0, 16]
+
+                # - :cmd: 'Set Host Egress Lane Polarity'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x08, 0x00, 0x23, 0x00, 0x04, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'Lane 0'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 0, 1]
+                #       - :name: 'Lane 1'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 1, 1]
+                #       - :name: 'Lane 2'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 2, 1]
+                #       - :name: 'Lane 3'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 3, 1]
+                #       - :name: 'Lane 4'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 4, 1]
+                #       - :name: 'Lane 5'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 5, 1]
+                #       - :name: 'Lane 6'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 6, 1]
+                #       - :name: 'Lane 7'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 7, 1]
+                #       - :name: 'Lane 8'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [7, 0, 1]
+                #       - :name: 'Lane 9'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [7, 1, 1]
+
+
+                #  #Host Ingress
+                - :cmd: 'Get Host Ingress Lane Polarity'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xa1, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'lane'
+                         :type: 'unsigned short'
+                         :description: 'lane'
+                         :position: [4, 0, 16]
+
+                # - :cmd: 'Set Host Ingress Lane Polarity'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x08, 0x00, 0x21, 0x00, 0x04, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'Lane 0'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 0, 1]
+                #       - :name: 'Lane 1'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 1, 1]
+                #       - :name: 'Lane 2'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 2, 1]
+                #       - :name: 'Lane 3'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 3, 1]
+                #       - :name: 'Lane 4'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 4, 1]
+                #       - :name: 'Lane 5'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 5, 1]
+                #       - :name: 'Lane 6'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 6, 1]
+                #       - :name: 'Lane 7'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [6, 7, 1]
+                #       - :name: 'Lane 8'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [7, 0, 1]
+                #       - :name: 'Lane 9'
+                #         :type: 'Choice'
+                #         :choices: ['0 - normal', '1 - inverted']
+                #         :position: [7, 1, 1]
+
+
+
+
+
+
+                - :cmd: 'Get Host Ingress Fiter Coef'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xAE, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Lane Select (0-9)'
+                        :type: 'Number'
+                        :range: [0, 9]
+                        :position: [7, 0, 4]
+
+                - :cmd: 'Set Host Ingress Lane Mute'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x29, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Mute Lane'
+                        :type: 'Choice'
+                        :choices: ['1 - Lane0', '2 - Lane1', '4 - Lane2', '8 - Lane3', '16 - Lane4', '32 - Lane5',
+                                   '64 - Lane6', '128 - Lane7', '256 - Lane8', '512 - Lane9', '1024 - RxMonClk']
+                        :position: [8, 0, 11]
+                      - :name: 'UnMute Lane'
+                        :type: 'Choice'
+                        :choices: ['1 - Lane0', '2 - Lane1', '4 - Lane2', '8 - Lane3', '16 - Lane4', '32 - Lane5',
+                                   '64 - Lane6', '128 - Lane7', '256 - Lane8', '512 - Lane9', '1024 - RxMonClk']
+                        :position: [10, 0, 11]
+
+                #Main Controller
+                - :cmd: 'Set Main Controller Operation'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x7A, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'wAction'
+                        :type: 'Choice'
+                        :choices: ['0 - Stop', '1 - Start', '2 - Pause', '3 - None', '5 - CCR']
+                        :position: [6, 0, 16]
+                      - :name: 'Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [8, 0, 16]
+
+                # - :cmd: 'Get Main Controller Status'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x08, 0x00, 0xFB, 0x00, 0x08, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'State Machine'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Line Ingress SM', '1 - Host Egress SM ChA', '2 - Host Egress SM ChB']
+                #         :position: [6, 0, 16]
+                #   :response-decode:
+                #        - :name: 'Line Ingress Status 0-LOS 1-ADC Cal 2-Checking 255-Accomplished'
+                #          :type: 'unsigned short'
+                #          :description: 'aStatusResponse'
+                #          :position: [4, 0, 8]
+
+                #Reset
+                - :cmd: 'Reset Tranceiver'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x00, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Block'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 0, 2]
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 2, 4]
+                      - :name: 'Action'
+                        :type: 'Choice'
+                        :choices: ['0 - Rst&Exit', '1 - Rst&Hold', '2 - Reset']
+                        :position: [6, 6, 2]
+                      - :name: 'Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [7, 0, 2]
+
+                - :cmd: 'Start DSP'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x19, 0x00, 0x04, 0x00, 0x00, 0x00]
+
+
+                 #Alarms
+                - :cmd: 'Get Ingress Alarm Report'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x8D, 0x00, 0x0C, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Read Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - Level-Latched, clear', '1 - Rising-Edge-Latched clear']
+                        :position: [7, 0, 8]
+                  :response-decode:
+                       - :name: 'Ingress DSP LOL'
+                         :type: 'unsigned short'
+                         :description: 'Ingress DSP LOL'
+                         :position: [4, 0, 1]
+                       - :name: 'Ingress LOS In'
+                         :type: 'unsigned short'
+                         :description: 'Ingress lOS In'
+                         :position: [4, 2, 1]
+                       - :name: 'Ingress DSP LOS VQ'
+                         :type: 'unsigned short'
+                         :description: 'Ingress DSP LOS VQ'
+                         :position: [4, 4, 1]
+                       - :name: 'Ingress DSP LOS VI'
+                         :type: 'unsigned short'
+                         :description: 'Ingress DSP LOS VI'
+                         :position: [4, 5, 1]
+                       - :name: 'Ingress DSP LOS HQ'
+                         :type: 'unsigned short'
+                         :description: 'Ingress DSP LOS HQ'
+                         :position: [4, 6, 1]
+                       - :name: 'Ingress DSP LOS HI'
+                         :type: 'unsigned short'
+                         :description: 'Ingress DSP LOS HI'
+                         :position: [4, 7, 1]
+                       - :name: 'Ingress LOS'
+                         :type: 'unsigned short'
+                         :description: 'Ingress LOS'
+                         :position: [4, 8, 1]
+                       - :name: 'Ingress Staircase DLOL'
+                         :type: 'unsigned short'
+                         :description: 'Ingress LOL in HDFEC'
+                         :position: [4, 9, 1]
+                       - :name: 'Ingress Staircase DLOFLane OR'
+                         :type: 'unsigned short'
+                         :description: 'Ingress HDFEC Loss of Frame Lane Alignment'
+                         :position: [4, 10, 1]
+                       - :name: 'Ingress Staircase DLOF'
+                         :type: 'unsigned short'
+                         :description: 'Ingress LOF in HDFEC'
+                         :position: [4, 11, 1]
+                       - :name: 'Ingress SDFEC DLOL'
+                         :type: 'unsigned short'
+                         :description: 'Ingress LOL in SDFEC'
+                         :position: [4, 12, 1]
+                       - :name: 'Ingress SDFEC DLOFLane OR'
+                         :type: 'unsigned short'
+                         :description: 'Ingress SDFEC Loss of Frame Lane Alignment'
+                         :position: [4, 13, 1]
+                       - :name: 'Ingress DLOF'
+                         :type: 'unsigned short'
+                         :description: 'Ingress LOF Frame Aligner'
+                         :position: [4, 14, 1]
+                       - :name: 'Ingress DLOM'
+                         :type: 'unsigned short'
+                         :description: 'Ingress LOM Multi-Frame Aligner'
+                         :position: [4, 15, 1]
+                       - :name: 'Ingress PCS66B BlockLock N'
+                         :type: 'unsigned short'
+                         :description: 'Ingress Ethernet loss of Block lock'
+                         :position: [4, 16, 1]
+                       - :name: 'Ingress PCS66B AMLock N Bus'
+                         :type: 'unsigned short'
+                         :description: 'Ingress Ethernet Alignment Marker Lock'
+                         :position: [4, 17, 20]
+                       - :name: 'Ingress PCS66B OLA'
+                         :type: 'unsigned short'
+                         :description: 'Ingress Ethernet Out of Alignment'
+                         :position: [4, 37, 1]
+                       - :name: 'Ingress PCS LF Detected'
+                         :type: 'unsigned short'
+                         :description: 'Ingress Ethernet Local Fault Detected'
+                         :position: [4, 38, 1]
+                       - :name: 'Ingress PCS High BER'
+                         :type: 'unsigned short'
+                         :description: 'Ingress Ethernet PCS block detect high BER'
+                         :position: [4, 39, 1]
+                       - :name: 'Ingress FIFO Err'
+                         :type: 'unsigned short'
+                         :description: 'Host Ingress framer FIFO alarm'
+                         :position: [4, 40, 1]
+                       - :name: 'Ingress DLOFLOM'
+                         :type: 'unsigned short'
+                         :description: 'Ingress Loss of frame and loss of Multi-Frame Alignment'
+                         :position: [4, 41, 1]
+
+                - :cmd: 'Get Egress Alarm Report'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x93, 0x00, 0x14, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Read Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - Level-Latched, clear', '1 - Rising-Edge-Latched clear']
+                        :position: [7, 0, 8]
+                  :response-decode:
+                       - :name: 'Egress External DLOS'
+                         :type: 'unsigned short'
+                         :description: 'HRX Loss of Signal defect'
+                         :position: [4, 0, 1]
+                       - :name: 'Egress Internal CDR LOS'
+                         :type: 'unsigned short'
+                         :description: 'HRX Internal CDR loss fo signal'
+                         :position: [4, 1, 4]
+                       - :name: 'Egress DLOR BUS'
+                         :type: 'unsigned short'
+                         :description: 'OTN Loss of Recovery defect'
+                         :position: [4, 5, 20]
+                       - :name: 'Egress DLOFLane BUS'
+                         :type: 'unsigned short'
+                         :description: 'OTN Loss of Frame Lane Alignment defect'
+                         :position: [4, 25, 20]
+                       - :name: 'Egress DLOL'
+                         :type: 'unsigned short'
+                         :description: 'OTN Loss of Lock defect'
+                         :position: [4, 45, 1]
+                       - :name: 'Egress DLOF'
+                         :type: 'unsigned short'
+                         :description: 'OTN Loss of Frame'
+                         :position: [4, 46, 1]
+                       - :name: 'Egress DLOM'
+                         :type: 'unsigned short'
+                         :description: 'OTN Loss of Multi-Frame Alignment'
+                         :position: [4, 47, 1]
+                       - :name: 'PCS66B BlockLock N BUS'
+                         :type: 'unsigned short'
+                         :description: 'Ethernet loss of Block lock'
+                         :position: [4, 48,20]
+                       - :name: 'PCS66B AMLock N Bus'
+                         :type: 'unsigned short'
+                         :description: 'Ethernet Alignment Marker Lock'
+                         :position: [4, 68, 20]
+                       - :name: 'PCS66B OLA'
+                         :type: 'unsigned short'
+                         :description: 'Ethernet Out of Lane Alignment'
+                         :position: [4, 88, 1]
+                       - :name: 'PCS257B AMLock N Bus'
+                         :type: 'unsigned short'
+                         :description: 'BJFEC Alignment Marker Lock'
+                         :position: [4, 89, 20]
+                       - :name: 'PCS257B OLA'
+                         :type: 'unsigned short'
+                         :description: 'BJFEC Out of Lane Alignment'
+                         :position: [4, 93, 1]
+                       - :name: 'PCS LF Detected'
+                         :type: 'unsigned short'
+                         :description: 'Ethernet Local Fault Detected'
+                         :position: [4, 94, 1]
+                       - :name: 'PCS High BER'
+                         :type: 'unsigned short'
+                         :description: 'Ethernet PCS block detect high BER'
+                         :position: [4, 95, 1]
+                       - :name: 'FIFO Err'
+                         :type: 'unsigned short'
+                         :description: 'Host Egress framer FIFO alarm'
+                         :position: [4, 96, 1]
+                       - :name: 'Egress Mapper CSF 1'
+                         :type: 'unsigned short'
+                         :description: 'Mapper Client Signal Fail 1'
+                         :position: [4, 97, 1]
+                       - :name: 'Egress Mapper CSF 2'
+                         :type: 'unsigned short'
+                         :description: 'Mapper Client Signal Fail 2'
+                         :position: [4, 98, 1]
+
+                - :cmd: 'Get Overhead Processor Alarm Report'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xA3, 0x00, 0x24, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Read Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - Level-Latched, clear', '1 - Rising-Edge-Latched clear']
+                        :position: [7, 0, 8]
+                  :response-decode:
+                       - :name: 'Ingress DCSF 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Client Signal Fail Defect'
+                         :position: [4, 0, 1]
+                       - :name: 'Ingress DPLM 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Payload Mismatch Defect'
+                         :position: [4, 1, 1]
+                       - :name: 'Ingress DDEG BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Degrade Defect'
+                         :position: [4, 2, 8]
+                       - :name: 'Ingress DTIM BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Trace Identifier Mismatch Defect'
+                         :position: [4, 10, 8]
+                       - :name: 'Ingress DLTC BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Loss of Tandem Connection Defect'
+                         :position: [4, 18, 8]
+                       - :name: 'Ingress DOCI BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Open Connection Indication Defect'
+                         :position: [4, 26, 8]
+                       - :name: 'Ingress DLCK BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Locked Defect'
+                         :position: [4, 34, 8]
+                       - :name: 'Ingress DBIAE BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Backward Incoming Alignment Err Defect'
+                         :position: [4, 42, 8]
+                       - :name: 'Ingress DBDI BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Backward Defect Indication Defect'
+                         :position: [4, 50, 8]
+                       - :name: 'Ingress DIAE BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Incoming Alignment Err Defect'
+                         :position: [4, 58, 8]
+                       - :name: 'Ingress APS Change Alarm BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Auto Protection Switching change alarm bus'
+                         :position: [4, 66, 8]
+                       - :name: 'Ingress DAIS BUS 1'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Alarm Indication Signal Defect'
+                         :position: [4, 74, 8]
+                       - :name: 'Ingress DCSF 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Client Signal Fail Defect'
+                         :position: [4, 82, 1]
+                       - :name: 'Ingress DPLM 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Payload Mismatch Defect'
+                         :position: [4, 83, 1]
+                       - :name: 'Ingress DDEG BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Degrade Defect'
+                         :position: [4, 84, 8]
+                       - :name: 'Ingress DTIM BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Trace Identifier Mismatch Defect'
+                         :position: [4, 92, 8]
+                       - :name: 'Ingress DLTC BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper side Loss of Tandem Connection Defect'
+                         :position: [4, 100, 8]
+                       - :name: 'Ingress DOCI BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Open Connection Indication Defect'
+                         :position: [4, 108, 8]
+                       - :name: 'Ingress DLCK BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Locked Defect'
+                         :position: [4, 116, 8]
+                       - :name: 'Ingress DBIAE BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Backward Incoming Alignment Err Defect'
+                         :position: [4, 124, 8]
+                       - :name: 'Ingress DBDI BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Backward Defect Indication Defect'
+                         :position: [4, 132, 8]
+                       - :name: 'Ingress DIAE BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Incoming Alignment Err Defect'
+                         :position: [4, 140, 8]
+                       - :name: 'Ingress APS Change Alarm BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Auto Protection Switching change alarm bus'
+                         :position: [4, 148, 8]
+                       - :name: 'Ingress DAIS BUS 2'
+                         :type: 'unsigned short'
+                         :description: 'Ingress mapper Alarm Indication Signal Defect'
+                         :position: [4, 156, 8]
+                       - :name: 'Egress DCSF'
+                         :type: 'unsigned short'
+                         :description: 'Host side Client Signal Fail Defect'
+                         :position: [4, 164, 1]
+                       - :name: 'Egress DPLM'
+                         :type: 'unsigned short'
+                         :description: 'Host side Payload Mismatch Defect'
+                         :position: [4, 165, 1]
+                       - :name: 'Egress DDEG BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Degrade Defect'
+                         :position: [4, 166, 8]
+                       - :name: 'Egress DTIM BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Trace Identifier Mismatch Defect'
+                         :position: [4, 174, 8]
+                       - :name: 'Egress DLTC BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Loss of Tandem Connection Defect'
+                         :position: [4, 182, 8]
+                       - :name: 'Egress DOCI BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host Side Open Connection Indication Defect'
+                         :position: [4, 190, 8]
+                       - :name: 'Egress DLCK BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Locked Defect'
+                         :position: [4, 198, 8]
+                       - :name: 'Egress DBIAE BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Backward Incoming Alignment Err Defect'
+                         :position: [4, 206, 8]
+                       - :name: 'Egress DBDI BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Backward Defect Indication Defect'
+                         :position: [4, 214, 8]
+                       - :name: 'Egress DIAE BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Incoming Alignment Err Defect'
+                         :position: [4, 222, 8]
+                       - :name: 'Egress APS Change Alarm BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Auto Protection Switching change alarm bus'
+                         :position: [4, 230, 8]
+                       - :name: 'Egress DAIS BUS'
+                         :type: 'unsigned short'
+                         :description: 'Host side Alarm Indication Signal Defect'
+                         :position: [4, 238, 8]
+
+                - :cmd: 'Set Consequent Actions Control'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x30, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Direction'
+                        :type: 'Choice'
+                        :choices: ['1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                      - :name: 'Global CA Disable'
+                        :type: 'Choice'
+                        :choices: ['0 - Enable', '1 - Disable']
+                        :position: [7, 0, 1]
+                      - :name: 'TIM trigger CA Dis'
+                        :type: 'Choice'
+                        :choices: ['0 - Enable', '1 - Disable']
+                        :position: [7, 1, 1]
+                      - :name: 'LF Or Unframed PRBS Select'
+                        :type: 'Choice'
+                        :choices: ['0 - Client to LF', '1 - Client to Unframed PRBS31']
+                        :position: [7, 2, 1]
+                      - :name: 'AIS Or Unframed PRBS Select'
+                        :type: 'Choice'
+                        :choices: ['0 - Client to ODU-AIS', '1 - Client to Unframed PRBS31']
+                        :position: [7, 3, 1]
+                      - :name: 'FTFL AIS Overwrite Ctrl'
+                        :type: 'Choice'
+                        :choices: ['0 - FTFL Overwritten', '1 - FTFL Not Overwritten']
+                        :position: [7, 4, 1]
+
+                - :cmd: 'Set Maintenance Signal'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x2E, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Direction'
+                        :type: 'Choice'
+                        :choices: ['1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                      - :name: 'Insertion Enable'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [7, 0, 1]
+                      - :name: 'Maintenance Signal'
+                        :type: 'Choice'
+                        :choices: ['0 - ODUk-AIS', '1 - ODUk-LCK', '2 - ODUk-OCI']
+                        :position: [7, 1, 2]
+
+                # - :cmd: 'Set BIP8 Signal Degrade'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x10, 0x00, 0x34, 0x00, 0x04, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'Select Channel'
+                #         :type: 'Choice'
+                #         :choices: ['1 - ChannelA', '2 - ChannelB']
+                #         :position: [6, 0, 4]
+                #       - :name: 'Overhead Level'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Line', '1 - Map']
+                #         :position: [6, 4, 1]
+                #       - :name: 'Direction'
+                #         :type: 'Choice'
+                #         :choices: ['1 - Ingress', '2 - Egress']
+                #         :position: [6, 6, 2]
+                #       - :name: 'Mode'
+                #         :type: 'Choice'
+                #         :choices: ['0 - BER', '1 - DEGTHR']
+                #         :position: [7, 0, 1]
+                #       - :name: 'Layer'
+                #         :type: 'Choice'
+                #         :choices: ['0 - TCM1', '1 - TCM2', '2 - TCM3', '3 - TCM4', '4 - TCM5', '5 - TCM6',
+                #                    '6 - PM', '7 - SM']
+                #         :position: [7, 1, 3]
+                #       - :name: 'DEGTHR'
+                #         :type: 'Hexadecimal'
+                #         :position: [8, 0, 32]
+                #       - :name: 'AccumBad'
+                #         :type: 'Number'
+                #         :range: [ 0, 255]
+                #         :position: [12, 0, 8]
+                #       - :name: 'AccumGood'
+                #         :type: 'Number'
+                #         :range: [ 0, 255]
+                #         :position: [13, 0, 8]
+                #       - :name: 'Exponent'
+                #         :type: 'Number'
+                #         :range: [ 0, 255]
+                #         :position: [14, 0, 8]
+                #       - :name: 'Mantissa'
+                #         :type: 'Number'
+                #         :range: [ 0, 255]
+                #         :position: [15, 0, 8]
+
+                - :cmd: 'Get BIP8 Signal Degrade'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xC8, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Direction'
+                        :type: 'Choice'
+                        :choices: ['1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                      - :name: 'Layer'
+                        :type: 'Choice'
+                        :choices: ['0 - TCM1', '1 - TCM2', '2 - TCM3', '3 - TCM4', '4 - TCM5', '5 - TCM6',
+                                   '6 - PM', '7 - SM']
+                        :position: [7, 0, 3]
+                  :response-decode:
+                       - :name: 'DEGTHR'
+                         :type: 'unsigned short'
+                         :description: 'ITU G.806 MI_LM_DEGTHR Frame loss ratio'
+                         :position: [4, 0, 32]
+                       - :name: 'AccumBad'
+                         :type: 'unsigned short'
+                         :description: 'ITU G.806 MI_LM_DEGM Consequentive bad seconds to get DEG'
+                         :position: [8, 0, 8]
+                       - :name: 'AccumGood'
+                         :type: 'unsigned short'
+                         :description: 'ITU G.806 MI_LM_M Consequentive good seconds to clear DEG'
+                         :position: [9, 0, 8]
+                       - :name: 'Exponent'
+                         :type: 'unsigned short'
+                         :description: 'Exponent of DEG'
+                         :position: [10, 0, 8]
+                       - :name: 'Mantissa'
+                         :type: 'unsigned short'
+                         :description: 'Mantissa of DEG'
+                         :position: [11, 0, 8]
+
+                - :cmd: 'Get Hardware Alarm Interfaces'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xBF, 0x00, 0x10, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Interface Signal'
+                        :type: 'Choice'
+                        :choices: ['0 - Server Signal Degrade', '1 - Server Signal Fail', '2 - Laser Off Ouput']
+                        :position: [6, 4, 2]
+                  :response-decode:
+                       - :name: 'Ingress Staircase dLOL'
+                         :type: 'unsigned short'
+                         :description: 'Staircase dLOL'
+                         :position: [4, 0, 1]
+                       - :name: 'Ingress Staircase dLOFLAEN Or'
+                         :type: 'unsigned short'
+                         :description: 'Staircase dLOFLAEN Or'
+                         :position: [4, 1, 1]
+                       - :name: 'Ingress Staircase dLOF'
+                         :type: 'unsigned short'
+                         :description: 'Staircase dLOF'
+                         :position: [4, 2, 1]
+                       - :name: 'Ingress SDFEC dLOF'
+                         :type: 'unsigned short'
+                         :description: 'SDFEC dLOF'
+                         :position: [4, 3, 1]
+                       - :name: 'Ingress dLOM'
+                         :type: 'unsigned short'
+                         :description: 'dLOM'
+                         :position: [4, 4, 1]
+                       - :name: 'Ingress dCSF2'
+                         :type: 'unsigned short'
+                         :description: 'dCSF2'
+                         :position: [4, 5, 1]
+                       - :name: 'Ingress dPLM2'
+                         :type: 'unsigned short'
+                         :description: 'dPLM2'
+                         :position: [4, 6, 1]
+                       - :name: 'Ingress dDEG Bus2'
+                         :type: 'unsigned short'
+                         :description: 'dDEG Bus2'
+                         :position: [4, 7, 1]
+                       - :name: 'Ingress dTIM Bus2'
+                         :type: 'unsigned short'
+                         :description: 'dTIM Bus2'
+                         :position: [4, 8, 1]
+                       - :name: 'Ingress dLTC Bus2'
+                         :type: 'unsigned short'
+                         :description: 'dLTC Bus2'
+                         :position: [4, 9, 1]
+                       - :name: 'Ingress dOCI Bus2'
+                         :type: 'unsigned short'
+                         :description: 'dOCI Bus2'
+                         :position: [4, 10, 1]
+                       - :name: 'Ingress dLCK Bus2'
+                         :type: 'unsigned short'
+                         :description: 'dLCK Bus2'
+                         :position: [4, 11, 1]
+                       - :name: 'Ingress dCSF1'
+                         :type: 'unsigned short'
+                         :description: 'dCSF1'
+                         :position: [4, 12, 1]
+                       - :name: 'Ingress dPLM1'
+                         :type: 'unsigned short'
+                         :description: 'dPLM1'
+                         :position: [4, 13, 1]
+                       - :name: 'Ingress dDEG Bus1'
+                         :type: 'unsigned short'
+                         :description: 'dDEG Bus1'
+                         :position: [4, 14, 1]
+                       - :name: 'Ingress dTIM Bus1'
+                         :type: 'unsigned short'
+                         :description: 'dTIM Bus1'
+                         :position: [4, 15, 1]
+                       - :name: 'Ingress dLTC Bus1'
+                         :type: 'unsigned short'
+                         :description: 'dLTC Bus1'
+                         :position: [6, 0, 1]
+                       - :name: 'Ingress dOCI Bus1'
+                         :type: 'unsigned short'
+                         :description: 'dOCI Bus1'
+                         :position: [6, 1, 1]
+                       - :name: 'Ingress dLCK Bus1'
+                         :type: 'unsigned short'
+                         :description: 'dLCK Bus1'
+                         :position: [6, 2, 1]
+                       - :name: 'Ingress PCS66B OLA'
+                         :type: 'unsigned short'
+                         :description: 'PCS66B OLA'
+                         :position: [6, 3, 1]
+                       - :name: 'Ingress PCS High BER'
+                         :type: 'unsigned short'
+                         :description: 'PCS High BER'
+                         :position: [6, 4, 1]
+                       - :name: 'Ingress Encryption interruption'
+                         :type: 'unsigned short'
+                         :description: 'Encryption interruption'
+                         :position: [6, 5, 1]
+                       - :name: 'Ingress dLOFLOM'
+                         :type: 'unsigned short'
+                         :description: 'dLOFLOM'
+                         :position: [6, 6, 1]
+
+                       - :name: 'Ingress TCM1-dAIS 1'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 0, 1]
+                       - :name: 'Ingress TCM2-dAIS 1'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 1, 1]
+                       - :name: 'Ingress TCM3-dAIS 1'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 2, 1]
+                       - :name: 'Ingress TCM4-dAIS 1'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 3, 1]
+                       - :name: 'Ingress TCM5-dAIS 1'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 4, 1]
+                       - :name: 'Ingress TCM6-dAIS 1'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 5, 1]
+                       - :name: 'Ingress PM-dAIS 1'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 6, 1]
+                       - :name: 'Ingress TCM1-dAIS 2'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 8, 1]
+                       - :name: 'Ingress TCM2-dAIS 2'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 9, 1]
+                       - :name: 'Ingress TCM3-dAIS 2'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 10, 1]
+                       - :name: 'Ingress TCM4-dAIS 2'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 11, 1]
+                       - :name: 'Ingress TCM5-dAIS 2'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 12, 1]
+                       - :name: 'Ingress TCM6-dAIS 2'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 13, 1]
+                       - :name: 'Ingress PM-dAIS 2'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [8, 14, 1]
+
+                       - :name: 'Egress External dLOS'
+                         :type: 'unsigned short'
+                         :description: 'dLOS'
+                         :position: [10, 0, 1]
+                       - :name: 'Egress dLOR'
+                         :type: 'unsigned short'
+                         :description: 'dLOR'
+                         :position: [10, 1, 1]
+                       - :name: 'Egress dLOFLANE'
+                         :type: 'unsigned short'
+                         :description: 'dLOFLANE'
+                         :position: [10, 2, 1]
+                       - :name: 'Egress dLOL'
+                         :type: 'unsigned short'
+                         :description: 'dLOL'
+                         :position: [10, 3, 1]
+                       - :name: 'Egress dLOF'
+                         :type: 'unsigned short'
+                         :description: 'dLOF'
+                         :position: [10, 4, 1]
+                       - :name: 'Egress dLOM'
+                         :type: 'unsigned short'
+                         :description: 'dLOM'
+                         :position: [10, 5, 1]
+                       - :name: 'Egress dDEG'
+                         :type: 'unsigned short'
+                         :description: 'dDEG'
+                         :position: [10, 6, 1]
+                       - :name: 'Egress dTIM'
+                         :type: 'unsigned short'
+                         :description: 'dTIM'
+                         :position: [10, 7, 1]
+                       - :name: 'Egress dLTC'
+                         :type: 'unsigned short'
+                         :description: 'dLTC'
+                         :position: [10, 8, 1]
+                       - :name: 'Egress dOCI'
+                         :type: 'unsigned short'
+                         :description: 'dOCI'
+                         :position: [10, 9, 1]
+                       - :name: 'Egress dLCK'
+                         :type: 'unsigned short'
+                         :description: 'dLCK'
+                         :position: [10, 10, 1]
+                       - :name: 'Egress PCS66B OLA'
+                         :type: 'unsigned short'
+                         :description: 'PCS66B OLA'
+                         :position: [10, 11, 1]
+                       - :name: 'Egress High BER'
+                         :type: 'unsigned short'
+                         :description: 'High BER'
+                         :position: [10, 12, 1]
+
+                       - :name: 'Egress TCM1-dAIS'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [12, 0, 1]
+                       - :name: 'Egress TCM2-dAIS'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [12, 1, 1]
+                       - :name: 'Egress TCM3-dAIS'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [12, 2, 1]
+                       - :name: 'Egress TCM4-dAIS'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [12, 3, 1]
+                       - :name: 'Egress TCM5-dAIS'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [12, 4, 1]
+                       - :name: 'Egress TCM6-dAIS'
+                         :type: 'unsigned short'
+                         :description: 'dAIS'
+                         :position: [12, 5, 1]
+
+                       - :name: 'Egress Polarity 0-Acitve Low  1-Active High'
+                         :type: 'unsigned short'
+                         :description: 'Egress Polarity'
+                         :position: [10, 0, 1]
+                       - :name: 'Ingress Polarity 0-Acitve Low  1-Active High'
+                         :type: 'unsigned short'
+                         :description: 'Ingress Polarity'
+                         :position: [11, 0, 1]
+
+                # - :cmd: 'Set Hardware Alarm Interfaces'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x14, 0x00, 0x3B, 0x00, 0x04, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'Select Channel'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                #         :position: [6, 0, 4]
+                #       - :name: 'Interface Signal'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Server Signal Degrade', '1 - Server Signal Fail', '2 - Laser Off Ouput']
+                #         :position: [6, 4, 2]
+                #       - :name: 'Direction'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                #         :position: [6, 6, 2]
+                #       - :name: 'DefectMaskIngressLow'
+                #         :type: 'Number'
+                #         :range: [0, 65535]
+                #         :position: [7, 0, 16]
+                #       - :name: 'DefectMaskIngressHigh'
+                #         :type: 'Number'
+                #         :range: [0, 65535]
+                #         :position: [9, 0, 16]
+                #       - :name: 'DefectMaskIngressAIS'
+                #         :type: 'Number'
+                #         :range: [0, 65535]
+                #         :position: [11, 0, 16]
+                #       - :name: 'DefectMaskEgress'
+                #         :type: 'Number'
+                #         :range: [0, 65535]
+                #         :position: [13, 0, 16]
+                #       - :name: 'DefectMaskEgressAIS'
+                #         :type: 'Number'
+                #         :range: [0, 255]
+                #         :position: [15, 0, 8]
+                #       - :name: 'Polarity'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Active Low', '1 - Active High']
+                #         :position: [16, 0, 1]
+
+                #Traffic Performance
+                - :cmd: 'Get Error Correction Statistics'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xA8, 0x00, 0xAC, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Interface Signal'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                      - :name: 'qAccBitCount'
+                        :type: 'unsigned short'
+                        :description: 'qAccBitCount'
+                        :position: [4, 0, 64]
+                      - :name: 'qAccCorrectedErrCount'
+                        :type: 'unsigned short'
+                        :description: 'qAccCorrectedErrCount'
+                        :position: [12, 0, 64]
+                      - :name: 'qAccCorrected0Count'
+                        :type: 'unsigned short'
+                        :description: 'qAccCorrected0Count'
+                        :position: [20, 0, 64]
+                      - :name: 'qAccUncorrectedCodewordCount'
+                        :type: 'unsigned short'
+                        :description: 'qAccUncorrectedCodewordCount'
+                        :position: [28, 0, 64]
+
+                - :cmd: 'Get OTU Error Statistics'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x08, 0x00, 0xA9, 0x00, 0x34, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'qAccFasBitCount'
+                         :type: 'unsigned short'
+                         :description: 'Accumulated FAS bit count'
+                         :position: [4, 0, 64]
+                       - :name: 'qAccFasErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Accumulated FAS Error count'
+                         :position: [12, 0, 64]
+                       - :name: 'qMaxFasBitCount'
+                         :type: 'unsigned short'
+                         :description: 'Instantaneous FAS Bit count for max Instantaneous FAS err count'
+                         :position: [20, 0, 64]
+                       - :name: 'qMaxFasErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Max Instantaneous FAS err count'
+                         :position: [28, 0, 64]
+                       - :name: 'qMinFasBitCount'
+                         :type: 'unsigned short'
+                         :description: 'Instantaneous FAS Bit count for min Instantaneous FAS err count'
+                         :position: [36, 0, 64]
+                       - :name: 'qMinFasErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Min Instantaneous FAS err count'
+                         :position: [44, 0, 64]
+
+                - :cmd: 'Get OTN Counters'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xB4, 0x00, 0x88, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 2]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'qSMBIPCount'
+                         :type: 'unsigned short'
+                         :description: 'SM Section BIP8 count'
+                         :position: [4, 0, 64]
+                       - :name: 'qPMBIPCount'
+                         :type: 'unsigned short'
+                         :description: 'PM Path BIP8 count'
+                         :position: [12, 0, 64]
+                       - :name: 'qTCM6BIPCount'
+                         :type: 'unsigned short'
+                         :description: 'TMC6 BIP8 count'
+                         :position: [20, 0, 64]
+                       - :name: 'qTCM5BIPCount'
+                         :type: 'unsigned short'
+                         :description: 'TMC5 BIP8 count'
+                         :position: [28, 0, 64]
+                       - :name: 'qTCM4BIPCount'
+                         :type: 'unsigned short'
+                         :description: 'TMC4 BIP8 count'
+                         :position: [36, 0, 64]
+                       - :name: 'qTCM3BIPCount'
+                         :type: 'unsigned short'
+                         :description: 'TMC3 BIP8 count'
+                         :position: [44, 0, 64]
+                       - :name: 'qTCM2BIPCount'
+                         :type: 'unsigned short'
+                         :description: 'TMC2 BIP8 count'
+                         :position: [52, 0, 64]
+                       - :name: 'qTCM1BIPCount'
+                         :type: 'unsigned short'
+                         :description: 'TMC1 BIP8 count'
+                         :position: [60, 0, 64]
+                       - :name: 'qSMBEICount'
+                         :type: 'unsigned short'
+                         :description: 'SM Section BEI count'
+                         :position: [68, 0, 64]
+                       - :name: 'qPMBEICount'
+                         :type: 'unsigned short'
+                         :description: 'PM Path BEI count'
+                         :position: [76, 0, 64]
+                       - :name: 'qTCM6BEICount'
+                         :type: 'unsigned short'
+                         :description: 'TMC6 BEI count'
+                         :position: [84, 0, 64]
+                       - :name: 'qTCM5BEICount'
+                         :type: 'unsigned short'
+                         :description: 'TMC5 BEI count'
+                         :position: [92, 0, 64]
+                       - :name: 'qTCM4BEICount'
+                         :type: 'unsigned short'
+                         :description: 'TMC4 BEI count'
+                         :position: [100, 0, 64]
+                       - :name: 'qTCM3BEICount'
+                         :type: 'unsigned short'
+                         :description: 'TMC3 BEI count'
+                         :position: [108, 0, 64]
+                       - :name: 'qTCM2BEICount'
+                         :type: 'unsigned short'
+                         :description: 'TMC2 BEI count'
+                         :position: [116, 0, 64]
+                       - :name: 'qTCM1BEICount'
+                         :type: 'unsigned short'
+                         :description: 'TMC1 BEI count'
+                         :position: [124, 0, 64]
+                       - :name: 'DefectSecondNE'
+                         :type: 'unsigned short'
+                         :description: 'DefectSecondNE'
+                         :position: [132, 0, 8]
+                       - :name: 'DefectSecondFE'
+                         :type: 'unsigned short'
+                         :description: 'DefectSecondFE'
+                         :position: [133, 0, 8]
+
+                - :cmd: 'Get PCS Error Statistics'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xA4, 0x00, 0x64, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'qAccBip8Count'
+                         :type: 'unsigned short'
+                         :description: 'Accumulated BIP8 count'
+                         :position: [4, 0, 64]
+                       - :name: 'qAccBip8ErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Accumulated BIP8 error count'
+                         :position: [12, 0, 64]
+                       - :name: 'qAccSHCount'
+                         :type: 'unsigned short'
+                         :description: 'Accumulated sync header count'
+                         :position: [20, 0, 64]
+                       - :name: 'qAccSHErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Accumulated sync header error count'
+                         :position: [28, 0, 64]
+                       - :name: 'qMaxBip8Count'
+                         :type: 'unsigned short'
+                         :description: 'Instantaneous BIP8 count for max Instantaneous BIP8 Err count'
+                         :position: [36, 0, 64]
+                       - :name: 'qMaxBip8ErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Max Instantaneous BIP8 error count'
+                         :position: [44, 0, 64]
+                       - :name: 'qMaxSHCount'
+                         :type: 'unsigned short'
+                         :description: 'Instantaneous sync header count for max Instantaneous sync header Err count'
+                         :position: [52, 0, 64]
+                       - :name: 'qMaxSHErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Max Instantaneous sync header error count'
+                         :position: [60, 0, 64]
+                       - :name: 'qMinBip8Count'
+                         :type: 'unsigned short'
+                         :description: 'Instantaneous BIP8 count for min Instantaneous BIP8 Err count'
+                         :position: [68, 0, 64]
+                       - :name: 'qMinBip8ErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Min Instantaneous BIP8 error count'
+                         :position: [76, 0, 64]
+                       - :name: 'qMinSHCount'
+                         :type: 'unsigned short'
+                         :description: 'Instantaneous sync header count for min Instantaneous sync header Err count'
+                         :position: [84, 0, 64]
+                       - :name: 'qMinSHErrCount'
+                         :type: 'unsigned short'
+                         :description: 'Min Instantaneous sync header error count'
+                         :position: [92, 0, 64]
+
+                - :cmd: 'Get Ethernet Counters'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xB5, 0x00, 0x84, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'qEtherStatsOctes'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsOctes'
+                         :position: [4, 0, 64]
+                       - :name: 'qEtherStatsPkts'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsPkts'
+                         :position: [12, 0, 64]
+                       - :name: 'qEtherStatsCRCAlignErr'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsCRCAlignErr'
+                         :position: [20, 0, 64]
+                       - :name: 'qEtherStatsUndersizePkts'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsUndersizePkts'
+                         :position: [28, 0, 64]
+                       - :name: 'qEtherStatsOversizePkts'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsOversizePkts'
+                         :position: [36, 0, 64]
+                       - :name: 'qEtherStatsFragments'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsFragments'
+                         :position: [44, 0, 64]
+                       - :name: 'qEtherStatsJabbers'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsJabbers'
+                         :position: [52, 0, 64]
+                       - :name: 'qEtherStatsBroadcastPkts'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsBroadcastPkts'
+                         :position: [60, 0, 64]
+                       - :name: 'qEtherStatsMulticastPkts'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsMulticastPkts'
+                         :position: [68, 0, 64]
+                       - :name: 'qEtherStatsPkts64Octets'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsPkts64Octets'
+                         :position: [76, 0, 64]
+                       - :name: 'qEtherStatsPkts65to127Octets'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsPkts65to127Octets'
+                         :position: [84, 0, 64]
+                       - :name: 'qEtherStatsPkts128to255Octets'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsPkts128to255Octets'
+                         :position: [92, 0, 64]
+                       - :name: 'qEtherStatsPkts256to511Octets'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsPkts256to511Octets'
+                         :position: [100, 0, 64]
+                       - :name: 'qEtherStatsPkts512to1023Octets'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsPkts512to1023Octets'
+                         :position: [108, 0, 64]
+                       - :name: 'qEtherStatsPkts1024to1518Octets'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsPkts1024to1518Octets'
+                         :position: [116, 0, 64]
+                       - :name: 'qEtherStatsPkts1518toMaxOctets'
+                         :type: 'unsigned short'
+                         :description: 'qEtherStatsPkts1518toMaxOctets'
+                         :position: [124, 0, 64]
+
+                - :cmd: 'Set Max Frame Length'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x31, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                      - :name: 'Max Frame Length'
+                        :type: 'Number'
+                        :range: [ 0, 32767 ]
+                        :position: [7, 0, 16]
+
+                - :cmd: 'Set Traffic Performance Monitoring'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x46, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Enable Statistics'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [6, 0, 1]
+                      - :name: 'Latch Source'
+                        :type: 'Choice'
+                        :choices: ['0 - Manual', '1 - External']
+                        :position: [7, 0, 1]
+
+
+                #Overhead Processor
+                - :cmd: 'Get Payload Type'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xB6, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Overhead Type'
+                        :type: 'Choice'
+                        :choices: ['0 - Sink', '1 - Source']
+                        :position: [6, 5, 1]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'bPTIset'
+                         :type: 'unsigned short'
+                         :description: 'bPTIset'
+                         :position: [4, 0, 8]
+                       - :name: 'bPTIMode 0-Bypass 1-Insert'
+                         :type: 'unsigned short'
+                         :description: 'bPTIMode'
+                         :position: [5, 0, 1]
+                       - :name: 'bAcceptedPTI'
+                         :type: 'unsigned short'
+                         :description: 'bAcceptedPTI'
+                         :position: [6, 0, 8]
+                       - :name: 'bmPLMStatus 0-NotAssert 1-Assert'
+                         :type: 'unsigned short'
+                         :description: 'bmPLMStatus'
+                         :position: [7, 0, 1]
+
+                - :cmd: 'Set Payload Type'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x26, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Overhead Type'
+                        :type: 'Choice'
+                        :choices: ['0 - Sink', '1 - Source']
+                        :position: [6, 5, 1]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                      - :name: 'PTI Value'
+                        :type: 'Number'
+                        :range: [ 0, 255 ]
+                        :position: [7, 0, 8]
+                      - :name: 'PTI Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - Bypass', '1 - Insert']
+                        :position: [8, 0, 1]
+
+                - :cmd: 'Get TTI'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xB7, 0x00, 0x88, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Overhead Type'
+                        :type: 'Choice'
+                        :choices: ['0 - Sink', '1 - Source']
+                        :position: [6, 5, 1]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                      - :name: 'OTN Layer'
+                        :type: 'Choice'
+                        :choices: ['0 - TCM1', '1 - TCM2', '2 - TCM3', '3 - TCM4',
+                                   '4 - TCM5', '5 - TCM6', '6 - PM', '7 - SM']
+                        :position: [7, 0, 3]
+                  :response-decode:
+                       - :name: 'aTTI_SAPIset'
+                         :type: 'unsigned short'
+                         :description: 'aTTI_SAPIset'
+                         :position: [4, 0, 128]
+                       - :name: 'aTTI_DAPIset'
+                         :type: 'unsigned short'
+                         :description: 'aTTI_DAPIset'
+                         :position: [20, 0, 128]
+                       - :name: 'aTTI_OSset'
+                         :type: 'unsigned short'
+                         :description: 'aTTI_OSset'
+                         :position: [36, 0, 256]
+                       - :name: 'bmTTIMode 0-Bypass 1-Insert'
+                         :type: 'unsigned short'
+                         :description: 'bmTTIMode'
+                         :position: [68, 0, 1]
+                       - :name: 'bmTIMDetMo 0-dTIM Off 1-dTIM SAPI 2-dTIM DAPI 3-dTIM SAPI&DAPI'
+                         :type: 'unsigned short'
+                         :description: 'bmTIMDetMo'
+                         :position: [69, 0, 2]
+                       - :name: 'aTTI_SAPI_Acc'
+                         :type: 'unsigned short'
+                         :description: 'aTTI_SAPI_Acc'
+                         :position: [70, 0, 128]
+                       - :name: 'aTTI_DAPI_Acc'
+                         :type: 'unsigned short'
+                         :description: 'aTTI_DAPI_Acc'
+                         :position: [86, 0, 128]
+                       - :name: 'aTTI_OS_Acc'
+                         :type: 'unsigned short'
+                         :description: 'aTTI_OS_Acc'
+                         :position: [102, 0, 256]
+                       - :name: 'bmTTIStatus 0-Bypass 1-Insert'
+                         :type: 'unsigned short'
+                         :description: 'bmTTIStatus'
+                         :position: [135, 0, 1]
+
+                - :cmd: 'Get OHA Global Status'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xB9, 0x00, 0x2C, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'Interface Mode 0-OHA SGMII Powered down  1-ReducedSpeed  2-FullSpeed'
+                         :type: 'unsigned short'
+                         :description: 'Interface Mode'
+                         :position: [4, 0, 2]
+                       - :name: 'LoopBack Mode 0-None  1-TXPCS Tx to RXPCS Rx  2-RXMAC Tx to TXMAC Rx'
+                         :type: 'unsigned short'
+                         :description: 'LoopBack Mode'
+                         :position: [4, 2, 3]
+                       - :name: 'Discard Address Mismatch'
+                         :type: 'unsigned short'
+                         :description: 'Discard Address Mismatch'
+                         :position: [4, 5, 1]
+                       - :name: 'Link Status'
+                         :type: 'unsigned short'
+                         :description: 'Link Status'
+                         :position: [4, 6, 1]
+                       - :name: 'Source Addr'
+                         :type: 'unsigned short'
+                         :description: 'Source Addr'
+                         :position: [5, 0, 48]
+                       - :name: 'Destination Addr'
+                         :type: 'unsigned short'
+                         :description: 'Destination Addr'
+                         :position: [11, 0, 48]
+                       - :name: 'dEtherStatsOctets'
+                         :type: 'unsigned short'
+                         :description: 'dEtherStatsOctets'
+                         :position: [20, 0, 32]
+                       - :name: 'dEtherStatsPkts'
+                         :type: 'unsigned short'
+                         :description: 'dEtherStatsPkts'
+                         :position: [24, 0, 32]
+                       - :name: 'dEtherStatsCRCAlignErr'
+                         :type: 'unsigned short'
+                         :description: 'dEtherStatsCRCAlignErr'
+                         :position: [28, 0, 32]
+                       - :name: 'dEtherStatsUndersizePkts'
+                         :type: 'unsigned short'
+                         :description: 'dEtherStatsUndersizePkts'
+                         :position: [32, 0, 32]
+                       - :name: 'dSplitterInvalidPortID'
+                         :type: 'unsigned short'
+                         :description: 'dSplitterInvalidPortID'
+                         :position: [36, 0, 32]
+                       - :name: 'dSplitterSizeErr'
+                         :type: 'unsigned short'
+                         :description: 'dSplitterSizeErr'
+                         :position: [40, 0, 32]
+
+                - :cmd: 'Set OHA Global'
+                  :type: 'DSP-API'
+                  :cmdword: [0x14, 0x00, 0x32, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Interface Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - OHA SGMII Power down', '1 - ReducedSpeed', '2 - FullSpeed']
+                        :position: [6, 0, 2]
+                      - :name: 'Loopback Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - None', '1 - TXPCS Tx to RXPCS Rx', '2 - RXMAC Tx to TXMAC Rx']
+                        :position: [6, 2, 3]
+                      - :name: 'Discard Addr Mismatch'
+                        :type: 'Choice'
+                        :choices: ['0 - No Discard', '1 - Discard']
+                        :position: [6, 5, 1]
+                      - :name: 'SourceAddr'
+                        :type: 'Hexadecimal'
+                        :position: [7, 0, 48]
+                      - :name: 'DestinationAddr'
+                        :type: 'Hexadecimal'
+                        :position: [13, 0, 48]
+
+                - :cmd: 'Get Overhead Termination Ctrl'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xBB, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Overhead Type'
+                        :type: 'Choice'
+                        :choices: ['0 - Sink', '1 - Source']
+                        :position: [6, 5, 1]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 5, 2]
+                  :response-decode:
+                       - :name: 'TCM1 0-Disable  1-Enable'
+                         :type: 'unsigned short'
+                         :description: 'TCM1'
+                         :position: [4, 0, 1]
+                       - :name: 'TCM2'
+                         :type: 'unsigned short'
+                         :description: 'TCM2'
+                         :position: [4, 1, 1]
+                       - :name: 'TCM3'
+                         :type: 'unsigned short'
+                         :description: 'TCM3'
+                         :position: [4, 2, 1]
+                       - :name: 'TCM4'
+                         :type: 'unsigned short'
+                         :description: 'TCM4'
+                         :position: [4, 3, 1]
+                       - :name: 'TCM5'
+                         :type: 'unsigned short'
+                         :description: 'TCM5'
+                         :position: [4, 4, 1]
+                       - :name: 'TCM6'
+                         :type: 'unsigned short'
+                         :description: 'TCM6'
+                         :position: [4, 5, 1]
+                       - :name: 'PM'
+                         :type: 'unsigned short'
+                         :description: 'PM'
+                         :position: [4, 6, 1]
+                       - :name: 'SM'
+                         :type: 'unsigned short'
+                         :description: 'SM'
+                         :position: [4, 7, 1]
+                       - :name: 'Termination for APS'
+                         :type: 'unsigned short'
+                         :description: 'Termination for APS'
+                         :position: [5, 0, 1]
+                       - :name: 'Termination for FTFL'
+                         :type: 'unsigned short'
+                         :description: 'Termination for FTFL'
+                         :position: [5, 1, 1]
+                       - :name: 'Termination for CSF'
+                         :type: 'unsigned short'
+                         :description: 'Termination for CSF'
+                         :position: [5, 2, 1]
+
+                - :cmd: 'Set Overhead Termination Ctrl'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x35, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Overhead Type'
+                        :type: 'Choice'
+                        :choices: ['0 - Sink', '1 - Source']
+                        :position: [6, 5, 1]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 5, 2]
+                      - :name: 'Termination'
+                        :type: 'Choice'
+                        :choices: ['1 - TCM1', '2 - TCM2', '4 - TCM3', '8 - TCM4',
+                                   '16 - TCM5', '32 - TCM6', '64 - PM', '128 - SM']
+                        :position: [7, 0, 8]
+                      - :name: 'OHTerm'
+                        :type: 'Choice'
+                        :choices: ['1 - APS', '2 - FTFL', '4 - CSF']
+                        :position: [8, 0, 3]
+
+                - :cmd: 'Get APS Channels'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xBD, 0x00, 0x28, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Overhead Type'
+                        :type: 'Choice'
+                        :choices: ['0 - Sink', '1 - Source']
+                        :position: [6, 5, 1]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'bPTIset'
+                         :type: 'unsigned short'
+                         :description: 'bPTIset'
+                         :position: [4, 0, 8]
+
+                # - :cmd: 'Set APS Channels'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x10, 0x00, 0x39, 0x00, 0x04, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'Select Channel'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                #         :position: [6, 0, 4]
+                #       - :name: 'Overhead Level'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Line', '1 - Map']
+                #         :position: [6, 4, 1]
+                #       - :name: 'Overhead Type'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Sink', '1 - Source']
+                #         :position: [6, 5, 1]
+                #       - :name: 'Path Direction'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                #         :position: [6, 6, 2]
+                #       - :name: 'ODU Layer'
+                #         :type: 'Choice'
+                #         :choices: ['0 - TCM1', '1 - TCM2', '2 - TCM3', '3 - TCM4', '4 - TCM5',
+                #                    '5 - TCM6', '6 - ODU Path', '7 - Server Layer Trail']
+                #         :position: [7, 0, 3]
+                #       - :name: 'Mode'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Disable', '1 - Enable']
+                #         :position: [8, 0, 1]
+                #       - :name: 'APSByte1'
+                #         :type: 'Number'
+                #         :range: [ 0, 255 ]
+                #         :position: [9, 0, 1]
+                #       - :name: 'APSByte2'
+                #         :type: 'Number'
+                #         :range: [ 0, 255 ]
+                #         :position: [10, 0, 1]
+                #       - :name: 'APSByte3'
+                #         :type: 'Number'
+                #         :range: [ 0, 255 ]
+                #         :position: [11, 0, 1]
+                #       - :name: 'APSByte4'
+                #         :type: 'Number'
+                #         :range: [ 0, 255 ]
+                #         :position: [12, 0, 1]
+
+                - :cmd: 'Get FTFL Channel'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xBE, 0x00, 0x08, 0x01, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Overhead Type'
+                        :type: 'Choice'
+                        :choices: ['0 - Sink', '1 - Source']
+                        :position: [6, 5, 1]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+
+                - :cmd: 'Get Delay Measurement Mode'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xBC, 0x00, 0x0C, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Side'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'Description: 0 - This node sources the DM bit and measures the delay
+                                 on the associated overhead sink '
+                         :type: 'unsigned short'
+                         :description: 'bModeDMp'
+                         :position: [3, 0, 8]
+                       - :name: '1 - Intermediate node that is transparent to the selected DM bit'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMp'
+                         :position: [3, 0, 8]
+                       - :name: '2 - End node tha loops data from the Overhead Sink to associated overhead source'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMp'
+                         :position: [3, 0, 8]
+                       - :name: 'bModeDMp'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMp'
+                         :position: [4, 0, 3]
+                       - :name: 'bModeDMt6'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMt6'
+                         :position: [5, 0, 3]
+                       - :name: 'bModeDMt5'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMt5'
+                         :position: [6, 0, 3]
+                       - :name: 'bModeDMt4'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMt4'
+                         :position: [7, 0, 3]
+                       - :name: 'bModeDMt3'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMt3'
+                         :position: [8, 0, 3]
+                       - :name: 'bModeDMt2'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMt2'
+                         :position: [9, 0, 3]
+                       - :name: 'bModeDMt1'
+                         :type: 'unsigned short'
+                         :description: 'bModeDMt1'
+                         :position: [10, 0, 3]
+
+                - :cmd: 'Set Delay Measurement Mode'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x36, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Side'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                      - :name: 'ODU Layer'
+                        :type: 'Choice'
+                        :choices: ['0 - DMt1', '1 - DMt2', '2 - DMt3', '3 - DMt4', '4 - DMt5', '5 - DMt6', '6 - DMp']
+                        :position: [7, 0, 3]
+                      - :name: 'Mode'
+                        :type: 'Choice'
+                        :choices: ['0 - Measuring', '1 - Transit', '2 - Loopback']
+                        :position: [8, 0, 3]
+
+                - :cmd: 'Run Delay Measurement'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0x37, 0x00, 0x08, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Overhead Level'
+                        :type: 'Choice'
+                        :choices: ['0 - Line', '1 - Map']
+                        :position: [6, 4, 1]
+                      - :name: 'Side'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                      - :name: 'ODU Layer'
+                        :type: 'Choice'
+                        :choices: ['0 - DMt1', '1 - DMt2', '2 - DMt3', '3 - DMt4', '4 - DMt5', '5 - DMt6', '6 - DMp']
+                        :position: [7, 0, 3]
+                      - :name: 'Start'
+                        :type: 'Choice'
+                        :choices: ['0 - Read', '1 - Start']
+                        :position: [8, 0, 1]
+                  :response-decode:
+                       - :name: 'Measured Delay'
+                         :type: 'unsigned short'
+                         :description: 'Measured Delay'
+                         :position: [4, 0, 32]
+
+                - :cmd: 'Get Packet Trap'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xC2, 0x00, 0x10, 0x01, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                        :position: [6, 6, 2]
+
+                # - :cmd: 'Set Packet Trap'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x24, 0x00, 0x2F, 0x00, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'Select Channel'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                #         :position: [6, 0, 4]
+                #       - :name: 'Path Direction'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Both', '1 - Ingress', '2 - Egress']
+                #         :position: [6, 6, 2]
+                #       - :name: 'Source MAC Addr'
+                #         :type: 'Hexadecimal'
+                #         :position: [7, 0, 48]
+                #       - :name: 'Source MAC Addr Mask'
+                #         :type: 'Hexadecimal'
+                #         :position: [13, 0, 48]
+                #       - :name: 'Destination MAC Addr'
+                #         :type: 'Hexadecimal'
+                #         :position: [19, 0, 48]
+                #       - :name: 'Destination MAC Addr Mask'
+                #         :type: 'Hexadecimal'
+                #         :position: [25, 0, 48]
+                #       - :name: 'Ethernet Type'
+                #         :type: 'Number'
+                #         :range: [ 0, 65535]
+                #         :position: [31, 0, 16]
+                #       - :name: 'Ethernet Type Mask'
+                #         :type: 'Number'
+                #         :range: [ 0, 65535]
+                #         :position: [33, 0, 16]
+                #       - :name: 'CRCValidate'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Disable', '1 - Enable']
+                #         :position: [35, 0, 1]
+
+                #Optical Channel State
+                - :cmd: 'Get Optical Channel Monitors Item'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xB0, 0x00, 0x14, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Item'
+                        :type: 'Choice'
+                        :choices: ['0 - CD', '1 - Differential Group Delay', '2 - PDL', '3 - Q Factor', '4 - Carrier Freq Offset', '5 - OSNR', '6 - Rx Quadrature Err']
+                        :position: [6, 0, 4]
+                  :response-decode:
+                       - :name: 'Current Value'
+                         :type: 'unsigned short'
+                         :description: 'Current Value'
+                         :position: [4, 0, 32]
+                       - :name: 'Average Value'
+                         :type: 'unsigned short'
+                         :description: 'Average Value'
+                         :position: [8, 0, 32]
+                       - :name: 'Min Value'
+                         :type: 'unsigned short'
+                         :description: 'Min Value'
+                         :position: [12, 0, 32]
+                       - :name: 'Max Value'
+                         :type: 'unsigned short'
+                         :description: 'Max Value'
+                         :position: [16, 0, 32]
+
+                - :cmd: 'Get Optical Channel Monitors'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xAF, 0x00, 0x88, 0x00, 0x00, 0x00]
+                  :response-decode:
+                       - :name: 'dAngleRxCurrentH'
+                         :type: 'unsigned short'
+                         :description: 'dAngleRxCurrentH'
+                         :position: [4, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 15
+                       - :name: 'dAngleRxAverageH'
+                         :type: 'unsigned short'
+                         :description: 'dAngleRxAverageH'
+                         :position: [8, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 15
+                       - :name: 'dAngleRxMinH'
+                         :type: 'unsigned short'
+                         :description: 'dAngleRxMinH'
+                         :position: [12, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 15
+                       - :name: 'dAngleRxMaxH'
+                         :type: 'unsigned short'
+                         :description: 'dAngleRxMaxH'
+                         :position: [16, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 15
+
+                       - :name: 'dAngleRxCurrentV'
+                         :type: 'unsigned short'
+                         :description: 'dAngleRxCurrentV'
+                         :position: [20, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 15
+                       - :name: 'dAngleRxAverageV'
+                         :type: 'unsigned short'
+                         :description: 'dAngleRxAverageV'
+                         :position: [24, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 15
+                       - :name: 'dAngleRxMinV'
+                         :type: 'unsigned short'
+                         :description: 'dAngleRxMinV'
+                         :position: [28, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 15
+                       - :name: 'dAngleRxMaxV'
+                         :type: 'unsigned short'
+                         :description: 'dAngleRxMaxV'
+                         :position: [32, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 15
+
+                       - :name: 'dCdCurrent ps/nm'
+                         :type: 'unsigned short'
+                         :description: 'dCdCurrent'
+                         :position: [36, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 0
+                         
+                       - :name: 'dDgdCurrent ps'
+                         :type: 'unsigned short'
+                         :description: 'dDgdCurrent'
+                         :position: [40, 0, 32]
+                         
+                       - :name: 'dDgdAverage ps'
+                         :type: 'unsigned short'
+                         :description: 'dDgdAverage'
+                         :position: [44, 0, 32]
+                       - :name: 'dDgdMin ps'
+                         :type: 'unsigned short'
+                         :description: 'dDgdMin'
+                         :position: [48, 0, 32]
+                       - :name: 'dDgdMax ps'
+                         :type: 'unsigned short'
+                         :description: 'dDgdMax'
+                         :position: [52, 0, 32]
+                       - :name: 'dPdlCurrent db'
+                         :type: 'unsigned short'
+                         :description: 'dPdlCurrent'
+                         :position: [72, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+                         
+                       - :name: 'dPdlAverage db'
+                         :type: 'unsigned short'
+                         :description: 'dPdlAverage'
+                         :position: [76, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+                         
+                       - :name: 'dPdlMin db'
+                         :type: 'unsigned short'
+                         :description: 'dPdlMin'
+                         :position: [80, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+                         
+                       - :name: 'dPdlMax db'
+                         :type: 'unsigned short'
+                         :description: 'dPdlMax'
+                         :position: [84, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+                         
+                       - :name: 'dQCurrent db'
+                         :type: 'unsigned short'
+                         :description: 'dQCurrent'
+                         :position: [88, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+
+                       - :name: 'dQAverage db'
+                         :type: 'unsigned short'
+                         :description: 'dQAverage'
+                         :position: [92, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+
+                       - :name: 'dQMin db'
+                         :type: 'unsigned short'
+                         :description: 'dQMin'
+                         :position: [96, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+
+                       - :name: 'dQMax db'
+                         :type: 'unsigned short'
+                         :description: 'dQMax'
+                         :position: [100, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+
+                       - :name: 'dCfoCurrent db'
+                         :type: 'unsigned short'
+                         :description: 'dCfoCurrent'
+                         :position: [104, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 0
+                         
+                       - :name: 'dCfoAverage db'
+                         :type: 'unsigned short'
+                         :description: 'dCfoAverage'
+                         :position: [108, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'true'
+                         :total_bits: 32
+                         :fractional_bits: 0
+                         
+                       - :name: 'dCfoMin db'
+                         :type: 'unsigned short'
+                         :description: 'dCfoMin'
+                         :position: [112, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 0
+                         
+                       - :name: 'dCfoMax db'
+                         :type: 'unsigned short'
+                         :description: 'dCfoMax'
+                         :position: [116, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 0
+                         
+                       - :name: 'dOsnrCurrent db'
+                         :type: 'unsigned short'
+                         :description: 'dOsnrCurrent'
+                         :position: [120, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+
+                       - :name: 'dOsnrAverage db'
+                         :type: 'unsigned short'
+                         :description: 'dOsnrAverage'
+                         :position: [124, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+
+                       - :name: 'dOsnrMin db'
+                         :type: 'unsigned short'
+                         :description: 'dOsnrMin'
+                         :position: [128, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+
+                       - :name: 'dOsnrMax db'
+                         :type: 'unsigned short'
+                         :description: 'dOsnrMax'
+                         :position: [132, 0, 32]
+                         :fixed_point_notaion: 'true'
+                         :signed: 'false'
+                         :total_bits: 32
+                         :fractional_bits: 2
+
+                - :cmd: 'Set Optical Channel Monitors'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x1E, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Interval'
+                        :type: 'Number'
+                        :range: [ 1, 63]
+                        :position: [6, 0, 8]
+                      - :name: 'Action'
+                        :type: 'Choice'
+                        :choices: ['0 - Stop', '1 - Start']
+                        :position: [7, 0, 1]
+
+                - :cmd: 'Set Traffic Performance Monitoring'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x08, 0x00, 0x46, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Enable Statistics'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [6, 0, 1]
+                      - :name: 'Latch Source'
+                        :type: 'Choice'
+                        :choices: ['0 - Manual', '1 - External']
+                        :position: [7, 0, 1]
+
+                #Test Patterns
+                - :cmd: 'Get OTU Framed Test Pattern'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x9F, 0x00, 0x38, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Target'
+                        :type: 'Choice'
+                        :choices: ['0 - All', '1 - Generator', '2 - Checker']
+                        :position: [6, 4, 2]
+                      - :name: 'Side'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'bPatternCode'
+                         :type: 'unsigned short'
+                         :description: 'bPatternCode'
+                         :position: [7, 0, 8]
+                       - :name: 'bEnable Gen &/ Checker Enabled'
+                         :type: 'unsigned short'
+                         :description: 'bEnable'
+                         :position: [52, 0, 1]
+
+                - :cmd: 'Set OTU Framed Test Pattern'
+                  :type: 'DSP-API'
+                  :cmdword: [0x38, 0x00, 0x0E, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Target'
+                        :type: 'Choice'
+                        :choices: ['0 - All', '1 - Generator', '2 - Checker']
+                        :position: [6, 4, 2]
+                      - :name: 'Side'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                      - :name: 'Enable'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [7, 0, 1]
+                      - :name: 'Pattern'
+                        :type: 'Choice'
+                        :choices: ['0 - PRBS7', '1 - PRBS9', '2 - PRBS11', '3 - PRBS15', '4 - PRBS23', '5 - PRBS31', '6 - PRBS20', '7 - PRBS29', '255 - Custom']
+                        :position: [11, 0, 8]
+
+                - :cmd: 'Get OTU Framed PRBS Err Statistics'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xAB, 0x00, 0x34, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Side'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'qAccPrbsBitCount'
+                         :type: 'unsigned short'
+                         :description: 'qAccPrbsBitCount'
+                         :position: [4, 0, 64]
+                       - :name: 'qAccPrbsErrCount'
+                         :type: 'unsigned short'
+                         :description: 'qAccPrbsErrCount'
+                         :position: [12, 0, 64]
+                       - :name: 'qMaxPrbsBitCount'
+                         :type: 'unsigned short'
+                         :description: 'qMaxPrbsBitCount'
+                         :position: [20, 0, 64]
+                       - :name: 'qMaxPrbsErrCount'
+                         :type: 'unsigned short'
+                         :description: 'qMaxPrbsErrCount'
+                         :position: [28, 0, 64]
+                       - :name: 'qMinPrbsBitCount'
+                         :type: 'unsigned short'
+                         :description: 'qMinPrbsBitCount'
+                         :position: [36, 0, 64]
+                       - :name: 'qMinPrbsErrCount'
+                         :type: 'unsigned short'
+                         :description: 'qMinPrbsErrCount'
+                         :position: [44, 0, 64]
+
+                - :cmd: 'Set Local Fault Test Pattern'
+                  :type: 'DSP-API'
+                  :cmdword: [0x10, 0x00, 0x2D, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingess', '2 - Egress']
+                        :position: [6, 6, 2]
+                      - :name: 'mInsertionEnable'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [7, 0, 1]
+                      - :name: 'mFaultSignal'
+                        :type: 'Choice'
+                        :choices: ['0 - Local Fault', '1 - IDLE', '2 - User Selectable Pattern']
+                        :position: [7, 1, 2]
+                      - :name: 'qUserPattern'
+                        :type: 'Hexadecimal'
+                        :position: [8, 0, 64]
+
+                - :cmd: 'Get PCS Pattern Checker Statistics'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xAC, 0x00, 0x34, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingess', '2 - Egress']
+                        :position: [6, 6, 2]
+                  :response-decode:
+                       - :name: 'qAccBitCount'
+                         :type: 'unsigned short'
+                         :description: 'qAccBitCount'
+                         :position: [4, 0, 64]
+                       - :name: 'qAccErrCount'
+                         :type: 'unsigned short'
+                         :description: 'qAccErrCount'
+                         :position: [12, 0, 64]
+                       - :name: 'qMaxBitCount'
+                         :type: 'unsigned short'
+                         :description: 'qMaxBitCount'
+                         :position: [20, 0, 64]
+                       - :name: 'qMaxErrCount'
+                         :type: 'unsigned short'
+                         :description: 'qMaxErrCount'
+                         :position: [28, 0, 64]
+                       - :name: 'qMinBitCount'
+                         :type: 'unsigned short'
+                         :description: 'qMinBitCount'
+                         :position: [36, 0, 64]
+                       - :name: 'qMinErrCount'
+                         :type: 'unsigned short'
+                         :description: 'qMinErrCount'
+                         :position: [44, 0, 64]
+
+                - :cmd: 'Set PCS Pattern Checker'
+                  :type: 'DSP-API'
+                  :cmdword: [0x10, 0x00, 0x13, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Path'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Ingess', '2 - Egress']
+                        :position: [6, 6, 2]
+                      - :name: 'mInsertionEnable'
+                        :type: 'Choice'
+                        :choices: ['0 - Disable', '1 - Enable']
+                        :position: [7, 0, 1]
+                      - :name: 'mPayloadPattern'
+                        :type: 'Choice'
+                        :choices: ['0 - Local Fault', '1 - IDLE', '2 - Remote Fault', '3 - User Selectable Pattern']
+                        :position: [7, 1, 2]
+                      - :name: 'qUserPattern'
+                        :type: 'Hexadecimal'
+                        :position: [8, 0, 64]
+
+                - :cmd: 'Get UnFramed Test Pattern'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x85, 0x00, 0x48, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Select Channel'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                        :position: [6, 0, 4]
+                      - :name: 'Target'
+                        :type: 'Choice'
+                        :choices: ['0 - All', '1 - Generator', '2 - Checker']
+                        :position: [6, 4, 2]
+                      - :name: 'Side'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 6, 2]
+                      - :name: 'mLane Host:0-9 Line:0-7'
+                        :type: 'Number'
+                        :range: [ 0, 9]
+                        :position: [7, 0, 4]
+                  :response-decode:
+                       - :name: 'bmCheckerClearMode  0-Disable  1-Enable'
+                         :type: 'unsigned short'
+                         :description: 'bmCheckerClearMode'
+                         :position: [6, 0, 1]
+                       - :name: 'bPatternCode'
+                         :type: 'unsigned short'
+                         :description: 'bPatternCode'
+                         :position: [7, 0, 8]
+                       - :name: 'dSeed'
+                         :type: 'signed short'
+                         :description: 'dSeed'
+                         :position: [8, 0, 32]
+                       - :name: 'bmLaneEnable  0-Disable  1-Enable'
+                         :type: 'unsigned short'
+                         :description: 'bmLaneEnable'
+                         :position: [72, 0, 1]
+
+                # - :cmd: 'Set UnFramed Test Pattern'
+                #   :type: 'DSP-API'
+                #   :cmdword: [0x50, 0x00, 0x08, 0x00, 0x04, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                #              0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                #   :params:
+                #       - :name: 'Select Channel'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Both', '1 - ChannelA', '2 - ChannelB']
+                #         :position: [6, 0, 4]
+                #       - :name: 'Target'
+                #         :type: 'Choice'
+                #         :choices: ['0 - All', '1 - Generator', '2 - Checker']
+                #         :position: [6, 4, 2]
+                #       - :name: 'Side'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Both', '1 - Host', '2 - Line']
+                #         :position: [6, 6, 2]
+                #       - :name: 'wmHostLaneSelect'
+                #         :type: 'Choice'
+                #         :choices: ['1 - lane0', '2 - lane1', '4 - lane2', '8 - lane3', '16 - lane4',
+                #                    '32 - lane5', '64 - lane6', '128 - lane7', '256 - lane8', '512 - lane9']
+                #         :position: [7, 0, 16]
+                #       - :name: 'bmLineLaneSelect'
+                #         :type: 'Choice'
+                #         :choices: ['1 - HI', '2 - HQ', '4 - VI', '8 - VQ', '16 - HI0',
+                #                    '32 - HQ0', '64 - VI0', '128 - VQ0']
+                #         :position: [9, 0, 8]
+                #       - :name: 'bmLaneEnable'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Disable', '1 - Enable']
+                #         :position: [10, 0, 1]
+                #       - :name: 'CheckerClearMode'
+                #         :type: 'Choice'
+                #         :choices: ['0 - Disable', '1 - Enable ClearOnRead']
+                #         :position: [11, 0, 1]
+                #       - :name: 'Pattern'
+                #         :type: 'Choice'
+                #         :choices: ['0 - PRBS7', '1 - PRBS9', '2 - PRBS11', '3 - PRBS15', '4 - PRBS23',
+                #                    '5 - PRBS31', '6 - PRBS20', '7 - PRBS29', '255 - Custom']
+                #         :position: [12, 0, 8]
+                #       - :name: 'dSeed'
+                #         :type: 'Number'
+                #         :range: [ -2147483648, 2147483647 ]
+                #         :position: [13, 0, 1]
+
+                - :cmd: 'Get UnFramed PRBS BER'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xA5, 0x00, 0x68, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Side'
+                        :type: 'Choice'
+                        :choices: ['0 - Both', '1 - Host', '2 - Line']
+                        :position: [6, 0, 2]
+
+
+                #Diagnostics
+                - :cmd: 'Configure Diagnostic Unit'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0x62, 0x00, 0x04, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'mSignalSource'
+                        :type: 'Choice'
+                        :choices: ['1 - ADC Samples', '2 - FCR Output', '3 - BPS Output']
+                        :position: [6, 0, 6]
+
+                - :cmd: 'Read Chip Information'
+                  :type: 'DSP-API'
+                  :cmdword: [0x08, 0x00, 0xA2, 0x00, 0x24, 0x00, 0x00, 0x00]
+                  :response-decode:
+                      - :name: 'dFirmwareVersion'
+                        :type: 'unsigned short'
+                        :description: 'dFirmwareVersion'
+                        :position: [4, 0, 32]
+                      - :name: 'dRmVersion'
+                        :type: 'unsigned short'
+                        :description: 'dRmVersion'
+                        :position: [28, 0, 32]
+                      - :name: 'Temperature1'
+                        :type: 'signed short'
+                        :description: 'Temperature1'
+                        :position: [32, 0, 8]
+                      - :name: 'Temperature2'
+                        :type: 'signed short'
+                        :description: 'Temperature2'
+                        :position: [33, 0, 8]
+
+                - :cmd: 'Read Registers (32-bits)'
+                  :type: 'DSP-API'
+                  :cmdword: [0x0C, 0x00, 0xE0, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,0x00]
+                  :params:
+                      - :name: 'Address'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Address'
+                        :position: [8, 0, 32]
+                      - :name: 'Field.Begin'
+                        :type: 'Number'
+                        :description: 'Bits Field begin position'
+                        :position: [0, 0, 0]
+                        :range: [0, 31]
+                      - :name: 'Field.End'
+                        :type: 'Number'
+                        :description: 'Bits Field end position (inclusive)'
+                        :position: [0, 0, 0]
+                        :range: [0, 31]
+                  :response-decode:
+                      - :name: 'Data Length'
+                        :type: 'unsigned short'
+                        :description: 'data length'
+                        :position: [0, 0,16]
+                        :eval: '{0:d} - 4'
+                        :display_holder: '%d'
+                      - :name: 'Register data'
+                        :type: 'unsigned short'
+                        :description: 'Register data'
+                        :position: [4, 0, 32]
+                        :eval: '{0:d}'
+                        :display_holder: '0x%08x'
+                        :field_decode: True
+                - :cmd: 'Write Registers (32-bits)'
+                  :type: 'DSP-API'
+                  :cmdword: [0x10, 0x00, 0x60, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Address'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Address'
+                        :position: [8, 0, 32]
+                      - :name: 'Value'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Value'
+                        :position: [12, 0, 32]
+                  :response-decode:
+                      - :name: 'Status'
+                        :type: 'unsigned short'
+                        :description: 'Status'
+                        :position: [2, 0, 8]
+                      - :name: 'Tag'
+                        :type: 'unsigned short'
+                        :description: 'Tag'
+                        :position: [3, 0, 8]
+
+                - :cmd: 'Update One Registers (32-bits)'
+                  :type: 'DSP-API'
+                  :cmdword: [0x14, 0x00, 0x63, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Address'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Address'
+                        :position: [8, 0, 32]
+                      - :name: 'Value'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Value'
+                        :position: [12, 0, 32]
+                      - :name: 'Mask'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Mask'
+                        :position: [16, 0, 32]
+                  :response-decode:
+                      - :name: 'Status'
+                        :type: 'unsigned short'
+                        :description: 'Status'
+                        :position: [2, 0, 8]
+
+                - :cmd: 'gpioConfiguration'
+                  :type: 'DSP-API'
+                  :cmdword: [0x10, 0x00, 0x3C, 0x00, 0x04, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'GPIO Name'
+                        :type: 'Number'
+                        :range: [ 0, 41]
+                        :description: 'GPIO Name'
+                        :position: [6, 0, 6]
+                      - :name: 'Direction'
+                        :type: 'Choice'
+                        :choices: ['0 - Output', '1 - Input']
+                        :description: 'Direction'
+                        :position: [7, 0, 8]
+                      - :name: 'RegAddr'
+                        :type: 'Hexadecimal'
+                        :description: 'Register'
+                        :position: [8, 0, 32]
+                      - :name: 'BitNum'
+                        :type: 'Hexadecimal'
+                        :description: 'BitNum'
+                        :position: [12, 0, 32]
+                  :response-decode:
+                      - :name: 'Status'
+                        :type: 'unsigned short'
+                        :description: 'Status'
+                        :position: [2, 0, 8]
+

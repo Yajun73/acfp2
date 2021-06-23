@@ -1,0 +1,329 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, estoppel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+#include "mcu_flash.h"
+#include "app_ddm.h"
+#include "util_debug.h"
+
+#include "util_crc.h"
+
+namespace mcu {
+namespace flash {
+
+static const osMutexAttr_t MCU_FLASH_MUTEX_ATTR = {
+    "MCUF",                                 // human readable mutex name
+    osMutexRecursive | osMutexPrioInherit,  // attr_bits
+    NULL,                                   // memory for control block
+    0U                                      // size for control block
+};
+
+FLASH::FLASH() : mutex_{&MCU_FLASH_MUTEX_ATTR}{}
+
+void FLASH::page_erase(unsigned long lAddr){
+    mutex_.acquire(osWaitForever);
+    while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+    FeePErs(lAddr);
+    while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+    mutex_.release();
+}
+
+void FLASH::mass_erase(uint8_t bank) {
+    mutex_.acquire(osWaitForever);
+    while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+    FeeMErs(bank);
+    while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+    mutex_.release();
+}
+
+void FLASH::write_64Bits(unsigned long lAddr, uint64_t udData) {
+    mutex_.acquire(osWaitForever);
+    while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+    // utils::debug::printf("addr 0x%16x, data 0x%16x.\n", lAddr, udData);
+    FeeWr(lAddr, udData);
+    mutex_.release();
+}
+
+void FLASH::write_64Bits_with_check(unsigned long lAddr, uint64_t udData) {
+    uint64_t read_data;
+    do {
+        write_64Bits(lAddr, udData);
+        read_data = *(uint64_t *)(lAddr);
+        if (read_data != udData) {
+            // utils::debug::printf("write_64Bits failed, write=%016x, read=%016x, status=%x \n", udData, read_data, FeeSta());
+        }
+    } while (read_data != udData);
+}
+
+void FLASH::erase_standby() {
+    for (int i = 0; i < FW_CODE_PAGE_NUM; i++) {  // erase standby flash fw code, total 60pages, 480 Kbytes
+        page_erase(INACTIVE_IMAGE_BASE + i * PAGE_SIZE);
+    }
+    page_erase(B1_KEYS_PAGE_ADDR);  // erase inactive image Keys
+    page_erase(INACTIVE_IMAGE_TRIAL_ADDRESS);  //erase the third page from end   
+}
+
+void FLASH::erase_standby_all() {
+    mcu_flash.mass_erase(1);  // erase the whole inactive image, including code + last 4 pages  
+}
+
+uint8_t FLASH::write_words_flow(unsigned long lAddr, uint16_t *src, uint16_t num) {
+    if (num % 4) {  // must be 64bits multiple
+        // utils::debug::printf("write_words_flow failed num.\n");
+        return 1;
+    }
+
+    uint64_t udData;
+    uint64_t temp;
+    for (int i = 0; i < (num / 4); i++) {
+        temp = src[4 * i + 3];
+        udData = temp << 48;
+        temp = src[4 * i + 2];
+        udData |= temp << 32;
+        temp = src[4 * i + 1];
+        udData |= temp << 16;
+        udData |= src[4 * i];
+        write_64Bits(lAddr + i * 8, udData);
+    }
+}
+
+FLASH::IMAGE_NO FLASH::image_running_at() {
+    if(pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPINFLASHEN)
+    {
+        return IMAGE_NO::IMAGE_B;//IMAGE B is active
+    }
+    else
+    {
+        return IMAGE_NO::IMAGE_A;//IMAGE A is active
+    }
+}
+
+uint32_t FLASH::checksum_crc32(uint32_t addr, uint32_t len, uint16_t blockSize) {
+    // const uint16_t blockSize = 256;
+    uint32_t end_addr = addr + len;
+    uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;
+    while (addr < end_addr) {
+        if ((end_addr - addr) >= blockSize) {
+            crcAccum = Crc32(crcAccum, (uint8_t *)(addr), blockSize);
+            addr += blockSize;
+        } else {
+            crcAccum = Crc32(crcAccum, (uint8_t *)(addr), end_addr - addr);
+            break;
+        }
+    }
+    return crcAccum;
+}
+
+//No used, erase and write k1 of inactive image
+void FLASH::k1b1_write(uint32_t val) {
+    uint32_t k2b1temp =  *((uint32_t *)(K2B1_ADDR));
+    page_erase(B1_KEYS_PAGE_ADDR);
+    write_64Bits(K1B1_ADDR, val);
+    write_64Bits(K2B1_ADDR, k2b1temp);
+}
+//No used, erase and write k2 of inactive image
+void FLASH::k2b1_write(uint32_t val) {
+    uint32_t k1b1temp = *((uint32_t *)(K1B1_ADDR));
+    page_erase(B1_KEYS_PAGE_ADDR);
+    write_64Bits(K1B1_ADDR, k1b1temp);
+    write_64Bits(K2B1_ADDR, val);
+}
+//Commit, executed only when k2b0Val =0xffffffff(after trial run)
+void FLASH::k2b0_write(uint32_t val) { 
+    uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
+    if (k2b0Val != 0xffffffff) {
+        return;
+    }
+    write_64Bits(K2B0_ADDR, val); 
+}
+//Trial Run, erase and write k1,k2 of inactive image
+void FLASH::keys_b1_write(uint32_t k1b1temp, uint32_t k2b1temp) {
+    page_erase(B1_KEYS_PAGE_ADDR);
+    write_64Bits(K1B1_ADDR, k1b1temp);
+    write_64Bits(K2B1_ADDR, k2b1temp);
+}
+//keys init while first downloaded
+uint8_t FLASH::keys_init() {
+    if (0xFFFFFFFF == *((uint32_t *)(K1B0_ADDR))) {
+        write_64Bits(K1B0_ADDR, 1);  // k1b0 ,TODO:qdd is 2?
+        write_64Bits(K2B0_ADDR, 0);  // k2b0
+        page_erase(ACTIVE_LAST_2nd_PAGE_ADDRESS);
+        write_64Bits(ACTIVE_IMAGE_COMMIT_ADDRESS, COMMITED_VALUE);
+        write_64Bits(ACTIVE_IMAGE_STA_ADDRESS, STA_VALID_VALUE);
+
+        uint16_t blockSize = 128;
+        uint32_t startAddr = ACTIVE_IMAGE_BASE;
+        uint32_t crcAccum = 0xFFFFFFFF;
+        uint32_t activeLen = FW_CODE_PAGE_NUM * PAGE_SIZE; //fixed value
+        while ((startAddr - ACTIVE_IMAGE_BASE) < activeLen) {
+            if ((activeLen - (startAddr - ACTIVE_IMAGE_BASE)) >= blockSize) {
+                crcAccum = Crc32(crcAccum, (uint8_t *)(startAddr), blockSize);
+                startAddr += blockSize;
+            } else {
+                crcAccum = Crc32(crcAccum, (uint8_t *)(startAddr), activeLen - (startAddr - ACTIVE_IMAGE_BASE));
+                break;
+            }
+        }
+        write_64Bits(ACTIVE_IMAGE_SIZE_ADDRESS, activeLen);
+        write_64Bits(ACTIVE_IMAGE_CRC32_ADDRESS, crcAccum);
+        return 1;
+    }
+    return 0;
+}
+// g1_cfp2 implement
+void FLASH::copy_image(void) {  
+    erase_standby();
+    uint64_t data;
+    uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
+    for (uint32_t addr = 0; addr < FLASH::MAX_DOWNLOAD_CODE_SIZE; addr += 8) {
+        data = *(uint64_t *)addr;
+        write_64Bits(addr + 0x20000, data);
+    }
+    write_64Bits(K1B1_ADDR, k1b0Val + 1);
+}
+
+//qdd implement,with crc check
+bool FLASH::copy_image_withcheck() {
+    erase_standby();
+    uint32_t activeLen = *((uint32_t *)(ACTIVE_IMAGE_SIZE_ADDRESS));
+    if(0xffffffff == activeLen) return false;
+    for (uint32_t addr = 0; addr < activeLen; addr += 8) {
+        uint64_t data = *(volatile uint64_t *)addr;     //volatile
+        write_64Bits(INACTIVE_IMAGE_BASE + addr, data);
+    }
+    uint32_t activeCrc = *((uint32_t *)(ACTIVE_IMAGE_CRC32_ADDRESS));
+    write_flash_page_item(INACTIVE_LAST_2nd_PAGE_ADDRESS, (uint8_t)(PAGE_L2nd_ID::IMAGE_SIZE),activeLen,(uint8_t)(PAGE_L2nd_ID::ID_MAX));
+    write_flash_page_item(INACTIVE_LAST_2nd_PAGE_ADDRESS, (uint8_t)(PAGE_L2nd_ID::IMAGE_CRC32),activeCrc,(uint8_t)(PAGE_L2nd_ID::ID_MAX));
+    if(inactive_image_crc_check()){
+        uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
+        if((0 == k1b0Val) || (0xffffffff == k1b0Val)){
+            return false;
+        }
+        //sta to valid, becuase this page erased in inActive_fw_info_write
+        //so do not need to erase again
+        write_64Bits(INACTIVE_IMAGE_STA_ADDRESS, STA_VALID_VALUE);
+
+        page_erase(B1_KEYS_PAGE_ADDR);
+        write_64Bits(K1B1_ADDR, k1b0Val-1);//k1b0,G1-CFP2 is k1b0Val+1,as in MSA_MIS,the dest block should be inactive, running:no
+        // write_64Bits(K2B1_ADDR, 0);// don't commit now
+        return true;
+    }else{
+        return false;
+    }
+}
+
+//write item with erase
+void FLASH::write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint32_t item_val, uint8_t max_id) {
+    uint32_t item_arr[10];
+    if (max_id > 10) return;
+    for (uint8_t i=0;i<max_id;i++) {
+        *(item_arr + i) = *((uint32_t *)(page_base_addr + i *8));
+    }
+    page_erase(page_base_addr);
+    for (uint8_t i=0;i<max_id;i++) {
+        if(item_id==i) write_64Bits(page_base_addr + i * 8, item_val);
+        else write_64Bits(page_base_addr + i *8, *(item_arr + i));
+    }
+}
+
+bool FLASH::current_is_trial_run() {
+    return 0xFFFFFFFF == *(uint32_t *)K2B0_ADDR;
+}
+//Set trial run flag
+void FLASH::trial_run_first_flag_write(uint32_t val) {
+    page_erase(INACTIVE_IMAGE_TRIAL_ADDRESS);
+    write_64Bits(INACTIVE_IMAGE_TRIAL_ADDRESS, val);
+}
+//block1, inactive block, fw info(length, crc32)
+bool FLASH::inActive_fw_info_write(uint32_t length, uint32_t crcVal){
+    page_erase(INACTIVE_LAST_2nd_PAGE_ADDRESS);
+    write_64Bits(INACTIVE_IMAGE_SIZE_ADDRESS, length);
+    write_64Bits(INACTIVE_IMAGE_CRC32_ADDRESS, crcVal);
+
+    uint32_t inActiveLen = *((uint32_t *)(INACTIVE_IMAGE_SIZE_ADDRESS));
+    uint32_t inActiveCrc = *((uint32_t *)(INACTIVE_IMAGE_CRC32_ADDRESS));
+
+    if((inActiveLen == length) && (inActiveCrc == crcVal)){
+        return true;
+    }else{
+        return false;
+    }
+}
+
+bool FLASH::inactive_image_crc_check(){
+    uint32_t inActiveCrc = *((uint32_t *)(INACTIVE_IMAGE_CRC32_ADDRESS));
+    uint32_t inActiveLen = *((uint32_t *)(INACTIVE_IMAGE_SIZE_ADDRESS));
+    if(inActiveCrc != checksum_crc32(INACTIVE_IMAGE_BASE,inActiveLen,128)){
+        return false;//return error
+    }
+    return true;
+}
+bool FLASH::active_commit_flag_check(){
+    return COMMITED_VALUE == *((uint32_t *)(ACTIVE_IMAGE_COMMIT_ADDRESS));   
+}
+
+bool FLASH::inactive_commit_flag_check(){
+    return COMMITED_VALUE == *((uint32_t *)(INACTIVE_IMAGE_COMMIT_ADDRESS));  
+}
+//set active image(trial run) commit_flag and clear the inactive commit_flag
+void FLASH::active_commit_flag_set(){
+    write_64Bits(ACTIVE_IMAGE_COMMIT_ADDRESS, COMMITED_VALUE); //Write active(trial run) commited_flag without erase
+    write_flash_page_item(INACTIVE_LAST_2nd_PAGE_ADDRESS,(uint8_t)(PAGE_L2nd_ID::IMAGE_COMMIT),0xffffffff,(uint8_t)(PAGE_L2nd_ID::ID_MAX)); //clear inactive commited_flag 
+}
+
+bool FLASH::active_sta_flag_check(){
+    return STA_VALID_VALUE == *((uint32_t *)(ACTIVE_IMAGE_STA_ADDRESS));
+}
+
+bool FLASH::inactive_sta_flag_check(){
+    return STA_VALID_VALUE == *((uint32_t *)(INACTIVE_IMAGE_STA_ADDRESS));
+}
+void FLASH::write_no_hitless_flag(uint8_t image_num) { // force_no_hitless
+    if (0 == image_num || 1 == image_num) {        
+        uint32_t image_offset = INACTIVE_IMAGE_BASE * image_num;
+        write_flash_page_item(ACTIVE_LAST_2nd_PAGE_ADDRESS + image_offset,(uint8_t)(PAGE_L2nd_ID::NO_HITLESS_FLAG),NO_HITLESS_FLAG_VALUE,(uint8_t)(PAGE_L2nd_ID::ID_MAX));
+    }
+}
+
+bool FLASH::active_no_hitless_flag_check() {  // is_active_no_hitless(), no_hitless_flag
+    return NO_HITLESS_FLAG_VALUE == *(uint32_t *)(ACTIVE_NO_HITLESS_FLAG_ADDRESS);
+}
+
+}  // namespace flash
+}  // namespace mcu

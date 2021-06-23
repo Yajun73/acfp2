@@ -1,0 +1,337 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, estoppel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+
+#include "mcu_adc.h"
+#ifdef MCU_ABC
+#include "util_abc.h"
+#include "util_clock.h"
+#elif defined(MCU_MAIN)
+
+#include "app_ddm.h"
+#include "app_msa.h"
+#include "app_vio.h"
+#include "util_debug.h"
+#include "util_fsm.h"
+#endif
+
+#include <math.h>
+// #include "util_debug.h"
+
+
+static bool sequencer_in_progress = false;
+
+namespace mcu {
+namespace adc {
+ADC_SETUP_t gAdcSetup =
+{
+   .adcPwrDown = 0,  //power up ADC
+   .dmaEnForNonSeq = 0, //no DMA for non-sequence mode
+   .dmaEnForSeq = 0, //no DMA for sequnce mode
+   .pinMode = ENUM_ADC_ADCCON_PINMOD_PIN_EDGE,  //edge trigger if ADC conversion triggered by GPIO
+   .timerTrigConv = 0,  //ADC conversion not triggered by timer event
+   .osr = ENUM_ADC_ADCCON_OSR_OSR_NS1, //no oversample
+#if defined(MCU_ABC)
+   .cnvFreqHighDiv = 64, //16,   //conversion frequency = ADC clock Freq/64
+#elif defined(MCU_MAIN)
+    .cnvFreqHighDiv = 16, //16,   //conversion frequency = ADC clock Freq/16
+#endif
+   .cnvFreqLowDiv = 320,     //conversion frequency = ADC clock/160
+   .bypassPChanPreBuf = 0, //bypass P channel precharge buffer
+   .bypassNChanPreBuf = 0, //bypass N channel precharge buffer
+//------------ sequence ---------
+   .seqInterval = 150,  //repeat sequence
+   .seqEn = 0,       //enable sequence
+//---------- Interrupt setup -------
+   .CnvIntEn = 0, //Enable ADC conversion interrupt
+   .seqIntEn = 0, //Enable sequence interrupt
+   .refBufPwrDown = 0,  //reference buffer power up
+};
+
+static int ADC_CHANNEL[] = {
+#if defined(MCU_MAIN)
+    AIN0,
+    AIN1,
+    AIN2,
+    AIN3,
+    AIN5,
+    AIN6,
+    AIN7,
+    AIN8,
+    AIN9,
+    AIN10,
+    AIN11,
+    AIN12,
+    AIN13,
+    AIN14,
+    AIN15,
+    AIN20,
+    AIN21,
+    AIN22,
+    AIN23
+#elif defined(MCU_ABC)
+    AIN0,
+    AIN1,
+    AIN2,
+    AIN3,
+    AIN4,
+    AIN5,
+    AIN6,
+    AIN7,
+    AIN8,
+    AIN9,
+    AIN10,
+    AIN12,
+    AIN13,
+    AIN14,   
+    AIN15, 
+    AIN20,
+    AIN21,
+    AIN22,
+    AIN23
+
+#endif
+};
+
+
+ADC_Sequencer::ADC_Sequencer() {
+    AdcSetup(&gAdcSetup);
+#if defined(MCU_MAIN)
+    pADI_ADC->ADCSEQCH = AIN0_Seq | AIN1_Seq | AIN2_Seq | AIN3_Seq | AIN5_Seq | AIN6_Seq | AIN7_Seq | AIN8_Seq | 
+                         AIN9_Seq | AIN10_Seq | AIN11_Seq | AIN12_Seq | AIN13_Seq | AIN14_Seq | AIN15_Seq | 
+                         AIN20_Seq | AIN21_Seq | AIN22_Seq | AIN23_Seq;
+    pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat
+
+    pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));
+    
+    NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
+
+    AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+#elif defined(MCU_ABC)
+//    pADI_ADC->ADCSEQ &= 0xFFFE;//clear bit0, disable sequencer
+    pADI_ADC->ADCSEQCH = AIN0_Seq | AIN1_Seq | AIN2_Seq | AIN3_Seq | AIN4_Seq | AIN5_Seq | AIN6_Seq | AIN7_Seq |
+                         AIN8_Seq | AIN9_Seq | AIN10_Seq | AIN12_Seq | AIN13_Seq | AIN14_Seq | AIN15_Seq | 
+                         AIN20_Seq | AIN21_Seq | AIN22_Seq | AIN23_Seq;
+    
+    pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat
+
+    pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));
+    
+    NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
+
+    AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+#endif
+    // NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
+}
+
+uint16_t ADC_Sequencer::dval(int id, bool wait) {
+
+    uint32_t * adcResStart = (uint32_t *)ADI_ADC_BASE;
+    uint32_t val = 0;
+
+    if (wait) {     //wait to get new ADCDAT value
+        val = adcResStart[ADC_CHANNEL[id]];
+        while(!(val & (1 << 2))){//ready flag
+            val = adcResStart[ADC_CHANNEL[id]];
+        }
+    }
+    else{   //Sequence buff
+        #if ADC_SAMPLE_AVERAGE
+            uint32_t sum = 0;
+            for (int i = 0; i < SAMPLE_COUNT; i++) {        
+                sum += _AdcBuff[id][i];    
+            }    
+            return (uint16_t)(sum / SAMPLE_COUNT);
+        #else
+            return _AdcBuff[id];
+        #endif
+    }
+    uint16_t res = 0;
+    res = (val >> 4) & 0xffff;
+    return res;
+
+    
+}
+
+void ADC_Sequencer::sequence_isr(void)
+{
+    uint32_t status = pADI_ADC->ADCIRQSTAT;
+
+    if(status & (1<<BITP_ADC_ADCIRQSTAT_SEQIRQSTAT)){
+        if( !(pADI_ADC->ADCSEQS & (1<<BITP_ADC_ADCSEQS_SEQSTAT))){ // sequence idle
+            // pADI_GPIO3->CLR = (uint8_t)PIN4; // for time test
+            uint32_t * adcResStart = (uint32_t *)ADI_ADC_BASE;
+            uint32_t val;
+
+            for(int id = 0; id < (int)ID::ID_MAX; id++) {
+                val = adcResStart[ADC_CHANNEL[id]];
+
+                if( val & (1 << 2) ){   //ready flag
+                    #if ADC_SAMPLE_AVERAGE
+                        _sample_index[id]++;
+                        _AdcBuff[id][_sample_index[id] % SAMPLE_COUNT] = (val >> 4) & FULLSCALE;
+                        // _sample_index[id]++;
+                    #else
+                        _AdcBuff[id] = (val >> 4) & FULLSCALE;
+                    #endif
+                }
+                // else{
+                //     val = 0;
+                // }                             
+            }
+
+            #if defined(MCU_MAIN)
+                siop_rxLosCheck();
+                pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN); 
+            #elif defined(MCU_ABC)
+                if (ADC_sequence){
+                    pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);
+                    ADC_single = false;
+
+                }else{
+                    ADC_single = true;
+                } 
+            #endif
+                         
+        }               
+    }
+    // AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+    // pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);
+
+}
+#if defined(MCU_MAIN)
+uint8_t has_rx_los = 0;
+uint16_t rxLosAssertAdc, rxLosDeassertAdc;
+uint16_t rxLosAin;
+int rxLos_id;
+float rxLosSop;
+
+void ADC_Sequencer::handle_rx_los() {
+    app::vio::DIO rx_los_pin(app::vio::DIO::ID::RX_LOS);
+    if (has_rx_los) {
+        rx_los_pin.state(app::vio::DIO::State::HIGH);
+        sys_msa.internal_bits_write(0xb01d, 1 << 5, 1 << 5);
+        sys_msa.internal_bits_write(0xb1a0, 1 << 4, 1 << 4); // LANE RX_LOS
+        sys_msa.internal_bits_write(0xb1d0, 1 << 4, 1 << 4); // LANE RX_LOS latch, 0 -> 1
+    } else {
+        rx_los_pin.state(app::vio::DIO::State::LOW);
+        sys_msa.internal_bits_write(0xb01d, 1 << 5, 0);
+        sys_msa.internal_bits_write(0xb1a0, 1 << 4, 0); // LANE RX_LOS
+    }
+    sys_msa.internal_bits_write(0xb023, 1 << 5, 1 << 5); // Assert RX_LOS latch if 0->1 or 1->0
+}
+
+void ADC_Sequencer::siop_rxLosCheck(){
+    if (sys_ddm.rxLosEn && task_fsm.is_txOffOrAbove()) {
+        static bool initialized = false;
+        if (!initialized) {
+            if (sys_ddm.rxLosSrc != 0 && sys_ddm.rxLosSrc != 1) {
+                return;
+            }
+            rxLosAssertAdc = (sys_ddm.rxLosAssert - sys_ddm.rxB) / sys_ddm.rxK;
+            rxLosDeassertAdc = (sys_ddm.rxLosDeassert - sys_ddm.rxB) / sys_ddm.rxK;
+            // rxLosAin = sys_ddm.rxLosSrc == 0 ? 4 : 6; // 0: MPD, 1:SIOP PI_XI
+            // rxLosAin = sys_ddm.rxLosSrc == 0 ? AIN8 : AIN9; // 0: RX_MPD_ADC, 1:SIOP(PI_XI)
+            rxLos_id = sys_ddm.rxLosSrc == 0 ? (int)ID::RX_MPD_ADC: (int)ID::PI_XI;
+            initialized = true;
+        }
+
+        uint16_t value;
+        static uint8_t rxLosAssertAdc_times = 0;
+        static uint8_t rxLosDeassertAdc_times = 0;
+        uint32_t * adcResStart = (uint32_t *)ADI_ADC_BASE;
+        // value = (adcResStart[rxLosAin] >> 4) & FULLSCALE;
+        value  = (adcResStart[ADC_CHANNEL[rxLos_id]] >> 4) & FULLSCALE;
+
+        if (sys_ddm.rxLosSrc == 0) {
+            if (has_rx_los && value > rxLosDeassertAdc) {
+                rxLosDeassertAdc_times++;
+                if (rxLosDeassertAdc_times >= 3) {
+                    has_rx_los = 0;
+                    sys_msa.rxLosStaus = false;
+                    handle_rx_los();
+                }
+            } else if (!has_rx_los && value < rxLosAssertAdc) {
+                rxLosAssertAdc_times++;
+                if (rxLosAssertAdc_times >= 3) {
+                    has_rx_los = 1;
+                    sys_msa.rxLosStaus = true;
+                    handle_rx_los();
+                }
+            } else {
+                rxLosAssertAdc_times = 0;
+                rxLosDeassertAdc_times = 0;
+            }
+        } else {
+            // siopValue = sys_ddm.siopCal();
+            // rxLosSop = sys_ddm.siopCal();
+            rxLosSop = sys_ddm.siopCalTotal();
+            if (has_rx_los && rxLosSop > sys_ddm.rxLosDeassert) {
+                rxLosDeassertAdc_times++;
+                if (rxLosDeassertAdc_times >= 3) {
+                    has_rx_los = 0;
+                    sys_msa.rxLosStaus = false;
+                    handle_rx_los();
+                }
+            } else if (!has_rx_los && rxLosSop < sys_ddm.rxLosAssert) {
+                rxLosAssertAdc_times++;
+                if (rxLosAssertAdc_times >= 3) {
+                    has_rx_los = 1;
+                    sys_msa.rxLosStaus = true;
+                    handle_rx_los();
+                }
+            } else {
+                rxLosAssertAdc_times = 0;
+                rxLosDeassertAdc_times = 0;
+            }
+        }
+    }
+}
+
+#endif
+} // namespace adc
+} // namespace mcu
+
+
+extern "C" void Sequencer_Int_Handler(void){ mcu_adc.sequence_isr(); }
+    
+
+
+    

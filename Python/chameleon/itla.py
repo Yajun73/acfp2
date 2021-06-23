@@ -1,0 +1,240 @@
+from .broker import Broker
+from .dpin import DPin
+import ctypes
+import time
+
+class ITLA:
+    CMD_WIP = 0x0
+    CMD_STATUS_F = 0x20
+    CMD_CHANNEL = 0x30
+    CMD_CHANNEL_H = 0x65
+    CMD_FTF = 0x62
+    CMD_PWR = 0x31
+    CMD_RESET_ENABLE = 0x32
+    CMD_GRID = 0x34
+    CMD_GRID2 = 0x66
+    CMD_FINE_TUNE_FREQUENCY = 0x62
+    CMD_FCF1_R = 0x35
+    CMD_FCF2_R = 0x36
+    CMD_FCF3_R = 0x67
+    CMD_LF1_R = 0x40
+    CMD_LF2_R = 0x41
+    CMD_LF3_R = 0x68
+    CMD_OOP_R = 0x42
+    CMD_CTEMP_R = 0x43
+    CMD_CURRENTS_R = 0x57
+    CMD_Module_Temperatures_R = 0x58
+    
+    def __init__(self, broker):
+        self._b = broker
+
+    def read(self, regAddr):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c03, regAddr)
+        self._b.mdio_write(0x9c02, 1) # sub cmd
+        self._b.mdio_write(0x9c01, 2) # payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass
+        #return (self._b.mdio_read(0x9c02) << 16) | self._b.mdio_read(0x9c03) #return result
+        return self._b.mdio_read(0x9c03) #return result
+
+    def write(self, regAddr, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c04, val)
+        self._b.mdio_write(0x9c03, regAddr)
+        self._b.mdio_write(0x9c02, 2) #sub cmd
+        self._b.mdio_write(0x9c01, 3) #payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass
+        return (self._b.mdio_read(0x9c02) << 16) | self._b.mdio_read(0x9c03) #return result
+
+    @property
+    def dis_n(self):
+        pin_dis_n = DPin(self._b, 'ITLA_OIF_DIS_N')
+        return pin_dis_n.state
+
+    @dis_n.setter
+    def dis_n(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c02, 3)#sub cmd
+        self._b.mdio_write(0x9c01, 2)#payload
+        self._b.mdio_write(0x9c00, 0x0f09)
+
+    @property
+    def rst_n(self):
+        pin_rst_n = DPin(self._b, 'ITLA_OIF_RST_N')
+        return pin_rst_n.state
+
+    @rst_n.setter
+    def rst_n(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c02, 4) #sub cmd
+        self._b.mdio_write(0x9c01, 2) #payload
+        self._b.mdio_write(0x9c00, 0x0f09)
+
+    @property
+    def modsel_n(self):
+        pin_modsel_n = DPin(self._b, 'ITLA_OIF_MODSEL')
+        return pin_modsel_n.state
+
+    @modsel_n.setter
+    def modsel_n(self, val):
+        pin_modsel_n = DPin(self._b, 'ITLA_OIF_MODSEL')
+        pin_modsel_n.state = val
+
+    @property
+    def frequency(self):
+        freq_T = self.read(0x40)
+        freq_10G = self.read(0x41)
+        freq_M = self.read(0x68)
+        # print((freq, freq_T, freq_G, freq_M))
+        freq = freq_T + freq_10G * 0.0001 + freq_M * 0.000001
+        # print((freq, freq_T, freq_10G, freq_M))
+        return freq
+
+    @frequency.setter
+    def frequency(self, freq):
+        freq_T = int(freq)
+        freq_G = int((freq - freq_T) * 10000)
+        freq_M = int(((freq - freq_T) * 10000 - freq_G) * 100)
+        # print((freq, freq_T, freq_G, freq_M))
+        self.write(0x35, freq_T)
+        self.write(0x36, freq_G)
+        self.write(0x62, freq_M)
+
+    @property
+    def grid(self):
+        grid1 = self.read(0x34)
+        grid2 = self.read(0x66)
+        return grid1/10 + grid2/1000
+
+    @grid.setter
+    def grid(self, grid):
+        grid1 = int(grid*10)
+        grid2 = int((grid*10 - grid1) * 100)
+        # print((grid, grid1, grid2))
+        self.write(0x34, grid1)
+        self.write(0x66, grid2)
+
+    @property
+    def channel(self):
+        channel_h = self.read(0x65)
+        channel_l = self.read(0x30)
+        return channel_h << 16 | channel_l
+
+    @channel.setter
+    def channel(self, channel):
+        channel_h = channel >> 16
+        channel_l = channel & 0xffff
+        # print((channel, channel_h, channel_l))
+        self.write(0x30, channel_l)
+        self.write(0x65, channel_h)
+
+    @property
+    def power(self):
+        dbm = self.read(0x42)
+        dbm = ctypes.c_short(dbm).value
+        return dbm / 100
+
+    @power.setter
+    def power(self, pwr):
+        pwr_100dbm = int(pwr * 100)
+        # print((pwr, pwr_100dbm))
+        self.write(0x31, pwr_100dbm)
+
+    @property
+    def temperature(self):
+        temp = self.read(0x43)
+        temp = ctypes.c_short(temp).value
+        return temp / 100
+
+    @property
+    def tec_temperature(self):
+        return self.temperature
+
+    @property
+    def case_temperature(self):
+        len = self.read(0x58)
+        temp_diode = self.read(0xB) & 0xffff
+        temp_case = self.read(0xB) & 0xffff      
+        temp = ctypes.c_short(temp_case).value
+        return temp / 100
+
+    def get_currents(self):
+        _ = self.read(0x57)
+        tec_current = self.read(0xB) & 0xffff
+        diode_current = self.read(0xB) & 0xffff      
+        tec_current_ma = ctypes.c_short(tec_current).value / 10
+        diode_current_ma = ctypes.c_short(diode_current).value / 10
+        return tec_current_ma, diode_current_ma
+
+    @property
+    def release(self):
+        self._b.disable_polling(True)
+        time.sleep(1)
+        res = self.read(0x6)
+        byteslen = res
+        recv = bytearray(byteslen)
+        i = 0
+        while i < byteslen:
+            regval = self.read(0x0B)
+            recv[i] = regval >> 8
+            if i+1 < byteslen :
+                recv[i + 1] = regval & 0xFF
+            i += 2
+            
+        print(recv.decode().strip())    
+        self._b.disable_polling(False)
+        return recv
+
+    @property
+    def SN(self):
+        self._b.disable_polling(True)
+        time.sleep(1)
+        res = self.read(0x4)
+        byteslen = res
+        recv = bytearray(byteslen)
+        i = 0
+        while i < byteslen:
+            regval = self.read(0x0B)
+            recv[i] = regval >> 8
+            if i+1 < byteslen :
+                recv[i + 1] = regval & 0xFF
+            i += 2
+            
+        print(recv.decode().strip())  
+        self._b.disable_polling(False)
+        return recv
+
+    @property
+    def min_frequency(self):        
+        min_frequency_part_thz = self._b.mdio_read(0x818A) << 8 | self._b.mdio_read(0x818B)
+        min_frequency_part_ghz = (self._b.mdio_read(0x818C) << 8 | self._b.mdio_read(0x818D)) / 20
+        min_frequency_mhz = min_frequency_part_thz * 1000000 + min_frequency_part_ghz * 1000
+        return min_frequency_mhz
+
+    @property
+    def max_frequency(self):        
+        max_frequency_part_thz = self._b.mdio_read(0x818E) << 8 | self._b.mdio_read(0x818F)
+        max_frequency_part_ghz = (self._b.mdio_read(0x8190) << 8 | self._b.mdio_read(0x8191)) / 20
+        max_frequency_mhz = max_frequency_part_thz * 1000000 + max_frequency_part_ghz * 1000
+        return max_frequency_mhz
+
+    @property
+    def channels_count(self, grid_mhz = 6250):   
+        # 16qam, 8(step) * 6.25 = 50G, for C band the limit is 760, channel id is from 1 - 761, 0xa001 ~ 0xa001 + 8 * 95(760)
+        # qpsk, 12(step) * 6.25 = 75G, for C+ band the limit is 960, channel id is from 1 - 761, 0xa001 ~ 0xa001 + 12 * 80(960)
+        limit = (self.max_frequency - self.min_frequency) / grid_mhz
+        return int(limit)
+
+    def get_channel_no_by_frequency(self, frequency_thz, grid_mhz = 6250):
+        channel_no = (frequency_thz * 1000000 - self.min_frequency) / grid_mhz + 1
+        return int(channel_no)        

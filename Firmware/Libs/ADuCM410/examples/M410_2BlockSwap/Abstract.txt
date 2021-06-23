@@ -1,0 +1,44 @@
+
+This example code demonstrates switching Flash blocks for MDIO and I2C using Key1 and Key2
+in each block as proposed in the user guide.
+
+MDIO is used to control the process, with PHYADR = 5 and DEVADDR = 1.
+I2C slave address is 0xA0,remove JP8/9/10 to use I2C0
+
+First mass erase the part and download initial code using your normal tools.
+
+Running the code with Key1 and Key1' erased will place initial keys in Key1 and Key2.
+
+Note: if the initial keys are included in the Intel hex file downloaded e.g. via a
+kernel downloader, then the above initialization is not required.
+
+For all subsequent resets the SERIAL DOWNLOADER button on the board must be held down
+so the kernel checks the keys and performs the block swap as required.
+
+#define CMD_DOWNLOAD                 (0x01)
+#define CMD_RESET                    (0x02)
+#define CMD_SWAP_STATUS              (0x04)
+#define CMD_KEY1_STATUS              (0x08)
+#define CMD_KEY2_STATUS              (0x10)
+#define CMD_TRY_RUN                  (0x20)
+#define CMD_NORMAL_RUN               (0x40)
+
+Note: the MDIO peripheral retains its contents through resets. Therefore,
+before hardware resets, send an invalid value (e.g. 0x20) on MDIO otherwise
+a previous command gets executed again after the reset.
+
+
+Example
+=======
+
+1. Mass erase the Flash and download the example code
+2. MDIO/I2C write CMD_KEY1_STATUS(0x08): readback = 1
+3. MDIO/I2C write CMD_KEY2_STATUS(0x10): readback = 0
+4. MDIO/I2C write CMD_DOWNLOAD(0x01):    readback = 1
+6. MDIO/I2C write CMD_TRY_RUN(0x20):     no readback
+7. After LED blink write CMD_KEY1_STATUS(0x08): expect read back 2
+8. write CMD_KEY2_STATUS(0x10): expect read back 0xFF
+9. upper keys value indicates try run suceess, user decides try run success depending on application then write CMD_NORMAL_RUN(0x40) if BM is low
+10. MDIO/I2C write CMD_KEY1_STATUS(0x08): expected readback = 2
+11. MDIO/I2C write CMD_KEY2_STATUS(0x10): expected readback = 0
+  

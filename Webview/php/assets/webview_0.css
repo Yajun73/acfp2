@@ -1,0 +1,14 @@
+/**/
+body{
+	padding-left: 25px;
+	padding-right: 25px;
+	padding-top: 15px;
+}
+.my_checkbox {
+	width:3.0vw;
+	height:3.0vh;
+}
+
+.display_resp{
+	background: #FFFFCC;
+}

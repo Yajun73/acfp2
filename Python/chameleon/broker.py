@@ -1,0 +1,697 @@
+import serial
+import time
+import sys
+import struct
+import ctypes
+
+class Broker(serial.Serial):
+
+    DDB_BASEADDR = 0x9C00
+    DDB_SIZE = 0x200
+    BULK_DATA_VR_BASEADDR = 0xBC00
+    BULK_DATA_SIZE = 0x200    
+    BULK1_DATA_VR_BASEADDR = 0xBE00
+    BULK1_DATA_SIZE = 0x200    
+
+    LITTLE_ENDIAN = 0
+    BIG_ENDIAN = 1
+
+    WAIT_REGISTER_TIMEOUT = 0xFFFFFFFF
+
+    def is_ddb(self, addr):
+        return (addr >= self.DDB_BASEADDR) and (addr < self.DDB_BASEADDR + self.DDB_SIZE)
+
+    def is_bulk_data(self, addr):
+        return (addr >= self.BULK_DATA_VR_BASEADDR) and (addr < self.BULK_DATA_VR_BASEADDR + self.BULK_DATA_SIZE)
+    
+    def __init__(self):
+        super(Broker, self).__init__()
+        self.baudrate = 115200
+        # self.baudrate = 2000000        
+        # self.writeTimeout = 0         # kzeng 0602, maybe make module become brick ? hehbtestx
+
+    def b2s(self, bstream):
+        return ''.join(format(b, '02x') for b in bstream)
+
+    def s2b(self, string):
+        b = bytearray()
+        slen = len(string) // 2
+        for i in range(slen):
+            b.append(int(string[i*2:i*2+2], 16))
+        return b
+
+    def b2le(self, data):
+        b = bytearray()
+        blen = len(data) // 2
+        for i in range(blen):
+            b.append(data[i*2+1])
+            b.append(data[i*2])
+        return b
+
+    def timeout_set(self, time):
+        self.timeout = time
+
+    @property
+    def mdio_speed(self):
+        self.open()
+        tx = "*MDS -g\r\n".encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return int(str(rx).split('>')[1].split('\\')[0], 16)
+
+    @mdio_speed.setter
+    def mdio_speed(self, val):
+        self.open()
+        tx = ("*MDS -s %d\r\n" % val).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        # return int(str(rx).split('>')[1].split('\\')[0], 16)
+
+    @property
+    def voltage(self):
+        self.open()
+        tx = "*CFPV -g\r\n".encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return float(str(rx).split('>')[1].split('\\')[0])
+
+    @voltage.setter
+    def voltage(self, vol):
+        self.open()
+        tx = ("*CFPV -s %s \r\n" % (vol)).encode()
+        self.write(tx)
+        self.readline()
+        self.readline()
+        self.close()    
+
+    @property
+    def current(self):
+        self.open()
+        tx = "*CFPI -g\r\n".encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return float(str(rx).split('>')[1].split('\\')[0])
+
+    def mdio_read(self, addr):
+        self.open()
+        tx = ("*MDIO -g %s\r\n" % hex(addr)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return int(str(rx).split('>')[1].split('\\')[0], 16)
+
+    # def mdio_sr(self, addr, len):
+    #     self.open()
+    #     tx = ("*MDIR -g %s %d\r\n" % (hex(addr), len)).encode()
+    #     self.write(tx)
+    #     self.readline()
+    #     rx = self.readline()
+    #     self.close()
+    #     status = int(str(rx).split('>')[0].split(';')[0].split('$')[1], 16)
+    #     data = str(rx).split('>')[1].split('\\')[0]
+    #     return status, self.s2b(data)
+
+    def mdio_sw(self, addr, data):
+        self.open()
+        blen = len(data) // 2
+        tx = ("*MDIR -s %s %d %s\r\n" % (hex(addr), blen, self.b2s(data))).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        status = int(str(rx).split('>')[0].split(';')[0].split('$')[1], 16)
+        return status
+
+    def mdio_write_nowait(self, addr, val):
+        self.open()
+        tx = ("*MDIO -s %s %s\r\n" % (hex(addr), hex(val))).encode()
+        self.write(tx)
+        self.readline()
+        self.readline()
+        self.close()
+
+    def mdio_write(self, addr, val, timeout = 120):   
+        epoch = time.time()
+        epoch1 = time.time()                             
+        while not self.mdio_write_is_ready():
+            if time.time() - epoch > 3:
+                print('mdio_write({}, {}), waiting...'.format(hex(addr), hex(val)))
+                epoch = time.time()
+            if time.time() - epoch1 > timeout:
+                print('mdio_write({}, {}), timeout...'.format(hex(addr), hex(val)))
+                # return False
+                sys.exit(0)
+            pass    
+        self.mdio_write_nowait(addr, val)
+
+    # def mdio_write_bitx(self, addr, start, len, val):
+    #     mask = 0
+    #     for i in range(len):
+    #         mask = mask << 1 | 1
+    #     self.mdio_write_bits(addr, mask << start, val << start)        
+
+    def mdio_write_bitx(self, addr, bit_end, bit_start, data):
+        read = self.mdio_read(addr)
+        mask = self.get_mask(bit_end, bit_start)
+        read &= ~mask
+        read |= (data << bit_start) & mask
+        self.mdio_write(addr, read)
+
+    def mdio_write_bits(self, addr, bits, val):
+        self.mdio_write(addr, ((self.mdio_read(addr) & ~bits) | val))      
+
+    # b.mdio_write(0xbd50, (b.mdio_read(0xbd50) & ~(1 << 4)) | 1 << 4)
+    def mdio_write_bit(self, addr, idx, bool):  # idx: 0~15, bool: 0~1 
+        self.mdio_write_bits(addr, 1 << idx, bool << idx)      
+    
+    def mdio_write_is_ready(self):
+        return (self.mdio_read(0xb050) & (1 << 15)) != 0
+
+    def mdio_write_set_ready(self):
+        return self.mdio_write_nowait(0x9010, self.mdio_read(0x9010)) # for FW version < v0.2.6.2
+
+    def mdio_write_wait_ready(self, timeout):
+        epoch = time.time()
+        while not self.mdio_write_is_ready():
+            time.sleep(1)
+            print('mdio_write_wait_ready...')
+            if time.time() - epoch > timeout:
+                print('timeout=', timeout)
+                return False
+        return time.time() - epoch
+
+    def ddb_idle(self):
+        val = self.mdio_read(0x9c00)
+        return val == 0x0001
+
+    def ddb_cip(self):
+        time.sleep(0.001)
+        val = self.mdio_read(0x9c00)
+        #print(hex(val))
+        return val & 0xff00 == 0x0200 or val == 0x0001 
+
+    def ddb_cip_with_res(self):
+        val = self.mdio_read(0x9c00)
+        return val & 0xff00 == 0x0200, val
+
+    def ddb_success(self):
+        val = self.mdio_read(0x9c00)
+        print('ddb success val %04x\n' % val)
+        return val & 0xff00 == 0x0100
+
+    @property
+    def PRG_CNTL1(self):
+        return self.pin_get("PCNTL1")
+
+    @PRG_CNTL1.setter
+    def PRG_CNTL1(self, state):
+        self.pin_set("PCNTL1", state)
+
+    @property
+    def PRG_CNTL2(self):
+        return self.pin_get("PCNTL2")
+
+    @PRG_CNTL2.setter
+    def PRG_CNTL2(self, state):
+        self.pin_set("PCNTL2", state)
+
+    @property
+    def PRG_CNTL3(self):
+        return self.pin_get("PCNTL3")
+
+    @PRG_CNTL3.setter
+    def PRG_CNTL3(self, state):
+        self.pin_set("PCNTL3", state)
+
+    @property
+    def TX_DIS(self):
+        return self.pin_get('TXD')
+
+    @TX_DIS.setter
+    def TX_DIS(self, state):
+        self.pin_set('TXD', state)
+
+    @property
+    def MOD_LOPWR(self):
+        return self.pin_get('LPW')
+
+    @MOD_LOPWR.setter
+    def MOD_LOPWR(self, state):
+        self.pin_set('LPW', state)
+
+    @property
+    def MOD_RSTn(self):
+        return self.pin_get('MRST')
+
+    @MOD_RSTn.setter
+    def MOD_RSTn(self, state):
+        self.pin_set('MRST', state)
+
+    @property
+    def PRG_ALRM1(self):
+        return self.pin_get('PALRM1')
+
+    @property
+    def PRG_ALRM2(self):
+        return self.pin_get('PALRM2')
+
+    @property
+    def PRG_ALRM3(self):
+        return self.pin_get('PALRM3')
+
+    @property
+    def RX_LOS(self):
+        return self.pin_get('RXLOS')
+
+    @property
+    def MOD_ABS(self):
+        return self.pin_get('MABS')
+
+    @property
+    def GLB_ALRMn(self):
+        return self.pin_get('GALRM')
+
+    def pin_get(self, pin):
+        self.open()
+        tx = "*{} -g\r\n".format(pin).encode()
+        # print(tx)
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        # print(rx)
+        self.close()
+        return int(str(rx).split('>')[1].split('\\')[0], 16)
+
+    def pin_set(self, pin, state):
+        self.open()
+        self.write("*{} -s {}\r\n".format(pin, state).encode())
+        self.readline()
+        self.readline()
+        self.close()
+
+    def parse_cmdstr(self, buffer_string):
+        s1 = str(buffer_string)
+        s2 = s1.split(";")
+        s3 = s2[0].split("'")
+        buffer_string = s3[1]
+        return buffer_string
+
+    def dcpy(self, src, dst, len):
+        self.open()
+        tx = ("*dcpy -c %d %d %d\r\n" % (src, dst, len)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        if self.parse_cmdstr(rx) == '$0000':
+            return 1
+        else:
+            return 0
+
+    def dcpy_v(self, src, dst, len):
+        self.open()
+        tx = ("*dcpy -v %d %d %d\r\n" % (src, dst, len)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        if self.parse_cmdstr(rx) == '$0000':
+            return 1
+        else:
+            return 0
+
+    def dcpy_block(self, src, dst, len):
+        self.open()
+        tx = ("*dcpy -b %d %d %d\r\n" % (src, dst, len)).encode()
+        self.write(tx)
+        while(1):    
+            rx = self.readline()
+            print(rx)
+            if self.parse_cmdstr(rx) == '$0000':
+                self.close()
+                return 1
+            elif self.parse_cmdstr(rx) == '$0008':
+                self.close() 
+                return 0
+        self.close()        
+        return 0
+                    
+    def get_dsp_len(self): # get dsp len from host
+        self.open()
+        tx = "*s25fl -r 0x10000 4\r\n".encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        # print(rx)
+        self.close()
+        ret = int(str(rx).split('>')[1].split('\\')[0], 16)
+        return struct.unpack('<I', struct.pack('>I', ret))[0]
+
+    def get_dsp_crc(self):
+        self.open()
+        tx = "*s25fl -r 0x10004 4\r\n".encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        # print(rx)
+        ret =  int(str(rx).split('>')[1].split('\\')[0], 16)
+        return struct.unpack('<I', struct.pack('>I', ret))[0]
+
+    def get_dsp_revision(self):
+        self.open()
+        tx = "*s25fl -r 0x10008 4\r\n".encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        # print(rx)
+        ret =  int(str(rx).split('>')[1].split('\\')[0], 16)
+        return struct.unpack('<I', struct.pack('>I', ret))[0]
+
+    def get_dsp_crc_header(self):
+        self.open()
+        tx = "*s25fl -r 0x10000 0x100\r\n".encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        print(rx)
+        self.close()
+        return str(rx).split('>')[1].split('\\')[0]
+
+    def get_FW_crc(self, addr):
+        self.open()
+        tx = ("*s25fl -r %d 4 \r\n" % dst).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        print(rx)
+        return int(str(rx).split('>')[1].split('\\')[0], 16)
+
+    def get_FW_len(self):
+        self.open()
+        tx = ("*param -g\r\n" ).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return int(str(rx).split('>')[1].split('\\')[0].split(' ')[2], 16)
+
+    def dcpy_fw(self, src, dst, len):
+        self.open()
+        tx = ("*dcpy -fb %d %d %d\r\n" % (src, dst, len)).encode()
+        self.write(tx)
+        self.readline()
+        while(1):    
+            rx = self.readline()
+            print(rx)
+            if self.parse_cmdstr(rx) == '$0000':
+                self.close()
+                return 1
+            elif self.parse_cmdstr(rx) == '$0008':
+                self.close() 
+                return 0
+        self.close()        
+        return 0
+
+    def btn_set_cfpwroff(self, cfpwroff_set_p1):
+        self.open()
+        tx1 = ("*CFPWROFF "+ "-s " + str(cfpwroff_set_p1) + "\r\n").encode()
+        self.write(tx1)
+        time.sleep(0.1)
+        buffer_string = ''
+        while True:
+            buffer_string = buffer_string + str(self.read(self.inWaiting()))
+            if str(self.read(self.inWaiting())) == 'b\'\'':
+                    break
+
+        self.close()
+        return "OK" 
+    
+    def btn_get_cfppwr(self):
+        self.open()
+        tx1 = ("*CFPPWR -g" + "\r\n").encode()
+        self.write(tx1)
+        self.readline()
+        rx = self.readline()
+        rx = str(rx).split(';')[1][:-5].replace("<","").replace(">"," ")
+        rxlist = str(rx).split(' ')
+        # return rx
+        mdcur = float(rxlist[2])
+        self.close()
+        return mdcur        
+
+    def btn_get_cfpv(self):
+        self.open()
+        tx1 = ("*CFPV -gvcc" + "\r\n").encode()
+        self.write(tx1)
+        self.readline()
+        rx = self.readline()
+        rx = str(rx).split(';')[1][:-5].replace("<","").replace(">"," ")
+        rxlist = str(rx).split(' ')
+        # return rx
+        mdvol = float(rxlist[2])
+        self.close()
+        return mdvol
+
+    def btn_get_cfpi(self):
+        self.open()
+        tx1 = ("*CFPI -g" + "\r\n").encode()
+        self.write(tx1)
+        self.readline()
+        rx = self.readline()
+        rx = str(rx).split(';')[1][:-5].replace("<","").replace(">"," ")
+        rxlist = str(rx).split(' ')
+        # return rx
+        mdcur = float(rxlist[2])
+        self.close()
+        return mdcur        
+    
+    def get_host_fw_version(self):
+        self.open()
+        tx1 = ("*fw_version -g\r\n").encode()
+        self.write(tx1)
+
+        time.sleep(0.1)
+        buffer_string = ''
+        while True:
+            buffer_string = buffer_string + str(self.read(self.inWaiting()))
+            if str(self.read(self.inWaiting())) == 'b\'\'':
+                break
+
+        self.close()
+
+        s1 = str(buffer_string)
+        s2 = s1.split(">")
+        s3 = s2[1].split('\\')
+        buffer_string = s3[0]
+        vals = buffer_string.split('.')
+        return int(vals[0]) << 16 | int(vals[1]) << 8 | int(vals[2])
+
+    def mdiox_stress_test(self, addr, times):
+        self.open()
+        tx = ("*MDIOX -s %s %d \r\n" % (hex(addr), times)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return str(rx).split('>')[1].split('\\')[0] # pass, error; 42 !=41
+
+    def mdioy_stress_test(self, addr, count, start_value):
+        self.open()
+        tx = ("*MDIOY -s %s %d %d \r\n" % (hex(addr), count, start_value)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return str(rx).split('>')[1].split('\\')[0] # pass, error; 42 !=41
+
+    def mdio_read_nvr_uint16(self, start_addr):
+        return self.mdio_read(start_addr) << 8 | self.mdio_read(start_addr + 1)
+
+    def mdio_read_nvr_int16(self, start_addr):
+        return ctypes.c_int16(self.mdio_read_nvr_uint16(start_addr)).value
+
+    def mdio_read_nvr(self, start_addr):
+        return self.mdio_read_nvr_uint16(start_addr)
+
+    def mdio_read_float(self, start_addr, endian):
+        if endian == self.BIG_ENDIAN:
+            v2 = self.mdio_read(start_addr)
+            v1 = self.mdio_read(start_addr + 1)
+        else:
+            v1 = self.mdio_read(start_addr)
+            v2 = self.mdio_read(start_addr + 1)
+        bs = bytearray()
+        bs.extend(struct.pack('<H', v1))
+        bs.extend(struct.pack('<H', v2))
+        return struct.unpack('<f', bs)[0]    
+
+    def mdio_read_int16(self, start_addr):
+        return ctypes.c_int16(self.mdio_read(start_addr)).value
+
+    def mdio_read_int32(self, start_addr, endian, step = 1):
+        return ctypes.c_int32(self.mdio_read_uint32(start_addr, endian, step)).value
+
+    def mdio_read_uint32(self, start_addr, endian, step = 1):
+        if endian == self.LITTLE_ENDIAN:
+            return self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr)
+        else:
+            return self.mdio_read(start_addr) << 16 | self.mdio_read(start_addr + step * 1)
+
+    def mdio_read_uint48(self, start_addr, endian, step = 1):
+        if endian == self.LITTLE_ENDIAN:
+            return self.mdio_read(start_addr + step * 2) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr) 
+        else:
+            return self.mdio_read(start_addr) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr + step * 2)
+
+    def mdio_read_uint64(self, start_addr, endian, step = 1):
+        if endian == self.LITTLE_ENDIAN:
+            return self.mdio_read(start_addr + step * 3) << 48 | self.mdio_read(start_addr + step * 2) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr) 
+        else:
+            return self.mdio_read(start_addr) << 48 | self.mdio_read(start_addr + step * 1) << 32 | self.mdio_read(start_addr + step * 2) << 16 | self.mdio_read(start_addr + step * 3)
+
+    def mdio_write_uint32(self, start_addr, value, endian, step = 1):
+        if endian == self.LITTLE_ENDIAN:
+            self.mdio_write(start_addr, value & 0xffff)
+            self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
+        else:
+            self.mdio_write(start_addr, value >> 16 & 0xffff)
+            self.mdio_write(start_addr + step * 1, value & 0xffff)
+
+    def mdio_read_exponent_mantissa(self, addr, exponent_base = 2):
+        val = self.mdio_read(addr)
+        exponent = val >> 10 & 0x3f # bit 15-10
+        mantissa = val & 0x3ff  # bit 9-0
+        # import math
+        # float_val = math.ldexp(m, e)
+        float_val = mantissa * pow(exponent_base, exponent)
+        # print('mantissa=', mantissa, 'exponent=', exponent, 'float_val=', float_val)
+        return float_val
+
+    @property
+    def cfppwr(self):
+        return self.btn_get_cfppwr()
+
+    @property
+    def cfpv(self):
+        return self.btn_get_cfpv()
+
+    @property
+    def cfpi(self):
+        return self.btn_get_cfpi()
+
+    # def disp_fw_running_ver1(self, v9001, v9002):
+    #     hex((~(v9002 << 16 | v9001)) & 0xffffffff)
+
+    # hex((~(v9002 << 16 | v9001)) & 0xffffffff) #old
+    # hex((~(b.mdio_read(0x90FE) << 16 | b.mdio_read(0x90FF))) & 0xffffffff) # new submcu actived image ver
+    # if b051.12 = 0
+    #   hex( ((v806c << 8 | v806d) << 8 ) | (v9014 >> 8) )
+    # if b051.12 = 1
+    #   hex( ((v807b << 8 | v807c) << 8 ) | (v9014 >> 8) )
+    def disp_fw_running_ver(self):
+        # print(hex(self.mdio_read_uint32(0x9001, 0)))
+        # print(hex(~self.mdio_read_uint32(0x9001, 0) & 0xffffffff))
+        print(hex(~self.mdio_read_uint32(0x90FE, 1) & 0xffffffff)) 
+        running_image = self.mdio_read(0xb051) >> 12 & 1
+        if running_image == 0: # image A
+            big = self.mdio_read(0x806c) << 8 | self.mdio_read(0x806d)
+        else:
+            big = self.mdio_read(0x807b) << 8 | self.mdio_read(0x807c)
+        # small = self.mdio_read(0x9014) >> 8
+        small = self.mdio_read(0x905e) >> 8    
+        ver = ver << 8 | small
+        print(hex(ver))
+
+    # def disp_fw_running_ver(self):
+    #     # print(hex(self.mdio_read_uint32(0x9001, 0)))
+    #     # print(hex(~self.mdio_read_uint32(0x9001, 0) & 0xffffffff))
+    #     print(hex(~self.mdio_read_uint32(0x90FE, self.BIG_ENDIAN) & 0xffffffff)) 
+    #     running_image = self.mdio_read(0xb051) >> 12 & 1
+    #     if running_image == 0: # image A
+    #         big = self.mdio_read(0x806c) << 8 | self.mdio_read(0x806d)
+    #         small = self.mdio_read(0x905e) >> 8 & 0xff 
+    #     else:
+    #         big = self.mdio_read(0x807b) << 8 | self.mdio_read(0x807c)
+    #         small = self.mdio_read(0x905e) & 0xff
+    #     # small = self.mdio_read(0x9014) >> 8
+    #     # small = self.mdio_read(0x905e) >> 8 # for version < 20d43 or 1020d19 , the high 8 bit of 0x905e is just activate image
+    #     ver = big << 8 | small
+    #     print(hex(ver))
+    def wait_register_withoutprint(self, addr, value, timeout, sleep_time = 1):
+        epoch = time.time()
+        while self.mdio_read(addr) != value:
+            if time.time() - epoch > timeout:
+                return self.WAIT_REGISTER_TIMEOUT
+            time.sleep(sleep_time)
+        # print('wait register OK, addr=', hex(addr), 'value=', hex(value), 'time=', time.time() - epoch)
+        return time.time() - epoch
+
+    def wait_register(self, addr, value, timeout, sleep_time = 1):
+        epoch = time.time()
+        while self.mdio_read(addr) != value:
+            if time.time() - epoch > timeout:
+                return self.WAIT_REGISTER_TIMEOUT
+            time.sleep(sleep_time)
+        print('wait register OK, addr=', hex(addr), 'value=', hex(value), 'time=', time.time() - epoch)
+        return time.time() - epoch
+
+    def wait_register_over(self, addr, value, timeout, sleep_time = 1):
+        epoch = time.time()
+        reg_value = self.mdio_read(addr)
+        while reg_value <= value or reg_value == 0xffff:
+            if time.time() - epoch > timeout:
+                return self.WAIT_REGISTER_TIMEOUT
+            time.sleep(sleep_time)
+            reg_value = self.mdio_read(addr)
+        print('wait register OK, addr=', hex(addr), 'value=', reg_value, 'time=', time.time() - epoch)
+        return time.time() - epoch
+
+    def wait_register_bits(self, addr, bit_index_end, bit_index_start, value, timeout, sleep_time = 1):
+        mask = self.get_mask(bit_index_end, bit_index_start)
+        epoch = time.time()
+        while ((self.mdio_read(addr) & mask) >> bit_index_start) != value:
+            if time.time() - epoch > timeout:
+                return self.WAIT_REGISTER_TIMEOUT
+            time.sleep(sleep_time)
+        print('wait register bits OK, addr=', hex(addr), 'bit_index_end=', bit_index_end, 'bit_index_start=', bit_index_start, 'value=', hex(value), 'time=', time.time() - epoch)
+        return time.time() - epoch
+
+    def wait_register_bit(self, addr, bit_index, value, timeout, sleep_time = 1):
+        return self.wait_register_bits(addr, bit_index, bit_index, value, timeout, sleep_time)
+
+    def get_mask(self, bit_end, bit_start):
+        mask = ((0xffffffff >> (31 - bit_end)) & ~(0xffffffff >> (31 - bit_start + 1)))
+        return mask
+
+    def enter_vendor_password(self):
+        self.mdio_write(0xb000, 0x8765)
+        self.mdio_write(0xb001, 0x4321)
+
+    def disable_pm(self, disable):
+        self.enter_vendor_password()
+        self.mdio_write_bit(0x9016, 10, disable)
+        time.sleep(1)
+
+    def disable_polling(self, disable):
+        self.enter_vendor_password()
+        self.mdio_write_bit(0x9016, 12, disable)
+        time.sleep(1)
+
+    def reset_ddb(self):
+        self.enter_vendor_password()
+        self.mdio_write_bit(0x900a, 8, 1)
+        time.sleep(1)
+        self.mdio_write_bit(0x900a, 8, 0)
+        time.sleep(1)

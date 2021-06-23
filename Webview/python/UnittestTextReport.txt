@@ -1,0 +1,31 @@
+test_OT1 (__main__.TestPcbaGpio) ... FAIL
+test_OT10 (__main__.TestPcbaGpio) ... ok
+test_OT2 (__main__.TestPcbaGpio) ... ok
+test_OT3 (__main__.TestPcbaGpio) ... ok
+test_OT4 (__main__.TestPcbaGpio) ... ok
+test_OT5 (__main__.TestPcbaGpio) ... FAIL
+test_OT6 (__main__.TestPcbaGpio) ... ok
+test_OT7 (__main__.TestPcbaGpio) ... ok
+test_OT8 (__main__.TestPcbaGpio) ... ok
+test_OT9 (__main__.TestPcbaGpio) ... ok
+
+======================================================================
+FAIL: test_OT1 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_pcbagpio.py", line 46, in test_OT1
+    self.assertEqual(self.mdio_read(0x9fff), val)
+AssertionError: 0 != 22584
+
+======================================================================
+FAIL: test_OT5 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "test_pcbagpio.py", line 95, in test_OT5
+    self.assertEqual(self.mdio_read(0x9fff), val)
+AssertionError: 0 != 7809
+
+----------------------------------------------------------------------
+Ran 10 tests in 8.777s
+
+FAILED (failures=2)

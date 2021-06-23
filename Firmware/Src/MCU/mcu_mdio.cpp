@@ -1,0 +1,162 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, estoppel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+#include "mcu_mdio.h"
+#include "app_debug.h"
+#include "app_msa.h"
+#include "app_dip.h"
+#include <cassert>
+#include <debugio.h>
+
+namespace mcu {
+namespace mdio {
+
+MDIO_SETUP_t gMdioSetup = 
+{
+   .mdEn = 1,                                        //MDIO Enable
+   .mdDrive = ENUM_MDIO_MDCON_MD_DRV_MD_DRV_PP,        //Enable Open-drain or Push-pull of MDIO Drive
+   .mdPhyWidth = ENUM_MDIO_MDCON_MD_PHM_EN_3BITS,    // PHY Address Bit Width = 3bits
+   .mdDevAddr = 0x01,                               //device address. Normally 01. 
+   .mdPhySel = 0x07,          //bit0:2 Selects Expected PHYADR Bits. All the 5 bits PHYADR according to correspond software provided
+   .mdSwAddr = 0x05,           //Software Provided PHYADR. 
+   .mdPaddrPe= 0x07,        //PADDR[4:0] PE Control.default ,not found to be useful in MdSetup()?
+   
+//-----------Interrupt ------------     
+   .mdPhyNonMatchIen = 0,   //Interrupt Enable for MD_PHYN. Disabled,       PHY Address Not Matching Status
+   .mdPhyMatchIen = 0,      //Interrupt Enable for MD_PHYM. Disabled,       PHY Address Matching Status
+   .mdDevNonMatchIen = 0,   //Interrupt Enable for MD_DEVN. Disabled        Device Address None Match Status.
+   .mdDevMatchIen = 0,      //Interrupt Enable for MD_DEVM. Disabled        Device Address Matching Status.
+   .mdReadIen = 1,          //Interrupt Enable for MD_RDF.                  Read Frame Status
+   .mdIncReadIen= 1,        //Interrupt Enable for MD_INCF.                 Post Read Increment Address Frame Status.
+   .mdAddressIen = 1,       //Interrupt Enable for MD_ADRF.                 Address Frame Status.
+   .mdWriteIen = 1,         //Interrupt Enable for MD_WRF.                  Write Frame Status.
+   
+};
+
+void MDIO::Initialize() {
+    NVIC_DisableIRQ(MDIO_IRQn);  //Disable MDIO interrupt source in NVIC.
+    //GPIO mux
+    DioCfgPin(pADI_GPIO3,PIN5,P3_5_MCK);
+    DioCfgPin(pADI_GPIO3,PIN6,P3_6_MDIO);
+    DioCfgPin(pADI_GPIO3,PIN0,P3_0_MDADDR0);
+    DioCfgPin(pADI_GPIO3,PIN1,P3_1_MDADDR1);
+    DioCfgPin(pADI_GPIO3,PIN2,P3_2_MDADDR2);
+    // DioCfgPin(pADI_GPIO3,PIN3,P3_3_MDADDR3);
+    // DioCfgPin(pADI_GPIO3,PIN4,P3_4_MDADDR4);
+    
+    MdSetup(&gMdioSetup); 
+    NVIC_EnableIRQ(MDIO_IRQn);  //Enable MDIO interrupt source in NVIC.
+// set all ISRs priority
+    //Timebase, used by interface, highest
+    NVIC_SetPriority(GPT2_IRQn, 0);     // HRC,                     14
+    //Interface
+    //Interface with outside-client
+    NVIC_SetPriority(MDIO_IRQn, 1);     // MDIO,                    17
+    //Interface with mcu_slave
+    NVIC_SetPriority(I2C0M_IRQn, 1);    //IMC                       25 
+    //Interface with Component
+    NVIC_SetPriority(UART1_IRQn, 2);    //ITLA                      20
+    NVIC_SetPriority(SPI0_IRQn, 2);     //DSP                       21
+    NVIC_SetPriority(SPI2_IRQn, 2);     //s25fl064, ad5592          23
+    NVIC_SetPriority(I2C2M_IRQn, 2);    //ltc3884,ad5272            29
+    //Exint 
+    NVIC_SetPriority(EINT1_IRQn, 2);    // LINE_LOS,                2
+    NVIC_SetPriority(EINT7_IRQn, 2);    // TX DIS                   8
+    NVIC_SetPriority(EINT9_IRQn, 2);    // LOW PWR,                 10
+
+    NVIC_SetPriority(PLA0_IRQn, 2);     // LOF                      30                                                 
+    //POLLING-ADC
+    NVIC_SetPriority(SEQ_IRQn, 3);      // ADC sample&handle_rx_los 67
+    //POLLING
+    NVIC_SetPriority(GPT1_IRQn, 4);     // internal PM source       13   
+}
+
+}   // namespace mdio
+}   // namespace mcu
+
+extern "C" {
+
+
+static int current_register_addr;
+
+void MDIO_Int_Handler(void) {
+    int iMdioSta = MdSta(); // Clears interrupt.
+    int val;
+    app::msa::MSA::REG_TYPE regType;
+
+    if (iMdioSta & BITM_MDIO_MDSTA_MD_WRF) {  //if Write Frame Status
+        int adr = MdAdr();
+        val = MdRxd();
+        if (app::debug::DDB::within(adr)) {
+            app::debug::DDB::write(adr, val);
+        } else if (app::msa::MSA::REG_TYPE::INVALID_REG != app::msa::MSA::within(adr)) {
+            app::msa::MSA::write(adr, val);
+        } else {
+            app::msa::MSA::write_command_error(adr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_COMMAND_NOT_VALID, true);   
+        }
+    } else if (iMdioSta & BITM_MDIO_MDSTA_MD_ADRF) {   // if Address Frame Status
+        current_register_addr = MdAdr();
+        if (app::debug::DDB::within(current_register_addr)) {
+            val = app::debug::DDB::read(current_register_addr);
+        } else if (app::msa::MSA::REG_TYPE::INVALID_REG != (regType = app::msa::MSA::within(current_register_addr))) {
+            val = app::msa::MSA::external_read_sub(current_register_addr, regType);
+        } else {
+            val = 0;
+        }
+        MdTxd(val);
+    } else if (iMdioSta & BITM_MDIO_MDSTA_MD_INCF) {//if Post Read Increment Address Frame Status
+        current_register_addr++;
+        if (app::debug::DDB::within(current_register_addr)) {
+            val = app::debug::DDB::read(current_register_addr);
+        } else if (app::msa::MSA::REG_TYPE::INVALID_REG != (regType = app::msa::MSA::within(current_register_addr))) {
+            val = app::msa::MSA::external_read_sub(current_register_addr, regType);
+        } else {
+            val = 0;
+        }
+        MdTxd(val);
+    } else if (iMdioSta & BITM_MDIO_MDSTA_MD_RDF) { //if Read Frame Status
+        // do all COR register bits.
+        // sys_msa.cor(MdAdr());
+    } else { // do nothing
+        return;
+    }
+}
+
+} //end of extern "C"

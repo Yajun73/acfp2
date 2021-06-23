@@ -1,0 +1,367 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, edisable_cs()pel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+#include <cstring>
+#include "bd_s25fl064.h"
+#include "util_crc.h"
+#include "util_clock.h"
+#include "util_debug.h"
+#include "util_rtos.h"
+
+#include "app_msa.h"
+
+
+namespace bd {
+namespace flash {
+
+S25FL064::S25FL064(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::ID cs_id) : _spi{spi}, _mutex{mutex}, _cs{cs_id}{}
+
+bool S25FL064::erase_sector(U32 index) {
+
+    _mutex.acquire(osWaitForever);
+
+    U32 address = index * SECTOR_SIZE;
+
+    bool success = address < SIZE;
+
+    if (success) {
+        wait_wip();
+
+        enable_write();
+
+        // Place the address in big-endian byte order. Bits 23-0. Upper byte is
+        // not used.
+        _preamble.tx.word = __builtin_bswap32(address);
+
+        _preamble.tx.bytes[0] = SECTOR_ERASE;
+
+        // SPI transaction to perform the program.
+        _cs.state(mcu::gpio::State::LOW);
+        sys_hrc.wait_us(1000); // 1000us
+        tx(_preamble.tx.bytes, 4);
+        sys_hrc.wait_us(1000); // 1000us
+        _cs.state(mcu::gpio::State::HIGH);
+
+
+        wait_wip();
+    }
+
+
+    _mutex.release();
+
+    return success;
+}
+
+U32 S25FL064::program(U32 address, const U8 *data, U32 count) {
+
+    _mutex.acquire(osWaitForever);
+
+    _faults = 0;
+
+    U32 total = 0;
+
+    if (address + count >= SIZE) {
+
+        _mutex.release();
+       
+        return -1;
+    }
+
+    while (count && !_faults) {
+        U32 subcount = program_page(address, data, count);
+
+        total += subcount;
+        count -= subcount;
+        data += subcount;
+        address += subcount;
+    }
+    _mutex.release();
+    return total;
+}
+
+U32 S25FL064::read(U32 address, U8 *data, U32 count) {
+
+    _mutex.acquire(osWaitForever);
+
+    // Place the address in big-endian byte order. Bits 23-0. Upper byte is not
+    // used.
+    _preamble.tx.word = __builtin_bswap32(address); //high-24bits:addr in big-order
+    _preamble.tx.bytes[0] = READ_DATA;              //low-8bits: func-code
+
+    // SPI transaction to perform the program.
+    _cs.state(mcu::gpio::State::LOW);
+    //sys_hrc.wait_us(100);
+    tx(_preamble.tx.bytes, 4);
+    //sys_hrc.wait_us(100);
+    rx(data, count);
+    //sys_hrc.wait_us(100);
+    _cs.state(mcu::gpio::State::HIGH);
+
+
+    _mutex.release();
+
+    return count;
+}
+//high-speed read
+U32 S25FL064::hsread(U32 address, U8 *data, U32 count) { 
+
+    _mutex.acquire(osWaitForever);
+
+    // Place the address in big-endian byte order. Bits 23-0. Upper byte is not
+    // used.
+    _preamble.tx.word = __builtin_bswap32(address); //high-24bits:addr in big-order
+    _preamble.tx.bytes[0] = READ_DATA_FAST;         //low-8bits: func-code
+    U8 dummy[5] = {0};                              
+    memcpy(dummy, _preamble.tx.bytes, 4);           //39-16bits=addr,15-8=func,7:0=0
+
+    // SPI transaction to perform the program.
+    _cs.state(mcu::gpio::State::LOW);
+    tx(dummy, 5);
+    rx(data, count);
+    _cs.state(mcu::gpio::State::HIGH);
+    _mutex.release();
+
+    return count;
+}
+
+void S25FL064::wait_wip(){ //TODO: Timeout
+    while(wip()){       
+        sys_hrc.wait_us(1000); // 1ms, 1000us
+    }
+}
+
+bool S25FL064::wip(void) {
+    _preamble.tx.bytes[0] = READ_STATUS;
+    _cs.state(mcu::gpio::State::LOW);
+    tx(_preamble.tx.bytes, 2);
+    rx(_preamble.rx.bytes, 2);
+    _cs.state(mcu::gpio::State::HIGH);
+    return _preamble.rx.bytes[1] & STATUS_WRITE_IN_PROGRESS;
+}
+
+U8 S25FL064::status(void) {
+    _preamble.tx.bytes[0] = READ_STATUS;
+    trx(_preamble.tx.bytes, 2, _preamble.rx.bytes, 2);
+    return _preamble.rx.bytes[1];
+}
+
+U8 S25FL064::configuration(void) {
+    _preamble.tx.bytes[0] = READ_CONFIGURATION;
+    _cs.state(mcu::gpio::State::LOW);
+    tx(_preamble.tx.bytes, 2);
+    rx(_preamble.rx.bytes, 2);
+    _cs.state(mcu::gpio::State::HIGH);
+    return _preamble.rx.bytes[1];
+}
+
+void S25FL064::configuration(U8 config) {
+    U8 sta = status();
+
+    enable_write();
+
+    _preamble.tx.bytes[0] = WRITE_STATUS;
+    _preamble.tx.bytes[1] = sta;
+    _preamble.tx.bytes[2] = config;
+    _cs.state(mcu::gpio::State::LOW);
+    tx(_preamble.tx.bytes, 3);
+    _cs.state(mcu::gpio::State::HIGH);
+}
+
+void S25FL064::enable_write(void) {
+    _preamble.tx.bytes[0] = WRITE_ENABLE;
+    _cs.state(mcu::gpio::State::LOW);
+    tx(_preamble.tx.bytes, 1);
+    _cs.state(mcu::gpio::State::HIGH);
+    while (!(status() & STATUS_WRITE_ENABLED)) //TODO： timeout
+        ;
+}
+
+void S25FL064::id(U8 *id) {
+    _preamble.tx.bytes[0] = READ_IDENTIFICATION;
+//    _cs.state(mcu::gpio::State::LOW);
+    trx(_preamble.tx.bytes, 1, id, 4);
+//    _cs.state(mcu::gpio::State::HIGH);
+}
+
+U32 S25FL064::program_page(U32 address, const U8 *data, U32 count) {
+    // Number of bytes from the current address to the end of the page. This the
+    // maximum number of bytes that can be written in a single program command.
+    U32 subcount = PAGE_SIZE - (address & PAGE_MASK);
+
+    // Do not write too much data. The number remaining may not extend to the
+    // end of the page.
+    if (subcount > count) {
+        subcount = count;
+    }
+    wait_wip();
+    enable_write();
+
+    // Place the address in big-endian byte order. Bits 23-0. Upper byte is not
+    // used.
+    _preamble.tx.word = __builtin_bswap32(address);
+    _preamble.tx.bytes[0] = PAGE_PROGRAM;
+
+    // SPI transaction to perform the program.
+    _cs.state(mcu::gpio::State::LOW);
+    //sys_hrc.wait_us(1000); // 100us
+    tx(_preamble.tx.bytes, 4);
+    //sys_hrc.wait_us(1000); // 100us
+    tx(data, subcount);
+    //sys_hrc.wait_us(1000); // 100us
+    _cs.state(mcu::gpio::State::HIGH);
+
+    static const U32 DELAY = 1;
+    U32 elapsed = 0;
+
+    while (!_faults) {
+        //        utils::rtos::delay(DELAY);
+        elapsed += DELAY;
+
+        if (wip() == false) {
+            break;
+        }
+
+        if (elapsed > MAXIMUM_PAGE_PROGRAM_PERIOD) {
+            //            mark(Fault::WIP_TIMEOUT);
+
+            break;
+        }
+    }
+
+    if (_faults) {
+        subcount = 0;
+    }
+
+    return subcount;
+}
+
+int S25FL064::tx(const uint8_t *data, size_t len) {
+    //    _cs.state(mcu::gpio::State::LOW);
+    _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | 
+                    BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
+    _spi.tx(data, len);
+    //    _cs.state(mcu::gpio::State::HIGH);
+}
+
+int S25FL064::rx(uint8_t *data, size_t len) {
+    //    _cs.state(mcu::gpio::State::LOW);
+    _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | 
+                BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
+    _spi.rx(data, len);
+    //    _cs.state(mcu::gpio::State::HIGH);
+}
+
+int S25FL064::trx(const uint8_t *tx_data, size_t tx_len, uint8_t *rx_data, size_t rx_len) {
+    _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | 
+                BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
+    _cs.state(mcu::gpio::State::LOW);
+    if (tx_data && 0 != tx_len)
+        _spi.tx(tx_data, tx_len);
+    _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | 
+                    BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
+    if (rx_data && 0 != rx_len)
+        _spi.rx(rx_data, rx_len);
+    _cs.state(mcu::gpio::State::HIGH);
+}
+
+uint32_t S25FL064::get_fw_start_address() {
+    int32_t key1, key2;
+    hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
+    hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
+    return key2 > key1 ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
+}
+
+uint32_t S25FL064::get_fw_stored_address() {
+    int32_t key1, key2;
+    hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
+    hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
+    if (key2 > key1) {
+        return DSP_FW_START_ADDR;
+    } else {
+        return DSP_FW_START_ADDR_2ND;
+    }
+}
+
+bool S25FL064::erase_stored_fw_image(uint32_t siz) {
+    uint32_t start_addr = (get_fw_start_address() == DSP_FW_START_ADDR) ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
+    int start_sector = start_addr / SECTOR_SIZE;
+    int siz_sectors = (siz + SECTOR_SIZE - 1) / SECTOR_SIZE;
+    for (int i = 0; i < siz_sectors; i++) {
+        erase_sector(start_sector + i);
+    }
+    return true;
+}
+
+bool S25FL064::check_nvr_crc() {
+    uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;
+    uint32_t crcRes;
+    uint8_t buf[64];
+    for (int i = 0; i < 8; i++) {
+        s25fl064.read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 64, buf, 64);
+        crcAccum = Crc32(crcAccum, buf, 64);
+    }
+    s25fl064.read(bd::flash::S25FL064::NVR_DATA_CRC, (uint8_t *)&crcRes, 4);
+    return crcRes == crcAccum;
+}
+
+uint32_t S25FL064::crc32(uint32_t start_addr, size_t len) {
+    uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;
+    uint8_t buf[256];
+    size_t i = 0;
+
+    while (i < len) {
+        if (len - i >= 256) {
+            hsread(start_addr + i, buf, 256);
+            crcAccum = Crc32(crcAccum, buf, 256);
+            i += 256;
+        } else if (len - i) {
+            hsread(start_addr + i, buf, len - i);
+            crcAccum = Crc32(crcAccum, buf, len - i);
+            break;
+        }
+    }
+    return crcAccum;
+}
+
+
+
+} // namespace flash
+} // namespace bd
+

@@ -1,0 +1,625 @@
+                - :cmd: 'Echo'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x0C, 0x00, 0x01, 0x00, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'data0'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [8, 0, 8]
+                      - :name: 'data1'
+                        :type: 'Number'
+                        :range: [0, 255]
+                        :position: [9, 0, 8]
+                  :response-decode:
+                       - :name: 'data0'
+                         :type: 'unsigned short'
+                         :description: 'data0'
+                         :position: [4, 0, 8]
+                         :eval: '{0:d}'
+                         :display_holder: '%d'
+                       - :name: 'data1'
+                         :type: 'unsigned short'
+                         :description: 'data0'
+                         :position: [5, 0, 8]
+                         :eval: '{0:d}'
+                         :display_holder: '%d'
+                         
+                - :cmd: 'ReadRegister'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x0C, 0x00, 0xE4, 0x01, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Address'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Address'
+                        :position: [8, 0, 32]
+
+                  :response-decode:
+                       - :name: 'Value'
+                         :type: 'unsigned short'
+                         :description: 'Register Value'
+                         :position: [4, 0, 32]
+                         :eval: '{0:d}'
+                         :display_holder: '0x%08x'
+                         :field_decode: True
+                         
+                - :cmd: 'WriteRegister'
+                  :type: 'DSP-API'
+                  :cmdword: [0x10, 0x00, 0xE3, 0x01, 0x08, 0x00, 0x00, 0x00,
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'Address'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Address'
+                        :position: [8, 0, 32]
+                      - :name: 'Value'
+                        :type: 'Hexadecimal'
+                        :description: 'Register Value'
+                        :position: [12, 0, 32]
+                  :response-decode:
+                      - :name: 'Status'
+                        :type: 'unsigned short'
+                        :description: 'Status'
+                        :position: [4, 0, 32]
+                
+                            
+                - :cmd: 'SetHostBallMap'
+                  :type: 'DSP-API'
+                  :emphasize: false                
+                  :cmdword: [0x10, 0x00, 0x03, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'hrx_mapping'
+                        :type: 'Hexadecimal'
+                        :position: [8, 0, 32]
+                      - :name: 'htx_mapping'
+                        :type: 'Hexadecimal'
+                        :position: [12, 0, 32]
+
+                - :cmd: 'GetHostBallMap'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x08, 0x00, 0x04, 0x01, 0xC, 0x00, 0x00, 0x00]                   
+                  :response-decode:
+                      - :name: 'hrx_mapping'
+                        :type: 'Hexadecimal'
+                        :description: 'Selects Egress HPX configuration to modify Host dual connections. The position of the arrays indicates the channel, and the set value the Host dual to connect to this channel.'
+                        :position: [4, 0, 32]
+                      - :name: 'htx_mapping'
+                        :type: 'Hexadecimal'
+                        :description: 'Selects Ingress HPX configuration to modify Host dual connections. The position of the arrays indicates the channel, and the set value the Host dual to connect to this channel.'
+                        :position: [8, 0, 32]
+
+
+                - :cmd: 'SetTransceiverMode'
+                  :type: 'DSP-API'
+                  :cmdword: [0x20, 0x00, 0x00, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'path'
+                        :type: 'Choice'
+                        :choices: ['0 - EGRESS and INGRESS', '1 - INGRESS only', '2 - EGRESS only']
+                        :position: [8, 0, 8]
+                      - :name: 'line_fec'
+                        :type: 'Choice'
+                        :choices: ['0 - SDFEC-SC', '1 - SDFEC-DC', '2 - CFEC', '3 - STAIRCASE', '4 - ZR','5 - SDFEC-LP-SC', '6 - SDFEC-LP-DC']
+                        :position: [9, 0, 8]
+                      - :name: 'pilot_symbol_separation'
+                        :type: 'Number'
+                        :position: [10, 0, 8]
+                      - :name: 'line_shaping'
+                        :type: 'Number'
+                        :position: [11, 0, 8]
+                      - :name: 'line_modulation'
+                        :type: 'Choice'
+                        :choices: ['4 - QPSK', '6 - 8QAM', '8 - 16QAM']
+                        :position: [12, 0, 8]
+                      - :name: 'bcd_mode'
+                        :type: 'Number'
+                        :position: [13, 0, 32]
+                      - :name: 'ltx_osr'
+                        :type: 'Choice'
+                        :choices: [ '0 - 1',
+                                    '1 - 1.5',
+                                    '2 - 1.2']
+                        :position: [17, 0, 8]
+                      - :name: 'lrx_osr'
+                        :type: 'Choice'
+                        :choices: [ '0 - 1',
+                                    '1 - 1.5',
+                                    '2 - 1.2']
+                        :position: [18, 0, 8]
+                      - :name: 'Reference_clock'
+                        :type: 'Number'
+                        :position: [19, 0, 32]
+                      - :name: 'signal_type'
+                        :type: 'Choice'
+                        :choices: [ '0 - DISABLE',
+                                    '1 - OTL',
+                                    '2 - FLEXO',
+                                    '3 - 100GE-BA',
+                                    '4 - 100GE-BJ-SR',
+                                    '5 - 100GE-BJ-LR',
+                                    '6 - 400GE' ]
+                        :position: [23, 0, 32]
+                      - :name: 'line_mapping'
+                        :type: 'Choice'
+                        :choices: [ '0 - GMP-NONE',
+                                    '1 - GMP-4',
+                                    '2 - GMP-C',
+                                    '3 - GMP-4C',
+                                    '4 - GMP-P',
+                                    '5 - GMP-4P',
+                                    '6 - GMP-CP', 
+                                    '7 - GMP-4CP']
+                        :position: [27, 0, 32]
+                      - :name: 'host_modulation'
+                        :type: 'Choice'
+                        :choices: [ '0 - PAM4',
+                                    '1 - NRZ' ]                             
+                        :position: [31, 0, 8]
+
+                # - :cmd: 'GetTransceiverMode'
+                #   :type: 'DSP-API'
+                #   #:emphasize: True
+                #   :cmdword: [0x08, 0x00, 0x01, 0x01, 0x18, 0x00, 0x00, 0x00]
+                #   :response-decode:
+                #        - :name: 'line_fec'
+                #          :type: 'B'
+                #          :description: 'SDFEC_SC(0),SDFEC_DC(1),CFEC(2),STAIRCASE(3),ZR(4),SDFEC_LP_SC(5),SDFEC_LP_DC(6)'
+                #          :position: [4, 0, 8]
+                #        - :name: 'pilot_symbol_separation'
+                #          :type: 'B'
+                #          :description: 'bmPilotSymbolSeparation'
+                #          :position: [5, 0, 8]
+                #        - :name: 'line_modulation'
+                #          :type: 'B'
+                #          :description: 'LM_QPSK(4),LM_QAM8(6),LM_QAM16(8)'
+                #          :position: [6, 0, 8]
+                #        - :name: 'bcd_mode'
+                #          :type: '<I'
+                #          :description: 'bcd_mode'
+                #          :position: [8, 0, 32]
+
+                #        - :name: 'ltx_osr'
+                #          :type: 'B'
+                #          :description: 'ONE(0),THREE_OVER_TWO(1),SIX_OVER_FIVE(2)'
+                #          :position: [12, 0, 8]
+
+                #        - :name: 'lrx_osr'
+                #          :type: 'B'
+                #          :description: 'ONE (0), THREE_OVER_TWO (1), SIX_OVER_FIVE (2)'
+                #          :position: [13, 0, 8]
+
+                #        - :name: 'signal_type'
+                #          :type: '<I'
+                #          :description: 'ST_DISABLE (0),ST_OTL (1),ST_FLEXO (2),ST_100GEBA (3),ST_100GEBJSR (4),ST_100GEBJLR (5),ST_400GE (6)'
+                #          :position: [14, 0, 32]
+
+                #        - :name: 'line_mapping'
+                #          :type: '<I'
+                #          :description: 'GMP_NONE (0),GMP_4 (1),GMP_C (2),GMP_4C (3),GMP_P (4),GMP_4P (5),GMP_CP (6),GMP_4CP (7)'
+                #          :position: [16, 0, 32]
+
+                #        - :name: 'host_modulation'
+                #          :type: 'B'
+                #          :description: 'HM_PAM4 (0), HM_NRZ (1)'
+                #          :position: [22, 0, 4]
+
+                - :cmd: 'SetLineEgressHighSrPulseShaping'
+                  :type: 'DSP-API'
+                  :cmdword: [0xC, 0x00, 0x22, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00]                            
+                  :params:
+                      - :name: 'lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [8, 0, 8]
+                      - :name: 'roll_off_factor'
+                        :type: 'Choice'
+                        :choices: ['1 - PSF_ROF_0P1', '2 - PSF_ROF_0P2', '3 - PSF_ROF_0P3', '4 - PSF_ROF_0P4',
+                                   'PSF_ROF_0P5 - PSF_ROF_0P5']
+                        :position: [9, 0, 8]
+                      - :name: 'pulse_shaping_filter'
+                        :type: 'Choice'
+                        :choices: ['0 - RAISED_COSINE', '1 - ROOT_RAISED_COSINE']
+                        :position: [10, 0, 8]
+
+
+                - :cmd: 'GetLineEgressHighSrPulseShaping'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0xC, 0x00, 0x23, 0x01, 0x08, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [8, 0, 8]                   
+                  :response-decode:
+                      - :name: 'roll_off_factor'
+                        :type: 'B'
+                        :description: 'Roll-off factor'
+                        :position: [4, 0, 8]
+                      - :name: 'pulse_shaping_filter'
+                        :type: 'B'
+                        :description: 'Filter type.'
+                        :position: [5, 0, 8]
+
+
+                - :cmd: 'SetLineEgressHighSrLaneAmplitude'
+                  :type: 'DSP-API'
+                  :cmdword: [0xC, 0x00, 0x26, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00]                            
+                  :params:
+                      - :name: 'lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [8, 0, 8]
+                      - :name: 'amplitude'
+                        :type: 'Float'
+                        :range: [ 0.0, 0.5 ]
+                        :multiply_factor: 131072
+                        :description: 'Multiplication factor by which FIR filter coefficients are multiplied in the frequency domain.'
+                        :position: [9, 0, 16]
+            
+                - :cmd: 'GetLineEgressHighSrLaneAmplitude'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0xC, 0x00, 0x27, 0x01, 0x08, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [8, 0, 8]                   
+                  :response-decode:
+                      - :name: 'amplitude'
+                        :type: '<H_2**17'
+                        :description: 'Multiplication factor by which FIR filter coefficients are multiplied in the frequency domain.'
+                        :position: [4, 0, 16]
+
+
+                - :cmd: 'SetLineEgressHighSrLaneSkew'
+                  :type: 'DSP-API'
+                  :cmdword: [0xC, 0x00, 0x1E, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00]                            
+                  :params:
+                      - :name: 'lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [8, 0, 8]
+                      - :name: 'skew'
+                        :type: 'Float'
+                        :multiply_factor: 192
+                        :description: 'Lane skew'
+                        :position: [9, 0, 16]
+
+
+                - :cmd: 'GetLineEgressHighSrLaneSkew'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0xC, 0x00, 0x1F, 0x01, 0x08, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'lane'
+                        :type: 'Choice'
+                        :choices: ['0 - HI', '1 - HQ', '2 - VI', '3 - VQ']
+                        :position: [8, 0, 8]                   
+                  :response-decode:
+                      - :name: 'skew'
+                        :type: '<h_64*3'
+                        :description: 'Lane skew'
+                        :position: [4, 0, 16]
+
+
+                - :cmd: 'SetHostIngressLanePolarity'
+                  :type: 'DSP-API'
+                  :cmdword: [0xC, 0x00, 0x10, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00]                            
+                  :params:
+                      - :name: 'polarity'
+                        :type: 'Hexadecimal'
+                        :position: [4, 0, 8]
+
+                - :cmd: 'GetHostIngressLanePolarity'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0x8, 0x00, 0x11, 0x01, 0x08, 0x00, 0x00, 0x00]                 
+                  :response-decode:
+                      - :name: 'polarity'
+                        :type: 'Hexadecimal'
+                        :description: 'polarity'
+                        :position: [4, 0, 8]
+
+
+                - :cmd: 'SetOtuClientTestPatternGeneratorConfig'
+                  :type: 'DSP-API'
+                  :cmdword: [0x10, 0x00, 0x76, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00]                            
+                  :params:
+                      - :name: 'channel'
+                        :type: 'Choice'
+                        :choices: ['0 - CH_A', '1 - CH_B',
+                                   '2 - CH_C', '3 - CH_D']
+                        :position: [8, 0, 8]
+                      - :name: 'direction'
+                        :type: 'Choice'
+                        :choices: ['1 - INGRESS', '2 - EGRESS']
+                        :position: [9, 0, 8]
+                      - :name: 'signal_type'
+                        :type: 'Choice'
+                        :choices: ['0 - FRAMER_PRBS_7', '1 - FRAMER_PRBS_9', '2 - FRAMER_PRBS_11', '3 - FRAMER_PRBS_15', 
+                                   '4 - FRAMER_PRBS_20', '5 - FRAMER_PRBS_23', '6 - FRAMER_PRBS_29', '7 - FRAMER_PRBS_31', 
+                                   '8 - FRAMER_NULL', '9 - FRAMER_AIS', '10 - FRAMER_LCK', '11 - FRAMER_OCI']
+                        :position: [10, 0, 8]   
+                      - :name: 'keep_incoming_fs'
+                        :type: 'Choice'
+                        :choices: ['0 - DISABLE', '1 - ENABLE']
+                        :position: [11, 0, 8]    
+                      - :name: 'enable'
+                        :type: 'Choice'
+                        :choices: ['0 - DISABLE', '1 - ENABLE']
+                        :position: [12, 0, 8]   
+
+
+                - :cmd: 'GetOtuClientTestPatternGeneratorConfig'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0xC, 0x00, 0x77, 0x01, 0x08, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'channel'
+                        :type: 'Choice'
+                        :choices: ['0 - CH_A', '1 - CH_B',
+                                   '2 - CH_C', '3 - CH_D']
+                        :position: [8, 0, 8]  
+                      - :name: 'direction'
+                        :type: 'Choice'
+                        :choices: ['1 - INGRESS', '2 - EGRESS']
+                        :position: [9, 0, 8]
+                  :response-decode:
+                      - :name: 'signal_type'
+                        :type: 'B'
+                        :description: 'Selects the test pattern type to generate.'
+                        :position: [4, 0, 8]
+                      - :name: 'enable'
+                        :type: 'B'
+                        :description: 'Enable/disable OTU Client Frame Generator.'
+                        :position: [5, 0, 8]
+                      - :name: 'keep_incoming_fs'
+                        :type: 'B'
+                        :description: 'Enable/disable an external frequency source.'
+                        :position: [6, 0, 8]
+
+
+
+                - :cmd: 'SetOtuClientTestPatternCheckerConfig'
+                  :type: 'DSP-API'
+                  :cmdword: [0x12, 0x00, 0x78, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00]                            
+                  :params:
+                      - :name: 'channel'
+                        :type: 'Choice'
+                        :choices: ['0 - CH_A', '1 - CH_B',
+                                   '2 - CH_C', '3 - CH_D']
+                        :position: [8, 0, 8]
+                      - :name: 'direction'
+                        :type: 'Choice'
+                        :choices: ['1 - INGRESS', '2 - EGRESS']
+                        :position: [9, 0, 8]
+                      - :name: 'signal_type'
+                        :type: 'Choice'
+                        :choices: ['0 - FRAMER_PRBS_7', '1 - FRAMER_PRBS_9', '2 - FRAMER_PRBS_11', '3 - FRAMER_PRBS_15', 
+                                   '4 - FRAMER_PRBS_20', '5 - FRAMER_PRBS_23', '6 - FRAMER_PRBS_29', '7 - FRAMER_PRBS_31', 
+                                   '8 - FRAMER_NULL', '9 - FRAMER_AIS', '10 - FRAMER_LCK', '11 - FRAMER_OCI']
+                        :position: [10, 0, 8]   
+                      - :name: 'enable'
+                        :type: 'Choice'
+                        :choices: ['0 - DISABLE', '1 - ENABLE']
+                        :position: [11, 0, 8]  
+
+
+                - :cmd: 'GetOtuClientTestPatternCheckerConfig'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0xC, 0x00, 0x79, 0x01, 0x08, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'channel'
+                        :type: 'Choice'
+                        :choices: ['0 - CH_A', '1 - CH_B',
+                                   '2 - CH_C', '3 - CH_D']
+                        :position: [8, 0, 8]  
+                      - :name: 'direction'
+                        :type: 'Choice'
+                        :choices: ['1 - INGRESS', '2 - EGRESS']
+                        :position: [9, 0, 8]
+                  :response-decode:
+                      - :name: 'signal_type'
+                        :type: 'B'
+                        :description: 'Selects the test pattern type to generate.'
+                        :position: [4, 0, 8]
+                      - :name: 'enable'
+                        :type: 'B'
+                        :description: 'Enable/disable OTU Client Frame Generator.'
+                        :position: [5, 0, 8]
+
+                - :cmd: 'GetErrorCorrectionStatistics'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0xC, 0x00, 0x67, 0x01, 0x84, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'channel'
+                        :type: 'Choice'
+                        :choices: ['0 - CH_A', '1 - CH_B',
+                                   '2 - CH_C', '3 - CH_D', '4 - FRAMER_X00GE']
+                        :position: [8, 0, 8] 
+                      - :name: 'direction'
+                        :type: 'Choice'
+                        :choices: ['1 - INGRESS', '2 - EGRESS']
+                        :position: [9, 0, 8]
+                  :response-decode:
+                      - :name: 'accum_bit_count'
+                        :type: '<Q'
+                        :description: 'accum_bit_count'
+                        :position: [4, 0, 64]
+                      - :name: 'accum_corrected_error_count'
+                        :type: '<Q'
+                        :description: 'accum_corrected_error_count'
+                        :position: [12, 0, 64]
+                      - :name: 'accum_uncorrected_codeword_count'
+                        :type: '<Q'
+                        :description: 'accum_uncorrected_codeword_count'
+                        :position: [20, 0, 64]   
+                      - :name: 'accum_codeword_count'
+                        :type: '<Q'
+                        :description: 'accum_codeword_count'
+                        :position: [28, 0, 64]    
+                      - :name: 'max_corrected_bit_count'
+                        :type: '<Q'
+                        :description: 'max_corrected_bit_count'
+                        :position: [36, 0, 64]    
+                      - :name: 'max_corrected_error_count'
+                        :type: '<Q'
+                        :description: 'max_corrected_error_count'
+                        :position: [44, 0, 64]   
+                      - :name: 'max_uncorrected_codeword_count'
+                        :type: '<Q'
+                        :description: 'max_uncorrected_codeword_count'
+                        :position: [52, 0, 64]   
+                      - :name: 'max_codeword_count'
+                        :type: '<Q'
+                        :description: 'max_codeword_count'
+                        :position: [60, 0, 64]   
+                      - :name: 'min_corrected_bit_count'
+                        :type: '<Q'
+                        :description: 'min_corrected_bit_count'
+                        :position: [68, 0, 64] 
+                      - :name: 'min_corrected_error_count'
+                        :type: '<Q'
+                        :description: 'min_corrected_error_count'
+                        :position: [76, 0, 64]    
+                      - :name: 'min_uncorrected_codeword_count'
+                        :type: '<Q'
+                        :description: 'min_uncorrected_codeword_count'
+                        :position: [84, 0, 64]  
+                      - :name: 'min_codeword_count'
+                        :type: '<Q'
+                        :description: 'min_codeword_count'
+                        :position: [92, 0, 64]     
+                      - :name: 'instant_corrected_bit_count'
+                        :type: '<Q'
+                        :description: 'instant_corrected_bit_count'
+                        :position: [100, 0, 64]      
+                      - :name: 'instant_corrected_error_count'
+                        :type: '<Q'
+                        :description: 'instant_corrected_error_count'
+                        :position: [108, 0, 64]
+                      - :name: 'instant_uncorrected_codeword_count'
+                        :type: '<Q'
+                        :description: 'instant_uncorrected_codeword_count'
+                        :position: [116, 0, 64]       
+                      - :name: 'instant_codeword_count'
+                        :type: '<Q'
+                        :description: 'instant_codeword_count'
+                        :position: [124, 0, 64]    
+                        
+
+                - :cmd: 'GetOtuTestPatternCheckerStatistics'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0xC, 0x00, 0x7E, 0x01, 0x44, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'channel'
+                        :type: 'Choice'
+                        :choices: ['0 - CH_A', '1 - CH_B',
+                                   '2 - CH_C', '3 - CH_D', '4 - FRAMER_X00GE']
+                        :position: [8, 0, 8] 
+                      - :name: 'direction'
+                        :type: 'Choice'
+                        :choices: ['1 - INGRESS', '2 - EGRESS']
+                        :position: [9, 0, 8]
+                  :response-decode:
+                      - :name: 'accum_prbs_bit_count'
+                        :type: '<Q'
+                        :description: 'accum_prbs_bit_count'
+                        :position: [4, 0, 64]
+                      - :name: 'accum_prbs_error_count'
+                        :type: '<Q'
+                        :description: 'accum_prbs_error_count'
+                        :position: [12, 0, 64]      
+                      - :name: 'max_prbs_bit_count'
+                        :type: '<Q'
+                        :description: 'max_prbs_bit_count'
+                        :position: [20, 0, 64]    
+                      - :name: 'max_prbs_error_count'
+                        :type: '<Q'
+                        :description: 'max_prbs_error_count'
+                        :position: [28, 0, 64]       
+                      - :name: 'min_prbs_bit_count'
+                        :type: '<Q'
+                        :description: 'min_prbs_bit_count'
+                        :position: [36, 0, 64]       
+                      - :name: 'min_prbs_error_count'
+                        :type: '<Q'
+                        :description: 'min_prbs_error_count'
+                        :position: [44, 0, 64]                                                                                                             
+                      - :name: 'instant_prbs_bit_count'
+                        :type: '<Q'
+                        :description: 'instant_prbs_bit_count'
+                        :position: [52, 0, 64]  
+                      - :name: 'instant_prbs_error_count'
+                        :type: '<Q'
+                        :description: 'instant_prbs_error_count'
+                        :position: [60, 0, 64]                                                     
+                        
+                - :cmd: 'TriggerMonitors'
+                  :type: 'DSP-API'
+                  :emphasize: false                
+                  :cmdword: [0x8, 0x00, 0x6C, 0x01, 0x04, 0x00, 0x00, 0x00]
+
+
+                - :cmd: 'GetLoopbackMode'
+                  :type: 'DSP-API'
+                  :emphasize: false
+                  :cmdword: [0xC, 0x00, 0x06, 0x01, 0x08, 0x00, 0x00, 0x00,
+                            0x00, 0x00, 0x00, 0x00]
+                  :params:
+                      - :name: 'lpbk_mode'
+                        :type: 'Choice'
+                        :choices: ['0 - LPBK_HOST_VERY_NEAR', '1 - LPBK_HOST_NEAR', '2 - LPBK_HOST_CORE', '3 - LPBK_HOST_SDFEC', '4 - LPBK_HOST_FAR', '5 - LPBK_LINE_NEAR', '6 - LPBK_LINE_CORE', '7 - LPBK_LINE_FAR', '8 - LPBK_LINE_VERY_FAR']
+                        :position: [8, 0, 8]        
+                      - :name: 'channel'
+                        :type: 'Choice'
+                        :choices: ['0 - FRAMER_CH_A', '1 - FRAMER_CH_B', '2 - FRAMER_CH_C', '3 - FRAMER_CH_D', '4 - FRAMER_X00GE']
+                        :position: [9, 0, 8]               
+                  :response-decode:
+                      - :name: 'enable'
+                        :type: 'unsigned short'
+                        :description: 'Enables/disables selected loopback mode in selected framer channel.'
+                        :position: [4, 0, 8]
+
+
+                - :cmd: 'SetLoopbackMode'
+                  :type: 'DSP-API'
+                  :cmdword: [0xC, 0x00, 0x05, 0x01, 0x04, 0x00, 0x00, 0x00, 
+                             0x00, 0x00, 0x00, 0x00]                            
+                  :params:
+                      - :name: 'lpbk_mode'
+                        :type: 'Choice'
+                        :choices: ['0 - LPBK_HOST_VERY_NEAR', '1 - LPBK_HOST_NEAR', '2 - LPBK_HOST_CORE', '3 - LPBK_HOST_SDFEC', '4 - LPBK_HOST_FAR', '5 - LPBK_LINE_NEAR', '6 - LPBK_LINE_CORE', '7 - LPBK_LINE_FAR', '8 - LPBK_LINE_VERY_FAR']
+                        :position: [8, 0, 8]        
+                      - :name: 'channel'
+                        :type: 'Choice'
+                        :choices: ['0 - FRAMER_CH_A', '1 - FRAMER_CH_B', '2 - FRAMER_CH_C', '3 - FRAMER_CH_D', '4 - FRAMER_X00GE']
+                        :position: [9, 0, 8]
+                      - :name: 'enable'
+                        :type: 'Choice'
+                        :choices: ['0 - DISABLE', '1 - ENABLE']
+                        :position: [10, 0, 8]                   

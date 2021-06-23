@@ -1,0 +1,68 @@
+
+This example code demonstrates switching Flash blocks for MDIO using Key1 and Key2
+in each block as proposed in the user guide.
+
+MDIO is used to control the process, with PHYADR = 5 and DEVADDR = 1.
+
+First mass erase the part and download initial code using your normal tools.
+
+Running the code with Key1 and Key1' erased will place initial keys in Key1 and Key2.
+
+Note: if the initial keys are included in the Intel hex file downloaded e.g. via a
+kernel downloader, then the above initialization is not required.
+
+For all subsequent resets the SERIAL DOWNLOADER button on the board must be held down
+so the kernel checks the keys and performs the block swap as required.
+
+To monitor the status do an MDIO Read. The returned value indicates the following:
+    * hex digit 0: value of active Key1
+    * hex digit 1: 1 if Key1' > Key1, else 0
+    * hex digit 2: value of FEECON1.SWAPPROGRAMCODE, 0 if Flash0 is mapped to address 0x00000000,
+                   1 if Flash1 is mapped to address 0x00000000
+    * hex digit 3: 1 if executing in the other (inactive) block (address >= 0x80000)
+
+To control the process do MDIO writes with the following values.:
+    * 0x02: signals a successful trial run and sets Key2' to 0
+    * 0x04: executes from the other Flash block (part of trial run)
+    * 0x08: copies the code to the other Flash block and writes Key1' (Key1 value incremented by 1)
+    * 0x10: software reset (remember to hold down SERIAL DOWNLOADER button!)
+
+After 0x02, 0x04 or 0x08 is sent, a reset must be done to continue.
+
+Note: the MDIO peripheral retains its contents through resets. Therefore,
+before hardware resets, send an invalid value (e.g. 0x20) on MDIO otherwise
+a previous command gets executed again after the reset.
+
+
+Example
+=======
+
+1. Mass erase the Flash and download the example code
+2. MDIO read: expected result = 0x000F
+    - executing from 0x00000 - 0x7FFFF address range
+    - no block swap
+    - Key1' <= Key1
+    - Key1 = 0xF (LSByte)
+3. MDIO write: data = 0x08 (copy + increment Key1)
+4. MDIO read: expected result = 0x000F
+5. MDIO write: data = 0x10 (software reset) -> hold down SERIAL DOWNLOADER
+6. MDIO read: expected result = 0x0011
+    - executing from 0x00000 - 0x7FFFF address range
+    - no block swap
+    - Key1' > Key1
+    - Key1 = 1
+7. MDIO write: data = 0x04 (execute from other Flash block)
+8. MDIO read: expected result = 0x1011
+    - executing from 0x80000 - 0xFFFFF address range
+    - no block swap
+    - Key1' > Key1
+    - Key1 = 1
+9: MDIO write: data = 0x02 (trial run success)
+10. MDIO read: expected result = 0x1011
+11. MDIO write: data = 0x10 (software reset) -> hold down SERIAL DOWNLOADER
+10. MDIO read: expected result = 0x0102
+    - executing from 0x00000 - 0x7FFFF address range
+    - block swap
+    - Key1' <= Key1
+    - Key1 = 2
+

@@ -1,0 +1,822 @@
+#pragma once
+
+#include "prj_common.h"
+#include "app_vio.h"
+#include "mcu_gpio.h"
+#include "util_ao.h"
+#include "util_debug.h"
+
+#include <stdint.h>
+
+namespace app {
+namespace msa {
+
+static constexpr uint16_t COMMON_API_ADDR = 0xBD00;
+static constexpr uint16_t RO_BLOCK_START_ADDR = 0x9300;
+static constexpr uint16_t RW_BLOCK_START_ADDR = 0xBC00;
+
+typedef struct
+{
+	uint64_t	accum_bit_count;
+	uint64_t	accum_corrected_error_count;
+	uint64_t	accum_uncorrected_codeword_count;
+} PM_STAT;
+
+typedef struct
+{
+	uint64_t	accum_prbs_bit_count;
+	uint64_t	accum_prbs_error_count;
+} PM_PRBS;
+//0xB01E
+static constexpr uint8_t FAULT_POWER_SUPPLY = 5;
+static constexpr uint8_t FAULT_DSP_JUN_TEMP = 7;
+static constexpr uint8_t FAULT_LASER_TEMP = 8;
+static constexpr uint8_t FAULT_CASE_TEMP = 9;
+static constexpr uint8_t FAULT_DSP_VCC = 10;
+static constexpr uint8_t FAULT_CDM_TEC = 11;
+// static constexpr uint8_t FAULT_CDM_REGW = 12;
+// static constexpr uint8_t FAULT_UART_ITLA = 13;
+// static constexpr uint8_t FAULT_SPI = 14;
+static constexpr uint8_t FAULT_OTHER = 15;
+
+//0x927D
+static constexpr uint8_t FAULT_OTHER_I2C = 1;
+static constexpr uint8_t FAULT_OTHER_SPI = 2;
+static constexpr uint8_t FAULT_OTHER_UART = 3;
+static constexpr uint8_t FAULT_OTHER_LTC_RW = 4;
+static constexpr uint8_t FAULT_OTHER_PCAL6416_RW = 5;
+static constexpr uint8_t FAULT_OTHER_SET_MAIN_5272_R = 6;
+static constexpr uint8_t FAULT_OTHER_SET_ABC_VGA_R = 7;
+static constexpr uint8_t FAULT_OTHER_UART_ITLA = 8;
+static constexpr uint8_t FAULT_OTHER_CDM_REGW = 9;
+static constexpr uint8_t FAULT_OTHER_SINGLE_CONFIG = 10;
+static constexpr uint8_t FAULT_OTHER_IMC = 11;
+
+//0x9321
+static constexpr uint8_t FLAG_9321_I2C = 0;
+static constexpr uint8_t FLAG_9321_I2C1_LTC_PCAL = 1;
+static constexpr uint8_t FLAG_9321_SPI = 2;
+static constexpr uint8_t FLAG_9321_IMC = 3;
+static constexpr uint8_t FLAG_9321_UART = 4;
+static constexpr uint8_t FLAG_9321_IMC_RWTXIP = 6; //Regw_Tx in Process
+static constexpr uint8_t FLAG_9321_IMC_RRTXIP = 7; //Regr_Tx in Process
+static constexpr uint8_t FLAG_9321_IMC_RRRXIP = 8; //Regr_Rx in Process
+static constexpr uint8_t FLAG_9321_DSP_WHLIP = 9;   //DSP Wait high-level in Process
+
+//MIS reg array
+extern const uint16_t MODULE_VR1_MASK[];
+extern const uint16_t VENDOR_PRIVATE_MASK[];
+extern const uint16_t NETWORK_VR1_MASK[];
+extern const uint16_t NETWORK_VR2_MASK[];
+extern const uint16_t HOST_VR1_MASK[];
+extern const uint8_t CFP_NVR1_VAL[];
+extern const uint8_t CFP_NVR2_VAL[];
+extern const uint8_t CFP_NVR3_VAL[];
+extern const uint8_t CFP_NVR4_VAL[];
+
+bool cb_B001(uint16_t val, uint16_t oldVal);
+bool cb_B004(uint16_t val, uint16_t oldVal);
+bool cb_B008(uint16_t val, uint16_t oldVal);
+bool cb_B009(uint16_t val, uint16_t oldVal);
+bool cb_B00A(uint16_t val, uint16_t oldVal);
+bool cb_B00B(uint16_t val, uint16_t oldVal);
+bool cb_B010(uint16_t val, uint16_t oldVal);
+bool cb_B011(uint16_t val, uint16_t oldVal);
+bool cb_B012(uint16_t val, uint16_t oldVal);
+bool cb_B013(uint16_t val, uint16_t oldVal);
+bool cb_B014(uint16_t val, uint16_t oldVal);
+bool cb_B04A(uint16_t val, uint16_t oldVal);
+bool cb_B04C(uint16_t val, uint16_t oldVal);
+bool cb_B04D(uint16_t val, uint16_t oldVal);
+bool cb_B400(uint16_t val, uint16_t oldVal);
+bool cb_B400_sub(uint16_t val, uint16_t oldVal);
+bool cb_B410(uint16_t val, uint16_t oldVal);
+bool cb_B420(uint16_t val, uint16_t oldVal);
+bool cb_B430(uint16_t val, uint16_t oldVal);
+bool cb_B440(uint16_t val, uint16_t oldVal);
+bool cb_9000(uint16_t val, uint16_t oldVal);
+bool cb_9005(uint16_t val, uint16_t oldVal);
+bool cb_9006(uint16_t val, uint16_t oldVal);
+bool cb_900A(uint16_t val, uint16_t oldVal);
+bool cb_900B(uint16_t val, uint16_t oldVal);
+bool cb_9013(uint16_t val, uint16_t oldVal);
+bool cb_9016(uint16_t val, uint16_t oldVal);
+bool cb_9018(uint16_t val, uint16_t oldVal);
+bool cb_901A(uint16_t val, uint16_t oldVal);
+bool cb_901D(uint16_t val, uint16_t oldVal);
+bool cb_901F(uint16_t val, uint16_t oldVal);
+bool cb_902E(uint16_t val, uint16_t oldVal);
+bool cb_902F(uint16_t val, uint16_t oldVal);
+bool cb_9063(uint16_t val, uint16_t oldVal);
+bool cb_9068(uint16_t val, uint16_t oldVal);
+bool cb_9072(uint16_t val, uint16_t oldVal);
+bool cb_9073(uint16_t val, uint16_t oldVal);
+bool cb_9074(uint16_t val, uint16_t oldVal);
+bool cb_9075(uint16_t val, uint16_t oldVal);
+bool cb_9078(uint16_t val, uint16_t oldVal);
+bool cb_9079(uint16_t val, uint16_t oldVal);
+bool cb_907A(uint16_t val, uint16_t oldVal);
+bool cb_907B(uint16_t val, uint16_t oldVal);
+bool cb_907C(uint16_t val, uint16_t oldVal);
+bool cb_907D(uint16_t val, uint16_t oldVal);
+bool cb_907E(uint16_t val, uint16_t oldVal);
+bool cb_907F(uint16_t val, uint16_t oldVal);
+bool cb_90E0(uint16_t val, uint16_t oldVal);
+
+#if HAS_ETHERNET
+bool cb_90E6(uint16_t val, uint16_t oldVal);
+#endif
+bool cb_9F02(uint16_t val, uint16_t oldVal);
+bool cb_9270(uint16_t val, uint16_t oldVal);
+bool cb_9271(uint16_t val, uint16_t oldVal);
+bool cb_905F(uint16_t val, uint16_t oldVal);
+
+bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal);
+bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
+
+void init_9000();
+void init_9005();
+void init_9006();
+void init_9020();
+void restore_from_9000(uint16_t);
+void restore_from_9005(uint16_t);
+void restore_from_9006(uint16_t);
+void restore_from_b410(int16_t);
+
+#define HOST_MODULATION(r_900b) ((r_900b) >> 12 & 0x1)
+// #define LINE_MODULATION(r_900b) ((r_900b >> 8) & 0xf)
+// #define LTX_OSR(r_900b) ((r_900b >> 5) & 0x3)
+// #define LRX_OSR(r_900b) ((r_900b >> 3) & 0x3)
+// #define LINE_FEC(r_9014) (r_9014 >> 8)
+#define LINE_SHAPING(regv) ((regv & 0xFC00) >> 10)
+#define BCD_MODE(regv) ((regv) & 0x3ff)
+
+float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value);
+//void delay_busy(volatile uint32_t loop_count);
+inline void delay_busy(volatile uint32_t loop_count) { while (loop_count--); } // 1000000(100w) = 0.5s, 200w = 1s
+void init_900B();
+void init_900C();
+void init_901A();
+void upload_send_block();
+void upload_GetDiagnosticUnitCaptureData();
+void cb_B011_func(uint16_t regval, uint16_t oldVal);
+void cb_B012_func(uint16_t regval, uint16_t oldVal);
+void cb_B014_func(uint16_t regval, uint16_t oldVal);
+void cb_9F02_func(uint16_t regval, uint16_t oldVal);
+
+uint16_t bit_rotate(uint16_t);
+typedef struct
+{
+    uint16_t regAddr; //sub command
+    bool (*reg_callback)(uint16_t, uint16_t);
+} REG_CALLBACK;
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 1;         //
+        uint16_t prgCtrl1State_RO : 1; // 1-Assert
+        uint16_t prgCtrl2State_RO : 1; // 1-Assert
+        uint16_t prgCtrl3State_RO : 1; // 1-Assert
+        uint16_t lpwrPinState_RO : 1;  // 1-Assert
+        uint16_t txDisPinState_RO : 1; // 1-Assert
+        uint16_t reserved2 : 2;        //
+
+        uint16_t processorRst_RWSC : 1;  // 1-Assert
+        uint16_t softGlbAlrmTest_RW : 1; // 1-Assert
+        uint16_t softPrgCtrl1_RW : 1;    // 1-Assert
+        uint16_t softPrgCtrl2_RW : 1;    // 1-Assert
+        uint16_t softPrgCtrl3_RW : 1;    // 1-Assert
+        uint16_t softTxDis_RW : 1;       // 1-Assert
+        uint16_t softLpwr_RW : 1;        // 1-Assert
+        uint16_t softModuleRst_RWSC : 1; // 1-Assert
+    } bit;
+} B010VAL;
+
+#if 0
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t txRefClkRate_RW : 1;             // 0-1/16, 1-1/64, not support
+        uint16_t txRate_RW : 3;                   // 000b: GbE=10.31,001b: SDH=9.95,010b: OTU3=10.7,011b: OTU4=11.2,100b: OTU3e1=11.14,101b: OTU3e2=11.15,110b~111b: Reserved.
+        uint16_t autoTxSquelchCtrlRW : 1;         // 0-off, 1-on
+        uint16_t txMonClkCtrl_RW : 3;             //
+        uint16_t txRst_RW : 1;                    // 0-normal, 1-reset
+        uint16_t txFifoAutoRst_RW : 1;            // 0-not auto reset, 1-auto reset
+        uint16_t txFifoRst_RW : 1;                // 0: Normal operation, 1: Reset
+        uint16_t txDeskewEn_RW : 1;               // 0-normal, 1-Disable
+        uint16_t txPrbsPattern_RW : 2;            // 00b:2^7,01b:2^15,10b:2^23,11b:2^31.
+        uint16_t txPrbsGenEn_RW : 1;              // 0: Normal operation, 1: PRBS mode.
+        uint16_t auotNetworkLaneTxSquelch_RW : 1; //
+    } bit;
+} B011VAL;
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t rxRefClkRate_RW : 1;               // 0-1/16, 1-1/64
+        uint16_t rxRate_RW : 3;                     // 000b: GbE=10.31,001b: SDH=9.95,010b: OTU3=10.7,011b: OTU4=11.2,100b: OTU3e1=11.14,101b: OTU3e2=11.15,110b~111b: Reserved.
+        uint16_t rxFifoRst_RW : 1;                  // 0: Normal, 1: Reset
+        uint16_t rxMonClkCtrl_RW : 3;               //
+        uint16_t rxRst_RW : 1;                      // 0-normal, 1-reset
+        uint16_t rxFifoAutoRst_RW : 1;              // 0-not auto reset, 1-auto reset
+        uint16_t networkLaneLoopback_RW : 1;        // 0: Normal operation, 1: Network lane loop-back.
+        uint16_t lockRxMclktoRefClk_RW : 1;         //0: Normal operation, 1: Lock RX_MCLK to REFCLK.
+        uint16_t rxPrbsPattern_RW : 2;              // 00b:2^7,01b:2^15,10b:2^23,11b:2^31.
+        uint16_t rxPrbsCheckerEn_RW : 1;            // 0: Normal operation, 1: PRBS mode.
+        uint16_t activeDecisionVoltagePhase_RW : 1; //0: not active, 1: active.
+    } bit;
+} B012VAL;
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 5; //
+        uint16_t rxPrbsPattern1_RW : 2;                 // 00b: 2^7, 01b: 2^15, 10b: 2^23, 11b: 2^31.
+        uint16_t rxPrbsGenEn_RW : 1;                    //0: Normal operation, 1: PRBS mode.
+        uint16_t autoHostLaneOutputSquelchOnLOL_RW : 1; // 0: Host Lane shall not squelch on RX_LOL. 1: Host Lane shall squelch on RX_LOL
+        uint16_t autoHostLaneOutputSquelchOnLOS_RW : 1; // 0: Host Lane shall not squelch on RX_LOs. 1: Host Lane shall squelch on RX_LOs
+        uint16_t hostLaneLoopbackEn_RW : 1;             // 0: Normal operation, 1: Host lane loop-back.
+        uint16_t reserved2 : 1;                         //
+        uint16_t txPrbsPattern1_RW : 2; // 00b: 2^7, 01b: 2^15, 10b: 2^23, 11b: 2^31.
+        uint16_t txPrbsChekerEn_RW : 1; //0: Normal operation, 1: PRBS mode.
+        uint16_t reserved3 : 1;         //
+    } bit;
+} B014VAL;
+#endif
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 10;                 //
+        uint16_t networkTxAlignStatusSum_RO : 1; // Logical OR of all the enabled bits of Network TX AlignmentStatus Latch register
+        uint16_t networkRxAlignStatusSum_RO : 1; //
+        uint16_t networkRxOtnStatusSum_RO : 1;   //
+        uint16_t hostRxAlignStatusSum_RO : 1;    //
+        uint16_t hostTxAlignStatusSum_RO : 1;    //
+        uint16_t hostTxOtnStatusSum_RO : 1;      //
+    } bit;
+} B017VAL; //Network/Host Alarm Status Summary
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t softGlbAlrmTestSta_RO : 1;         //
+        uint16_t reserved : 2;                      //
+        uint16_t vendorSpecificFaws_RO : 1;         // Logical OR of all the enabled bits of Vendor Specific FAWS Latch register
+        uint16_t modExtendFuncStatusSum_RO : 1;     //
+        uint16_t networkHostAlrmSum_RO : 1;         //
+        uint16_t networkLaneAlrmWarning2Sum_RO : 1; //
+        uint16_t moduleStateSum_RO : 1;             //
+        uint16_t moduleGeneralStaSum_RO : 1;        //
+
+        uint16_t moduleFaultSum_RO : 1;             //
+        uint16_t moduleAlrmWarning1Sum_RO : 1;      //
+        uint16_t moduleAlrmWarning2Sum_RO : 1;      //
+        uint16_t networkLaneAlrmWarning1Sum_RO : 1; //
+        uint16_t networkLaneFaultStatusSum_RO : 1;  //
+        uint16_t hostLaneFaultStatusSum_RO : 1;     //Logical OR of all the enabled bits of Host Lane Fault andStatus Summary register.
+        uint16_t glbAlrmAssertStatusSum_RO : 1;     //Internal status of global alarm output. 1: Asserted.
+    } bit;
+} B018VAL; //Global Alarm Summary
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 1;              //
+        uint16_t hiPwrOn_RO : 1;            //
+        uint16_t pmIntervalComplete_RO : 1; // 0: Not Done 1:Done.
+        uint16_t outOfAlignment_RO : 1;     //
+        uint16_t rxNetworkLOL_RO : 1;       //
+        uint16_t rxLOS_RO : 1;              //
+        uint16_t txHostLOL_RO : 1;          //
+        uint16_t txLOSF_RO : 1;             //
+        uint16_t txCmuLOL_RO : 1;           //
+        uint16_t txJitterPllLOL_RO : 1;     //
+        uint16_t losRefClkInput_RO : 1;     //
+        uint16_t reserved2 : 2;             //
+        uint16_t hwInterlock_RO : 1;        //0: If module power <= Host cooling capacity or if hardwareInterlock is not used,1: If module power > Host cooling capacity.
+        uint16_t reserved3 : 2;             //
+    } bit;
+} B01DVAL; //Module General Status
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 2;                   //
+        uint16_t pmIntervalCompleteLatch_RO : 1; // 0: Not Done 1:Done.
+        uint16_t outOfAlignmentLatch_RO : 1;     //
+        uint16_t rxNetworkLOLLatch_RO : 1;       //
+        uint16_t rxLOSLatch_RO : 1;              //
+        uint16_t txHostLOLLatch_RO : 1;          //
+        uint16_t txLOSFLatch_RO : 1;             //
+        uint16_t txCmuLOLLatch_RO : 1;           //
+        uint16_t txJitterPllLOLLatch_RO : 1;     //
+        uint16_t losRefClkInputLatch_RO : 1;     //
+        uint16_t reserved2 : 2;                  //
+        uint16_t hwInterlockLatch_RO : 1;        //0: If module power <= Host cooling capacity or if hardwareInterlock is not used,1: If module power > Host cooling capacity.
+        uint16_t reserved3 : 2;                  //
+    } bit;
+} B023VAL; //Module General Status Latch
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 2;                //
+        uint16_t pmIntervalCompleteEn_RW : 1; // 0: Not Done 1:Done.
+        uint16_t outOfAlignmentEn_RW : 1;     //
+        uint16_t rxNetworkLOLEn_RW : 1;       //
+        uint16_t rxLOSEn_RW : 1;              //
+        uint16_t txHostLOLEn_RW : 1;          //
+        uint16_t txLOSFEn_RW : 1;             //
+        uint16_t txCmuLOLEn_RW : 1;           //
+        uint16_t txJitterPllLOLEn_RW : 1;     //
+        uint16_t losRefClkInputEn_RW : 1;     //
+        uint16_t reserved2 : 2;               //
+        uint16_t hwInterlockEn_RW : 1;        //0: If module power <= Host cooling capacity or if hardwareInterlock is not used,1: If module power > Host cooling capacity.
+        uint16_t reserved3 : 1;               //
+        uint16_t glbAlrmMatsterEn_RW : 1;
+    } bit;
+} B029VAL; //Module General Status Enable
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t maxUpgradeDataBlock_RO : 15; //
+        uint16_t upgradeBlockReady_RWSC : 1;   //
+    } bit;
+} B04CVAL; //Module Upgrade Data
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t upgradeFailReason_RO : 7;    //0: No Error1: CRC Image Error2: Length Image Error3: Flash Write Error4: Bad Image Error
+        uint16_t imgCommitted_RO : 1;          //0: Image A 1: Image B
+        uint16_t imgBStatus_RO : 2;            //00: No Image 01: Valid Image Present 10: Image Present is Bad
+        uint16_t imgAStatus_RO : 2;            //00: No Image 01: Valid Image Present 10: Image Present is Bad
+        uint16_t imgRunning_RO : 1;            //0: Image A 1: Image B
+        uint16_t dldImgSerAffectStatus_RO : 1; //0: Upgrade will Not beService Affecting 1: Upgrade will be Service Affecting
+        uint16_t upgradeCmdStatus_RO : 2;      //00: Idle.01: Command completed successfully.10: Command in progress.11: Command failed.
+    } bit;
+} B051VAL; //Module Upgrade Status
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved_RO : 8;      //
+        uint16_t mdioUpgRdyTime_RO : 4; //
+        uint16_t upgradeCmd_RW : 4;     //
+    } bit;
+} B04DVAL; //Module Upgrade Control
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 7;              //
+        uint16_t uploadComplete_RO : 1;      //
+        uint16_t uploadAvailable_RO : 1;     //
+        uint16_t aux2RxDataOverflow_RO : 1;  //
+        uint16_t aux1RxDataOverflow_RO : 1;  //
+        uint16_t aux2RxDataAvailable_RO : 1; //
+        uint16_t aux1RxDataAvailable_RO : 1; //
+        uint16_t reserved2 : 1;              //
+        uint16_t cmdErr_RO : 1;              //
+        uint16_t modRdyMdioWrite_RO : 1;     //
+    } bit;
+} B050VAL; //Module Extended Functions Status
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 7;                   //
+        uint16_t uploadCompleteLatch_RO : 1;      //
+        uint16_t uploadAvailableLatch_RO : 1;     //
+        uint16_t aux2RxDataOverfloLatchw_RO : 1;  //
+        uint16_t aux1RxDataOverflowLatch_RO : 1;  //
+        uint16_t aux2RxDataAvailableLatch_RO : 1; //
+        uint16_t aux1RxDataAvailableLatch_RO : 1; //
+        uint16_t reserved2 : 1;                   //
+        uint16_t cmdErrLatch_RO : 1;              //
+        uint16_t modRdyMdioWriteLatch_RO : 1;     //
+    } bit;
+} B054VAL; //Module Extended Functions Latch
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 7;                //
+        uint16_t uploadCompleteEn_RO : 1;      //
+        uint16_t uploadAvailableEn_RO : 1;     //
+        uint16_t aux2RxDataOverflowEn_RO : 1;  //
+        uint16_t aux1RxDataOverflowEn_RO : 1;  //
+        uint16_t aux2RxDataAvailableEn_RO : 1; //
+        uint16_t aux1RxDataAvailableEn_RO : 1; //
+        uint16_t reserved2 : 1;                //
+        uint16_t cmdErrEn_RO : 1;              //
+        uint16_t modRdyMdioWriteEn_RO : 1;     //
+    } bit;
+} B057VAL; //Module Extended Functions Enable
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t reserved : 10;                //
+        uint16_t transactionBlockErrCode : 2;   //0: No Error\1: CRC Error
+        uint16_t transactionAbort : 1;          //
+        uint16_t transactionBlockProcessed : 1; //1: DONE 0: NOT DONE.
+        uint16_t transactionLastBlock : 1;      //1: Last Block in the current transaction.0: More blocks in the current transaction.
+        uint16_t transactionBlockReady : 1;     //
+    } bit;
+} AUX_INTERFACE_VAL; //B05A, B05B, B05C, B05D
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t channelNo_RW : 10;
+        uint16_t enArbitrayTxMinFreq : 1; //0: Disabled.1: Enabled, With this bit set to Enabled thehigh resolution registers detailed in Section12.6 of Addendum A shall be used
+        uint16_t reserved : 2;
+        uint16_t gridSpacing : 3; //000b: 100 GHz grid spacing
+                                 //001b: 50 GHz grid spacing
+                                 //010b: 33 GHz grid spacing
+                                 //011b: 25 GHz grid spacing
+                                 //100b: 12.5 GHz grid spacing
+                                 //101b: 6.25 GHz grid spacing
+    } bit;
+} NETWORK_TX_RX_CH_CTRL; //B400-B40F Network Lane n TX Channel Control
+
+//Host Lane VR1
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t txHostLOL : 1;     //TX IC Lock Indicator, (FAWS_TYPE_B) 0: Locked,1: Loss of lock.
+        uint16_t laneTxFifoErr : 1; //Lane specific TX FIFO error. (FAWS_TYPE_B) 0: Normal, 1: Error
+        uint16_t txHostLOS : 1;     // MSA extension: 0 = signal okay; 1 = loss of signal
+        uint16_t reserved : 13;
+    } bit;
+} HOST_FAULT_STATUS; //B600-B60F Host Lane m Fault and Status
+//B610-B61F Host Lane m Fault and Status Latch
+//B620-B62F Host Lane m Fault and Status Enable
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t signalEmphasis : 4; //Pre/De-emphasis = N * 0.5 dB, N = 0, �?15
+        uint16_t reserved : 4;
+        uint16_t signalEqualizeGain : 5; //
+        uint16_t reserved2 : 2;
+        uint16_t signalEqualizeMode : 1; //0: Auto, 1: Manual
+    } bit;
+} HOST_LANE_CTRL; //B640-B64F Host Lane m Control
+
+typedef union _AD_HOC_TYPE_U_ {
+    uint16_t data_word;
+    struct
+    {
+        uint16_t Mantissa : 10; // bit9~0
+        uint16_t Exponent : 6;  // bit15~10
+    } data_bit;
+} AD_HOC_TYPE_u;
+
+class MSA {
+  public:
+    enum class REG_TYPE : uint8_t {
+        CFP_NVR = 1,
+        USER_NVR,
+        VENDOR_NVR,
+        MODULE_VR1,
+        NETWORK_VR1,
+        NETWORK_VR2,
+        HOST_VR1,
+        NETWORK_PM_VR2,
+        BULK_DATA_VR,
+        BULK1_DATA_VR,
+        VENDOR_PRIVATE,
+        EXT_VENDOR_PRIVATE,
+        INVALID_REG
+    };
+
+    enum class IMAGE_STATE : uint8_t {
+        SA1 = 1, //running at A, A valid, B preValue
+        SA2,     //running at A, A valid, B invalid
+        SA3,     //running at A, A B both valid
+        SA4,     //trial running at B, A B both valid
+        SA5,     //running at A, valid, A B same
+        SB1,     //running at B, B valid, A preValue
+        SB2,     //running at B, B valid, A invalid
+        SB3,     //running at B, A B both valid
+        SB4,     //trial running at A, A B both valid
+        SB5      //running at B, valid, A B same
+    };
+
+    enum class UPGRADE_COMMAND_STATUS : uint8_t {
+        IDLE = 0,
+        COMPLETED,
+        IN_PROGRESS,
+        FAILED
+    };
+
+    enum class UPGRADE_FAILURE_REASON : uint8_t {
+        NO_ERROR = 0,
+        CRC_IMAGE_ERROR,
+        LENGTH_IMAGE_ERROR,
+        FLASH_WRITE_ERROR,
+        BAD_IMAGE_ERROR,
+        OTHER_ERROR    // ext
+    };
+
+    void msa_download_flags_write(uint8_t flag, uint8_t val);
+    void image_state(uint8_t state);
+
+    IMAGE_STATE image_state();
+
+    static constexpr int CFP_NVR_BASEADDR = 0x8000;
+    static constexpr int CFP_NVR_SIZE = 0x200;
+
+    static constexpr int CFP_VENDOR_NVR_BASEADDR = 0x8400;
+    static constexpr int CFP_VEDNOR_NVR_SIZE = 0x100;
+
+    static constexpr int CFP_USER_NVR_BASEADDR = 0x8800;
+    static constexpr int CFP_USER_NVR_SIZE = 0x100;
+
+    static constexpr int VENDOR_PRIVATE_BASEADDR = 0x9000;
+    static constexpr int VENDOR_PRIVATE_SIZE = 0x100;
+
+    static constexpr int EXT_VENDOR_PRIVATE_BASEADDR = 0x9200;
+    static constexpr int EXT_VENDOR_PRIVATE_SIZE = 0x200; // 0x9200 - 0x9400 
+
+    static constexpr int MODULE_VR1_BASEADDR = 0xB000; //Command/Setup/Control/FAWS
+    static constexpr int MODULE_VR1_SIZE = 0x80;       // 0xB000-B07F (Actually to B05D), total 128 address space, 34(b05e-b08d) free address
+
+    static constexpr int NETWORK_VR1_BASEADDR = 0xB180; //Network Lane FAWS/Status
+    static constexpr int NETWORK_VR1_SIZE = 0xB290 - 0xB180; // 0x110;      // 0xB180-B290
+
+    static constexpr int NETWORK_VR2_BASEADDR = 0xB300; //Network Lane Control/Data, OTN/FEC-related
+    static constexpr int NETWORK_VR2_SIZE = 0xB5D8 - 0xB300; 
+
+    static constexpr int HOST_VR1_BASEADDR = 0xB600; //Host Lane FAWS/Contrl/Status, OTN/FEC-related
+    static constexpr int HOST_VR1_SIZE = 0xB744 - 0xB600; // 0x150;  // 0xB600-B750 (Actually to B743) 
+
+    static constexpr int NETWORK_PM_VR2_BASEADDR = 0xB800; //NETWORK Lane Modulation Format Dependent
+    static constexpr int NETWORK_PM_VR2_SIZE = 0xBA40 - 0xB800; // 0x240;      // 0xB800-BA40
+
+    static constexpr int BULK_DATA_VR_BASEADDR = 0xBC00;
+    static constexpr int BULK_DATA_SIZE = 0x200; //just host to module,  0xBC00-BDFF(Actually to )  total 256*2 address space
+
+    static constexpr int BULK1_DATA_VR_BASEADDR = 0xBE00;
+    static constexpr int BULK1_DATA_SIZE = 0x200; //just module to host,  0xBE00-BFFF(Actually to )  total 256*2 address space
+
+    static constexpr int BULK_DATA_REDEFINE_OFFSET = 0x1;
+    //PRG_ALRM1-3 Source Select: Alarm Source Code(0xB008,0xB009,0xB00A)
+    static constexpr uint8_t PRGALRM_NOT_ACTIVE = 0;
+    static constexpr uint8_t PRGALRM_HIPWRON = 1;
+    static constexpr uint8_t PRGALRM_READY = 2;
+    static constexpr uint8_t PRGALRM_FAULT = 3;
+    static constexpr uint8_t PRGALRM_RX_ALRM = 4; // RX_LOS + RX_NETWORK_LOL
+    static constexpr uint8_t PRGALRM_TX_ALRM = 5; // TX_LOSF + TX_HOST_LOL + TX_CMU_LOL
+    static constexpr uint8_t PRGALRM_RX_NETWORK_LOL = 6;
+    static constexpr uint8_t PRGALRM_TX_LOSF = 7;
+    static constexpr uint8_t PRGALRM_TX_HOST_LOL = 8;
+    static constexpr uint8_t PRGALRM_OOA = 9;
+    static constexpr uint8_t PRGALRM_MODULE_WRITE_READY = 10;
+    static constexpr uint8_t PRGALRM_RX_LOF = 11;      
+
+    static constexpr uint8_t DIRECTION_INGRESS = 1;
+    static constexpr uint8_t DIRECTION_EGRESS = 2;
+
+    void rxlos_config();
+    void rxlos_dis();
+
+    MSA();
+
+    uint8_t fw_download_start();
+    void fw_block_done();
+    uint8_t fw_download_complete();
+    uint8_t fw_download_abort();
+    uint8_t run_image_A();
+    uint8_t run_image_B();
+    uint8_t copy_image_AB();
+    uint8_t copy_image_BA();
+    uint8_t commit_image_A();
+    uint8_t commit_image_B();
+    static MSA::REG_TYPE within(uint16_t addr);
+
+    static void write(uint16_t addr, uint16_t val);
+    static void internal_write(uint16_t addr, uint16_t val);
+    static void internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val);
+    static inline void internal_write_bits(uint16_t addr, uint16_t bits, uint16_t val) { internal_bits_write(addr, bits, val); }
+    static void internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val);
+    static uint16_t read(uint16_t addr); //internal read, no cor
+    static uint16_t read_sub(uint16_t addr, REG_TYPE regType); // internal read, no cor
+    static uint16_t external_read(uint16_t addr);
+    static uint16_t external_read_sub(uint16_t addr, REG_TYPE regType);
+    static uint16_t read_nvr_word(uint16_t addr);          // read word from NVR addr
+    static uint16_t external_read_nvr_word(uint16_t addr); // external read word from two NVR addr
+    static inline bool read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(read(addr) >> bit_idx & 1); }                      
+    
+    static uint32_t getNvrMinLaserFrequency();
+    static uint32_t getNvrMaxLaserFrequency();
+
+    uint32_t itlaStatusF = 0; //0x20 reg
+    uint32_t itlaStatusW = 0; //0x21 reg
+    uint8_t msm_cur_state;
+    uint8_t networkCheckerEn = 0; // network checker 
+    uint8_t hostUnframeCheckerEn = 0; // host unframe checker
+    
+    void reset_total_pm_ingress();
+
+    void reset_total_pm_egress(uint8_t i);
+    void host_frame_tx_prbs_stat(void); 
+    void host_frame_tx_prbs_clear(uint8_t i);
+    uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
+    void fec_stat(void);
+    void network_rx_prbs_stat(void);
+    void network_rx_prbs_clear(void);   
+    void host_unframe_tx_prbs_stat(void); 
+    void host_unframe_tx_prbs_clear(void);  
+    void fill_b800_b880_cd_report(void); 
+    static uint8_t detect_signal_type();
+#if HAS_ETHERNET    
+    void ethernet_pm(void);
+    void ethernet_stat_clear(uint8_t direction);
+    void ethernet_stat_two_frame(uint8_t direction);
+    void ethernet_stat_four_frame(uint8_t direction);  
+#endif      
+    void otn_pm(void); 
+    void refresh_b051();
+
+    uint8_t pmInterval = 0;    // 0:1s, 1:2s, 7:8s, ..., 63:64s
+    bool HW_interlock = 0;
+    bool INIT_DONE = false;
+
+    uint8_t prgAlarm1Src = MSA::PRGALRM_HIPWRON;
+    uint8_t prgAlarm2Src = MSA::PRGALRM_READY;
+    uint8_t prgAlarm3Src = MSA::PRGALRM_FAULT;
+
+    bool is_TX_DISs();
+    bool is_MOD_LOPWRs();
+
+    bool rxSquelchOnLOL = false;
+    bool rxSquelchOnLOLStatus = false;
+    void regs_init();
+    uint8_t get_grid_by_nvr();
+    void prgAlrm_process();
+    void prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t*, bool*);
+    uint16_t convert_to_AH_HOC_type(uint64_t decimalData);
+    void performance_monitoring();
+    void stat_pm_over_interval();    
+    void pins_initial(void);
+    bool rxLosStaus = false;
+    bool nvrDownloaded; // = false;
+    bool userNvrPasswordVerified = false;
+    bool vendorNvrPasswordVerified = false;
+    bool anyNvrPasswordIsVerified();
+    void save_user_nvr();
+    void restore_user_nvr();
+    void init_vendor_nvr();
+    static void write_command_error(uint16_t addr, uint16_t val, uint16_t status, bool needAlarm);
+    static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
+
+    static uint8_t getNVRChecksum(uint16_t addr, uint16_t len);
+    static void wait_itla_is_ready(uint8_t seconds);
+    static void wait_abc_is_ready(uint8_t seconds);
+    static void wait_itla_abc_is_ready(uint8_t seconds);  
+      
+    void getHostRXStatusData(uint8_t lane);
+    static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
+    static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
+    static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);    
+    static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);    
+
+    static inline bool DISABLE_CRC_EN() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 14);
+    }
+
+    static inline bool DISABLE_CD_REPORT() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 13);
+    }
+
+    static inline bool DISABLE_POLLING() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 12);
+    }
+
+    static inline void DISABLE_POLLING(bool dis) {
+        internal_write_bit(0x9016, 12, dis);
+    }
+
+    static inline bool DISABLE_AVS() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 11);
+    }
+
+    static inline bool DISABLE_PM() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 10);
+    }
+
+    static inline void DISABLE_PM(bool dis) {
+        internal_write_bit(0x9016, 10, dis);
+    }
+
+    static inline bool DISABLE_DSP_TEMP() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 9);
+    }
+
+    static inline bool DISABLE_OTN_PM() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 8);
+    }
+
+    static inline bool DISABLE_OTN_ALARMS() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 7);
+    }
+
+    static inline bool ENABLEE_UPGRADE_OLD_FORMAT() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) >> 6 & 1;
+    }
+
+    static inline bool DISABLE_ETHERNET_ALARMS() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 5);
+    }
+
+    static inline bool DISABLE_ETHERNET_PM() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 4);
+    }
+
+    static inline bool FORCE_UPGRADE_WITHOUT_HITLESS() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) >> 3 & 1;
+    }
+
+    static inline bool DISABLE_MONITOR_COMPONENTS() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) >> 2 & 1;
+    }
+
+    static inline bool ENABLE_SIOP_CTRL_LOOP() {
+        return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) >> 1 & 1;
+    }
+
+    static inline bool ENABLE_ABC_MODE_SWITCH() { // True: IIR_ABC  False: old method
+        return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) >> 0 & 1;
+    }
+
+    constexpr static int ID_9070 = 0;
+    constexpr static int ID_9292 = 1;
+    constexpr static int ID_9294 = 2;
+    constexpr static int ID_9050 = 3;
+
+    bool multi_word_flag(int id) {
+        return (bool)(_multi_word_flags & (1 << id));
+    }
+
+    void multi_word_flag(int id, bool state) {
+        auto old_flags = _multi_word_flags;
+        old_flags &= ~(1 << id);
+        old_flags |= state ? (1 << id) : 0;
+        _multi_word_flags = old_flags;
+    }
+
+    unsigned long long fwDownloadAddr = 0x20000;
+    uint16_t theB011ValOld;
+    uint16_t theB012ValOld;
+    uint16_t theB014ValOld;
+    uint16_t the9F02ValOld;
+
+    void cor(uint16_t addr);
+    void cor_sub(uint16_t addr, REG_TYPE regType);
+
+#if HAS_DYNAMIC_CONFIG
+    void write_dynamic_config_item(uint8_t offset, uint8_t len, uint32_t val);
+    void erase_dynamic_config();
+    void clear_dynamic_config_item(uint8_t offset, uint8_t len);
+    uint32_t read_dynamic_config_item(uint8_t offset, uint8_t len);
+#endif
+
+  private:
+    void writeProcess(uint16_t addr, uint16_t val);
+    static void word_write(uint16_t addr, uint16_t val);
+    static void word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType);
+
+    uint8_t *_cfp_nvr_ptr;
+    static uint8_t _user_nvr[CFP_USER_NVR_SIZE];
+    static uint8_t _vendor_nvr[CFP_VEDNOR_NVR_SIZE];
+    static uint16_t _module_vr1[MODULE_VR1_SIZE];
+    static uint16_t _network_vr1[NETWORK_VR1_SIZE];
+    static uint16_t _network_vr2[NETWORK_VR2_SIZE];
+    static uint16_t _host_vr1[HOST_VR1_SIZE];
+    static uint16_t _network_pm_vr2[NETWORK_PM_VR2_SIZE];
+    static uint16_t _vendor_private[VENDOR_PRIVATE_SIZE];
+	static uint16_t _ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE];
+    static uint16_t _v9f02;
+
+    uint32_t _multi_word_flags;
+    static uint8_t _v81ff, _v807f;
+};
+
+} // namespace msa
+} // namespace app
+
+extern app::msa::MSA sys_msa;
+extern bool is_hitless;
+
+#ifdef DEBUG
+extern "C"  void vTaskGetCombinedRunTimeStats(char *pcWriteBuffer, unsigned long uxClear);
+extern "C"  void vTaskClearUsage();
+#endif

@@ -1,0 +1,228 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, estoppel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+
+#include "bd_ad5592.h"
+
+#include "util_clock.h"
+#include "prj_common.h"
+
+namespace bd {
+namespace aio {
+
+void AD5592::cmd_tx(uint16_t cmd) {
+    cmdBuf[0] = cmd >> 8;
+    cmdBuf[1] = cmd & 0xFF;
+    _cs.state(mcu::gpio::State::LOW);
+    tx(cmdBuf, 2);
+    sys_hrc.wait_us(1);
+    _cs.state(mcu::gpio::State::HIGH);
+}
+
+//ADC dval_READ
+uint16_t AD5592::dval_adc(int channel) { // read adc as adc value
+    _mutex.acquire(osWaitForever);
+    uint8_t buf[2] = {0};
+    uint16_t res = 0;
+
+    for(int i = 0; i < adcChannels; i++){
+        _cs.state(mcu::gpio::State::LOW);
+        rx(buf, 2);
+        _cs.state(mcu::gpio::State::HIGH);
+        res = (buf[0] << 8) | buf[1];
+        if(channel == ((res >> 12) & 0x07)){
+            _mutex.release();
+            return res & 0xFFF;
+        }
+    }
+    _mutex.release();
+    return 0x540; //DEFAULT VALUE?
+}
+
+//ADC aval_READ
+float AD5592::aval_adc(int channel) { // read adc as voltage
+    uint16_t adcVal = dval_adc(channel);
+    float vol = 0.0;
+    vol = ((float)adcVal / (float)FULLSCALE) * AD5592VREF;
+    return vol;
+}
+//DAC dval_SET
+void AD5592::dval_dac(int channel, uint16_t dacVal) { // set dac as dac value
+    if ((channel >= 0) && (channel <= 7) && (dacVal <= FULLSCALE)) {
+        _mutex.acquire(osWaitForever);
+        uint16_t dacSet = (COMMAND_WRITEDAC << 15) | (channel << 12) | dacVal;
+        cmd_tx(dacSet);
+        dacValShadow[channel] = dacVal;
+        _mutex.release();
+    }
+}
+//DAC dval_READ
+uint16_t AD5592::dval_dac(int channel) { // read dac setting value as dac value
+    // if ((channel >= 0) && (channel <= 7)) {
+    if((1 << channel) & _cfgVal_da) {
+//       uint16_t dacReadBack = (COMMAND_READDAC << 11) | (COMMAND_ENABLE_READDAC << 3) | channel;
+//
+//       cmd_tx(dacReadBack);
+//
+//       uint8_t buf[2] = {0};
+//       _cs.state(mcu::gpio::State::LOW);
+//       rx(buf, 2);
+//       _cs.state(mcu::gpio::State::HIGH);
+//
+//       dacReadBack = (COMMAND_READDAC << 11) | (COMMAND_DISABLE_READDAC << 3) | channel;
+//       cmd_tx(dacReadBack);//disabel dac readback
+//
+//       return ((buf[0] & 0x0f) << 8) | buf[1];
+       return dacValShadow[channel];
+    }
+}
+
+//DAC aval_READ
+float AD5592::aval_dac(int channel) { // read dac as voltage
+    uint16_t adcVal = dval_dac(channel);
+    float vol = 0.0;
+    vol = ((float)adcVal / (float)FULLSCALE) * AD5592VREF;
+    return vol;
+}
+//DAC aval_SET
+void AD5592::aval_dac(int channel, float vol) { // set dac as voltage
+    uint16_t dacVal = (vol / AD5592VREF) * FULLSCALE;
+    dval_dac(channel, dacVal);
+}
+//GPO set
+void AD5592::state(int channel, bool state){
+    if((1 << channel) & _cfgVal_gpo){
+        _mutex.acquire(osWaitForever);
+        _gpio_shadow &= ~(1<<channel);              //clear pin bit
+        _gpio_shadow |= (uint8_t)state << channel;  //set pin bit
+        uint16_t gpoSet = (COMMAND_WRITEGPO << 11) | _gpio_shadow;
+        cmd_tx(gpoSet);
+        _mutex.release();            
+    }
+}
+//GPO READ
+bool AD5592::state(int channel){
+    return _gpio_shadow & (1 << channel);
+}
+
+void AD5592::reset() {
+    uint16_t cmd = (COMMAND_RESET << 11) | (1 << 10) | (1 << 8) | (1 << 7) | (1 << 5) | (1 << 3) | (1 << 2);
+    cmd_tx(cmd);
+}
+
+void AD5592::initialize() {
+    if (_cfgVal_ad & _cfgVal_da & _cfgVal_gpi & _cfgVal_gpo) {
+        return;
+    }
+
+    _mutex.acquire(osWaitForever);
+
+    reset();
+    //config as internal ref
+    uint16_t configPwrRef = (COMMAND_PWRREF << 11) | (1 << 9);
+    cmd_tx(configPwrRef);
+
+    // PIN as ADC
+    uint16_t configAsAdc = (COMMAND_CFGADC << 11) | _cfgVal_ad;
+    cmd_tx(configAsAdc);
+    adcChannels = 0;
+    for(int i=0;i<8;i++){
+        if((_cfgVal_ad >> i) & 0x01){
+            adcChannels++;
+        }
+    }
+    // config ADC sequence, enable adc repeated
+    uint16_t configAdcSeq = (COMMAND_ADCSEQ << 11) | (COMMAND_ADCREP << 9) | _cfgVal_ad;
+    cmd_tx(configAdcSeq);
+
+    // PIN as DAC
+    uint16_t configAsDac = (COMMAND_CFGDAC << 11) | _cfgVal_da;
+    cmd_tx(configAsDac);
+
+    // PIN as GPI
+    uint16_t configAsGpi = (COMMAND_CFGGPI << 11) | _cfgVal_gpi;
+    cmd_tx(configAsGpi);
+
+    // PIN as GPO, default as PULL_PUSH
+    uint16_t configAsGpo = (COMMAND_CFGGPO << 11) | _cfgVal_gpo;
+    cmd_tx(configAsGpo);
+
+    _initialized = true;
+    _mutex.release();
+}
+
+int AD5592::tx(const uint8_t *data, size_t len) {
+    //    _cs.state(mcu::gpio::State::LOW);
+    _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
+                                          BITM_SPI_CTL_CPHA | BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=1
+    _spi.tx(data, len);
+    //    _cs.state(mcu::gpio::State::HIGH);
+}
+
+int AD5592::rx(uint8_t *data, size_t len) {
+    //    _cs.state(mcu::gpio::State::LOW);
+    _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
+                                          BITM_SPI_CTL_CPHA | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=1
+    _spi.rx(data, len);
+    //    _cs.state(mcu::gpio::State::HIGH);
+}
+
+AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::ID cs_id, uint8_t cfgVal_ad, uint8_t cfgVal_da, uint8_t cfgVal_gpi, uint8_t cfgVal_gpo) 
+:   _spi{spi},
+    _mutex{mutex},
+    _cs{cs_id}, 
+    _cfgVal_ad{cfgVal_ad}, 
+    _cfgVal_da{cfgVal_da}, 
+    _cfgVal_gpi{cfgVal_gpi}, 
+    _cfgVal_gpo{cfgVal_gpo},
+    _initialized{false} 
+{
+    if (a_cfp2::hitless_flag) {
+        _cs.state(mcu::gpio::State::HIGH);
+        return;
+    }
+    initialize();
+    memset(dacValShadow, 0, sizeof(uint16_t)*8);
+    adcChannels = 0;
+    _gpio_shadow = 0;
+}
+
+} // namespace aio
+} // namespace bd

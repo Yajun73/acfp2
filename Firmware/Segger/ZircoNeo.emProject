@@ -1,0 +1,478 @@
+<!DOCTYPE CrossStudio_Project_File>
+<solution Name="ZircoNeo" target="8" version="2">
+  <project Name="ZircoNeo">
+    <configuration
+      CMSIS_CORE="Yes"
+      CMSIS_DSP="No"
+      Name="Common"
+      Target="ADuCM410"
+      arm_architecture="v8M_Mainline"
+      arm_core_type="Cortex-M33"
+      arm_fp_abi="Hard"
+      arm_fpu_type="FPv5-SP-D16"
+      arm_link_debugio_type="Breakpoint"
+      arm_linker_heap_size="8192"
+      arm_linker_process_stack_size="2048"
+      arm_linker_stack_size="2048"
+      arm_simulator_memory_simulation_parameter="ROM;0x00200000;0x20000;ROM;0x10000000;0x200000;RAM;0x28000000;0x400000;RAM;0x38000000;0x400000"
+      arm_target_device_name="ADuCM410"
+      arm_target_interface_type="SWD"
+      arm_v8M_has_cmse="Yes"
+      c_preprocessor_definitions="ARM_MATH_ARMV8MML;INITIALIZE_USER_SECTIONS;LFS_NO_ERROR"
+      c_user_include_directories=".;support;../Libs/ADuCM410/common;../Libs/CMSIS_5-5.4.0/CMSIS/Core/Include;../Libs/CMSIS_5-5.4.0/CMSIS/Driver/Include;../Libs/CMSIS_5-5.4.0/CMSIS/RTOS2/Include;../Libs/CMSIS_5-5.4.0/CMSIS/DSP/Include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure;../Libs/CMSIS-FreeRTOS-10.3.1/CMSIS/RTOS2/FreeRTOS/include;../Src/Log;../Libs/littlefs-2.2.1;../Libs/EasyLogger-2.2.0/easylogger/inc;../Libs/EasyLogger-2.2.0/easylogger/plugins/file;../Libs/EasyLogger-2.2.0/easylogger/plugins/flash;../Libs/EasyFlash-4.1.0/easyflash/inc;../Src/RTOS;../Src/RTOS/FreeRTOS.;../Src/MCU;../Src/Canopus/lib;../Src/Canopus;../Src/Component;../Src/Utils;../Src/CMIS;../Src/Application;../Src"
+      debug_register_definition_file="$(ProjectDir)/ADuCM410/ADuCM410.svd"
+      debug_target_connection="J-Link"
+      gcc_c_language_standard="c11"
+      gcc_cplusplus_language_standard="c++1z"
+      gcc_entry_point="Reset_Handler"
+      linker_additional_files="..\\Libs\\CMSIS_5-5.4.0\\CMSIS\\Lib\\GCC\\libarm_ARMv8MMLlfsp_math.a"
+      linker_memory_map_file="$(ProjectDir)/ADuCM410/MemoryMap.xml"
+      linker_output_format="bin"
+      linker_section_placement_file="$(ProjectDir)/ADuCM410/flash_placement.xml"
+      linker_section_placement_macros="FLASH_NAME=S_FLASH;RAM_NAME=S_SRAM"
+      macros="DeviceStartFile=$(ProjectDir)/ADuCM410/ADuCM410_startup.s;DeviceSystemFile=$(ProjectDir)/ADuCM410/system_ADuCM410.c;Target=ADuCM410"
+      project_dependencies=""
+      project_directory=""
+      project_type="Executable"
+      target_reset_script="Reset()"
+      target_script_file="$(ProjectDir)/ADuCM410/Target.js" />
+    <folder Name="Source Files">
+      <configuration Name="Common" filter="c;cpp;cxx;cc;h;s;asm;inc" />
+      <file file_name="../Src/main_abc.cpp">
+        <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+        <configuration Name="Main Release" build_exclude_from_build="Yes" />
+      </file>
+      <file file_name="../Src/main_master.cpp">
+        <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        <configuration
+          Name="Main Release"
+          arm_keep_assembly="Yes"
+          arm_keep_preprocessor_output="Yes"
+          gcc_cplusplus_language_standard="c++14" />
+      </file>
+      <file file_name="../Src/zircon.h" />
+      <file file_name="../Src/zircon.cpp" />
+      <folder Name="CMIS">
+        <file file_name="../Src/CMIS/cmis_twi.h" />
+        <file file_name="../Src/CMIS/cmis_twi.cpp" />
+        <file file_name="../Src/CMIS/cmis_pin.h" />
+        <file file_name="../Src/CMIS/cmis_pin.cpp" />
+        <file file_name="../Src/CMIS/cmis_log.h">
+          <configuration Name="Main Release" build_exclude_from_build="No" />
+        </file>
+        <file file_name="../Src/CMIS/cmis_log.cpp">
+          <configuration Name="Main Release" build_exclude_from_build="No" />
+        </file>
+        <file file_name="../Src/CMIS/cmis_mmr.h" />
+        <file file_name="../Src/CMIS/cmis_mmr.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_lower.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_lower.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page00h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page00h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page01h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page01h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page02h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page02h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page03h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page03h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page04h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page04h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page10h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page10h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page11h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page11h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page12h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page12h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page13h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page13h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page14h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page14h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page30h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page30h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page31h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page31h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page32h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page32h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page33h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page33h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page34h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page34h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page35h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page35h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page38h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page38h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page3Ah.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page3Ah.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page3Bh.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page3Bh.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page41h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page41h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page42h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page42h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page43h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page43h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page9Fh.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page9Fh.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageAXh.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageAXh.cpp" />
+        <file file_name="../Src/CMIS/cmis_cdb.h" />
+        <file file_name="../Src/CMIS/cmis_cdb.cpp" />
+        <file file_name="../Src/CMIS/cmis_fsm.h">
+          <configuration Name="Main Debug" build_exclude_from_build="No" />
+        </file>
+        <file file_name="../Src/CMIS/cmis_fsm.cpp">
+          <configuration Name="Main Debug" build_exclude_from_build="No" />
+        </file>
+        <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        <file file_name="../Src/CMIS/cmis_mmr_page2Fh.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page2Fh.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page20h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page20h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page24h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page24h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageffh.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageffh.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageB0h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageB0h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageE0h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageE0h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageFEh.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_pageFEh.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page21h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page21h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page25h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page25h.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page2Ch.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page2Ch.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page2Dh.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page2Dh.h" />
+        <file file_name="../Src/CMIS/cmis_mmr_page28h.cpp" />
+        <file file_name="../Src/CMIS/cmis_mmr_page28h.h" />
+      </folder>
+      <folder Name="MCU Layer">
+        <file file_name="../Src/MCU/mcu_adc.cpp" />
+        <file file_name="../Src/MCU/mcu_adc.h" />
+        <file file_name="../Src/MCU/mcu_dac.cpp" />
+        <file file_name="../Src/MCU/mcu_dac.h" />
+        <file file_name="../Src/MCU/mcu_gpio.cpp" />
+        <file file_name="../Src/MCU/mcu_gpio.h" />
+        <file file_name="../Src/MCU/mcu_i2c.cpp" />
+        <file file_name="../Src/MCU/mcu_i2c.h" />
+        <file file_name="../Src/MCU/mcu_spi.cpp" />
+        <file file_name="../Src/MCU/mcu_spi.h" />
+        <file file_name="../Src/MCU/mcu_uart.cpp">
+          <configuration Name="ABC Debug" build_exclude_from_build="No" />
+        </file>
+        <file file_name="../Src/MCU/mcu_uart.h">
+          <configuration Name="ABC Debug" build_exclude_from_build="No" />
+        </file>
+        <file file_name="../Src/MCU/mcu_flash.cpp" />
+        <file file_name="../Src/MCU/mcu_flash.h" />
+      </folder>
+      <folder Name="Canopus">
+        <file file_name="../Src/Canopus/canopus.cpp" />
+        <file file_name="../Src/Canopus/canopus.h" />
+        <file file_name="../Src/Canopus/lib/iphi_api.c" />
+        <file file_name="../Src/Canopus/lib/iphi_api.h" />
+        <file file_name="../Src/Canopus/lib/iphi_defines.h" />
+        <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        <file file_name="../Src/Canopus/send_command.cpp" />
+        <file file_name="../Src/Canopus/send_command.h" />
+      </folder>
+      <folder Name="Component Layor">
+        <file file_name="../Src/Component/oc_itla.cpp">
+          <configuration Name="Main Release" build_exclude_from_build="No" />
+          <configuration Name="Main Debug" build_exclude_from_build="No" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/oc_itla.h">
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="No" />
+          <configuration Name="Main Debug" build_exclude_from_build="No" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/bd_s25fl064.cpp">
+          <configuration Name="Main Debug" build_exclude_from_build="No" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/bd_s25fl064.h">
+          <configuration Name="Main Debug" build_exclude_from_build="No" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/bd_ad5592.cpp">
+          <configuration Name="ABC Debug" build_exclude_from_build="No" />
+        </file>
+        <file file_name="../Src/Component/bd_ad5592.h">
+          <configuration Name="ABC Debug" build_exclude_from_build="No" />
+        </file>
+        <file file_name="../Src/Component/oc_cosa.cpp">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/oc_cosa.h">
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/bd_isl91302.cpp">
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/bd_isl91302.h">
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/bd_ad5246.cpp">
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/bd_ad5246.h">
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+        </file>
+      </folder>
+      <folder Name="Utils">
+        <file file_name="../Src/Utils/util_crc.h" />
+        <file file_name="../Src/Utils/util_rtos.cpp" />
+        <file file_name="../Src/Utils/util_rtos.h" />
+        <file file_name="../Src/Utils/util_debug.h" />
+        <file file_name="../Src/Utils/util_ao.cpp" />
+        <file file_name="../Src/Utils/util_ao.h" />
+        <file file_name="../Src/Utils/util_pid.cpp" />
+        <file file_name="../Src/Utils/util_pid.h" />
+        <file file_name="../Src/Utils/util_clock.cpp" />
+        <file file_name="../Src/Utils/util_clock.h" />
+        <file file_name="../Src/Utils/util_imc.cpp">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/util_imc.h">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/util_log.cpp">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/util_log.h">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/util_abc.cpp">
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/util_abc.h">
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/util_cm.cpp" />
+        <file file_name="../Src/Utils/util_cm.h" />
+        <file file_name="../Src/Utils/util_crc.cpp" />
+      </folder>
+      <folder Name="Application">
+        <file file_name="../Src/Application/app_vio.cpp">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Application/app_vio.h">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Application/app_ddb_slave.cpp">
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Application/app_ddb_slave.h">
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Application/app_data.cpp" />
+        <file file_name="../Src/Application/app_data.h" />
+        <file file_name="../Src/Application/app_polling.cpp" />
+        <file file_name="../Src/Application/app_polling.h" />
+      </folder>
+    </folder>
+    <folder Name="CMSIS-FreeRTOS">
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/croutine.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/event_groups.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/list.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/queue.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/tasks.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/timers.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/CMSIS/RTOS2/FreeRTOS/Source/cmsis_os2.c" />
+      <file file_name="../Src/RTOS/FreeRTOS/FreeRTOS_hooks.cpp" />
+      <file file_name="../Src/RTOS/FreeRTOS/FreeRTOSConfig.h" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/MemMang/heap_4.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure/port.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure/portmacro.h" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.c" />
+      <file file_name="../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure/portasm.h" />
+      <file file_name="../Src/RTOS/RTE_Components.h" />
+    </folder>
+    <folder Name="ADuCM410">
+      <file file_name="../Libs/ADuCM410/common/AdcLib.c" />
+      <file file_name="../Libs/ADuCM410/common/AdcLib.h" />
+      <file file_name="../Libs/ADuCM410/common/adi_version.h" />
+      <file file_name="../Libs/ADuCM410/common/ADuCM410.h" />
+      <file file_name="../Libs/ADuCM410/common/ADuCM410_addr_rdef.h" />
+      <file file_name="../Libs/ADuCM410/common/ADuCM410_device.h" />
+      <file file_name="../Libs/ADuCM410/common/ClkLib.c" />
+      <file file_name="../Libs/ADuCM410/common/ClkLib.h" />
+      <file file_name="../Libs/ADuCM410/common/common.c" />
+      <file file_name="../Libs/ADuCM410/common/common.h" />
+      <file file_name="../Libs/ADuCM410/common/CrcLib.c" />
+      <file file_name="../Libs/ADuCM410/common/CrcLib.h" />
+      <file file_name="../Libs/ADuCM410/common/DacLib.c" />
+      <file file_name="../Libs/ADuCM410/common/DacLib.h" />
+      <file file_name="../Libs/ADuCM410/common/DioLib.c" />
+      <file file_name="../Libs/ADuCM410/common/DioLib.h" />
+      <file file_name="../Libs/ADuCM410/common/DmaLib.c" />
+      <file file_name="../Libs/ADuCM410/common/DmaLib.h" />
+      <file file_name="../Libs/ADuCM410/common/FeeLib.c" />
+      <file file_name="../Libs/ADuCM410/common/FeeLib.h" />
+      <file file_name="../Libs/ADuCM410/common/GptLib.c" />
+      <file file_name="../Libs/ADuCM410/common/GptLib.h" />
+      <file file_name="../Libs/ADuCM410/common/I2cLib.c" />
+      <file file_name="../Libs/ADuCM410/common/I2cLib.h" />
+      <file file_name="../Libs/ADuCM410/common/IntLib.c" />
+      <file file_name="../Libs/ADuCM410/common/IntLib.h" />
+      <file file_name="../Libs/ADuCM410/common/MdLib.c" />
+      <file file_name="../Libs/ADuCM410/common/MdLib.h" />
+      <file file_name="../Libs/ADuCM410/common/PlaLib.c" />
+      <file file_name="../Libs/ADuCM410/common/PlaLib.h" />
+      <file file_name="../Libs/ADuCM410/common/PwmLib.c" />
+      <file file_name="../Libs/ADuCM410/common/PwmLib.h" />
+      <file file_name="../Libs/ADuCM410/common/PwrLib.c" />
+      <file file_name="../Libs/ADuCM410/common/PwrLib.h" />
+      <file file_name="../Libs/ADuCM410/common/SpiLib.c" />
+      <file file_name="../Libs/ADuCM410/common/SpiLib.h" />
+      <file file_name="../Libs/ADuCM410/common/UrtLib.c" />
+      <file file_name="../Libs/ADuCM410/common/UrtLib.h" />
+      <file file_name="../Libs/ADuCM410/common/WdtLib.c" />
+      <file file_name="../Libs/ADuCM410/common/WdtLib.h" />
+    </folder>
+    <folder Name="little-fs">
+      <file file_name="../Libs/littlefs-2.2.1/lfs.c" />
+      <file file_name="../Libs/littlefs-2.2.1/lfs.h" />
+      <file file_name="../Libs/littlefs-2.2.1/lfs_util.c" />
+      <file file_name="../Libs/littlefs-2.2.1/lfs_util.h" />
+      <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+      <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+    </folder>
+    <folder Name="EasyLogger">
+      <file file_name="../Src/Log/elog_cfg.h" />
+      <file file_name="../Src/Log/elog_file_cfg.h" />
+      <file file_name="../Src/Log/elog_file_port.c" />
+      <file file_name="../Src/Log/elog_flash_cfg.h" />
+      <file file_name="../Src/Log/elog_flash_port.c" />
+      <file file_name="../Src/Log/elog_port.c" />
+      <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog.c" />
+      <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_utils.c" />
+      <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_buf.c" />
+      <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_async.c" />
+      <file file_name="../Libs/EasyLogger-2.2.0/easylogger/inc/elog.h" />
+      <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+      <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+    </folder>
+    <folder Name="EasyFlash">
+      <file file_name="../Src/Log/ef_cfg.h" />
+      <file file_name="../Src/Log/ef_port.c" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/easyflash.h" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/ef_def.h" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/easyflash.c" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env_legacy_wl.c" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env_legacy.c" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env.c" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_iap.c" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_log.c" />
+      <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_utils.c" />
+      <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+      <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+    </folder>
+    <folder Name="System Files">
+      <file file_name="ADuCM410/ADuCM410.svd" />
+      <file file_name="ADuCM410/ADuCM410_Startup.s" />
+      <file file_name="ADuCM410/flash_placement.xml" />
+      <file file_name="ADuCM410/MemoryMap.xml" />
+      <file file_name="ADuCM410/system_ADuCM410.c" />
+      <file file_name="ADuCM410/system_ADuCM410.h" />
+      <file file_name="ADuCM410/Target.js" />
+      <file file_name="ADuCM410/thumb_crt0.s" />
+      <file file_name="ADuCM410/ADuCM410_Vectors.s" />
+    </folder>
+    <configuration
+      CMSIS_DSP="No"
+      Name="ABC Debug"
+      linker_additional_files="" />
+    <configuration Name="Main Debug" speed="500" />
+    <configuration
+      Name="ABC Release"
+      build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
+      speed="2000" />
+    <configuration
+      Name="Main Release"
+      build_output_file_name="$(OutDir)/$(ProjectName)-m$(EXE)"
+      speed="1000" />
+  </project>
+  <configuration
+    Name="THUMB"
+    Platform="ARM"
+    arm_instruction_set="Thumb"
+    arm_library_instruction_set="Thumb"
+    c_preprocessor_definitions="__THUMB"
+    hidden="Yes" />
+  <configuration
+    Name="Main-Debug"
+    c_preprocessor_definitions="DEBUG;MCU_MAIN;STARTUP_FROM_RESET"
+    gcc_debugging_level="Level 3"
+    gcc_omit_frame_pointer="Yes"
+    gcc_optimization_level="None"
+    hidden="Yes" />
+  <configuration
+    Name="Main-Release"
+    c_preprocessor_definitions="NDEBUG;MCU_MAIN;STARTUP_FROM_RESET"
+    gcc_debugging_level="Level 3"
+    gcc_omit_frame_pointer="Yes"
+    gcc_optimization_level="None"
+    hidden="Yes" />
+  <configuration Name="ABC-Debug" hidden="Yes" />
+  <configuration Name="ABC-Release" hidden="Yes" />
+  <configuration
+    Name="ABC-Debug"
+    c_preprocessor_definitions="DEBUG;MCU_ABC;STARTUP_FROM_RESET"
+    gcc_debugging_level="Level 3"
+    gcc_optimization_level="None"
+    hidden="Yes" />
+  <configuration
+    Name="ABC-Release"
+    c_preprocessor_definitions="NDEBUG;MCU_ABC;STARTUP_FROM_RESET"
+    gcc_debugging_level="Level 3"
+    gcc_optimization_level="None"
+    hidden="Yes" />
+  <configuration
+    Name="Main Debug"
+    inherited_configurations="THUMB;Main-Debug" />
+  <configuration
+    Name="Main Release"
+    inherited_configurations="THUMB;Main-Release"
+    linker_output_format="bin"
+    speed="2000" />
+  <configuration
+    Name="ABC Debug"
+    inherited_configurations="THUMB;ABC-Debug" />
+  <configuration
+    Name="ABC Release"
+    inherited_configurations="ABC-Release;THUMB"
+    speed="100" />
+
+</solution>

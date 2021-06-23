@@ -1,0 +1,137 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, estoppel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+
+#pragma once
+
+#include <stdint.h>
+#include <cstddef>
+#include "util_rtos.h"
+#include "mcu_uart.h"
+
+#define ITLA_MUTEX_EN 1
+#define ITLA_RETURN_ERROR  0xDEADDEAD
+
+namespace oc {
+namespace itla {
+
+class ITLA {
+   public:
+    ITLA(mcu::uart::UART&);
+    ~ITLA() = default;
+
+    uint32_t read(uint8_t regaddr);
+    uint32_t write(uint8_t regaddr, uint16_t regval);
+    bool check_resp_valid(uint32_t ret);
+    void Initialize();
+    uint32_t getMHz();
+    uint32_t getGHz();
+    float getTHz();
+    void change_channel(int channel, int grid);
+    void refreshRegister();
+    void getCaseTemperatures();    
+    bool wip(void);
+    void wait_wip(uint16_t timeout_secs);
+    bool read_is_untrusted();
+
+    static const uint16_t DEFAULT_PWR = 1700; // 17dbm*100
+    static const uint32_t DEFAULT_FCF = 190675; // 190.675THz
+
+    static const uint8_t CMD_WIP = 0x0; // NOP
+    static const uint8_t CMD_STATUS_F = 0x20;
+    static const uint8_t CMD_CHANNEL = 0x30;
+    static const uint8_t CMD_CHANNEL_H = 0x65;
+    static const uint8_t CMD_FTF = 0x62;
+    static const uint8_t CMD_PWR = 0x31;
+    static const uint8_t CMD_RESET_ENABLE = 0x32;
+    static const uint8_t CMD_GRID = 0x34;
+    static const uint8_t CMD_GRID2 = 0x66;
+    static const uint8_t CMD_FINE_TUNE_FREQUENCY = 0x62;
+    static const uint8_t CMD_FCF1_R = 0x35; // CHANNEL FC FREQUENCY1
+    static const uint8_t CMD_FCF2_R = 0x36; // CHANNEL FC FREQUENCY2
+    static const uint8_t CMD_FCF3_R = 0x67; // CHANNEL FC FREQUENCY3
+    static const uint8_t CMD_LF1_R = 0x40; // CHANNEL FREQUENCY1
+    static const uint8_t CMD_LF2_R = 0x41; // CHANNEL FREQUENCY2
+    static const uint8_t CMD_LF3_R = 0x68; // CHANNEL FREQUENCY3
+    static const uint8_t CMD_OOP_R = 0x42; // optical power encoded as dBm*100
+    static const uint8_t CMD_CTEMP_R = 0x43; // tec temperature (monitored by the temperature alarm) encoded as C*100.
+    static const uint8_t CMD_CURRENTS_R = 0x57; // module currents
+    static const uint8_t CMD_Module_Temperatures_R = 0x58; // case temperatures
+    static const uint8_t CMD_AGE = 0x61;
+
+    void deInitialize();
+    void reset();
+
+#if ITLA_MUTEX_EN
+    utils::rtos::mutex mutex_;
+#endif
+    bool initialized;
+
+   private:
+    mcu::uart::UART & _uart;
+    bool bip4(uint8_t *command, bool insert);
+
+    void mutex_acquire() {
+#if ITLA_MUTEX_EN
+        mutex_.acquire(osWaitForever);
+#else
+        utils::rtos::kernel::lock();
+#endif
+    }
+
+    void mutex_release() {
+#if ITLA_MUTEX_EN
+        mutex_.release();
+#else
+        utils::rtos::kernel::unlock();
+#endif
+    }
+    uint32_t send_and_recv();
+
+    uint8_t command_[4];
+    uint8_t response_[4];
+};
+
+
+
+}  // namespace itla
+}  // namespace oc
+
+extern oc::itla::ITLA itla;

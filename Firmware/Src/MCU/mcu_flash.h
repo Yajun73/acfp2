@@ -1,0 +1,176 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, estoppel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+
+#pragma once
+
+// #include <stdint.h>
+
+#include <FeeLib.h>
+#include "util_rtos.h"
+
+namespace mcu {
+namespace flash {
+
+class FLASH{
+  public:
+    FLASH();
+    ~FLASH() = default;
+
+    enum IMAGE_NO{
+        IMAGE_A,
+        IMAGE_B,
+    };
+    static constexpr uint32_t PAGE_SIZE = 0x2000;               //8k bytes, minimize erase unit
+    static constexpr uint32_t ACTIVE_IMAGE_BASE = 0;            //flash block0: 0x00000 - 0x7ffff, 64pages(0:63page)
+    static constexpr uint32_t INACTIVE_IMAGE_BASE = 0x00080000; //flash block1: 0x80000 - 0xfffff, 64pages(0:63page)
+    static constexpr uint32_t FW_CODE_PAGE_NUM = 60;                 //firmware code size: 60pages,480k bytes
+
+    // static constexpr uint32_t B0_KERNEL_DLD_TIMEOUT_ADDR = 0x000FFFD8;
+    // static constexpr uint32_t B1_KERNEL_DLD_TIMEOUT_ADDR = 0x0007FFD8;
+
+    static constexpr uint32_t ACTIVE_LAST_4th_PAGE_ADDRESS = 60*8*1024 + ACTIVE_IMAGE_BASE;
+    static constexpr uint32_t ACTIVE_LAST_3rd_PAGE_ADDRESS = 61*8*1024 + ACTIVE_IMAGE_BASE;
+    static constexpr uint32_t ACTIVE_LAST_2nd_PAGE_ADDRESS = 62*8*1024 + ACTIVE_IMAGE_BASE;
+    static constexpr uint32_t ACTIVE_LAST_1st_PAGE_ADDRESS = 63*8*1024 + ACTIVE_IMAGE_BASE;
+
+    static constexpr uint32_t INACTIVE_LAST_4th_PAGE_ADDRESS = 60*8*1024 + INACTIVE_IMAGE_BASE;
+    static constexpr uint32_t INACTIVE_LAST_3rd_PAGE_ADDRESS = 61*8*1024 + INACTIVE_IMAGE_BASE;
+    static constexpr uint32_t INACTIVE_LAST_2nd_PAGE_ADDRESS = 62*8*1024 + INACTIVE_IMAGE_BASE;
+    static constexpr uint32_t INACTIVE_LAST_1st_PAGE_ADDRESS = 63*8*1024 + INACTIVE_IMAGE_BASE;
+
+    enum class PAGE_L2nd_ID : uint8_t { //Last 2nd page
+      IMAGE_SIZE,
+      IMAGE_CRC32,
+      IMAGE_COMMIT,
+      IMAGE_STA,
+      NO_HITLESS_FLAG,
+      ID_MAX
+    };
+    enum class PAGE_L3rd_ID : uint8_t {  //Last 3rd page
+      IMAGE_TRIAL,
+      ID_MAX
+    };
+
+    static constexpr uint32_t ACTIVE_IMAGE_SIZE_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;      //0x7C000=62*0x2000:(0:7),the second page from end
+    static constexpr uint32_t ACTIVE_IMAGE_CRC32_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;   //0x7C008=62*0x2000+8:(8:15)      
+    static constexpr uint32_t ACTIVE_IMAGE_COMMIT_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8; //0x7C010=62*0x2000+16:(16:23)
+    static constexpr uint32_t ACTIVE_IMAGE_STA_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_STA)*8;       //0x7C018=62*0x2000+24:(24:31)
+    static constexpr uint32_t ACTIVE_NO_HITLESS_FLAG_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::NO_HITLESS_FLAG)*8; //0x7A020=62*0x2000+32:(32:39)
+    
+    static constexpr uint32_t ACTIVE_IMAGE_TRIAL_ADDRESS = ACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_TRIAL)*8;          //0x7A000=61*0x2000:(0:7) ,the third page from end
+
+    static constexpr uint32_t INACTIVE_IMAGE_SIZE_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;;      //0xFC000=0x80000+62*0x2000:(0:7),the second page from end
+    static constexpr uint32_t INACTIVE_IMAGE_CRC32_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;     //0xFC008=0x80000+62*0x2000+8:(8:15)
+    static constexpr uint32_t INACTIVE_IMAGE_COMMIT_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8;   //0xFC010=0x80000+62*0x2000+16:(16:23)
+    static constexpr uint32_t INACTIVE_IMAGE_STA_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_STA)*8;         //0xFC018=0x80000+62*0x2000+24:(24:31)
+    static constexpr uint32_t INACTIVE_NO_HITLESS_FLAG_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::NO_HITLESS_FLAG)*8;  //0xFA020=0x80000+62*0x2000+32:(32:39)
+    
+    static constexpr uint32_t INACTIVE_IMAGE_TRIAL_ADDRESS = INACTIVE_LAST_3rd_PAGE_ADDRESS + (uint32_t)(PAGE_L3rd_ID::IMAGE_TRIAL)*8;          //0xFA000=0x80000+61*0x2000:(0:7),the third page from end
+    
+    // static constexpr uint32_t TRIAL_RUN_FIRST_FLAG = INACTIVE_IMAGE_TRIAL_ADDRESS;                  //0xFA000;
+    // static constexpr uint32_t ACTIVE_TRIAL_RUN_FIRST_FLAG = ACTIVE_IMAGE_TRIAL_ADDRESS;             //0x7A000;
+
+    static constexpr uint32_t B0_KEYS_PAGE_ADDR = ACTIVE_LAST_1st_PAGE_ADDRESS;                     //KEYS at the last page
+    static constexpr uint32_t B1_KEYS_PAGE_ADDR = INACTIVE_LAST_1st_PAGE_ADDRESS;                   //KEYS at the last page
+
+    static constexpr uint32_t K1B0_ADDR = 0x0007FFC0;
+    static constexpr uint32_t K2B0_ADDR = 0x0007FFC8;
+    static constexpr uint32_t K1B1_ADDR = 0x000FFFC0;
+    static constexpr uint32_t K2B1_ADDR = 0x000FFFC8;
+
+    static constexpr uint32_t COMMITED_VALUE = 0xabcd1234;
+    static constexpr uint32_t STA_VALID_VALUE = 0x5aa5cdef;
+    static constexpr uint32_t TRIAL_RUN_FLAG_VALUE = 0x5a5a5a5a;
+    static constexpr uint32_t NO_HITLESS_FLAG_VALUE = 0x5b5b5b5b;
+
+    static constexpr uint64_t MAX_DOWNLOAD_CODE_SIZE = FW_CODE_PAGE_NUM * PAGE_SIZE;                //MAX_MAIN_CODE_SIZE,60*8k
+    static constexpr uint64_t MAX_DOWNLOAD_CODE_ADR = MAX_DOWNLOAD_CODE_SIZE + INACTIVE_IMAGE_BASE; //MAX_MAIN_CODE_ADDR
+    static constexpr uint8_t FW_BIN_TAIL_LEN = 0x10; //old format?
+    // uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
+    // uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
+    // uint32_t k1b1Val = *((uint32_t *)(K1B1_ADDR));
+    // uint32_t k2b1Val = *((uint32_t *)(K2B1_ADDR));
+    static constexpr uint64_t NVR_ADDR_ON_MCU = ACTIVE_LAST_4th_PAGE_ADDRESS;
+    static constexpr uint64_t CONFIG_TABLE_COMMON_ADDR_ON_MCU = ACTIVE_LAST_3rd_PAGE_ADDRESS; // mcu_flash_cfg
+    static constexpr uint64_t CONFIG_TABLE_OTHER_ADDR_ON_MCU = ACTIVE_LAST_3rd_PAGE_ADDRESS + 0x1000;
+
+    void page_erase(unsigned long lAddr); 
+    void mass_erase(uint8_t bank);
+    void write_64Bits(unsigned long lAddr,uint64_t udData);
+    void write_64Bits_with_check(unsigned long lAddr, uint64_t udData);
+    void erase_standby();
+    void erase_standby_all();    
+    uint8_t write_words_flow(unsigned long lAddr, uint16_t * src, uint16_t num);
+    IMAGE_NO image_running_at();
+    uint32_t checksum_crc32(uint32_t addr, uint32_t len, uint16_t blockSize=128);
+
+    void k1b1_write(uint32_t val);
+    void k2b1_write(uint32_t val);
+    void k2b0_write(uint32_t val);
+    void keys_b1_write(uint32_t k1b1temp, uint32_t k2b1temp);
+    uint8_t keys_init();
+
+    void copy_image(void);
+    bool copy_image_withcheck();
+    
+    //Last page item read and write
+    void write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint32_t item_val, uint8_t max_id);
+    static bool current_is_trial_run();
+    void trial_run_first_flag_write(uint32_t val);
+    bool inActive_fw_info_write(uint32_t length, uint32_t crcVal);
+    bool inactive_image_crc_check();
+    bool active_commit_flag_check();
+    void active_commit_flag_set();   //commit_flag_set
+    bool inactive_commit_flag_check();
+    bool active_sta_flag_check();
+    bool inactive_sta_flag_check();
+    void write_no_hitless_flag(uint8_t image_num); // force_no_hitless, image_num :0 active, 1: inactive
+    static bool active_no_hitless_flag_check(); // no_hitless_flag
+    
+    
+
+    utils::rtos::mutex mutex_;    
+};
+
+}  // namespace flash
+}  // namespace mcu
+
+extern mcu::flash::FLASH mcu_flash;
