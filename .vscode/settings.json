@@ -1,8 +1,0 @@
-{
-    "files.associations": {
-        "cassert": "cpp",
-        "cmath": "cpp",
-        "arm_math.h": "c"
-    },
-    "git.ignoreLimitWarning": true
-}

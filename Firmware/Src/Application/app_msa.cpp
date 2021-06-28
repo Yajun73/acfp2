@@ -3035,7 +3035,6 @@ void MSA::fw_block_done() {
         } else {
             npsbf_flag = false;
             npsbf_format_is_valid = false;
-            // npsbf_format_is_valid = app::msa::MSA::ENABLEE_UPGRADE_OLD_FORMAT() ? true : false;
         }
 
         if (npsbf_format_is_valid) {
