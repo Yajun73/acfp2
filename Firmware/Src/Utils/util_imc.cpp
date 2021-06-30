@@ -119,8 +119,10 @@ loop:
             _i2cm.reset();  //main_mcu i2c-imc reset
             imc_reset();    //notify slave_mcu to  i2c-imc reset
         }
+        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RWTXIP,1); //regw_tx in process
         goto loop;
     }
+    sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RWTXIP,0); //regw_tx finish
 }
 
 uint16_t IMC_Master::regr(uint16_t regaddr) {
@@ -143,8 +145,10 @@ loop:
             _i2cm.reset();
             imc_reset();
         }
+        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RRTXIP,1); //regr_tx in process
         goto loop;
     }
+    sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RRTXIP,0); //regr_tx finish
 
     buf[0] = 0x03; // asssume cip, to avoid slave no response, but master think
                    // slave is idle.
@@ -161,8 +165,10 @@ loop:
             imc_reset();
             // xxxzzz += 1;
         }
+        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RRRXIP,1); //regr_rx in process
         goto loop;
     }
+    sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RRRXIP,0); //regr_rx finish
 
     return (buf[1] << 8) | buf[0];
 }
@@ -732,8 +738,10 @@ void IMC_ABC::stage(uint16_t ph, uint16_t t) {
     imc_master.mutex_acquire();
 
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
     imc_master.regw(0x9c02, 0x10);
     imc_master.regw(0x9c03, ph);
     imc_master.regw(0x9c04, t);
@@ -751,8 +759,10 @@ uint16_t IMC_ABC::stage(uint16_t ph) {
     uint16_t timout_count = 0;
 
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return 0;
+    }
 
     imc_master.regw(0x9c02, 0x10);
     imc_master.regw(0x9c03, ph);
@@ -796,8 +806,10 @@ uint16_t IMC_ABC::stage_get_all(void) {
     uint16_t timout_count = 0;
 
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return 0;
+    }
 
     imc_master.regw(0x9c02, 0x11);
     imc_master.regw(0x9c01, 1);
@@ -1009,8 +1021,10 @@ void IMC_CDM_DRV::squelch_all(bool tf) {
 void IMC_UPGRADE::upgrade_start() {
     imc_master.mutex_acquire();
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c02, 0x01);
     imc_master.regw(0x9c01, 1);
@@ -1049,8 +1063,10 @@ bool IMC_UPGRADE::block_done(uint16_t length, uint16_t *data) {
     uint16_t timout_count = 0;
 
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return 0;
+    }
 
     for (int i = 0; i < length; i++) {
         imc_master.regw(0x9c03 + i, *(data + i));
@@ -1085,8 +1101,10 @@ bool IMC_UPGRADE::download_complete() {
     //    uint16_t timout_count = 0;
 
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return 0;
+    }
 
     imc_master.regw(0x9c02, 0x03);
     imc_master.regw(0x9c01, 1);
@@ -1118,8 +1136,10 @@ loop:
 
 void IMC_UPGRADE::run_image_A() {
     imc_master.mutex_acquire();
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c02, 0x04);
     imc_master.regw(0x9c01, 1);
@@ -1129,8 +1149,10 @@ void IMC_UPGRADE::run_image_A() {
 
 void IMC_UPGRADE::run_image_B() {
     imc_master.mutex_acquire();
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c02, 0x05);
     imc_master.regw(0x9c01, 1);
@@ -1141,8 +1163,10 @@ void IMC_UPGRADE::run_image_B() {
 void IMC_UPGRADE::copy_image() {
     imc_master.mutex_acquire();
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c02, 0x0a);
     imc_master.regw(0x9c01, 1);
@@ -1187,8 +1211,10 @@ loop:
 void IMC_UPGRADE::commit_image(uint16_t image) {
     imc_master.mutex_acquire();
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c02, image);
     imc_master.regw(0x9c01, 1);
@@ -1214,8 +1240,10 @@ uint64_t IMC_UPGRADE::version() {
     //    uint16_t timout_count = 0;
 
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return 0;
+    }
 
     imc_master.regw(0x9c02, 0x08);
     imc_master.regw(0x9c01, 1);
@@ -1247,8 +1275,10 @@ loop:
 void IMC_ABC_MCU::ABC_Process_Lowpwr() {
     imc_master.mutex_acquire();
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c02, 0x01);
     imc_master.regw(0x9c01, 1);
@@ -1262,8 +1292,10 @@ loop:
 void IMC_ABC_MCU::ABC_Mode_Switch(int8_t mode) { //mode:1- enable iir, 0-disable iir
     imc_master.mutex_acquire();
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c03, mode);
     imc_master.regw(0x9c02, 0x04);
@@ -1278,8 +1310,10 @@ loop:
 void IMC_ABC_MCU::stage_monitor_components(int8_t stage) { //stage:1- enable 0-disable
     imc_master.mutex_acquire();
 loop:
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c03, stage);
     imc_master.regw(0x9c02, 0x05);
@@ -1293,8 +1327,10 @@ loop:
 
 void IMC_FLASH::reset() {
     imc_master.mutex_acquire();
-    while (!imc_master.idle())
-        ;
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
 
     imc_master.regw(0x9c02, 0x14);
     imc_master.regw(0x9c01, 1);
@@ -1316,6 +1352,7 @@ void IMC_FLASH::write_msa(uint16_t addr, uint16_t val) {
     imc_master.regw(addr, val); // note: addr should not equal DDB_BASEADDR 0x9C00
     imc_master.mutex_release();
 }
+
 
 } // namespace imc
 } // namespace utils
