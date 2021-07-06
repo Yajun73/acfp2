@@ -1325,6 +1325,96 @@ loop:
     imc_master.mutex_release();
 }
 
+
+
+void IMC_FLASH::running_flag(uint8_t image_num, bool en) {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
+    imc_master.regw(0x9c04, (uint16_t)en);
+    imc_master.regw(0x9c03, image_num);
+    imc_master.regw(0x9c02, 0x1);
+    imc_master.regw(0x9c01, 3);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    imc_master.mutex_release();
+}
+void IMC_FLASH::commit_flag(uint8_t image_num, bool en) {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
+    imc_master.regw(0x9c04, (uint16_t)en);
+    imc_master.regw(0x9c03, image_num);
+    imc_master.regw(0x9c02, 0x2);
+    imc_master.regw(0x9c01, 3);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    imc_master.mutex_release();
+}
+void IMC_FLASH::valid_flag(uint8_t image_num, bool en) {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
+    imc_master.regw(0x9c04, (uint16_t)en);
+    imc_master.regw(0x9c03, image_num);
+    imc_master.regw(0x9c02, 0x3);
+    imc_master.regw(0x9c01, 3);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    imc_master.mutex_release();
+}
+
+void IMC_FLASH::erase_standby() {
+    imc_master.mutex_acquire();
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
+
+    imc_master.regw(0x9c02, 0x4);
+    imc_master.regw(0x9c01, 1);
+    imc_master.regw(0x9c00, 0x0f06);
+    while (imc_master.cip())
+        ;
+    imc_master.mutex_release();
+}
+
+void IMC_FLASH::write_words_flow(unsigned long lAddr, uint16_t *data, uint16_t len) {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
+    for (int i = 0; i < len; i++) {
+        imc_master.regw(0x9c05 + i, *(data + i));
+    }
+    imc_master.regw(0x9c04, (uint16_t)(lAddr >> 16));
+    imc_master.regw(0x9c03, (uint16_t)(lAddr & 0xffff));
+    imc_master.regw(0x9c02, 0x11);
+    imc_master.regw(0x9c01, len + 3);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    imc_master.mutex_release();
+}
+
 void IMC_FLASH::reset() {
     imc_master.mutex_acquire();
     if(IMC_RETURN_OK != wait_for_idle()){
@@ -1339,6 +1429,7 @@ void IMC_FLASH::reset() {
     //     ;
     imc_master.mutex_release();
 }
+
 
 uint32_t IMC_FLASH::read_msa(uint16_t addr) {
     imc_master.mutex_acquire();

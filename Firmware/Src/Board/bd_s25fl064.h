@@ -88,6 +88,7 @@ class S25FL064 {
     static constexpr U32 NVR_DATA_ADDR = 0x307000;          // 2 sectors reserved, from 0x8000, 4*128(0x200) nvr data
     static constexpr U32 NVR_DATA_CRC = 0x307200;           // 4 crc32
     static constexpr U32 NVR_DATA_FLAG = 0x307204;          // 1 flag
+    
     static constexpr U32 MSA_UPGRADE_FLAGS_ADDR = 0x309000; // 1 sector reserved
     static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 64;        // MSA_UPGRADE_FLAGS len: 64 bytes
     static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;  // image_state, first byte, offset 0 from MSA_UPGRADE_FLAGS_ADDR
@@ -353,153 +354,6 @@ class S25FL064 {
     static constexpr uint16_t ATT_VOL_MAX = ATT_MIN + 4;
     static constexpr uint16_t SIOP_TARGET = ATT_VOL_MAX + 4;
 
-#if HAS_OLD_CONFIG_TABLE 
-    // just for old config table
-    static constexpr uint16_t old_hrx_mapping_0 = 0;                   // 0
-    static constexpr uint16_t old_hrx_mapping_1 = old_hrx_mapping_0 + 1;   // 1
-    static constexpr uint16_t old_hrx_mapping_2 = old_hrx_mapping_1 + 1;  // 2
-    static constexpr uint16_t old_hrx_mapping_3 = old_hrx_mapping_2 + 1;  // 3
-    static constexpr uint16_t old_htx_mapping_0 = old_hrx_mapping_3 + 1;  // 4
-    static constexpr uint16_t old_htx_mapping_1 = old_htx_mapping_0 + 1;  // 5
-    static constexpr uint16_t old_htx_mapping_2 = old_htx_mapping_1 + 1;  // 6
-    static constexpr uint16_t old_htx_mapping_3 = old_htx_mapping_2 + 1;  // 7
-    static constexpr uint16_t old_path = old_htx_mapping_3 + 1;  // 7
-    static constexpr uint16_t old_line_fec = old_path + 1;  // 8
-    static constexpr uint16_t old_pilot_symbol_separation = old_line_fec + 1;  // 9
-    static constexpr uint16_t old_line_shaping = old_pilot_symbol_separation + 1;  // 10
-    static constexpr uint16_t old_line_modulation = old_line_shaping + 1;  // 11
-    static constexpr uint16_t old_bcd_mode = old_line_modulation + 1;  // 12 uint32
-    static constexpr uint16_t old_ltx_osr = old_bcd_mode + 4;  // 16
-    static constexpr uint16_t old_lrx_osr = old_ltx_osr + 1;  // 17
-    static constexpr uint16_t old_reference_clock = old_lrx_osr + 1;  // 18 uint32
-    static constexpr uint16_t old_signal_type_0 = old_reference_clock + 4;  // 22
-    static constexpr uint16_t old_signal_type_1 = old_signal_type_0 + 1;  // 23
-    static constexpr uint16_t old_signal_type_2 = old_signal_type_1 + 1;  // 24
-    static constexpr uint16_t old_signal_type_3 = old_signal_type_2 + 1;  // 25
-    static constexpr uint16_t old_line_mapping_0 = old_signal_type_3 + 1;  // 26
-    static constexpr uint16_t old_line_mapping_1 = old_line_mapping_0 + 1;  // 27
-    static constexpr uint16_t old_line_mapping_2 = old_line_mapping_1 + 1;  // 28
-    static constexpr uint16_t old_line_mapping_3 = old_line_mapping_2 + 1;  // 29
-    static constexpr uint16_t old_host_modulation = old_line_mapping_3 + 1;  // 30
-    static constexpr uint16_t old_lane0_hi_roll_off_factor = old_host_modulation + 1;  // 
-    static constexpr uint16_t old_lane0_hi_pulse_shaping_filter = old_lane0_hi_roll_off_factor + 1;  // 
-    static constexpr uint16_t old_lane1_hq_roll_off_factor = old_lane0_hi_pulse_shaping_filter + 1;  // 
-    static constexpr uint16_t old_lane1_hq_pulse_shaping_filter = old_lane1_hq_roll_off_factor + 1;  // 
-    static constexpr uint16_t old_lane2_vi_roll_off_factor = old_lane1_hq_pulse_shaping_filter + 1;  // 
-    static constexpr uint16_t old_lane2_vi_pulse_shaping_filter = old_lane2_vi_roll_off_factor + 1;  // 
-    static constexpr uint16_t old_lane3_vq_roll_off_factor = old_lane2_vi_pulse_shaping_filter + 1;  // 
-    static constexpr uint16_t old_lane3_vq_pulse_shaping_filter = old_lane3_vq_roll_off_factor + 1;  // 
-    static constexpr uint16_t old_lane0_hi_amplitude = old_lane3_vq_pulse_shaping_filter + 1;  // 
-    static constexpr uint16_t old_lane1_hq_amplitude = old_lane0_hi_amplitude + 2;  // 
-    static constexpr uint16_t old_lane2_vi_amplitude = old_lane1_hq_amplitude + 2;  // 
-    static constexpr uint16_t old_lane3_vq_amplitude = old_lane2_vi_amplitude + 2;  // 
-    static constexpr uint16_t old_lane0_hi_skew = old_lane3_vq_amplitude + 2;  // 
-    static constexpr uint16_t old_lane1_hq_skew = old_lane0_hi_skew + 2;  // 
-    static constexpr uint16_t old_lane2_vi_skew = old_lane1_hq_skew + 2;  // 
-    static constexpr uint16_t old_lane3_vq_skew = old_lane2_vi_skew + 2;  // 
-    static constexpr uint16_t old_lane0_hi_enable = old_lane3_vq_skew + 2;  // 
-    static constexpr uint16_t old_lane0_hi_coefficients_28 = old_lane0_hi_enable + 1;  // 
-    static constexpr uint16_t old_lane0_hi_coefficients_29 = old_lane0_hi_coefficients_28 + 1;  // 
-    static constexpr uint16_t old_lane0_hi_coefficients_30 = old_lane0_hi_coefficients_29 + 1;  // 
-    static constexpr uint16_t old_lane1_hq_enable = old_lane0_hi_coefficients_30 + 1;  // 
-    static constexpr uint16_t old_lane1_hq_coefficients_28 = old_lane1_hq_enable + 1;  // 
-    static constexpr uint16_t old_lane1_hq_coefficients_29 = old_lane1_hq_coefficients_28 + 1;  // 
-    static constexpr uint16_t old_lane1_hq_coefficients_30 = old_lane1_hq_coefficients_29 + 1;  // 
-    static constexpr uint16_t old_lane2_vi_enable = old_lane1_hq_coefficients_30 + 1;  // 
-    static constexpr uint16_t old_lane2_vi_coefficients_28 = old_lane2_vi_enable + 1;  // 
-    static constexpr uint16_t old_lane2_vi_coefficients_29 = old_lane2_vi_coefficients_28 + 1;  // 
-    static constexpr uint16_t old_lane2_vi_coefficients_30 = old_lane2_vi_coefficients_29 + 1;  // 
-    static constexpr uint16_t old_lane3_vq_enable = old_lane2_vi_coefficients_30 + 1;  // 
-    static constexpr uint16_t old_lane3_vq_coefficients_28 = old_lane3_vq_enable + 1;  // 
-    static constexpr uint16_t old_lane3_vq_coefficients_29 = old_lane3_vq_coefficients_28 + 1;  // 
-    static constexpr uint16_t old_lane3_vq_coefficients_30 = old_lane3_vq_coefficients_29 + 1;  // 
-    static constexpr uint16_t old_polarization_h_skew_phase_i = old_lane3_vq_coefficients_30 + 1;  // 
-    static constexpr uint16_t old_polarization_v_skew_phase_i = old_polarization_h_skew_phase_i + 2;  // 
-    static constexpr uint16_t old_host_ingress_lane_polarity = old_polarization_v_skew_phase_i + 2;  // 
-    static constexpr uint16_t old_tecTargetTempLsb = old_host_ingress_lane_polarity + 1;         //50;
-    static constexpr uint16_t old_tecTargetTempMsb = old_tecTargetTempLsb + 1; //51;
-    static constexpr uint16_t old_vGain1Lsb = old_tecTargetTempMsb + 1;        //52;
-    static constexpr uint16_t old_vGain2Lsb = old_vGain1Lsb + 2;               //54;
-    static constexpr uint16_t old_vGain3Lsb = old_vGain2Lsb + 2;               //56;
-    static constexpr uint16_t old_vGain4Lsb = old_vGain3Lsb + 2;               //58;
-    static constexpr uint16_t old_vPeak1Lsb = old_vGain4Lsb + 2; //60;
-    static constexpr uint16_t old_vPeak2Lsb = old_vPeak1Lsb + 2; //62;
-    static constexpr uint16_t old_vPeak3Lsb = old_vPeak2Lsb + 2; //64;
-    static constexpr uint16_t old_vPeak4Lsb = old_vPeak3Lsb + 2; //66;
-    static constexpr uint16_t old_vBxLsb = old_vPeak4Lsb + 2; //68;
-    static constexpr uint16_t old_vByLsb = old_vBxLsb + 2;   //70;
-    static constexpr uint16_t old_eqxLsb = old_vByLsb + 2; //72;
-    static constexpr uint16_t old_eqyLsb = old_eqxLsb + 2; //74;
-    static constexpr uint16_t old_vDrLsb = old_eqyLsb + 2; //76;
-    static constexpr uint16_t old_oaHiLsb = old_vDrLsb + 2;  //78;
-    static constexpr uint16_t old_oaHqLsb = old_oaHiLsb + 2; //80;
-    static constexpr uint16_t old_oaViLsb = old_oaHqLsb + 2; //82;
-    static constexpr uint16_t old_oaVqLsb = old_oaViLsb + 2; //84;
-    static constexpr uint16_t old_txK = old_oaVqLsb + 2;   //86; // 4bytes //154
-    static constexpr uint16_t old_txB = old_txK + 4;       //90; // 4bytes
-    static constexpr uint16_t old_rxK = old_txB + 4;       //94; // 4bytes
-    static constexpr uint16_t old_rxB = old_rxK + 4;       //98; // 4bytes
-    static constexpr uint16_t old_vccK = old_rxB + 4;      //102; // 4bytes
-    static constexpr uint16_t old_vccB = old_vccK + 4;     //106; // 4bytes
-    static constexpr uint16_t old_tempK = old_vccB + 4;    //110; // 4bytes
-    static constexpr uint16_t old_tempB = old_tempK + 4;   //114; // 4bytes
-    static constexpr uint16_t old_tempSrc = old_tempB + 4; 
-    static constexpr uint16_t old_lpwrTempK = old_tempSrc + 4;   // 122 4bytes
-    static constexpr uint16_t old_lpwrTempB = old_lpwrTempK + 4; // 126 4bytes
-    static constexpr uint16_t old_x6Param = old_lpwrTempB + 4; // 130 4bytes
-    static constexpr uint16_t old_x6Pow = old_x6Param + 4;     // 134 1byte
-    static constexpr uint16_t old_x5Param = old_x6Pow + 1;     // 135 4bytes
-    static constexpr uint16_t old_x5Pow = old_x5Param + 4;     // 139 1byte
-    static constexpr uint16_t old_x4Param = old_x5Pow + 1;     // 140 4bytes
-    static constexpr uint16_t old_x4Pow = old_x4Param + 4;     // 144 1byte
-    static constexpr uint16_t old_x3Param = old_x4Pow + 1;     // 145 4bytes
-    static constexpr uint16_t old_x3Pow = old_x3Param + 4;     // 149 1byte
-    static constexpr uint16_t old_x2Param = old_x3Pow + 1;     // 150 4bytes;
-    static constexpr uint16_t old_x2Pow = old_x2Param + 4;     // 154 1byte
-    static constexpr uint16_t old_x1Param = old_x2Pow + 1;     // 155 4bytes
-    static constexpr uint16_t old_x1Pow = old_x1Param + 4;     // 159 1bytes
-    static constexpr uint16_t old_x0Param = old_x1Pow + 1;     // 160 4bytes
-    static constexpr uint16_t old_x0Pow = old_x0Param + 4;     // 164 1byte
-    static constexpr uint16_t old_piX3Param = old_x0Pow + 1;   // 165 4byte
-    static constexpr uint16_t old_piX3Pow = old_piX3Param + 4; // 169 1byte
-    static constexpr uint16_t old_piX2Param = old_piX3Pow + 1; // 170 4byte
-    static constexpr uint16_t old_piX2Pow = old_piX2Param + 4; // 174 1byte
-    static constexpr uint16_t old_piX1Param = old_piX2Pow + 1; // 175 4byte
-    static constexpr uint16_t old_piX1Pow = old_piX1Param + 4; // 179 1byte
-    static constexpr uint16_t old_piX0Param = old_piX1Pow + 1; // 180 4byte
-    static constexpr uint16_t old_piX0Pow = old_piX0Param + 4; // 184 1byte
-    static constexpr uint16_t old_txPowerTargetDefaultVoa = old_piX0Pow + 1;      // 185 1byte
-    static constexpr uint16_t old_txDefaultMsb = old_txPowerTargetDefaultVoa + 1; // 186 1byte
-    static constexpr uint16_t old_rxLosSrc = old_txDefaultMsb + 1;  // 187
-    static constexpr uint16_t old_rxLosAssert = old_rxLosSrc + 4; // 191
-    static constexpr uint16_t old_rxLosDeassert = old_rxLosAssert + 4; // 195
-    static constexpr uint16_t old_txPowerTarget = old_rxLosDeassert + 4; // 199
-    static constexpr uint16_t old_txPowerVoaTarget = old_txPowerTarget + 4; // no use
-    static constexpr uint16_t old_vb_x_k = old_txPowerVoaTarget + 2;
-    static constexpr uint16_t old_vb_x_b = old_vb_x_k + 4; 
-    static constexpr uint16_t old_vb_y_k = old_vb_x_b + 4;
-    static constexpr uint16_t old_vb_y_b = old_vb_y_k + 4;
-    static constexpr uint16_t old_rx_voa = old_vb_y_b + 4;
-    static constexpr uint16_t old_vga = old_rx_voa + 2;
-    static constexpr uint16_t old_itla_default_power = old_vga + 4;
-    static constexpr uint16_t old_dsp_vdd = old_itla_default_power + 4;
-    static constexpr uint16_t old_dsp_use_channel_1 = old_dsp_vdd + 2;
-    static constexpr uint16_t old_dsp_use_channel_2 = old_dsp_use_channel_1 + 1;
-    static constexpr uint16_t old_dsp_mode = old_dsp_use_channel_2 + 1;
-
-    static constexpr uint16_t old_default_ph_xi_dac = old_dsp_mode + 1;
-    static constexpr uint16_t old_default_ph_xq_dac = old_default_ph_xi_dac + 4;
-    static constexpr uint16_t old_default_ph_xp_dac = old_default_ph_xq_dac + 4;
-    static constexpr uint16_t old_default_ph_yi_dac = old_default_ph_xp_dac + 4;
-    static constexpr uint16_t old_default_ph_yq_dac = old_default_ph_yi_dac + 4;
-    static constexpr uint16_t old_default_ph_yp_dac = old_default_ph_yq_dac + 4;
-    static constexpr uint16_t old_default_peak_detector_0 = old_default_ph_yp_dac + 4;
-    static constexpr uint16_t old_default_peak_detector_1 = old_default_peak_detector_0 + 2;
-    static constexpr uint16_t old_default_peak_detector_2 = old_default_peak_detector_1 + 2;
-    static constexpr uint16_t old_default_peak_detector_3 = old_default_peak_detector_2 + 2;
-    static constexpr uint16_t old_txPowerTargetDefaultVoa_K = old_default_peak_detector_3 + 2;
-    // end
-#endif
 
     /**
      * @brief erase given sector.
@@ -556,6 +410,7 @@ class S25FL064 {
     uint32_t get_fw_stored_address();
     bool erase_stored_fw_image(uint32_t siz);
     bool check_nvr_crc();
+    void msa_upgrade_flags_write(uint8_t flag, uint8_t val);
 
     uint32_t crc32(uint32_t start_addr, size_t len);
 

@@ -624,6 +624,32 @@ int DDB::flash() {
 int DDB::flash() {
     // utils::debug::printf("flash.\n");
     switch (_regs[2]) {
+    case 0x01 /* MCU Flash set running_flag */: {
+        bool en = _regs[4]==1;
+        uint16_t img_num = _regs[3];    
+        if(img_num == 0)  mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, en);  // Image Running: Image A
+        else mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, en);  // Image Running: Image A
+        _regs[1] = 0;
+    } break;
+    case 0x02 /* MCU Flash set commit flag */: {
+        bool en = _regs[4]==1;
+        uint16_t img_num = _regs[3];
+        if(img_num == 0)  mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, en);  // Image Running: Image A
+        else mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, en);  // Image Running: Image A
+        _regs[1] = 0;
+    } break;
+    case 0x03 /* MCU Flash set valid flag */: {
+        bool en = _regs[4]==1;
+        uint16_t img_num = _regs[3];
+        if(img_num == 0)  mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, en);  // Image Running: Image A
+        else mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, en);  // Image Running: Image A
+        _regs[1] = 0;
+    } break;
+    case 0x04: { // erase standby flash
+        mcu_flash.erase_standby();
+        _regs[1] = 0;
+    } break;
+
     case 0x10 /* MCU Flash Erase, mem_erase */: {
         uint32_t addr = _regs[3] | (_regs[4] << 16);
         mcu_flash.page_erase(addr);
@@ -1451,15 +1477,27 @@ int DDB::upgrade() {
     uint32_t ret = 0;
     switch (_regs[2]) {
     case 1: { // upgrade start
+        // mcu_flash.erase_standby_all();
+        fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
+        if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
+            mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A
+            mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);   // Image Committed: Image A 
+            mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
+            mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image
+
+        } else if (mcu::flash::FLASH::IMAGE_NO::IMAGE_B == mcu_flash.image_running_at()) {
+            mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
+            mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Image Committed: Image B 
+            mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
+            mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
+        }
         // mcu_flash.erase_standby();
-        mcu_flash.erase_standby_all();
-        fwDownloadAddr = 0x20000;
         _regs[1] = 0;
     } break;
     case 2: { // block done
         uint16_t len = _regs[1] - 3;
         uint32_t crc = _regs[3 + len] | (_regs[3 + len + 1] << 16);
-        if (fwDownloadAddr + len * 2 > 0x20000 + mcu::flash::FLASH::MAX_DOWNLOAD_CODE_ADR) {
+        if (fwDownloadAddr + len * 2 > mcu::flash::FLASH::MAX_DOWNLOAD_CODE_ADR) {
             _regs[2] = 0;
         } else {
             auto chkcrc = Crc32(DEFAULT_CRC32_INIT_VALUE, (uint8_t *)(_regs + 3), len * 2);
@@ -1474,49 +1512,71 @@ int DDB::upgrade() {
         _regs[1] = 1;
     } break;
     case 3: { // download complete
-        uint32_t rawCrcVal = *((uint32_t *)(fwDownloadAddr - 4));
-        uint16_t blockCount = 256;
-        uint64_t startAddr = 0x20000;
-        uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;
-        while (startAddr < (fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN)) {
-            if (((fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN) - startAddr) >= blockCount) {
-                crcAccum = Crc32(crcAccum, (uint8_t *)(startAddr), blockCount);
-                startAddr += blockCount;
-            } else {
-                crcAccum = Crc32(crcAccum, (uint8_t *)(startAddr), (fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN) - startAddr);
-                break;
-            }
+        uint32_t rawCrcVal = *((uint32_t *)(fwDownloadAddr - 4)); //tail in slave_bin
+        uint32_t slave_len = fwDownloadAddr - mcu::flash::FLASH::INACTIVE_IMAGE_BASE - mcu::flash::FLASH::FW_BIN_TAIL_LEN;
+        // uint16_t blockCount = 256;
+        // uint64_t startAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
+        // uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;
+        // while (startAddr < (fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN)) {
+        //     if (((fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN) - startAddr) >= blockCount) {
+        //         crcAccum = Crc32(crcAccum, (uint8_t *)(startAddr), blockCount);
+        //         startAddr += blockCount;
+        //     } else {
+        //         crcAccum = Crc32(crcAccum, (uint8_t *)(startAddr), (fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN) - startAddr);
+        //         break;
+        //     }
+        // }
+        uint32_t crcAccum = mcu_flash.checksum_crc32(mcu::flash::FLASH::INACTIVE_IMAGE_BASE, slave_len, 256);
+        if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
+            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, crcAccum);
+            mcu_flash.image_size(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, slave_len);
+        } else {
+            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, crcAccum);
+            mcu_flash.image_size(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, slave_len);
         }
         // if (rawCrcVal != crcAccum) { //CRC Image Err
         if (rawCrcVal != crcAccum && rawCrcVal != ~crcAccum) { //CRC Image Err
             _regs[2] = 0;                                      //crc err
         } else {
+            if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
+                mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid 
+            } else {
+                mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid 
+            }
             _regs[2] = 1; //crc consistent
         }
         _regs[1] = 1;
     } break;
-    case 4: { 
-        uint32_t k1b0Val = *((uint32_t *)(mcu::flash::FLASH::K1B0_ADDR));                                                      // run image A
-        mcu_flash.keys_b1_write(k1b0Val + 1, 0xFFFFFFFF); //set keys to trial run
-        mcu_flash.trial_run_first_flag_write(0x5a5a5a5a);
+
+    case 4: {                   // run image A
+        mcu_flash.trial_run_first_flag_set();
+        a_cfp2::trial_run_swap_flag = true;
+        a_cfp2::trial_run_state_flag = true;
+        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: running
         for (int i = 0; i < 10000; i++) {
         }
         NVIC_SystemReset();
     } break;
-    case 5: {  
-        uint32_t k1b0Val = *((uint32_t *)(mcu::flash::FLASH::K1B0_ADDR));                                                     // run image B
-        mcu_flash.keys_b1_write(k1b0Val + 1, 0xFFFFFFFF); //set keys to trial run
-        mcu_flash.trial_run_first_flag_write(0x5a5a5a5a);
+
+    case 5: {                   // run image B       
+        mcu_flash.trial_run_first_flag_set();
+        a_cfp2::trial_run_swap_flag = true;
+        a_cfp2::trial_run_state_flag = true;
+        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image A: running
         for (int i = 0; i < 10000; i++) {
         }
         NVIC_SystemReset();
     } break;
     case 6: {                    // commit A
-        mcu_flash.k2b0_write(0); //after switch image A trial run, so commit need to set k2b0 to 0
+        // mcu_flash.k2b0_write(0); //after switch image A trial run, so commit need to set k2b0 to 0
+        mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_A);
+        mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);
         _regs[1] = 0;
     } break;
     case 7: {                    // commit B
-        mcu_flash.k2b0_write(0); //after switch image B trial run, so commit need to set k2b0 to 0
+        // mcu_flash.k2b0_write(0); //after switch image B trial run, so commit need to set k2b0 to 0
+        mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);
+        mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);
         _regs[1] = 0;
     } break;
     case 8: { // current version
@@ -1540,6 +1600,11 @@ int DDB::upgrade() {
     } break;
     case 10: { // copy_image
         mcu_flash.copy_image();
+        if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
+            mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Copy A TO B, Image B: Valid 
+        } else {
+            mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Copy B TO A, Image A: Valid 
+        }
     } break;
     default:
         break;

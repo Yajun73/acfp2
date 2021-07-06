@@ -82,10 +82,10 @@
 #define DSP_DELAY_MS 10
 #define HAS_QUICK_LOF 1
 #define HAS_UPLOAD 1 
-#define HAS_DYNAMIC_CONFIG 1 
+#define HAS_DYNAMIC_CONFIG 0
 #define HAS_OTUC1 1 
 #define SIOP_CTRL_LOOP_EN 1
-#define HAS_OLD_CONFIG_TABLE 0
+
 #define HAS_ETHERNET 0
 #define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 0
 #define HAS_EQ_BALANCE 1
@@ -105,29 +105,8 @@ extern utils::rtos::mutex abc_i2c0_mutex;
 extern utils::rtos::mutex abc_i2c2_mutex;
 #endif
 // void Reset_State(void);
-void image_copy(void);
-void run_inactive_image(uint8_t);
-void commit_image(bool active, bool trial = false);
-void increase_log_page(void);
+// void increase_log_page(void);
 
-constexpr uint32_t ACTIVE_IMAGE_BASE = 0x00000000;
-constexpr uint32_t INACTIVE_IMAGE_BASE = 0x00080000;
-constexpr uint32_t ACTIVE_IMAGE_KEY1_ADDRESS = 0x0007FFC0;
-constexpr uint32_t ACTIVE_IMAGE_KEY2_ADDRESS = 0x0007FFC8;
-constexpr uint32_t INACTIVE_IMAGE_KEY1_ADDRESS = 0x000FFFC0;
-constexpr uint32_t INACTIVE_IMAGE_KEY2_ADDRESS = 0x000FFFC8;
-
-constexpr uint32_t ACTIVE_IMAGE_SIZE_ADDRESS = 63*8*1024;
-constexpr uint32_t ACTIVE_IMAGE_CRC32_ADDRESS = 63*8*1024 + 8;
-constexpr uint32_t ACTIVE_IMAGE_TRIAL_ADDRESS = 63*8*1024 + 16;
-constexpr uint32_t ACTIVE_IMAGE_LOG_ADDRESS = 62*8*1024 + 0;
-
-constexpr uint32_t INACTIVE_IMAGE_SIZE_ADDRESS = 63*8*1024 + INACTIVE_IMAGE_BASE;
-constexpr uint32_t INACTIVE_IMAGE_CRC32_ADDRESS = 63*8*1024 + 8 + INACTIVE_IMAGE_BASE;
-constexpr uint32_t INACTIVE_IMAGE_TRIAL_ADDRESS = 63*8*1024 + 16 + INACTIVE_IMAGE_BASE;
-constexpr uint32_t INACTIVE_IMAGE_LOG_ADDRESS = 62*8*1024 + 0 + INACTIVE_IMAGE_BASE;
-
-constexpr uint32_t IMAGE_TRIALRUN_FLAG = 0x5aa5a55a;
 
 enum class AwsRemoteDspMode {
    MSA_MODE = 0,
@@ -136,30 +115,6 @@ enum class AwsRemoteDspMode {
    RPC_MODE
 };
 
-// namespace version {
-
-// bool image_exists(uint32_t baseaddr);
-
-// inline bool __attribute__((always_inline)) Active_exists() {
-//     return image_exists(ACTIVE_IMAGE_BASE);
-// }
-
-// inline bool __attribute__((always_inline)) Inactive_exists() {
-//     return image_exists(INACTIVE_IMAGE_BASE);
-// }
-
-// uint32_t image_version(uint32_t baseaddr);
-
-// //version Major/Minor/BuildNum
-// inline uint32_t __attribute__((always_inline)) Active_version() {
-//     return image_version(ACTIVE_IMAGE_BASE);
-// }
-
-// inline uint32_t __attribute__((always_inline)) Inactive_version() {
-//     return image_version(INACTIVE_IMAGE_BASE);
-// }
-
-// }  // namespace version
 
 struct hitless_t {
     uint32_t magic_word;
@@ -171,5 +126,7 @@ constexpr uint32_t HITLESS_MAGIC_VERSION = 0xfdfdfdf0;
 
 extern bool hitless_flag;
 extern hitless_t hitless_state;
+extern bool trial_run_state_flag;
+extern bool trial_run_swap_flag;
 
 }  // namespace a_cfp2

@@ -496,7 +496,8 @@ class MSA {
     };
 
     enum class IMAGE_STATE : uint8_t {
-        SA1 = 1, //running at A, A valid, B preValue
+        INIT =0,
+        SA1,     //running at A, A valid, B preValue
         SA2,     //running at A, A valid, B invalid
         SA3,     //running at A, A B both valid
         SA4,     //trial running at B, A B both valid
@@ -505,7 +506,7 @@ class MSA {
         SB2,     //running at B, B valid, A invalid
         SB3,     //running at B, A B both valid
         SB4,     //trial running at A, A B both valid
-        SB5      //running at B, valid, A B same
+        SB5,      //running at B, valid, A B same
     };
 
     enum class UPGRADE_COMMAND_STATUS : uint8_t {
@@ -524,10 +525,9 @@ class MSA {
         OTHER_ERROR    // ext
     };
 
-    void msa_download_flags_write(uint8_t flag, uint8_t val);
-    void image_state(uint8_t state);
-
+    void image_state(uint32_t state);
     IMAGE_STATE image_state();
+    void image_state_init();
 
     static constexpr int CFP_NVR_BASEADDR = 0x8000;
     static constexpr int CFP_NVR_SIZE = 0x200;
@@ -589,7 +589,7 @@ class MSA {
     MSA();
 
     uint8_t fw_download_start();
-    void fw_block_done();
+    uint8_t fw_block_done();
     uint8_t fw_download_complete();
     uint8_t fw_download_abort();
     uint8_t run_image_A();

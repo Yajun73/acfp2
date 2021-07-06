@@ -16,9 +16,6 @@
     <ProgramSection alignment="4" load="Yes" name=".text2" />
     <ProgramSection alignment="4" load="Yes" name=".rodata2" />
     <ProgramSection alignment="4" load="Yes" runin=".data2_run" name=".data2" />
-    <ProgramSection alignment="4" load="Yes" runin=".state_run" name=".state" />
-
-	
   </MemorySegment>
   <MemorySegment name="SRAM">
     <ProgramSection alignment="0x100" load="No" name=".vectors_ram" start="" />
@@ -36,6 +33,7 @@
   </MemorySegment>
   <MemorySegment name="SRAM0">
     <ProgramSection alignment="4" load="No" name=".state_hitless" />
+    <ProgramSection alignment="4" load="No" name=".state_trialrun" />
     <ProgramSection alignment="4" load="No" name=".state_run" />
     <ProgramSection alignment="4" load="No" name=".buffer" />
   </MemorySegment>

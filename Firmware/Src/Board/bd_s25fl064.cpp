@@ -300,7 +300,7 @@ int S25FL064::trx(const uint8_t *tx_data, size_t tx_len, uint8_t *rx_data, size_
         _spi.rx(rx_data, rx_len);
     _cs.state(mcu::gpio::State::HIGH);
 }
-
+//app api
 uint32_t S25FL064::get_fw_start_address() {
     int32_t key1, key2;
     hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
@@ -334,10 +334,10 @@ bool S25FL064::check_nvr_crc() {
     uint32_t crcRes;
     uint8_t buf[64];
     for (int i = 0; i < 8; i++) {
-        s25fl064.read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 64, buf, 64);
+        read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 64, buf, 64);
         crcAccum = Crc32(crcAccum, buf, 64);
     }
-    s25fl064.read(bd::flash::S25FL064::NVR_DATA_CRC, (uint8_t *)&crcRes, 4);
+    read(bd::flash::S25FL064::NVR_DATA_CRC, (uint8_t *)&crcRes, 4);
     return crcRes == crcAccum;
 }
 
@@ -360,7 +360,15 @@ uint32_t S25FL064::crc32(uint32_t start_addr, size_t len) {
     return crcAccum;
 }
 
-
+void S25FL064::msa_upgrade_flags_write(uint8_t flag, uint8_t val) {
+    uint8_t buf[MSA_UPGRADE_FLAGS_NUM];
+    read(MSA_UPGRADE_FLAGS_ADDR, buf, MSA_UPGRADE_FLAGS_NUM);
+    buf[flag] = val;
+    erase_sector(bd::flash::S25FL064::MSA_UPGRADE_FLAGS_ADDR /
+                          bd::flash::S25FL064::SECTOR_SIZE);
+    program(bd::flash::S25FL064::MSA_UPGRADE_FLAGS_ADDR, buf,
+                     bd::flash::S25FL064::MSA_UPGRADE_FLAGS_NUM);
+}
 
 } // namespace flash
 } // namespace bd

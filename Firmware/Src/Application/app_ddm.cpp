@@ -673,15 +673,6 @@ float DDM::siopCal() {
         // utils::debug::printf("tiaGainXI=%x, siopDbm=%10.4f, vol=%10.4f\n", tiaGainXI, siopDbm, vol);
     } else {
         return -40;
-        // return -40 * 100;
-        // app::vio::AIN icr_pi_xi(app::vio::AIN::ID::PI_XI);
-        // uint16_t x = icr_pi_xi.dval();
-        // vol = icr_pi_xi.aval(); //(x / 4095.0) * 3.0;
-        // siopDbm = piX3Param * pow(10, (double)piX3Pow) * pow((double)vol, 3.0) +
-        //           piX2Param * pow(10, (double)piX2Pow) * pow((double)vol, 2.0) +
-        //           piX1Param * pow(10, (double)piX1Pow) * pow((double)vol, 1.0) +
-        //           piX0Param * pow(10, (double)piX0Pow);
-        // utils::debug::printf("pi_xi, tiaGainXI=%x, dval=%x, siopDbm=%10.4f, vol=%10.4f\n", tiaGainXI, x, siopDbm, vol);
     }
 
 #if SIOP_CTRL_LOOP_EN
@@ -795,31 +786,29 @@ float DDM::OSNR_calc() {
 }
 #endif //end of #if HAS_OSNR_CALIBRATION
 
-void DDM::erase_mcu_rom(bool clear_common) {
-    uint32_t addr = clear_common ? 0x3E000 : 0x3F000;
-    for (int i = 0; i < 2; i++) {
-        while (FeeSta() & 0x01);
-        FeePErs(addr + i * 2048);
-        while (FeeSta() & 0x01);
-    }    
+void DDM::erase_mcu_rom(bool clear_common) { //true:nvr+common, false：other
+    uint32_t addr = clear_common ? mcu::flash::FLASH::NVR_ADDR_ON_MCU : mcu::flash::FLASH::CONFIG_TABLE_OTHER_ADDR_ON_MCU;
+    mcu_flash.page_erase(addr);   
 }
 
 void DDM::move_nvr_common_to_mcu_rom() {
     erase_mcu_rom(true); // clear nvr and common
     uint64_t temp;
     if (sys_msa.nvrDownloaded) {
-        for (int i = 0; i < 64; i++) { // 0x200 = 64 * 8 bytes
+        for (int i = 0; i < (mcu::flash::FLASH::NVR_LEN_ON_MCU/8); i++) { // params_size= 8 bytes
             s25fl064.read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 8, (uint8_t *)&temp, 8);
-            FeeWr(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
-            while (FeeSta() & 0x01);
+            mcu_flash.write_64Bits(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
+            // FeeWr(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
+            // while (FeeSta() & 0x01);
         }
     }
 
     if (sys_ddm.cfgTableDownloaded) {
         for (int i = 0; i < 512; i++) { // 4k = 512 * 8 bytes
             s25fl064.read(bd::flash::S25FL064::CFG_START_ADDR_COMMON + i * 8, (uint8_t *)&temp, 8); // old is CFG_TABLE_START_ADDR
-            FeeWr(mcu::flash::FLASH::CONFIG_TABLE_COMMON_ADDR_ON_MCU + i * 8, temp);
-            while (FeeSta() & 0x01);
+            mcu_flash.write_64Bits(mcu::flash::FLASH::CONFIG_TABLE_COMMON_ADDR_ON_MCU + i * 8, temp);
+            // FeeWr(mcu::flash::FLASH::CONFIG_TABLE_COMMON_ADDR_ON_MCU + i * 8, temp);
+            // while (FeeSta() & 0x01);
             if (i * 8 > sizeof(DDM_MCU_FLASH_COMMON)) break;
         }
 #ifdef DEBUG
@@ -835,8 +824,9 @@ void DDM::move_other_to_mcu_rom() {
     if (sys_ddm.cfgTableDownloaded) {
         for (int i = 0; i < 512; i++) { // 4k = 512 * 8 bytes
             s25fl064.read(startAddr + i * 8, (uint8_t *)&temp, 8);
-            FeeWr(mcu::flash::FLASH::CONFIG_TABLE_OTHER_ADDR_ON_MCU + i * 8, temp);
-            while (FeeSta() & 0x01);
+            mcu_flash.write_64Bits(mcu::flash::FLASH::CONFIG_TABLE_OTHER_ADDR_ON_MCU + i * 8, temp);
+            // FeeWr(mcu::flash::FLASH::CONFIG_TABLE_OTHER_ADDR_ON_MCU + i * 8, temp);
+            // while (FeeSta() & 0x01);
             if (i * 8 > sizeof(DDM_MCU_FLASH_OTHER)) break;
         }
 #ifdef DEBUG
@@ -918,12 +908,8 @@ DDM::DDM() {
     // cfgTableDownloaded = 0x5a == flag ? true : false;
 
     if (isSingleConfig()) {
-#if HAS_OLD_CONFIG_TABLE        
-        InitializeOld();
-        avs_ratio = sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_200G_QPSK ? 35 : 60;
-#else
         utils::debug::write_log("old config");                
-#endif        
+
     } else {
         initializeCommon();
         initializeOther(true);
@@ -1439,189 +1425,6 @@ void DDM::load_from_cfg(const uint32_t startAddr, const DDM_PARAM *ddm_param, si
     }
 }
 
-#if HAS_OLD_CONFIG_TABLE 
-const DDM_PARAM other_params_old[] = {
-    {DDM_FLD(bd::flash::S25FL064::old_txK, &DDM::txK, 0, 4, IS_FLOAT, 7), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_txB, &DDM::txB, 0, 4, IS_FLOAT, 7), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_rxK, &DDM::rxK, 0, 4, IS_FLOAT, 7), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_rxB, &DDM::rxB, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_vccK, &DDM::vccK, 0, 4, IS_FLOAT, 7), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_vccB, &DDM::vccB, 0, 4, IS_FLOAT, 5), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_tempK, &DDM::tempK, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_tempB, &DDM::tempB, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_lpwrTempK, &DDM::lpwrTempK, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_lpwrTempB, &DDM::lpwrTempB, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_tempSrc, &DDM::tempSrc, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_x6Param, &DDM::x6Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_x5Param, &DDM::x5Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_x4Param, &DDM::x4Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_x3Param, &DDM::x3Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_x2Param, &DDM::x2Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_x1Param, &DDM::x1Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_x0Param, &DDM::x0Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_piX3Param, &DDM::piX3Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_piX2Param, &DDM::piX2Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_piX1Param, &DDM::piX1Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_piX0Param, &DDM::piX0Param, 0, 4, IS_FLOAT, 4), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_x6Pow, &DDM::x6Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_x5Pow, &DDM::x5Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_x4Pow, &DDM::x4Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_x3Pow, &DDM::x3Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_x2Pow, &DDM::x2Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_x1Pow, &DDM::x1Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_x0Pow, &DDM::x0Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_piX3Pow, &DDM::piX3Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_piX2Pow, &DDM::piX2Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_piX1Pow, &DDM::piX1Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_piX0Pow, &DDM::piX0Pow, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_rxLosSrc, &DDM::rxLosSrc, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_rxLosAssert, &DDM::rxLosAssert, 0, 4, IS_FLOAT, 4), -33.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_rxLosDeassert, &DDM::rxLosDeassert, 0, 4, IS_FLOAT, 4), -30.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_txPowerTarget, &DDM::txPowerTarget, 0, 4, IS_FLOAT, 4), -9.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_txPowerVoaTarget, &DDM::txPowerVoaTarget, 0, 2, IS_INT, 0), 0x412}, // no use
-    {DDM_FLD(bd::flash::S25FL064::old_hrx_mapping_0, &DDM::hrx_mapping, 0, 1, IS_INT, 0), 0},             // hrx_mapping[0]
-    {DDM_FLD(bd::flash::S25FL064::old_hrx_mapping_1, &DDM::hrx_mapping, 1, 1, IS_INT, 0), 2},             // hrx_mapping[1]
-    {DDM_FLD(bd::flash::S25FL064::old_hrx_mapping_2, &DDM::hrx_mapping, 2, 1, IS_INT, 0), 1},             // hrx_mapping[2]
-    {DDM_FLD(bd::flash::S25FL064::old_hrx_mapping_3, &DDM::hrx_mapping, 3, 1, IS_INT, 0), 3},             // hrx_mapping[3]
-    {DDM_FLD(bd::flash::S25FL064::old_htx_mapping_0, &DDM::htx_mapping, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_htx_mapping_1, &DDM::htx_mapping, 1, 1, IS_INT, 0), 2},
-    {DDM_FLD(bd::flash::S25FL064::old_htx_mapping_2, &DDM::htx_mapping, 2, 1, IS_INT, 0), 1},
-    {DDM_FLD(bd::flash::S25FL064::old_htx_mapping_3, &DDM::htx_mapping, 3, 1, IS_INT, 0), 3},
-    {DDM_FLD(bd::flash::S25FL064::old_path, &DDM::path, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_line_fec, &DDM::line_fec, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_pilot_symbol_separation, &DDM::pilot_symbol_separation, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_line_shaping, &DDM::line_shaping, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_line_modulation, &DDM::line_modulation, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_bcd_mode, &DDM::bcd_mode, 0, 4, IS_INT, 0), 17000},
-    {DDM_FLD(bd::flash::S25FL064::old_ltx_osr, &DDM::ltx_osr, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_lrx_osr, &DDM::lrx_osr, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_reference_clock, &DDM::reference_clock, 0, 4, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_signal_type_0, &DDM::signal_type, 0, 1, IS_INT, 0), 0}, // signal_type[0]
-    {DDM_FLD(bd::flash::S25FL064::old_signal_type_1, &DDM::signal_type, 1, 1, IS_INT, 0), 0}, // signal_type[1]
-    {DDM_FLD(bd::flash::S25FL064::old_signal_type_2, &DDM::signal_type, 2, 1, IS_INT, 0), 0}, // signal_type[2]
-    {DDM_FLD(bd::flash::S25FL064::old_signal_type_3, &DDM::signal_type, 3, 1, IS_INT, 0), 0}, // signal_type[3]
-    {DDM_FLD(bd::flash::S25FL064::old_host_modulation, &DDM::host_modulation, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_lane0_hi_roll_off_factor, &DDM::roll_off_factor, 0, 1, IS_INT, 0), 0},                    //roll_off_factor[0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane0_hi_pulse_shaping_filter, &DDM::pulse_shaping_filter, 0, 1, IS_INT, 0), 0},          //pulse_shaping_filter[0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane1_hq_roll_off_factor, &DDM::roll_off_factor, 1, 1, IS_INT, 0), 0},                    //roll_off_factor[1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane1_hq_pulse_shaping_filter, &DDM::pulse_shaping_filter, 1, 1, IS_INT, 0), 0},          //pulse_shaping_filter[1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane2_vi_roll_off_factor, &DDM::roll_off_factor, 2, 1, IS_INT, 0), 0},                    //roll_off_factor[2]
-    {DDM_FLD(bd::flash::S25FL064::old_lane2_vi_pulse_shaping_filter, &DDM::pulse_shaping_filter, 2, 1, IS_INT, 0), 0},          //pulse_shaping_filter[2]
-    {DDM_FLD(bd::flash::S25FL064::old_lane3_vq_roll_off_factor, &DDM::roll_off_factor, 3, 1, IS_INT, 0), 0},                    //roll_off_factor[3]
-    {DDM_FLD(bd::flash::S25FL064::old_lane3_vq_pulse_shaping_filter, &DDM::pulse_shaping_filter, 3, 1, IS_INT, 0), 0},          //pulse_shaping_filter[3]
-    {DDM_FLD(bd::flash::S25FL064::old_lane0_hi_amplitude, &DDM::amplitude, 0, 2, IS_INT, 0), 0},                                //amplitude[0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane1_hq_amplitude, &DDM::amplitude, 1, 2, IS_INT, 0), 0},                                //amplitude[1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane2_vi_amplitude, &DDM::amplitude, 2, 2, IS_INT, 0), 0},                                //amplitude[2]
-    {DDM_FLD(bd::flash::S25FL064::old_lane3_vq_amplitude, &DDM::amplitude, 3, 2, IS_INT, 0), 0},                                //amplitude[3]
-    {DDM_FLD(bd::flash::S25FL064::old_lane0_hi_skew, &DDM::skew, 0, 2, IS_INT, 0), 0},                                          //skew[0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane1_hq_skew, &DDM::skew, 1, 2, IS_INT, 0), 0},                                          //skew[1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane2_vi_skew, &DDM::skew, 2, 2, IS_INT, 0), 0},                                          //skew[2]
-    {DDM_FLD(bd::flash::S25FL064::old_lane3_vq_skew, &DDM::skew, 3, 2, IS_INT, 0), 0},                                          //skew[3]
-    {DDM_FLD(bd::flash::S25FL064::old_lane0_hi_enable, &DDM::high_sr_pre_emphasis_enable, 0, 1, IS_INT, 0), 0},                 //high_sr_pre_emphasis_enable[0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane0_hi_coefficients_28, &DDM::high_sr_pre_emphasis_coefficients, 0, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[0][0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane0_hi_coefficients_29, &DDM::high_sr_pre_emphasis_coefficients, 1, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[0][1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane0_hi_coefficients_30, &DDM::high_sr_pre_emphasis_coefficients, 2, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[0][2]
-    {DDM_FLD(bd::flash::S25FL064::old_lane1_hq_enable, &DDM::high_sr_pre_emphasis_enable, 1, 1, IS_INT, 0), 0},                 //high_sr_pre_emphasis_enable[1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane1_hq_coefficients_28, &DDM::high_sr_pre_emphasis_coefficients, 7, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[1][0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane1_hq_coefficients_29, &DDM::high_sr_pre_emphasis_coefficients, 8, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[1][1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane1_hq_coefficients_30, &DDM::high_sr_pre_emphasis_coefficients, 9, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[1][2]
-    {DDM_FLD(bd::flash::S25FL064::old_lane2_vi_enable, &DDM::high_sr_pre_emphasis_enable, 2, 1, IS_INT, 0), 0},                 //high_sr_pre_emphasis_enable[2]
-    {DDM_FLD(bd::flash::S25FL064::old_lane2_vi_coefficients_28, &DDM::high_sr_pre_emphasis_coefficients, 14, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[1][0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane2_vi_coefficients_29, &DDM::high_sr_pre_emphasis_coefficients, 15, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[1][1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane2_vi_coefficients_30, &DDM::high_sr_pre_emphasis_coefficients, 16, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[1][2]
-    {DDM_FLD(bd::flash::S25FL064::old_lane3_vq_enable, &DDM::high_sr_pre_emphasis_enable, 3, 1, IS_INT, 0), 0},                 //high_sr_pre_emphasis_enable[3]
-    {DDM_FLD(bd::flash::S25FL064::old_lane3_vq_coefficients_28, &DDM::high_sr_pre_emphasis_coefficients, 21, 1, IS_INT, 0), 0},  //high_sr_pre_emphasis_coefficients[1][0]
-    {DDM_FLD(bd::flash::S25FL064::old_lane3_vq_coefficients_29, &DDM::high_sr_pre_emphasis_coefficients, 22, 1, IS_INT, 0), 0}, //high_sr_pre_emphasis_coefficients[1][1]
-    {DDM_FLD(bd::flash::S25FL064::old_lane3_vq_coefficients_30, &DDM::high_sr_pre_emphasis_coefficients, 23, 1, IS_INT, 0), 0}, //high_sr_pre_emphasis_coefficients[1][2]
-    {DDM_FLD(bd::flash::S25FL064::old_polarization_h_skew_phase_i, &DDM::polarization_h_skew_phase_i, 0, 2, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_polarization_v_skew_phase_i, &DDM::polarization_v_skew_phase_i, 0, 2, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_host_ingress_lane_polarity, &DDM::host_ingress_lane_polarity, 0, 1, IS_INT, 0), 0x99},
-    {DDM_FLD(bd::flash::S25FL064::old_vBxLsb, &DDM::VBx, 0, 2, IS_FLOAT, 2), 8.5f},
-    {DDM_FLD(bd::flash::S25FL064::old_vByLsb, &DDM::VBy, 0, 2, IS_FLOAT, 2), 8.5f},
-    {DDM_FLD(bd::flash::S25FL064::old_eqxLsb, &DDM::EQx, 0, 2, IS_FLOAT, 2), 8.5f},
-    {DDM_FLD(bd::flash::S25FL064::old_eqyLsb, &DDM::EQy, 0, 2, IS_FLOAT, 2), 8.5f},
-    {DDM_FLD(bd::flash::S25FL064::old_vDrLsb, &DDM::VDr, 0, 2, IS_FLOAT, 2), 4.5f},
-    {DDM_FLD(bd::flash::S25FL064::old_tecTargetTempLsb, &DDM::tecTargetTempLsb, 0, 2, IS_FLOAT, 2), 52.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_vGain1Lsb, &DDM::vGain, 0, 2, IS_INT, 0), 120}, //vGain[0]
-    {DDM_FLD(bd::flash::S25FL064::old_vGain2Lsb, &DDM::vGain, 1, 2, IS_INT, 0), 120}, //vGain[1]
-    {DDM_FLD(bd::flash::S25FL064::old_vGain3Lsb, &DDM::vGain, 2, 2, IS_INT, 0), 120}, //vGain[2]
-    {DDM_FLD(bd::flash::S25FL064::old_vGain4Lsb, &DDM::vGain, 3, 2, IS_INT, 0), 120}, //vGain[3]
-    {DDM_FLD(bd::flash::S25FL064::old_vPeak1Lsb, &DDM::vPeak, 0, 2, IS_INT, 0), 0},   //vPeak[0]
-    {DDM_FLD(bd::flash::S25FL064::old_vPeak2Lsb, &DDM::vPeak, 1, 2, IS_INT, 0), 0},   //vPeak[1]
-    {DDM_FLD(bd::flash::S25FL064::old_vPeak3Lsb, &DDM::vPeak, 2, 2, IS_INT, 0), 0},   //vPeak[2]
-    {DDM_FLD(bd::flash::S25FL064::old_vPeak4Lsb, &DDM::vPeak, 3, 2, IS_INT, 0), 0},   //vPeak[3]
-    {DDM_FLD(bd::flash::S25FL064::old_oaHiLsb, &DDM::oaHiLsb, 0, 2, IS_FLOAT, 2), 0.8f},
-    {DDM_FLD(bd::flash::S25FL064::old_oaHqLsb, &DDM::oaHqLsb, 0, 2, IS_FLOAT, 2), 0.8f},
-    {DDM_FLD(bd::flash::S25FL064::old_oaViLsb, &DDM::oaViLsb, 0, 2, IS_FLOAT, 2), 0.8f},
-    {DDM_FLD(bd::flash::S25FL064::old_oaVqLsb, &DDM::oaVqLsb, 0, 2, IS_FLOAT, 2), 0.8f},
-    {DDM_FLD(bd::flash::S25FL064::old_txPowerTargetDefaultVoa, &DDM::txPowerTargetDefaultVoa, 0, 2, IS_FLOAT, 3), 6.5f},
-    {DDM_FLD(bd::flash::S25FL064::old_vb_x_k, &DDM::vb_x_k, 0, 4, IS_FLOAT, 6), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_vb_x_b, &DDM::vb_x_b, 0, 4, IS_FLOAT, 4), 8.5f},
-    {DDM_FLD(bd::flash::S25FL064::old_vb_y_k, &DDM::vb_y_k, 0, 4, IS_FLOAT, 6), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_vb_y_b, &DDM::vb_y_b, 0, 4, IS_FLOAT, 4), 8.5f},
-    {DDM_FLD(bd::flash::S25FL064::old_rx_voa, &DDM::rx_voa, 0, 2, IS_FLOAT, 2), 0.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_vga, &DDM::vga, 0, 4, IS_FLOAT, 2), 1200.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_itla_default_power, &DDM::itla_default_power, 0, 4, IS_FLOAT, 2), 17.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_dsp_vdd, &DDM::dsp_vdd, 0, 2, IS_INT, 0), 2380},
-    {DDM_FLD(bd::flash::S25FL064::old_dsp_use_channel_1, &DDM::dsp_use_channel_1, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_dsp_use_channel_2, &DDM::dsp_use_channel_2, 0, 1, IS_INT, 0), 2},
-    {DDM_FLD(bd::flash::S25FL064::old_dsp_mode, &DDM::dsp_mode, 0, 1, IS_INT, 0), 0},
-    {DDM_FLD(bd::flash::S25FL064::old_default_ph_xi_dac, &DDM::default_ph_xi_dac, 0, 4, IS_FLOAT, 4), 2.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_default_ph_xq_dac, &DDM::default_ph_xq_dac, 0, 4, IS_FLOAT, 4), 2.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_default_ph_xp_dac, &DDM::default_ph_xp_dac, 0, 4, IS_FLOAT, 4), 2.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_default_ph_yi_dac, &DDM::default_ph_yi_dac, 0, 4, IS_FLOAT, 4), 2.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_default_ph_yq_dac, &DDM::default_ph_yq_dac, 0, 4, IS_FLOAT, 4), 2.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_default_ph_yp_dac, &DDM::default_ph_yp_dac, 0, 4, IS_FLOAT, 4), 2.0f},
-    {DDM_FLD(bd::flash::S25FL064::old_default_peak_detector_0, &DDM::default_peak_detector, 0, 2, IS_INT, 0), 0}, // default_peak_detector[0]
-    {DDM_FLD(bd::flash::S25FL064::old_default_peak_detector_1, &DDM::default_peak_detector, 1, 2, IS_INT, 0), 0}, // default_peak_detector[0]
-    {DDM_FLD(bd::flash::S25FL064::old_default_peak_detector_2, &DDM::default_peak_detector, 2, 2, IS_INT, 0), 0}, // default_peak_detector[0]
-    {DDM_FLD(bd::flash::S25FL064::old_default_peak_detector_3, &DDM::default_peak_detector, 3, 2, IS_INT, 0), 0}, // default_peak_detector[0]
-    {DDM_FLD(bd::flash::S25FL064::old_txPowerTargetDefaultVoa_K, &DDM::txPowerTargetDefaultVoa_K, 0, 4, IS_FLOAT, 4), -0.1261},
-};
-
-void DDM::InitializeOld() {
-    // utils::debug::printf("DDM::InitializeOld\n");
-
-    uint8_t flag;
-    s25fl064.read(bd::flash::S25FL064::CFG_TABLE_DATA_FLAG, &flag, 1);
-    cfgTableDownloaded = 0x5a == flag ? true : false;
-
-    uint32_t startAddr = bd::flash::S25FL064::CFG_TABLE_START_ADDR;
-    load_from_cfg(startAddr, other_params_old, sizeof(other_params_old) / sizeof(DDM_PARAM));
-    txPowerTarget_static = txPowerTarget;
-    for (int i = 0; i < 4; i++) {
-        if (signal_type[i]) {
-            line_mapping[i] = signal_type[i] == IPHI_SIGNAL_TYPE_ST_OTL ? IPHI_LINE_MAPPING_GMP_CP : IPHI_LINE_MAPPING_GMP_P;
-        }
-    }
-    if (txPowerTargetDefaultVoa < 0.0001f) {
-        txPowerTargetDefaultVoa = 6.5f;
-    }
-    dsp_vdd = dsp_vdd > 2867 ? 2380 : dsp_vdd; // max 0.7v // old max 0.65v        
-    dsp_use_channel_1 = dsp_use_channel_1 > 3 ? 0 : dsp_use_channel_1;
-    dsp_use_channel_2 = dsp_use_channel_2 > 3 ? 2 : dsp_use_channel_2;
-    if (dsp_use_channel_1 == dsp_use_channel_2) {
-        dsp_use_channel_1 = 0;
-        dsp_use_channel_2 = 2;
-    }
-    dsp_mode = dsp_mode > 0xf ? 0 : dsp_mode;
-
-    default_ph_xi_dac = default_ph_xi_dac < 0 ? 2.0 : default_ph_xi_dac;
-    if (avs_ratio == 0 || avs_ratio >= 250)
-        avs_ratio = 60;
-
-    // on-demand begin
-    for (uint8_t lane = 0; lane < 4; lane++) {
-        high_sr_pre_emphasis_coefficients[lane][3] = 0; 
-        high_sr_pre_emphasis_coefficients[lane][4] = 0;
-        high_sr_pre_emphasis_coefficients[lane][5] = 0;
-        high_sr_pre_emphasis_coefficients[lane][6] = 0;
-    }
-    // on-demand end
-
-    loadRegisterFromConfig(true);
-}
-#endif
 
 void DDM::loadRegisterFromConfig(bool overwrite_all) {
     if (overwrite_all) {    

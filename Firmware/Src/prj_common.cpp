@@ -77,16 +77,19 @@ extern "C" void Swap_and_Reset(void){
     }
 }
 extern "C" void Trial_Run(void) {
-    uint32_t trialRunFlag = *(uint32_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_TRIAL_ADDRESS);
-    if (0x5a5a5a5a == trialRunFlag) {
-        uint32_t flash0_key1 = *(uint32_t *)mcu::flash::FLASH::K1B0_ADDR;
-        uint32_t flash0_key2 = *(uint32_t *)mcu::flash::FLASH::K2B0_ADDR;
-        uint32_t flash1_key1 = *(uint32_t *)mcu::flash::FLASH::K1B1_ADDR;
-        uint32_t flash1_key2 = *(uint32_t *)mcu::flash::FLASH::K2B1_ADDR;
-        if ((flash1_key1 != 0xFFFFFFFF) && (flash1_key1 > flash0_key1) && (0xFFFFFFFF == flash1_key2)) {
-            while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
-            FeePErs(mcu::flash::FLASH::INACTIVE_IMAGE_TRIAL_ADDRESS);
-            while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+    // uint32_t trialRunFlag = *(uint32_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_TRIAL_ADDRESS);
+    // if (0x5a5a5a5a == trialRunFlag) {
+        // uint32_t flash0_key1 = *(uint32_t *)mcu::flash::FLASH::K1B0_ADDR;
+        // uint32_t flash0_key2 = *(uint32_t *)mcu::flash::FLASH::K2B0_ADDR;
+        // uint32_t flash1_key1 = *(uint32_t *)mcu::flash::FLASH::K1B1_ADDR;
+        // uint32_t flash1_key2 = *(uint32_t *)mcu::flash::FLASH::K2B1_ADDR;
+        // if ((flash1_key1 != 0xFFFFFFFF) && (flash1_key1 > flash0_key1) && (0xFFFFFFFF == flash1_key2)) {
+        //     while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+        //     FeePErs(mcu::flash::FLASH::INACTIVE_IMAGE_TRIAL_ADDRESS);
+        //     while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+    if(a_cfp2::trial_run_swap_flag){
+        a_cfp2::trial_run_swap_flag = false;
+        if(mcu::flash::FLASH::STA_VALID_VALUE == *((uint32_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_VALID_ADDRESS))){
             //Clears enabled caches
             pADI_CACHE->KEY = 0xF123F456;
             pADI_CACHE->SETUP &= ~BITM_CC_SETUP_CCEN;//disable icache
@@ -95,21 +98,6 @@ extern "C" void Trial_Run(void) {
             pADI_FLASH->FEEKEY = 0xF123F456;
 
             Swap_and_Reset();
-            // if (pADI_FLASH->FEECON1 & (1 << 3)) { //swap judge
-            //     pADI_FLASH->FEECON1 &= ~(1 << 3);
-            // } else {
-            //     pADI_FLASH->FEECON1 |= 1 << 3;
-            // }
-            // pADI_FLASH->FEEKEY = 0;
-
-            // __NOP();
-            // __NOP();
-            // __NOP();
-            
-            // __ASM("b.w #0x18c");
-            // while(1){
-
-            // }
         }
     }
 }
@@ -132,69 +120,19 @@ void Reset_State(void) {
 bool hitless_flag = false;
 hitless_t hitless_state __attribute__((section(".state_hitless")));
 
-void image_copy(void) {
-
-}
-
-// void increase_log_page(void) {
-//     uint32_t active_log = *(uint32_t *)a_cfp2::INACTIVE_IMAGE_LOG_ADDRESS;
-
-//     FeePErs(a_cfp2::INACTIVE_IMAGE_LOG_ADDRESS);
-//     while (FeeSta() & BITM_FLASH_FEESTA_CMDBUSY)
-//         ;
-//     if (0xffffffff == active_log) active_log = 0;
-//     FeeWr(INACTIVE_IMAGE_LOG_ADDRESS, active_log+8*1024);   
-// }
-
-void commit_image(bool active, bool trial) {
-
-}
-
-void run_inactive_image(uint8_t mode) {
-    commit_image(false, true);
-    if ( mode == 0x01 /* Hitless */ ) {
-        // a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
-        NVIC_SystemReset();
-    } else if ( mode == 0x00 /* Hitful */ ) {
-    #if defined(MCU_MAIN)
-        mcu::gpio::Pin rstn{mcu::gpio::ID::INNER_RST1};
-        rstn.state(mcu::gpio::State::LOW);
-    #endif
-    }
-}
-
-// namespace version {
-
-// extern "C" uint32_t __vectors_end__;
-// constexpr uint32_t IMAGE_MAGIC_WORD = 0x20171103;
-
-// bool image_exists(uint32_t baseaddr) {
-//     return *reinterpret_cast<uint32_t *>(
-//                baseaddr + reinterpret_cast<uint32_t>(&__vectors_end__) -
-//                0x00000000 - 4) == IMAGE_MAGIC_WORD;
-// }
-
-// uint32_t image_version(uint32_t baseaddr) {
-//     return *reinterpret_cast<uint32_t *>(
-//         baseaddr + reinterpret_cast<uint32_t>(&__vectors_end__) - 0x00000000 -
-//         8);
-// }
-
-// }  // namespace version
+bool trial_run_state_flag __attribute__((section(".state_trialrun"))) = false;
+bool trial_run_swap_flag __attribute__((section(".state_trialrun"))) = false;
 
 }  // namespace a_cfp2
 
 extern "C" uint32_t __state_load_start__, __state_start__, __state_end__;
 extern "C" uint32_t __state_size__;
 extern "C" void InitializeUserMemorySections(void) {
-    if (a_cfp2::hitless_flag) {
-    } else {
+    if (!a_cfp2::hitless_flag) {
         extern uint32_t __state_hitless_start__, __state_hitless_end__, __state_hitless_size__;
         memset((void*)&__state_hitless_start__, 0, (size_t)&__state_hitless_size__);
         a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
         a_cfp2::hitless_state.magic_version = a_cfp2::HITLESS_MAGIC_VERSION;
-        memcpy(&__state_start__, &__state_load_start__,
-               (size_t)&__state_size__);
     }
 
     extern uint32_t __buffer_start__,__buffer_end__,__buffer_size__;
@@ -206,6 +144,7 @@ extern "C" void device_init(void) {
     // wait();
     WdtGo(false);
     a_cfp2::Reset_State();
+
 #if 0
     pADI_CACHE->KEY = 0xF123F456;
     // pADI_CACHE->SETUP &= ~BITM_CC_SETUP_CCEN;//disable icache
@@ -265,6 +204,11 @@ extern "C" void device_init(void) {
 #endif
     Trial_Run();
     // wait();
+    __NOP();
+
+    InitializeUserMemorySections();
+
+    __NOP();
     utils::rtos::kernel::init();
     mcu::gpio::GPIO_Initialize();
 
