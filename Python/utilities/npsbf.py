@@ -15,6 +15,7 @@ import os
 import argparse
 import struct
 from chameleon.crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE
+from chameleon.flash import Flash
     
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='NeoPhotonics Standard Binary File Utility')
@@ -57,7 +58,7 @@ if __name__ == '__main__':
     
 
     npsbf_header = bytearray()
-    npsbf_header.extend(b'\x00'*256)
+    npsbf_header.extend(b'\x00'*Flash.NPSBF_BLOCK_SIZE)
     npsbf_header[0:4] = struct.pack('<I', 0x20200505)
     npsbf_header[4:6] = struct.pack('<H', 0x0001)
     npsbf_valid_flags = 0
@@ -72,8 +73,8 @@ if __name__ == '__main__':
                npsbf_valid_flags |=  1<<0
                bin = fm.read()
                bin_master = bin
-               print("main revision = ", hex(struct.unpack('<I', bin[0x11c:0x120])[0]))
-               npsbf_header[8:12] = bin[0x11c:0x120]
+               print("main revision = ", hex(struct.unpack('<I', bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]))
+               npsbf_header[8:12] = bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4]
                bin_len = len(bin)
                print("main len = ", hex(bin_len))
                npsbf_header[12:16] = struct.pack('<I', bin_len)
@@ -91,21 +92,22 @@ if __name__ == '__main__':
                bin = fs.read()
                bin_tmp = bytearray()
                bin_tmp.extend(bin)
-               byte_left = (len(bin) + 0x10) % 256
+               byte_left = (len(bin) + 0x10) % Flash.NPSBF_BLOCK_SIZE
                if byte_left:
-                   bin_tmp.extend(b'\x00'*(256 - byte_left))
+                   bin_tmp.extend(b'\x00'*(Flash.NPSBF_BLOCK_SIZE - byte_left))
                bin = bin_tmp
                bin_slave = bin
-               print("slave revision = ", hex(struct.unpack('<I', bin[0x11c:0x120])[0]))
-               npsbf_header[20:24] = bin[0x11c:0x120]
+               print("slave revision = ", hex(struct.unpack('<I', bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]))
+               npsbf_header[20:24] = bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4]
                bin_len = len(bin)
                print("slave len = ", hex(bin_len))
                npsbf_header[24:28] = struct.pack('<I', bin_len)
                bin_crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, bin, bin_len)
                print("slave crc32 = ", hex(bin_crc32))
                npsbf_header[28:32] = struct.pack('<I', bin_crc32)
+               # different with main_bin, slave_bin has tail
                bin_slave.extend(b'\x00'*0x8)               
-               bin_slave.extend(bin[0x11c:0x120])
+               bin_slave.extend(bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])
                bin_slave.extend(struct.pack('<I', bin_crc32))
         else:
             print("Slave binary file ", arguments.slave, " doesn't exist.")
@@ -138,23 +140,23 @@ if __name__ == '__main__':
         if arguments.write:
             with open(arguments.binary, 'wb') as f:
                 npsbf_header.extend(bin_master)
-                if len(bin_master) % 256:
-                    npsbf_header.extend(b'\x00'*(256 - (len(bin_master) % 256)))
+                if len(bin_master) % Flash.NPSBF_BLOCK_SIZE:
+                    npsbf_header.extend(b'\x00'*(Flash.NPSBF_BLOCK_SIZE - (len(bin_master) % Flash.NPSBF_BLOCK_SIZE)))
                 npsbf_header.extend(bin_slave)
-                if len(bin_slave) % 256:
-                    npsbf_header.extend(b'\x00'*(256 - (len(bin_slave) % 256)))
+                if len(bin_slave) % Flash.NPSBF_BLOCK_SIZE:
+                    npsbf_header.extend(b'\x00'*(Flash.NPSBF_BLOCK_SIZE - (len(bin_slave) % Flash.NPSBF_BLOCK_SIZE)))
                 if bin_dsp:
                     npsbf_header.extend(bin_dsp)
-                    if len(bin_dsp) % 256:
-                        npsbf_header.extend(b'\x00'*(256 - (len(bin_dsp) % 256)))
+                    if len(bin_dsp) % Flash.NPSBF_BLOCK_SIZE:
+                        npsbf_header.extend(b'\x00'*(Flash.NPSBF_BLOCK_SIZE - (len(bin_dsp) % Flash.NPSBF_BLOCK_SIZE)))
                 print(hex(len(npsbf_header)))
-                # print(npsbf_header[0:256])
+                # print(npsbf_header[0:Flash.NPSBF_BLOCK_SIZE])
                 f.write(npsbf_header)
 
         if arguments.verify:
             with open(arguments.binary, 'rb') as f:
                 bin = f.read()
-                if bin[0:256] == npsbf_header[0:256]:
+                if bin[0:Flash.NPSBF_BLOCK_SIZE] == npsbf_header[0:Flash.NPSBF_BLOCK_SIZE]:
                     print('Header verification succeed.')
                 else:
                     print('Header verification FAILED.')
@@ -162,38 +164,41 @@ if __name__ == '__main__':
                 print(hex(component_valid_flags))
                 offset = 0
                 for c in range(16):
+                    # check main-bin
                     if 0 == c and (component_valid_flags & (1 << c)):
                         bin_len = struct.unpack('<I', bin[12:16])[0]
                         print(hex(bin_len))
                         bin_crc32 = struct.unpack('<I', bin[16:20])[0]
                         print(hex(bin_crc32))
-                        if bin[256+offset:256+offset+bin_len] == bin_master:
+                        if bin[Flash.NPSBF_BLOCK_SIZE+offset:Flash.NPSBF_BLOCK_SIZE+offset+bin_len] == bin_master:
                             print('Master image verification succeed.')
                         else:
                             print('Master image verification FAILED.')
-                        offset += (bin_len + 255) // 256 * 256
+                        offset += (bin_len + Flash.NPSBF_BLOCK_SIZE-1) // Flash.NPSBF_BLOCK_SIZE * Flash.NPSBF_BLOCK_SIZE
                         print("master offset: ", hex(offset))
+                    # check slave-bin
                     if 1 == c and (component_valid_flags & (1 << c)):
                         bin_len = struct.unpack('<I', bin[24:28])[0]
                         print(hex(bin_len))
                         bin_crc32 = struct.unpack('<I', bin[28:32])[0]
                         print(hex(bin_crc32))
-                        if bin[256+offset:256+offset+bin_len] == bin_slave[0:bin_len]:
+                        if bin[Flash.NPSBF_BLOCK_SIZE+offset:Flash.NPSBF_BLOCK_SIZE+offset+bin_len] == bin_slave[0:bin_len]:
                             print('Slave image verification succeed.')
                         else:
                             print('Slave image verification FAILED.')
-                        offset += (bin_len + 255) // 256 * 256
+                        offset += (bin_len + Flash.NPSBF_BLOCK_SIZE-1) // Flash.NPSBF_BLOCK_SIZE * Flash.NPSBF_BLOCK_SIZE
                         print("slave offset: ", hex(offset))
+                    # check dsp-bin
                     if 4 == c and (component_valid_flags & (1 << c)):
                         bin_len = struct.unpack('<I', bin[60:64])[0]
                         print(hex(bin_len))
                         bin_crc32 = struct.unpack('<I', bin[64:68])[0]
                         print(hex(bin_crc32))
-                        if bin[256+offset:256+offset+bin_len] == bin_dsp:
+                        if bin[Flash.NPSBF_BLOCK_SIZE+offset:Flash.NPSBF_BLOCK_SIZE+offset+bin_len] == bin_dsp:
                             print('DSP image verification succeed.')
                         else:
                             print('DSP image verification FAILED.')
-                        offset += (bin_len + 255) // 256 * 256
+                        offset += (bin_len + Flash.NPSBF_BLOCK_SIZE-1) // Flash.NPSBF_BLOCK_SIZE * Flash.NPSBF_BLOCK_SIZE
                         
 
 

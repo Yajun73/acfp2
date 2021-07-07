@@ -113,7 +113,7 @@ def package(mainfilepath, abcfilepath, merged_file):
         crcAccum1 = CRC32(DEFAULT_CRC32_INIT_VALUE, data1, len1) # crc exclude tail
         print('main CRC32', hex(crcAccum1), hex(len(data1)))            
 
-        tail = b'\x00'*8 + bin1[0x11c:0x120] + struct.pack('<I', crcAccum1)
+        tail = b'\x00'*8 + bin1[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4] + struct.pack('<I', crcAccum1)
         # dumpHex('tail=', tail)
         data1.extend(tail)
         data.extend(data1)
@@ -134,7 +134,7 @@ def package(mainfilepath, abcfilepath, merged_file):
         crcAccum = CRC32(DEFAULT_CRC32_INIT_VALUE, data2, len2)
         print('slave CRC32', hex(crcAccum))
         
-        tail = b'\x00'*8 + bin2[0x11c:0x120] + struct.pack('<I', crcAccum)
+        tail = b'\x00'*8 + bin2[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4] + struct.pack('<I', crcAccum)
         data2.extend(tail)
         data.extend(data2)
 
@@ -149,7 +149,7 @@ if __name__ == '__main__':
     parser.add_argument('-p',
                         '--port',
                         action='store',
-                        default='COM19',
+                        default='COM3',
                         help='COM Port name of host EVB')
     parser.add_argument('-b',
                         '--binary',
@@ -257,8 +257,8 @@ if __name__ == '__main__':
     epoch = time.time()
     if arguments.merge:
         print(arguments.merge)
-        master_file = '../../Firmware/CrossWorks/build for Main Release/CFP2DCO.bin'
-        slave_file = '../../Firmware/CrossWorks/build for ABC Release/CFP2DCO.bin'
+        master_file = '../../Firmware/Segger/Output/Main Release/Exe/A_Cfp2-m.bin'
+        slave_file = '../../Firmware/Segger/Output/ABC Release/Exe/A_Cfp2-s.bin'
         status = package(master_file, slave_file, arguments.merge)    
         if status != 'Success!':
             print('merge failed:', status)
@@ -274,36 +274,36 @@ if __name__ == '__main__':
         else:
             dir_name = mainMap = '../../Release/' + arguments.release
                             
-        main_bin = '../../Firmware/CrossWorks/build for Main Release/CFP2DCO.bin'
-        main_map = '../../Firmware/CrossWorks/build for Main Release/CFP2DCO.map'
-        main_hex = '../../Firmware/CrossWorks/build for Main Release/CFP2DCO.hex'
-        slave_bin = '../../Firmware/CrossWorks/build for ABC Release/CFP2DCO.bin'
-        slave_map = '../../Firmware/CrossWorks/build for ABC Release/CFP2DCO.map'        
-        slave_hex = '../../Firmware/CrossWorks/build for ABC Release/CFP2DCO.hex'        
+        main_bin = '../../Firmware/Segger/Output/Main Release/Exe/A_Cfp2-m.bin'
+        main_map = '../../Firmware/Segger/Output/Main Release/Exe/A_Cfp2-m.map'
+        # main_hex = '../../Firmware/CrossWorks/build for Main Release/CFP2DCO.hex'
+        slave_bin = '../../Firmware/Segger/Output/ABC Release/Exe/A_Cfp2-s.bin'
+        slave_map = '../../Firmware/Segger/Output/ABC Release/Exe/A_Cfp2-s.map'
+        # slave_hex = '../../Firmware/CrossWorks/build for ABC Release/CFP2DCO.hex'
         mergeBin = dir_name + '/chameleon-merged-fw-' + arguments.release + '.bin'
         mainBin = dir_name + '/chameleon-main-' + arguments.release + '.bin'
         mainMap = dir_name + '/chameleon-main-' + arguments.release + '.map'
-        mainHex = dir_name + '/chameleon-main-' + arguments.release + '.hex'
+        # mainHex = dir_name + '/chameleon-main-' + arguments.release + '.hex'
         slaveBin = dir_name + '/chameleon-slave-' + arguments.release + '.bin'
         slaveMap = dir_name + '/chameleon-slave-' + arguments.release + '.map'
-        slaveHex = dir_name + '/chameleon-slave-' + arguments.release + '.hex'
+        # slaveHex = dir_name + '/chameleon-slave-' + arguments.release + '.hex'
         mainBin2Face = dir_name + '/chameleon-main-dimg-' + arguments.release + '.bin'
         slaveBin2Face = dir_name + '/chameleon-slave-dimg-' + arguments.release + '.bin'
         
         trial_run_addr = get_trial_run_code_addr(main_map)
-        if (trial_run_addr != '0x000005ac'):
+        if (trial_run_addr != '0x00000000000027a4'):
             print('invalid main_trial_run_addr=', trial_run_addr)
             sys.exit(0)
 
         trial_run_addr = get_trial_run_code_addr(slave_map)
-        if (trial_run_addr != '0x000004e0'):
+        if (trial_run_addr != '0x0000000000002464'):
             print('invalid slave trial_run_addr=', trial_run_addr)
             sys.exit(0)
 
         if not os.path.exists(dir_name):
             os.makedirs(dir_name)
         
-        for filename in [mergeBin, mainBin, mainMap, mainHex, slaveBin, slaveMap, slaveHex]:
+        for filename in [mergeBin, mainBin, mainMap, slaveBin, slaveMap,]:
             if os.path.exists(filename):
                 os.remove(filename)        
         
@@ -327,17 +327,23 @@ if __name__ == '__main__':
         shutil.copy(slave_bin, slaveBin) 
         shutil.copy(slave_map, slaveMap) 
 
-        cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -b ../../Release/{}/MERGE_{}_o_dsp.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
+        # cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -b ../../Release/{}/MERGE_{}_o_dsp.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
+        # os.system(cmd)
+        # cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_14_9_0_N.bin -dr 0x000e0900 -b ../../Release/{}/MERGE_{}_w_dsp_14_9_0.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
+        # os.system(cmd)
+        # cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -b ../../Release/{}/MERGE_{}_w_dsp_17_4_1.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
+        # os.system(cmd)
+        # cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_18_2_0.bin -dr 0x00120200 -b ../../Release/{}/MERGE_{}_w_dsp_18_2_0.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
+        # os.system(cmd)
+        cmd = 'python npsbf.py -m {} -s {} -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_o_dsp.bin".format(arguments.release)))
+        # print(cmd)
         os.system(cmd)
-        cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_14_9_0_N.bin -dr 0x000e0900 -b ../../Release/{}/MERGE_{}_w_dsp_14_9_0.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
+        cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_w_dsp_17_4_1.bin".format(arguments.release)))
         os.system(cmd)
-        cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -b ../../Release/{}/MERGE_{}_w_dsp_17_4_1.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
+        cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin -dr 0x01050000 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_w_dsp_1_5_0_0.bin".format(arguments.release)))
         os.system(cmd)
-        cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_18_2_0.bin -dr 0x00120200 -b ../../Release/{}/MERGE_{}_w_dsp_18_2_0.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
+        cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_w_dsp_1_6_0_0.bin".format(arguments.release)))
         os.system(cmd)
-
-        # if os.path.exists(mergeBin): # delete old format chameleon-merged-fw-xxx.bin
-        #     os.remove(mergeBin)        
 
         print('release time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)

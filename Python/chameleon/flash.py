@@ -6,6 +6,14 @@ from .version import Version
 from .canopus import Canopus
 
 class Flash:
+    # bin format
+    NPSBF_BLOCK_SIZE = 0x100  #256
+    # mcu-flash
+    MAX_MAIN_CODE_SIZE = 0x78000 # 60*8k=480k=0x78000 the old is 0x1d800: 118k
+    MAX_MAIN_CODE_ADDR = MAX_MAIN_CODE_SIZE + 0x80000 # 0xf8000, the old is 0x3d800
+    VERSION_BASE_ADDR = 0x1e4   # 0x1ec -0x8
+
+    # ex-flash(s25fl064)
     PAGE_SIZE = 256
     PAGE_COUNT = 4 * 4 * 2 * 1024
     SECTOR_SIZE = 4 * 1024
@@ -22,9 +30,7 @@ class Flash:
     CFG_START_ADDR_400ZR = 0x202000
     CFG_START_ADDR_200G_16QAM = 0x203000
     CFG_START_ADDR_400G_16QAM_PS = 0x204000
-    MAX_MAIN_CODE_SIZE = 0x1d800 # the old is 0x1cc00: 115k
-    MAX_MAIN_CODE_ADDR = MAX_MAIN_CODE_SIZE + 0x20000 # 0x3d800, the old is 0x3cc00
-    
+
     DSP_FW_START_ADDR = 0x0     # 0x0 - 0x200000
     DSP_FW_START_ADDR_2ND = 0x600000  #0x600000 - 0x800000
     

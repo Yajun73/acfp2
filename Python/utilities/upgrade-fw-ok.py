@@ -91,7 +91,7 @@ def package(mainfilepath, abcfilepath, merged_file):
         crcAccum1 = CRC32(DEFAULT_CRC32_INIT_VALUE, data1, len1) # crc exclude tail
         print('main CRC32', hex(crcAccum1), hex(len(data1)))            
 
-        tail = b'\x00'*8 + bin1[0x11c:0x120] + struct.pack('<I', crcAccum1)
+        tail = b'\x00'*8 + bin1[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4] + struct.pack('<I', crcAccum1)
         # dumpHex('tail=', tail)
         data1.extend(tail)
         data.extend(data1)
@@ -112,7 +112,7 @@ def package(mainfilepath, abcfilepath, merged_file):
         crcAccum = CRC32(DEFAULT_CRC32_INIT_VALUE, data2, len2)
         print('slave CRC32', hex(crcAccum))
         
-        tail = b'\x00'*8 + bin2[0x11c:0x120] + struct.pack('<I', crcAccum)
+        tail = b'\x00'*8 + bin2[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4] + struct.pack('<I', crcAccum)
         data2.extend(tail)
         data.extend(data2)
 

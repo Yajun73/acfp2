@@ -125,8 +125,8 @@ if __name__ == '__main__':
 
         obj.get_data_from_file(arguments.show)
         obj.show()
-        else:
-            print('invalid upload type', upload_type)
+        # else:
+        #     print('invalid upload type', upload_type)
 
     print('done, time: {:.3f} s'.format(time.time() - epoch))
 

@@ -106,7 +106,7 @@ class Upgrade:
             else:
                 print('old merge file')
                 npsbf_header['is_new_format'] = 0
-                npsbf_header['main_revision'] = struct.unpack('<I', bin0[0x11c:0x120])[0]
+                npsbf_header['main_revision'] = struct.unpack('<I', bin0[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]
                 npsbf_header['main_crc'] = struct.unpack('<I', bin0[Flash.MAX_MAIN_CODE_SIZE - 4 : Flash.MAX_MAIN_CODE_SIZE])[0] 
                 print('main_revision:', hex(npsbf_header['main_revision']))
                 print('main_crc:', hex(npsbf_header['main_crc']))

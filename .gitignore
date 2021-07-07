@@ -1,6 +1,8 @@
-./.vscode/*
-./Webview/*.bin
-./Webview/php/*.bin
-./Firmware/Release
-./Firmware/Segger/Output
+./.idea
+./.vscode
+Release/*/
+Webview/*.bin
+Webview/php/*.bin
+Firmware/Release
+Firmware/Segger/Output
 
