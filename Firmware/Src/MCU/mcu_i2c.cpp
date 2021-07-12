@@ -512,33 +512,16 @@ void I2C_BasicSlave::isr(void) {
     if (status & (1 << 10 /* STOP Stop after start and matching address. */)) {
         if (4 == _rx_idx) {  // write
             uint16_t regAddr = (_rx_buf[1] << 8) | _rx_buf[0];
-#if 0            // on-demand
-            if (app::debug::DDB::DDB_BASEADDR == regAddr) {
-                app::debug::DDB::_regs[0] = 0x0203; //set busy flag
-            }
-
-            if (app::debug::DDB::within(regAddr)) {
-                app::debug::DDB::write(regAddr, (_rx_buf[3] << 8) | _rx_buf[2]);
-            }
-#else
             uint16_t val = (_rx_buf[3] << 8) | _rx_buf[2];
+
             if (app::debug::DDB::within(regAddr)) {
                 app::debug::DDB::write(regAddr, val);
             } else if (app::msa::MSA::REG_TYPE::INVALID_REG != abc_polling.abc_within(regAddr)) {
                 abc_polling.write_msa(regAddr, val);
             }
-#endif
+
         } else if (2 == _rx_idx) {  // read
             uint16_t regAddr = (_rx_buf[1] << 8) | _rx_buf[0];
-#if 0            
-            if (app::debug::DDB::within(regAddr)) {
-                uint16_t val = app::debug::DDB::read(regAddr);
-                _tx_buf[1] = val >> 8;
-                _tx_buf[0] = val & 0xFF;
-            }
-            // app::debug::DDB::_regs[0] = ((uint8_t)app::debug::DDB::DDB_STATUS::CMD_COMPLETED_SUCCEED << 8) |
-            //            ((uint8_t)app::debug::DDB::DDB_CCS_MESSAGE::NO_SPECIFIC_MSG);
-#else
             uint16_t val;
             if (app::debug::DDB::within(regAddr)) {
                 val = app::debug::DDB::read(regAddr);
@@ -549,7 +532,7 @@ void I2C_BasicSlave::isr(void) {
             }
             _tx_buf[1] = val >> 8;
             _tx_buf[0] = val & 0xFF;
-#endif
+
         }
         _tx_idx = 0;
         _rx_idx = 0;

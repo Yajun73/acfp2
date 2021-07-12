@@ -62,9 +62,37 @@
 //#define FOR_ZTE 1
 #define FOR_FIBERHOME 1
 
-#define TRACE_TONE_EN 1
+#define TRACE_TONE_EN 0
 
 // #define STRESS_TEST 1
+#define HAS_IMC         0
+#define HAS_DSP         0
+#define HAS_CDM         0
+#define HAS_ITLA        0
+#define HAS_527x        0
+#define HAS_5592        0
+#define HAS_5668        0
+#define HAS_LTC         0
+#define HAS_S25FL064    0
+
+#if defined(MCU_MAIN)
+
+#define HAS_TASK_PDIP       1
+#define HAS_TASK_DIP        1
+#define HAS_TASK_DDB        1
+#define HAS_TASK_APC        0
+#define HAS_TASK_TEC        0
+#define HAS_TASK_FSM        0
+#define HAS_TASK_TraceTone  0
+#define HAS_TASK_PM         0
+#define HAS_TASK_POLLING    0
+#define HAS_TASK_POLLSLOW   0
+
+#elif defined(MCU_ABC)
+#define HAS_TASK_ABC_POLL   0
+#define HAS_TASK_ABC_CTRL   0
+#define HAS_TASK_DDB        1
+#endif
 
 #define USING_DSP_CANOPUS 1
 #define USING_DSP_DENEB   0
@@ -73,7 +101,7 @@
 #endif
 
 #if defined(MCU_MAIN)
-#define HAS_LOGGER 1
+#define HAS_LOGGER 0
 #else
 #define HAS_LOGGER 0
 #endif
@@ -88,9 +116,9 @@
 
 #define HAS_ETHERNET 0
 #define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 0
-#define HAS_EQ_BALANCE 1
+#define HAS_EQ_BALANCE 0
 
-#define HAS_OSNR_CALIBRATION 1
+#define HAS_OSNR_CALIBRATION 0
 
 namespace a_cfp2 {
 

@@ -45,10 +45,11 @@
 
 #include <cassert>
 #include <stdint.h>
-
+#include "app_debug.h"
 #include "mcu_i2c.h"
 #include "util_ao.h"
 #include "util_debug.h"
+
 
 #define IMC_MUTEX_EN 1
 #define IMC_READ_MSA_ERR 0xffffffff
@@ -57,8 +58,6 @@ namespace utils {
 namespace imc {
 
 constexpr uint16_t IMC_SLAVE_ADDR = 0x80;
-constexpr uint8_t IMC_SLAVE_REGR = 0x01;
-constexpr uint8_t IMC_SLAVE_REGW = 0x02;
 
 constexpr uint8_t IMC_TRY_COUNT = 3;
 constexpr uint8_t IMC_RETURN_OK = 0;
@@ -75,7 +74,7 @@ class IMC_Master {
     ~IMC_Master() = default;
 
     bool idle(void) {
-        auto r = (0x0001 == regr(0x9c00));
+        auto r = (app::debug::DDB::DDB_IDLE == regr(app::debug::DDB::DDB_BASEADDR));
         if (!r) {
             utils::rtos::delay(1);
         }
@@ -83,8 +82,8 @@ class IMC_Master {
     }
 
     bool cip(void) {
-        uint16_t val = regr(0x9c00);
-        bool r = (val == 0x0001 || val == 0x0203);
+        uint16_t val = regr(app::debug::DDB::DDB_BASEADDR);
+        bool r = (val == app::debug::DDB::DDB_IDLE || val == app::debug::DDB::DDB_INPROCESS);
         if (r) {
             utils::rtos::delay(1);
         }

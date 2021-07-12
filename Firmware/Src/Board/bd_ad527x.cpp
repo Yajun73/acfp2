@@ -38,7 +38,7 @@
 -------------------------- END-OF-HEADER -----------------------------
 
 */
-
+#include "prj_common.h"
 #include "bd_ad527x.h"
 #include "util_clock.h"
 #include "util_debug.h"
@@ -78,6 +78,9 @@ void AD527X::cmd_tx(uint16_t cmd) {
 }
 
 void AD527X::rdac(uint16_t rdacVal) {
+#if !HAS_527x
+    return;
+#endif
     if (rdacVal <= getResolution()) {
         uint16_t enRdacUpdate = 0x1C03;
         cmd_tx(enRdacUpdate);
@@ -88,6 +91,9 @@ void AD527X::rdac(uint16_t rdacVal) {
 }
 
 uint16_t AD527X::rdac(void) {
+#if !HAS_527x
+    return 0;
+#endif
 
     uint16_t readRdacCmd = COMMAND_READ_RDAC << 10;
     cmd_tx(readRdacCmd);

@@ -104,9 +104,9 @@ void DDB::write(uint16_t addr, uint16_t val) {
     if (DDB_BASEADDR != addr) {
         _regs[addr - DDB_BASEADDR] = val;
     } else {
-        _regs[0] = 0x0203;
+        _regs[0] = DDB_INPROCESS;
         global_ddb_put_val = val;
-        global_ddb_put_flag = true; // MDIO stress-test
+        global_ddb_put_flag = true; 
     }
 };
 
@@ -116,7 +116,7 @@ uint16_t DDB::read(uint16_t addr) {
         DDB_STATUS status = static_cast<DDB_STATUS>(_regs[0] >> 8);
         if (DDB_STATUS::CMD_COMPLETED_SUCCEED == status ||
             DDB_STATUS::CMD_FAILED == status) {
-            _regs[0] = 0x0001;
+            _regs[0] = DDB_IDLE;
         }
     }
     return val;
@@ -130,98 +130,105 @@ void DDB::swap_big_endian_to_little(uint16_t addr, uint16_t len) {
 void DDB::initialize(){
     _ddb_status = DDB_STATUS::IDLE;
     _ddb_msg = (uint8_t)DDB_IDLE_MESSAGE::READY_FOR_HOST_CMD;
-    _regs[0] = 0x0001; // DDB Status: bit9-8=0b00 Idle, DDB Message:
-                       // bit7-0=0b01 Ready for host command
+    _regs[0] = DDB_IDLE; // DDB Status: bit9-8=0b00 Idle, DDB Message:
+                        // bit7-0=0b01 Ready for host command
 }
-int DDB::i2c1() {
-    // utils::debug::printf("i2c1.\n");
-    // int subcode = _regs[2];
-    // uint8_t buf[16];
-    // if (0x01 /* Tx */ == subcode) {
-    //     size_t len = _regs[1] - 2;
-    //     uint16_t addr = _regs[3];
-    //     for (int i = 0; i < len; i++)
-    //         buf[i] = (uint8_t)_regs[4 + i];
-    //     i2cm1.tx(addr, buf, len);
-    // } else if (0x02 /* Rx */ == subcode) {
-    //     assert(_regs[1] == 3);
-    //     uint16_t addr = _regs[3];
-    //     size_t len = _regs[4];
-    //     assert(len <= 16);
-    //     i2cm1.rx(addr, buf, len);
-    //     for (int i = 0; i < len; i++)
-    //         _regs[2 + i] = buf[i];
-    //     _regs[1] = len;
-    // } else if (0x03 /* RRx */ == subcode) {
-    //     assert(_regs[1] == 4);
-    //     uint16_t addr = _regs[3];
-    //     uint8_t reg = _regs[4];
-    //     size_t len = _regs[5];
-    //     assert(len <= 16);
-    //     i2cm1.rrx(addr, reg, buf, len);
-    //     for (int i = 0; i < len; i++)
-    //         _regs[2 + i] = buf[i];
-    //     _regs[1] = len;
-    // } else {
-    // }
+#if defined(MCU_MAIN)
+int DDB::i2c2() {
+    utils::debug::printf("i2c2.\n");
+    int subcode = _regs[2];
+    uint8_t buf[16];
+    if (0x01 /* Tx */ == subcode) {
+        size_t len = _regs[1] - 2;
+        uint16_t addr = _regs[3];
+        for (int i = 0; i < len; i++)
+            buf[i] = (uint8_t)_regs[4 + i];
+        i2cm2.tx(addr, buf, len);
+    } else if (0x02 /* Rx */ == subcode) {
+        assert(_regs[1] == 3);
+        uint16_t addr = _regs[3];
+        size_t len = _regs[4];
+        assert(len <= 16);
+        i2cm2.rx(addr, buf, len);
+        for (int i = 0; i < len; i++)
+            _regs[2 + i] = buf[i];
+        _regs[1] = len;
+    } else if (0x03 /* RRx */ == subcode) {
+        assert(_regs[1] == 4);
+        uint16_t addr = _regs[3];
+        uint8_t reg = _regs[4];
+        size_t len = _regs[5];
+        assert(len <= 16);
+        i2cm2.rrx(addr, reg, buf, len);
+        for (int i = 0; i < len; i++)
+            _regs[2 + i] = buf[i];
+        _regs[1] = len;
+    } else {
+    }
     _regs[1] = 0;
     return 0;
 }
-
+#elif defined(MCU_ABC) 
+int DDB::i2c2() {
+    _regs[1] = 0;
+    return 0;
+}
+#endif
+ 
 #if defined(MCU_MAIN)
 int DDB::spi() {
-    // utils::debug::printf("SPI.\n");
-    // int subcode = _regs[2];
-    // uint8_t buf[16];
-    // uint8_t rx_buf[16];
-    // int port = _regs[3];
-    // mcu::spi::SPI_NoIsrMaster *spi;
+    utils::debug::printf("SPI.\n");
+    int subcode = _regs[2];
+    uint8_t buf[16];
+    uint8_t rx_buf[16];
+    int port = _regs[3];
+    mcu::spi::SPI_BasicMaster *spi;
     // mcu::spi::SPI_NoIsrMaster spi0(pADI_SPI0);
     // mcu::spi::SPI_NoIsrMaster spi1(pADI_SPI1);
-    // if (0 == port)
-    //     spi = &spi0;
-    // else
-    //     spi = &spi1;
+    if (0 == port)
+        spi = &spim0;
+    else
+        spi = &spim2;
 
-    // if (0x01 /* Tx */ == subcode) {
-    //     size_t len = _regs[1] - 2;
-    //     for (int i = 0; i < len; i++)
-    //         buf[i] = (uint8_t)_regs[4 + i];
-    //     spi->tx(buf, len);
-    // } else if (0x02 /* Rx */ == subcode) {
-    //     assert(_regs[1] == 3);
-    //     size_t len = _regs[4];
-    //     assert(len <= 16);
-    //     spi->rx(buf, len);
-    //     for (int i = 0; i < len; i++)
-    //         _regs[2 + i] = buf[i];
-    //     _regs[1] = len;
-    // } else if (0x03 /* TRx */ == subcode) {
-    //     size_t len = _regs[1] - 2;
-    //     assert(len <= 16);
-    //     for (int i = 0; i < len; i++)
-    //         buf[i] = (uint8_t)_regs[4 + i];
-    //     spi->xic(buf, rx_buf, len);
-    //     for (int i = 0; i < len; i++)
-    //         _regs[2 + i] = rx_buf[i];
-    //     _regs[1] = len;
-    // } else if (0x04 /* Configure */ == subcode) {
-    //     if (3 == _regs[1]) {
-    //         spi->configure(_regs[4]);
-    //         _regs[1] = 0;
-    //     } else {
-    //         _regs[2] = spi->configure();
-    //         _regs[1] = 1;
-    //     }
-    // } else if (0x05 /* Status */ == subcode) {
-    //     _regs[2] = spi->status();
-    //     _regs[1] = 1;
-    // } else {
-    // }
+    if (0x01 /* Tx */ == subcode) {
+        size_t len = _regs[1] - 2;
+        for (int i = 0; i < len; i++)
+            buf[i] = (uint8_t)_regs[4 + i];
+        spi->tx(buf, len);
+    } else if (0x02 /* Rx */ == subcode) {
+        assert(_regs[1] == 3);
+        size_t len = _regs[4];
+        assert(len <= 16);
+        spi->rx(buf, len);
+        for (int i = 0; i < len; i++)
+            _regs[2 + i] = buf[i];
+        _regs[1] = len;
+    } else if (0x03 /* TRx */ == subcode) {
+        size_t len = _regs[1] - 2;
+        assert(len <= 16);
+        for (int i = 0; i < len; i++)
+            buf[i] = (uint8_t)_regs[4 + i];
+        spi->xic(buf, rx_buf, len);
+        for (int i = 0; i < len; i++)
+            _regs[2 + i] = rx_buf[i];
+        _regs[1] = len;
+    } else if (0x04 /* Configure */ == subcode) {
+        if (3 == _regs[1]) {
+            spi->configure(_regs[4]);
+            _regs[1] = 0;
+        } else {
+            _regs[2] = spi->configure();
+            _regs[1] = 1;
+        }
+    } else if (0x05 /* Status */ == subcode) {
+        _regs[2] = spi->status();
+        _regs[1] = 1;
+    } else {
+    }
     _regs[1] = 0;
     return 0;
 }
-#else
+#elif defined(MCU_ABC) 
 int DDB::spi() {
     // utils::debug::printf("SPI.\n");
     _regs[1] = 0;
@@ -249,7 +256,7 @@ int DDB::imc() {
     imc_master.mutex_release();
     return 0;
 }
-#else
+#elif defined(MCU_ABC) 
 int DDB::imc() {
     // utils::debug::printf("IMC.\n");
     return 0;
@@ -268,7 +275,6 @@ int DDB::ver() {
     return 0;
 }
 
-#if defined(MCU_MAIN)
 int DDB::din() {
     // utils::debug::printf("din.\n");
     int id = _regs[2];
@@ -277,18 +283,26 @@ int DDB::din() {
     _regs[1] = 2;
     return 0;
 }
-#else
-int DDB::din() {
-    // utils::debug::printf("din, id=%d \n", _regs[2]);
-    int id = _regs[2];
-    mcu::gpio::Pin din(static_cast<mcu::gpio::ID>(id));
-    _regs[3] = (uint16_t)din.state();
-    _regs[1] = 2;
-    return 0;
-}
-#endif
 
-#if defined(MCU_MAIN)
+// #if defined(MCU_MAIN)
+// int DDB::din() {
+//     // utils::debug::printf("din.\n");
+//     int id = _regs[2];
+//     vio::DIO dio(static_cast<vio::DIO::ID>(id));
+//     _regs[3] = (uint16_t)dio.state();
+//     _regs[1] = 2;
+//     return 0;
+// }
+// #else
+// int DDB::din() {
+//     // utils::debug::printf("din, id=%d \n", _regs[2]);
+//     int id = _regs[2];
+//     mcu::gpio::Pin din(static_cast<mcu::gpio::ID>(id));
+//     _regs[3] = (uint16_t)din.state();
+//     _regs[1] = 2;
+//     return 0;
+// }
+// #endif
 int DDB::dout() {
     // utils::debug::printf("dout.\n");
     int id = _regs[2];
@@ -302,23 +316,35 @@ int DDB::dout() {
     _regs[1] = 0;
     return 0;
 }
-#else
-int DDB::dout() {
-    // utils::debug::printf("dout, id=%d, state=%d\n", _regs[2], _regs[3]);
-    int id = _regs[2];
-    mcu::gpio::Pin din(static_cast<mcu::gpio::ID>(id));
-    mcu::gpio::State sta;
-    if (_regs[3])
-        sta = mcu::gpio::State::HIGH;
-    else
-        sta = mcu::gpio::State::LOW;
-    din.state(sta);
-    _regs[1] = 0;
-    return 0;
-}
-#endif
-
-#if defined(MCU_MAIN)
+// #if defined(MCU_MAIN)
+// int DDB::dout() {
+//     // utils::debug::printf("dout.\n");
+//     int id = _regs[2];
+//     vio::DIO dio(static_cast<vio::DIO::ID>(id));
+//     app::vio::DIO::State sta;
+//     if (_regs[3])
+//         sta = app::vio::DIO::State::HIGH;
+//     else
+//         sta = app::vio::DIO::State::LOW;
+//     dio.state(sta);
+//     _regs[1] = 0;
+//     return 0;
+// }
+// #else
+// int DDB::dout() {
+//     // utils::debug::printf("dout, id=%d, state=%d\n", _regs[2], _regs[3]);
+//     int id = _regs[2];
+//     mcu::gpio::Pin din(static_cast<mcu::gpio::ID>(id));
+//     mcu::gpio::State sta;
+//     if (_regs[3])
+//         sta = mcu::gpio::State::HIGH;
+//     else
+//         sta = mcu::gpio::State::LOW;
+//     din.state(sta);
+//     _regs[1] = 0;
+//     return 0;
+// }
+// #endif
 int DDB::ain() {
     // utils::debug::printf("ain.\n");
     int id = _regs[2];
@@ -333,22 +359,35 @@ int DDB::ain() {
     }
     return 0;
 }
-#else
-int DDB::ain() {
-    // utils::debug::printf("ain.\n");
-    int id = _regs[2];
-    if (id < (int)mcu::adc::ID::ID_MAX) {
-        _regs[3] = mcu_adc.dval(id);
-        float aval = mcu_adc.aval(id);
-        memcpy(&_regs[4], &aval, sizeof(aval));
-    } else {
-    }
-    _regs[1] = 4;
-    return 0;
-}
-#endif
-
-#if defined(MCU_MAIN)
+// #if defined(MCU_MAIN)
+// int DDB::ain() {
+//     // utils::debug::printf("ain.\n");
+//     int id = _regs[2];
+//     if (id < (int)app::vio::AIN::ID::ID_MAX) {
+//         app::vio::AIN ain(static_cast<app::vio::AIN::ID>(id));
+//         _regs[3] = ain.dval();
+//         float aval = ain.aval();
+//         memcpy(&_regs[4], &aval, sizeof(aval));
+//         _regs[1] = 4;
+//     } else {
+//         _regs[1] = 0;
+//     }
+//     return 0;
+// }
+// #else
+// int DDB::ain() {
+//     // utils::debug::printf("ain.\n");
+//     int id = _regs[2];
+//     if (id < (int)mcu::adc::ID::ID_MAX) {
+//         _regs[3] = mcu_adc.dval(id);
+//         float aval = mcu_adc.aval(id);
+//         memcpy(&_regs[4], &aval, sizeof(aval));
+//     } else {
+//     }
+//     _regs[1] = 4;
+//     return 0;
+// }
+// #endif
 int DDB::aout() {
     // utils::debug::printf("aout.\n");
     int id = _regs[2];
@@ -378,65 +417,95 @@ int DDB::aout() {
     }
     return 0;
 }
-#else
-int DDB::aout() {
-    // utils::debug::printf("aout.\n");
-    int id = _regs[2];
-    int args = _regs[1];
-    if (1 /* READ */ == _regs[1]) {
-        if (id < (int)mcu::dac::ID::ID_MAX) {
-            _regs[3] = mcu_vdac.dval(id);
-            float aval = mcu_vdac.aval(id);
-            memcpy(&_regs[4], &aval, sizeof(aval));
-            _regs[1] = 4;
-        } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
-            _regs[3] = ad5668.dval(id - (int)mcu::dac::ID::ID_MAX);
-            float aval = ad5668.aval(id - (int)mcu::dac::ID::ID_MAX);
-            memcpy(&_regs[4], &aval, sizeof(aval));
-            _regs[1] = 4;
-        } else {
-            _regs[3] = ad5274.dval();
-            float aval = ad5274.aval();
-            memcpy(&_regs[4], &aval, sizeof(aval));
-            _regs[1] = 4;
-        }
-    } else if (2 /* DIGITAL WRITE */ == _regs[1]) {
-        if (id < (int)mcu::dac::ID::ID_MAX) {
-            uint16_t v = _regs[3];
-            // utils::debug::printf("aout. v = %04x\n", v);
-            mcu_vdac.dval(id, v);
-        } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
-            uint16_t v = _regs[3];
-            // utils::debug::printf("aout. v = %04x\n", v);
-            ad5668.dval(id - (int)mcu::dac::ID::ID_MAX, v);
-        } else {
-            uint16_t v = _regs[3];
-            ad5274.dval(v);
-        }
-        _regs[1] = 0;
-    } else if (3 /* ANALOG WRITE */ == _regs[1]) {
-        if (id < (int)mcu::dac::ID::ID_MAX) {
-            float v;
-            memcpy(&v, &_regs[3], 4);
-            // utils::debug::printf("aout. v = %f\n", v);
-            mcu_vdac.aval(id, v);
-        } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
-            float v;
-            memcpy(&v, &_regs[3], 4);
-            // utils::debug::printf("aout. v = %f\n", v);
-            ad5668.aval(id - (int)mcu::dac::ID::ID_MAX, v);
-        } else {
-            float v;
-            memcpy(&v, &_regs[3], 4);
-            ad5274.aval(v);
-        }
-        _regs[1] = 0;
-    } else {
-        _regs[1] = 0;
-    }
-    return 0;
-}
-#endif
+// #if defined(MCU_MAIN)
+// int DDB::aout() {
+//     // utils::debug::printf("aout.\n");
+//     int id = _regs[2];
+//     if (id >= (int)app::vio::AOUT::ID::ID_MAX) {
+//         _regs[1] = 0;
+//         return 0;
+//     }
+//     app::vio::AOUT aout(static_cast<app::vio::AOUT::ID>(id));
+//     if (1 /* READ */ == _regs[1]) {
+//         uint16_t dval;
+//         float aval;
+//         aout.vals(dval, aval);
+//         _regs[3] = dval;
+//         memcpy(&_regs[4], &aval, sizeof(aval));
+//         _regs[1] = 4;
+//     } else if (2 /* DIGITAL WRITE */ == _regs[1]) {
+//         uint16_t v = _regs[3];
+//         aout.dval(v);
+//         _regs[1] = 0;
+//     } else if (3 /* ANALOG WRITE */ == _regs[1]) {
+//         float v;
+//         memcpy(&v, &_regs[3], 4);
+//         aout.aval(v);
+//         _regs[1] = 0;
+//     } else {
+//         _regs[1] = 0;
+//     }
+//     return 0;
+// }
+// #else
+// int DDB::aout() {
+//     // utils::debug::printf("aout.\n");
+//     int id = _regs[2];
+//     int args = _regs[1];
+//     if (1 /* READ */ == _regs[1]) {
+//         if (id < (int)mcu::dac::ID::ID_MAX) {
+//             _regs[3] = mcu_vdac.dval(id);
+//             float aval = mcu_vdac.aval(id);
+//             memcpy(&_regs[4], &aval, sizeof(aval));
+//             _regs[1] = 4;
+//         } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
+//             _regs[3] = ad5668.dval(id - (int)mcu::dac::ID::ID_MAX);
+//             float aval = ad5668.aval(id - (int)mcu::dac::ID::ID_MAX);
+//             memcpy(&_regs[4], &aval, sizeof(aval));
+//             _regs[1] = 4;
+//         } else {
+//             _regs[3] = ad5274.dval();
+//             float aval = ad5274.aval();
+//             memcpy(&_regs[4], &aval, sizeof(aval));
+//             _regs[1] = 4;
+//         }
+//     } else if (2 /* DIGITAL WRITE */ == _regs[1]) {
+//         if (id < (int)mcu::dac::ID::ID_MAX) {
+//             uint16_t v = _regs[3];
+//             // utils::debug::printf("aout. v = %04x\n", v);
+//             mcu_vdac.dval(id, v);
+//         } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
+//             uint16_t v = _regs[3];
+//             // utils::debug::printf("aout. v = %04x\n", v);
+//             ad5668.dval(id - (int)mcu::dac::ID::ID_MAX, v);
+//         } else {
+//             uint16_t v = _regs[3];
+//             ad5274.dval(v);
+//         }
+//         _regs[1] = 0;
+//     } else if (3 /* ANALOG WRITE */ == _regs[1]) {
+//         if (id < (int)mcu::dac::ID::ID_MAX) {
+//             float v;
+//             memcpy(&v, &_regs[3], 4);
+//             // utils::debug::printf("aout. v = %f\n", v);
+//             mcu_vdac.aval(id, v);
+//         } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
+//             float v;
+//             memcpy(&v, &_regs[3], 4);
+//             // utils::debug::printf("aout. v = %f\n", v);
+//             ad5668.aval(id - (int)mcu::dac::ID::ID_MAX, v);
+//         } else {
+//             float v;
+//             memcpy(&v, &_regs[3], 4);
+//             ad5274.aval(v);
+//         }
+//         _regs[1] = 0;
+//     } else {
+//         _regs[1] = 0;
+//     }
+//     return 0;
+// }
+// #endif
 
 #if defined(MCU_MAIN)
 int DDB::flash() {
@@ -620,7 +689,7 @@ int DDB::flash() {
     }
     return 0;
 }
-#else
+#elif defined(MCU_ABC)
 int DDB::flash() {
     // utils::debug::printf("flash.\n");
     switch (_regs[2]) {
@@ -671,7 +740,7 @@ int DDB::flash() {
         for (auto i = 0; i < len; i++)
             _regs[2 + i] = *(uint16_t *)(addr + 2 * i);
         _regs[1] = len;
-
+/*
     #ifdef DEBUG    
         utils::debug::printf("CFP2-DCO MCU-ABC\n");
         for (int i = -15; i < 50; i++) {
@@ -689,7 +758,7 @@ int DDB::flash() {
         #endif    
 
     #endif    
-
+*/
     } break;
     case 0x14 /* MCU Software Reset */: {
         NVIC_SystemReset();
@@ -809,14 +878,38 @@ int DDB::dsp() {
     }
     return 0;
 }
-#else
+#elif defined(MCU_ABC)
 int DDB::dsp() {
     // utils::debug::printf("dsp.\n");
     return 0;
 }
 #endif
 
-#if defined(MCU_ABC)
+
+#if defined(MCU_MAIN)
+int DDB::abc(uint16_t _9c00) {
+    // utils::debug::printf("ABC.\n");
+    imc_master.mutex_acquire();
+    while (!imc_master.idle())
+        ;
+    for (int i = 0; i < _regs[1]; i++) {
+        imc_master.regw(0x9c02 + i, _regs[2 + i]);
+    }
+    imc_master.regw(0x9c01, _regs[1]);
+    imc_master.regw(0x9c00, _9c00);
+    //    utils::rtos::delay(1000);
+    while (imc_master.cip())
+        ;
+    int len = imc_master.regr(0x9c01);
+    for (int i = 0; i < len; i++) {
+        _regs[2 + i] = imc_master.regr(0x9c02 + i);
+        // utils::debug::printf("regs[%04x] = %04x\n", 2 + i, _regs[2 + i]);
+    }
+    _regs[1] = len;
+    imc_master.mutex_release();
+    return 0;
+}
+#elif defined(MCU_ABC)
 int DDB::abc(uint16_t _9c00) {
     // utils::debug::printf("ABC.\n");
     switch (_regs[2]) {
@@ -1151,29 +1244,6 @@ int DDB::abc(uint16_t _9c00) {
     };
     return 0;
 }
-#else
-int DDB::abc(uint16_t _9c00) {
-    // utils::debug::printf("ABC.\n");
-    imc_master.mutex_acquire();
-    while (!imc_master.idle())
-        ;
-    for (int i = 0; i < _regs[1]; i++) {
-        imc_master.regw(0x9c02 + i, _regs[2 + i]);
-    }
-    imc_master.regw(0x9c01, _regs[1]);
-    imc_master.regw(0x9c00, _9c00);
-    //    utils::rtos::delay(1000);
-    while (imc_master.cip())
-        ;
-    int len = imc_master.regr(0x9c01);
-    for (int i = 0; i < len; i++) {
-        _regs[2 + i] = imc_master.regr(0x9c02 + i);
-        // utils::debug::printf("regs[%04x] = %04x\n", 2 + i, _regs[2 + i]);
-    }
-    _regs[1] = len;
-    imc_master.mutex_release();
-    return 0;
-}
 #endif
 
 #if defined(MCU_MAIN)
@@ -1227,7 +1297,7 @@ int DDB::laser() {
 #endif
     return 0;
 }
-#else
+#elif defined(MCU_ABC)
 int DDB::laser() {
     // utils::debug::printf("ITLA.\n");
     _regs[1] = 0;
@@ -1363,7 +1433,7 @@ int DDB::cdm(uint16_t _9c00) {
     }
     return 0;
 }
-#else
+#elif defined(MCU_ABC)
 int DDB::cdm(uint16_t _9c00) {
     // utils::debug::printf("CDM.\n");
     switch (_regs[2]) {
@@ -1460,7 +1530,7 @@ int DDB::ltc() {
 #endif
     return 0;
 }
-#else
+#elif defined(MCU_ABC)
 int DDB::ltc() {
     // utils::debug::printf("Ltc3884.\n");
     _regs[1] = 0;
@@ -1468,8 +1538,14 @@ int DDB::ltc() {
 }
 #endif
 
-#if defined(MCU_ABC)
 
+#if defined(MCU_MAIN)
+int DDB::upgrade() {
+    // utils::debug::printf("Upgrade.\n");
+    _regs[1] = 0;
+    return 0;
+}
+#elif defined(MCU_ABC)
 int DDB::upgrade() {
     // utils::debug::printf("Upgrade.\n");
     uint16_t regAddr;
@@ -1613,7 +1689,7 @@ int DDB::upgrade() {
     return ret;
 }
 
-int DDB::ABC_MCU() {
+int DDB::abc_mcu() {
     switch (_regs[2]) {
     case 1: {
         mcu::gpio::ABC_Process_Lowpwr();
@@ -1638,13 +1714,6 @@ int DDB::ABC_MCU() {
         _regs[1] = 0;
         break;
     }
-    return 0;
-}
-
-#else
-int DDB::upgrade() {
-    // utils::debug::printf("Upgrade.\n");
-    _regs[1] = 0;
     return 0;
 }
 #endif
@@ -1756,7 +1825,7 @@ int DDB::apc_x() { // uint16_t _9c00
     }
     return 0;
 }
-#else
+#elif defined(MCU_ABC)
 int DDB::apc_x() { // uint16_t _9c00
     // utils::debug::printf("APC.\n");
     return 0;
@@ -1862,287 +1931,11 @@ int DDB::trace_tone_x() {
     // }
     return 0;
 }
-#endif
-#endif
+#endif //TRACE_TONE_EN
+#endif //MCU_MAIN
 
-/*
+
 #if defined(MCU_MAIN)
-int DDB::cfg_x() {
-    // // utils::debug::printf("cfg_x.\n");
-    // switch (_regs[2]) { // _regs[2]: sub cmd, _regs[1]: payload len
-    // // integer
-    // case app::debug::idx_rxLosSrc:
-    // case app::debug::idx_dsp_use_channel_1:
-    // case app::debug::idx_dsp_use_channel_2:
-    // case app::debug::idx_dsp_mode:
-    //     if (_regs[1] == 1) {
-    //         switch (_regs[2]) {
-    //         case app::debug::idx_rxLosSrc:
-    //             _regs[2] = sys_ddm.rxLosSrc;
-    //             break;
-    //         case app::debug::idx_dsp_use_channel_1:
-    //             _regs[2] = sys_ddm.dsp_use_channel_1;
-    //             break;
-    //         case app::debug::idx_dsp_use_channel_2:
-    //             _regs[2] = sys_ddm.dsp_use_channel_2;
-    //             break;
-    //         case app::debug::idx_dsp_mode:
-    //             _regs[2] = sys_ddm.dsp_mode;
-    //             break;
-    //         }
-    //         _regs[1] = 1;
-    //     } else if (_regs[1] == 2) {
-    //         switch (_regs[2]) {
-    //         case app::debug::idx_rxLosSrc:
-    //             sys_ddm.rxLosSrc = _regs[3];
-    //             break;
-    //         case app::debug::idx_dsp_use_channel_1:
-    //             sys_ddm.dsp_use_channel_1 = _regs[3];
-    //             break;
-    //         case app::debug::idx_dsp_use_channel_2:
-    //             sys_ddm.dsp_use_channel_2 = _regs[3];
-    //             break;
-    //         case app::debug::idx_dsp_mode:
-    //             sys_ddm.dsp_mode = _regs[3];
-    //             break;
-    //         }
-    //         _regs[1] = 0;
-    //     }
-    //     break;
-
-    // // float
-    // case app::debug::idx_txK:
-    // case app::debug::idx_txB:
-    // case app::debug::idx_rxK:
-    // case app::debug::idx_rxB:
-    // case app::debug::idx_vccK:
-    // case app::debug::idx_vccB:
-    // case app::debug::idx_x6Param:
-    // case app::debug::idx_x5Param:
-    // case app::debug::idx_x4Param:
-    // case app::debug::idx_x3Param:
-    // case app::debug::idx_x2Param:
-    // case app::debug::idx_x1Param:
-    // case app::debug::idx_x0Param:
-    //     if (_regs[1] == 1) {
-    //         float v;
-    //         switch (_regs[2]) {
-    //         case app::debug::idx_txK:
-    //             v = sys_ddm.txK;
-    //             break;
-    //         case app::debug::idx_txB:
-    //             v = sys_ddm.txB;
-    //             break;
-    //         case app::debug::idx_rxK:
-    //             v = sys_ddm.rxK;
-    //             break;
-    //         case app::debug::idx_rxB:
-    //             v = sys_ddm.rxB;
-    //             break;
-    //         case app::debug::idx_vccK:
-    //             v = sys_ddm.vccK;
-    //             break;
-    //         case app::debug::idx_vccB:
-    //             v = sys_ddm.vccB;
-    //             break;
-    //         case app::debug::idx_x6Param:
-    //             v = sys_ddm.x6Param;
-    //             break;
-    //         case app::debug::idx_x5Param:
-    //             v = sys_ddm.x5Param;
-    //             break;
-    //         case app::debug::idx_x4Param:
-    //             v = sys_ddm.x4Param;
-    //             break;
-    //         case app::debug::idx_x3Param:
-    //             v = sys_ddm.x3Param;
-    //             break;
-    //         case app::debug::idx_x2Param:
-    //             v = sys_ddm.x2Param;
-    //             break;
-    //         case app::debug::idx_x1Param:
-    //             v = sys_ddm.x1Param;
-    //             break;
-    //         case app::debug::idx_x0Param:
-    //             v = sys_ddm.x0Param;
-    //             break;
-    //         }
-    //         uint16_t b[2];
-    //         memcpy(b, &v, 4);
-    //         _regs[2] = b[0];
-    //         _regs[3] = b[1];
-    //         _regs[1] = 2;
-    //     } else if (_regs[1] == 3) {
-    //         float v;
-    //         uint16_t b[2];
-    //         b[0] = _regs[3];
-    //         b[1] = _regs[4];
-    //         memcpy(&v, b, 4);
-    //         switch (_regs[2]) {
-    //         case app::debug::idx_txK:
-    //             sys_ddm.txK = v;
-    //             break;
-    //         case app::debug::idx_txB:
-    //             sys_ddm.txB = v;
-    //             break;
-    //         case app::debug::idx_rxK:
-    //             sys_ddm.rxK = v;
-    //             break;
-    //         case app::debug::idx_rxB:
-    //             sys_ddm.rxB = v;
-    //             break;
-    //         case app::debug::idx_vccK:
-    //             sys_ddm.vccK = v;
-    //             break;
-    //         case app::debug::idx_vccB:
-    //             sys_ddm.vccB = v;
-    //             break;
-    //         case app::debug::idx_x6Param:
-    //             sys_ddm.x6Param = v;
-    //             break;
-    //         case app::debug::idx_x5Param:
-    //             sys_ddm.x5Param = v;
-    //             break;
-    //         case app::debug::idx_x4Param:
-    //             sys_ddm.x4Param = v;
-    //             break;
-    //         case app::debug::idx_x3Param:
-    //             sys_ddm.x3Param = v;
-    //             break;
-    //         case app::debug::idx_x2Param:
-    //             sys_ddm.x2Param = v;
-    //             break;
-    //         case app::debug::idx_x1Param:
-    //             sys_ddm.x1Param = v;
-    //             break;
-    //         case app::debug::idx_x0Param:
-    //             sys_ddm.x0Param = v;
-    //             break;
-    //         }
-    //         _regs[1] = 0;
-    //     }
-    //     break;
-
-    // default: {
-    // } break;
-    // }
-    return 0;
-}
-#else
-int DDB::cfg_x() {
-    // utils::debug::printf("cfg_x.\n");
-    return 0;
-}
-#endif
-
-int DDB::log_x() {
-    uint16_t idx, len;
-    switch (_regs[2]) { // _regs[2]: sub cmd, _regs[1]: payload len
-    case 0x01:
-        for (int i = 0; i < logSize; i++) {
-            _regs[i + 2] = *(logBuf + i);
-        }
-        _regs[1] = logSize; // len
-        break;
-    default:
-        break;
-    }
-    return 0;
-}
-*/
-
-#if defined MCU_ABC
-void DDB::spin() {
-    uint64_t epoch = epoch = ::sys_hrc.current();
-    uint64_t span;
-    uint16_t val;
-    while (true) {
-        if (global_ddb_put_flag) {
-            val = global_ddb_put_val;
-            global_ddb_put_flag = false;
-            task_ddbg.cmdDecode(val);
-        } else {
-            utils::rtos::delay(1);
-        }
-    }
-}
-
-void DDB::cmdDecode(uint16_t val) {
-    int ret = 0;
-    switch ((DDB_CMD_CODE)val) {
-    case DDB_CMD_CODE::I2C1:
-        ret = i2c1();
-        break;
-    case DDB_CMD_CODE::SPI:
-        ret = spi();
-        break;
-    case DDB_CMD_CODE::IMC:
-        ret = imc();
-        break;
-    case DDB_CMD_CODE::VERSION:
-        ret = ver();
-        break;
-    case DDB_CMD_CODE::DIN:
-        ret = din();
-        break;
-    case DDB_CMD_CODE::DOUT:
-        ret = dout();
-        break;
-    case DDB_CMD_CODE::AIN:
-        ret = ain();
-        break;
-    case DDB_CMD_CODE::AOUT:
-        ret = aout();
-        break;
-    case DDB_CMD_CODE::FLASH:
-        ret = flash();
-        break;
-    case DDB_CMD_CODE::DSP:
-        ret = dsp();
-        break;
-    case DDB_CMD_CODE::ABC:
-        ret = abc(val);
-        break;
-    case DDB_CMD_CODE::LASER:
-        ret = laser();
-        break;
-    // case DDB_CMD_CODE::LOG:
-    //     ret = log_x();
-    //     break;
-    case DDB_CMD_CODE::CDM:
-        ret = cdm(val);
-        break;
-    case DDB_CMD_CODE::LTC:
-        ret = ltc();
-        break;
-    case DDB_CMD_CODE::UPGRADE:
-        ret = upgrade();
-        break;
-    case DDB_CMD_CODE::ABC_MCU:
-        ret = ABC_MCU();
-        break;
-    default:
-        ret = -1;
-    }
-    if (ret > 0) {
-        _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) |
-                    ((uint8_t)DDB_CF_MESSAGE::CMD_EXEC_ERR);
-    } else if (ret < 0) {
-        _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) |
-                    ((uint8_t)DDB_CF_MESSAGE::UNKNOWN_CMD);
-    } else {
-        _regs[0] = ((uint8_t)DDB_STATUS::CMD_COMPLETED_SUCCEED << 8) |
-                    ((uint8_t)DDB_CCS_MESSAGE::NO_SPECIFIC_MSG);
-    }
-}
-
-DDB::DDB()
-    : utils::ActiveObject{"DDB", osPriorityISR, DDB_STACKSIZE}
-    //,_mq{1, 2, nullptr} 
-{
-    initialize();
-}
-#else
 void DDB::cmdDecode(uint16_t val) {
     if (CRC_EN) {
         uint16_t len = _regs[1] + 2;
@@ -2160,8 +1953,8 @@ void DDB::cmdDecode(uint16_t val) {
         _regs[0] = ((uint8_t)DDB_STATUS::CMD_IN_PROGRESS << 8) | ((uint8_t)DDB_CIP_MESSAGE::CMD_EXEC);
         int ret = 0;
         switch ((DDB_CMD_CODE)val) {
-        case DDB_CMD_CODE::I2C1:
-            ret = i2c1();
+        case DDB_CMD_CODE::I2C2:
+            ret = i2c2();
             break;
         case DDB_CMD_CODE::SPI:
             ret = spi();
@@ -2242,6 +2035,9 @@ DDB::DDB()
 }
 
 void DDB::spin() {
+#if !HAS_TASK_DDB
+    return;
+#endif
     uint64_t epoch = epoch = ::sys_hrc.current();
     uint64_t span;
     uint16_t val;
@@ -2255,7 +2051,100 @@ void DDB::spin() {
         }
     }
 }
+#elif defined(MCU_ABC)
+void DDB::spin() {
+#if !HAS_TASK_DDB
+    return;
+#endif
+    uint64_t epoch = epoch = ::sys_hrc.current();
+    uint64_t span;
+    uint16_t val;
+    while (true) {
+        if (global_ddb_put_flag) {
+            val = global_ddb_put_val;
+            global_ddb_put_flag = false;
+            task_ddbg.cmdDecode(val);
+        } else {
+            utils::rtos::delay(1);
+        }
+    }
+}
 
+void DDB::cmdDecode(uint16_t val) {
+    int ret = 0;
+    switch ((DDB_CMD_CODE)val) {
+    case DDB_CMD_CODE::I2C2:
+        ret = i2c2();
+        break;
+    case DDB_CMD_CODE::SPI:
+        ret = spi();
+        break;
+    case DDB_CMD_CODE::IMC:
+        ret = imc();
+        break;
+    case DDB_CMD_CODE::VERSION:
+        ret = ver();
+        break;
+    case DDB_CMD_CODE::DIN:
+        ret = din();
+        break;
+    case DDB_CMD_CODE::DOUT:
+        ret = dout();
+        break;
+    case DDB_CMD_CODE::AIN:
+        ret = ain();
+        break;
+    case DDB_CMD_CODE::AOUT:
+        ret = aout();
+        break;
+    case DDB_CMD_CODE::FLASH:
+        ret = flash();
+        break;
+    case DDB_CMD_CODE::DSP:
+        ret = dsp();
+        break;
+    case DDB_CMD_CODE::ABC:
+        ret = abc(val);
+        break;
+    case DDB_CMD_CODE::LASER:
+        ret = laser();
+        break;
+    // case DDB_CMD_CODE::LOG:
+    //     ret = log_x();
+    //     break;
+    case DDB_CMD_CODE::CDM:
+        ret = cdm(val);
+        break;
+    case DDB_CMD_CODE::LTC:
+        ret = ltc();
+        break;
+    case DDB_CMD_CODE::UPGRADE:
+        ret = upgrade();
+        break;
+    case DDB_CMD_CODE::ABC_MCU:
+        ret = abc_mcu();
+        break;
+    default:
+        ret = -1;
+    }
+    if (ret > 0) {
+        _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) |
+                    ((uint8_t)DDB_CF_MESSAGE::CMD_EXEC_ERR);
+    } else if (ret < 0) {
+        _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) |
+                    ((uint8_t)DDB_CF_MESSAGE::UNKNOWN_CMD);
+    } else {
+        _regs[0] = ((uint8_t)DDB_STATUS::CMD_COMPLETED_SUCCEED << 8) |
+                    ((uint8_t)DDB_CCS_MESSAGE::NO_SPECIFIC_MSG);
+    }
+}
+
+DDB::DDB()
+    : utils::ActiveObject{"DDB", osPriorityISR, DDB_STACKSIZE}
+    //,_mq{1, 2, nullptr} 
+{
+    initialize();
+}
 #endif
 } // namespace debug
 } // namespace app

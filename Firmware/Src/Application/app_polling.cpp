@@ -1132,6 +1132,9 @@ uint16_t glb_alrm_summary() {
 }
 
 void POLLING::spin() {
+#if !HAS_TASK_POLLING
+    return;
+#endif
 #ifdef DEBUG
     utils::debug::Profiling p;
 #endif
@@ -1237,6 +1240,9 @@ POLLING_SLOW::POLLING_SLOW() : utils::ActiveObject{"POLLSLOW", osPriorityBelowNo
 }
 
 void POLLING_SLOW::spin() {
+#if !HAS_TASK_POLLSLOW
+    return;
+#endif
 #ifdef DEBUG
     utils::debug::Profiling p;
 #endif

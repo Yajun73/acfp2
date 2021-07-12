@@ -62,13 +62,12 @@ class SPI_BasicMaster {
 
     int tx(const uint8_t *, size_t);
     int rx(uint8_t *, size_t);
-    int xic(const uint8_t *, uint8_t *, size_t);
-
-    uint16_t status(void) { return _spi->STAT; }
-
+    int xic(const uint8_t *, uint8_t *, size_t); 
     void isr();
+    
     int configure(uint32_t iConfig);
     uint16_t configure() { return _spi->CTL;}
+    uint16_t status(void) { return _spi->STAT; }
     int baudrate(int clk_div);
     void reset();
 

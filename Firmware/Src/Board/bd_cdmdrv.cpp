@@ -40,7 +40,7 @@
 */
 
 #include <cassert>
-
+#include "prj_common.h"
 #include "bd_cdmdrv.h"
 #include "oc_cdm.h"
 #include "util_debug.h"
@@ -148,6 +148,9 @@ void Driver::set_digital(void) {
 }
 
 uint16_t Driver::drv_type() {
+#if !HAS_CDM
+    return 0;
+#endif
     if (_drv_type) {
         return _drv_type;
     }
@@ -159,6 +162,9 @@ uint16_t Driver::drv_type() {
 }
 
 void Driver::gain(uint16_t ch, uint16_t g) {
+#if !HAS_CDM
+    return;
+#endif
     uint32_t regv;
     if (oc::cdm::CDM::MACOM_DRV == drv_type()) {
         uint16_t regaddrs[4] = {0x040a, 0x050a, 0x60a, 0x70a};
@@ -176,6 +182,9 @@ void Driver::gain(uint16_t ch, uint16_t g) {
 }
 
 uint16_t Driver::gain(uint16_t ch) {
+#if !HAS_CDM
+    return 0;
+#endif
     if (oc::cdm::CDM::MACOM_DRV == drv_type()) {
         uint16_t regaddrs[4] = {0x040B, 0x050B, 0x60B, 0x70B};
         return regr(regaddrs[ch]);
@@ -189,6 +198,9 @@ uint16_t Driver::gain(uint16_t ch) {
 }
 
 void Driver::peakctl(uint16_t ch, uint16_t p) {
+#if !HAS_CDM
+    return;
+#endif
     uint32_t regv;
     if (oc::cdm::CDM::MACOM_DRV == drv_type()) {
         uint16_t regaddrs[4] = {0x040c, 0x050c, 0x60c, 0x70c};
@@ -206,6 +218,9 @@ void Driver::peakctl(uint16_t ch, uint16_t p) {
 }
 
 uint16_t Driver::peakctl(uint16_t ch) {
+#if !HAS_CDM
+    return 0;
+#endif
     if (oc::cdm::CDM::MACOM_DRV == drv_type()) {
         uint16_t regaddrs[4] = {0x040d, 0x050d, 0x60d, 0x70d};
         return regr(regaddrs[ch]);
@@ -219,6 +234,9 @@ uint16_t Driver::peakctl(uint16_t ch) {
 }
 
 uint16_t Driver::peak_detector(uint16_t ch) {
+#if !HAS_CDM
+    return 0;
+#endif
     if (oc::cdm::CDM::MACOM_DRV == drv_type()) {
         uint16_t regaddrs[4] = {0x0405, 0x0407, 0x505, 0x507};
         return regr(regaddrs[ch]);

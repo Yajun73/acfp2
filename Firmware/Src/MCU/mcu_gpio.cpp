@@ -376,13 +376,13 @@ void Ext_Int9_Handler(void) {
     if (mcu::gpio::State::HIGH == low_pwr_m.state()) {
         sys_msa.internal_bits_write(0xb010, 1 << 4, 1 << 4);
         // dsp_canopus.reset_state();
-        if (task_fsm.is_HighPowerUp()) {
+        if (task_fsm.is_HighPowerDown()||task_fsm.is_HighPowerUp()||task_fsm.is_TxOff()) {
             // task_dip.lowpwr_int_inHiPwrUp();
-            pin_dip.lowpwr_int_inHiPwrUp();
-        } else if (task_fsm.is_txOffOrAbove()) {
+            pin_dip.lowpwr_int_ToHiPwrDown(); //goto highPowerDown
+        } else if (task_fsm.is_TxTurnOff()||task_fsm.is_TxTurnOn()||task_fsm.is_Ready()) {     
             // task_dip.lowpwr_int();
-            pin_dip.lowpwr_int();
-        }        
+            pin_dip.lowpwr_int_ToTxTurnOff();   //goto tx-turn-off
+        }       
         // task_fsm.post_event(utils::cfpmsa::fsm::FSM::MOD_LOPWRs_Asserted);
     } else {
         sys_msa.internal_bits_write(0xb010, 1 << 4, 0 << 4);

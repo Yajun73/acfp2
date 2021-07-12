@@ -157,7 +157,7 @@ SPI_BasicMaster::SPI_BasicMaster(ADI_SPI_TypeDef *spi)
     }
 
 }
-#if 1 //qdd
+// #if 1 //qdd
 void SPI_BasicMaster::isr(void) {
     int status = _spi->STAT;
 
@@ -183,75 +183,75 @@ void SPI_BasicMaster::isr(void) {
         }
     }
 }
-#elif 0
-void SPI_BasicMaster::isr(void) {
-    int status = SpiSta(_spi);
-    if (status & (1 << 5 /* Bit5: Tx */)) {
-        if (nullptr != _tx_ptr) {
-            if (_state == 1 || _state == 3) {
-                if (_tx_idx < _tx_len) {
-                    SpiTx(_spi, _tx_ptr[_tx_idx++]);
-                    if (_tx_idx == _tx_len)
-                        _state = 0;
-                } else {
-                    _state = 0;
-                }
-            }
-        }
-    }
-    if (status & (1 << 6 /* Bit6: Rx */)) {
-        if (nullptr != _rx_ptr) {
-            if (_state == 2 || _state == 3) {
-                if (_rx_idx < _rx_len) {
-                    _rx_ptr[_rx_idx++] = SpiRx(_spi);
-                    if (_rx_len == _rx_idx)
-                        _state = 0;
-                }
-                // if ((256 == _rx_idx) && (_rx_len > 256)) {
-                //     SpiCount(_spi, _rx_len - 256, 1,0);
-                // }
-            }
-        }
-    }
-}
-#else
-void SPI_BasicMaster::isr(void) {
-    int status = SpiSta(_spi);
-    // _spi->STAT = status;
-    if ((status & (1 << 5 /* Bit5: Tx */))){
-        if (nullptr != _tx_ptr) {
-            if (_state == 1 || _state == 3) {
-                if (_tx_idx < _tx_len) {
-                    SpiTx(_spi, _tx_ptr[_tx_idx++]);
-                    if (_tx_idx == _tx_len){               
-                        _state = 0;
-                    }
+// #elif 0
+// void SPI_BasicMaster::isr(void) {
+//     int status = SpiSta(_spi);
+//     if (status & (1 << 5 /* Bit5: Tx */)) {
+//         if (nullptr != _tx_ptr) {
+//             if (_state == 1 || _state == 3) {
+//                 if (_tx_idx < _tx_len) {
+//                     SpiTx(_spi, _tx_ptr[_tx_idx++]);
+//                     if (_tx_idx == _tx_len)
+//                         _state = 0;
+//                 } else {
+//                     _state = 0;
+//                 }
+//             }
+//         }
+//     }
+//     if (status & (1 << 6 /* Bit6: Rx */)) {
+//         if (nullptr != _rx_ptr) {
+//             if (_state == 2 || _state == 3) {
+//                 if (_rx_idx < _rx_len) {
+//                     _rx_ptr[_rx_idx++] = SpiRx(_spi);
+//                     if (_rx_len == _rx_idx)
+//                         _state = 0;
+//                 }
+//                 // if ((256 == _rx_idx) && (_rx_len > 256)) {
+//                 //     SpiCount(_spi, _rx_len - 256, 1,0);
+//                 // }
+//             }
+//         }
+//     }
+// }
+// #else
+// void SPI_BasicMaster::isr(void) {
+//     int status = SpiSta(_spi);
+//     // _spi->STAT = status;
+//     if ((status & (1 << 5 /* Bit5: Tx */))){
+//         if (nullptr != _tx_ptr) {
+//             if (_state == 1 || _state == 3) {
+//                 if (_tx_idx < _tx_len) {
+//                     SpiTx(_spi, _tx_ptr[_tx_idx++]);
+//                     if (_tx_idx == _tx_len){               
+//                         _state = 0;
+//                     }
                     
-                } else {
-                    _state = 0;
-                }
-            }
-        }
-    }
-    if ((status & (1 << 6 /* Bit6: Rx */ ))){
-        if (nullptr != _rx_ptr) {
-            if (_state == 2 || _state == 3) {
-                if (_rx_idx < _rx_len) {
-                    if(_rx_idx == (_rx_len -1)){//the last byte
-                        _spi->CTL |= BITM_SPI_CTL_TIM;//disable read trig transfer
-                    }
-                    _rx_ptr[_rx_idx++] = SpiRx(_spi);
-                    if (_rx_len == _rx_idx){
-                        SpiCfg(_spi, 0, 0, 0);//disable spi master to solve isr cannot stop issue
-                        _state = 0;
-                    }
-                }
-            }
-        }
-    }
-    _spi->STAT = status;
-}
-#endif
+//                 } else {
+//                     _state = 0;
+//                 }
+//             }
+//         }
+//     }
+//     if ((status & (1 << 6 /* Bit6: Rx */ ))){
+//         if (nullptr != _rx_ptr) {
+//             if (_state == 2 || _state == 3) {
+//                 if (_rx_idx < _rx_len) {
+//                     if(_rx_idx == (_rx_len -1)){//the last byte
+//                         _spi->CTL |= BITM_SPI_CTL_TIM;//disable read trig transfer
+//                     }
+//                     _rx_ptr[_rx_idx++] = SpiRx(_spi);
+//                     if (_rx_len == _rx_idx){
+//                         SpiCfg(_spi, 0, 0, 0);//disable spi master to solve isr cannot stop issue
+//                         _state = 0;
+//                     }
+//                 }
+//             }
+//         }
+//     }
+//     _spi->STAT = status;
+// }
+// #endif
 //BITM_SPI_CTL_CSRST
 int SPI_BasicMaster::configure(uint32_t iConfig) { return SpiCfg(_spi, 0, BITM_SPI_CTL_MASEN, iConfig); }
 
@@ -289,48 +289,48 @@ void SPI_BasicMaster::reset(){
         NVIC_EnableIRQ(SPI2_IRQn);
     }
 }
-#if 0 //qdd
-int SPI_BasicMaster::tx(const uint8_t *data, size_t len) {
-    SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
-    SpiRxFifoFlush(_spi, BITM_SPI_CTL_RFLUSH);
-    _tx_ptr = data;
-    _tx_len = len;
-    _tx_idx = 0;
-    _state = 1;
-    uint64_t startTime = sys_hrc.current();
-    uint64_t curTime = 0;
-    SpiCount(_spi, len, 1, 0);
-    SpiTx(_spi, _tx_ptr[_tx_idx++]);
-    while (_state){
-        if(sys_hrc.gettime_diff(startTime) > SPI_TIMEOUT_IN_SECONDS*sys_hrc.SEC_TICKS){//5 200ns*5*1000*1000
-            if (_state){
-                _tx_ptr = nullptr;
-                _tx_len = 0;
-                _tx_idx = 0;
-                SpiRxFifoFlush(_spi, 0);
-                SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
+// #if 0 //qdd
+// int SPI_BasicMaster::tx(const uint8_t *data, size_t len) {
+//     SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
+//     SpiRxFifoFlush(_spi, BITM_SPI_CTL_RFLUSH);
+//     _tx_ptr = data;
+//     _tx_len = len;
+//     _tx_idx = 0;
+//     _state = 1;
+//     uint64_t startTime = sys_hrc.current();
+//     uint64_t curTime = 0;
+//     SpiCount(_spi, len, 1, 0);
+//     SpiTx(_spi, _tx_ptr[_tx_idx++]);
+//     while (_state){
+//         if(sys_hrc.gettime_diff(startTime) > SPI_TIMEOUT_IN_SECONDS*sys_hrc.SEC_TICKS){//5 200ns*5*1000*1000
+//             if (_state){
+//                 _tx_ptr = nullptr;
+//                 _tx_len = 0;
+//                 _tx_idx = 0;
+//                 SpiRxFifoFlush(_spi, 0);
+//                 SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
                 
-                _spi->CTL &= ~BITM_SPI_CTL_SPIEN;//disable spi
-                sys_hrc.wait_us(1000);
-                _spi->CTL |= BITM_SPI_CTL_SPIEN;//enable spi
+//                 _spi->CTL &= ~BITM_SPI_CTL_SPIEN;//disable spi
+//                 sys_hrc.wait_us(1000);
+//                 _spi->CTL |= BITM_SPI_CTL_SPIEN;//enable spi
                 
                 
-                return SPI_RETURN_ERROR;
-            } 
-        }
-    }
-    while(_spi->FIFOSTAT & BITM_SPI_FIFOSTAT_TX)
-        ;
+//                 return SPI_RETURN_ERROR;
+//             } 
+//         }
+//     }
+//     while(_spi->FIFOSTAT & BITM_SPI_FIFOSTAT_TX)
+//         ;
 
-    _tx_ptr = nullptr;
-    _tx_len = 0;
-    _tx_idx = 0;
-    SpiRxFifoFlush(_spi, 0);
-    SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
-    sys_hrc.wait_us(1); // wait 1us to make sure the last byte send out. suppose 10MHz, 0.8us for one byte
-    return SPI_RETURN_OK;
-}
-#else //cfp2
+//     _tx_ptr = nullptr;
+//     _tx_len = 0;
+//     _tx_idx = 0;
+//     SpiRxFifoFlush(_spi, 0);
+//     SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
+//     sys_hrc.wait_us(1); // wait 1us to make sure the last byte send out. suppose 10MHz, 0.8us for one byte
+//     return SPI_RETURN_OK;
+// }
+// #else //cfp2
 
 int SPI_BasicMaster::tx(const uint8_t *data, size_t len) {
     uint8_t count = 0;
@@ -370,48 +370,49 @@ loop:
     SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
     return SPI_RETURN_OK;
 }
-#endif
-#if 0 //qdd
-int SPI_BasicMaster::rx(uint8_t *data, size_t len) {
-    SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
-    SpiTxFifoFlush(_spi, BITM_SPI_CTL_TFLUSH);
-    _rx_ptr = data;
-    _rx_len = len;
-    _rx_idx = 0;
-    _state = 2;
-    uint64_t startTime = sys_hrc.current();
-    //    SpiTx(_spi, 0);
-    SpiCount(_spi, len, 1, 0);
-    _spi->CTL &= ~BITM_SPI_CTL_TIM;//disable read trig transfer
-    // rxTrig = true;
-    // SpiTx(_spi, 0);
-    SpiRx(_spi);
-    // while (_state){
-    while (_rx_idx < _rx_len){
-       if(sys_hrc.gettime_diff(startTime) > SPI_TIMEOUT_IN_SECONDS*sys_hrc.SEC_TICKS){//5 200ns*5*1000*1000
-           if (_rx_idx < _rx_len){
-                _rx_ptr = nullptr;
-                _rx_len = 0;
-                _rx_idx = 0;
-                SpiTxFifoFlush(_spi, 0);
-                SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
-           
-                _spi->CTL &= ~BITM_SPI_CTL_SPIEN;//disable spi
-                sys_hrc.wait_us(1000);
-                _spi->CTL |= BITM_SPI_CTL_SPIEN;//enable spi
+// #endif
 
-                return SPI_RETURN_ERROR;
-           }        
-       }
-    }
-    _rx_ptr = nullptr;
-    _rx_len = 0;
-    _rx_idx = 0;
-    SpiTxFifoFlush(_spi, 0);
-    SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
-    return SPI_RETURN_OK;
-}
-#else //cfp2
+// #if 0 //qdd
+// int SPI_BasicMaster::rx(uint8_t *data, size_t len) {
+//     SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
+//     SpiTxFifoFlush(_spi, BITM_SPI_CTL_TFLUSH);
+//     _rx_ptr = data;
+//     _rx_len = len;
+//     _rx_idx = 0;
+//     _state = 2;
+//     uint64_t startTime = sys_hrc.current();
+//     //    SpiTx(_spi, 0);
+//     SpiCount(_spi, len, 1, 0);
+//     _spi->CTL &= ~BITM_SPI_CTL_TIM;//disable read trig transfer
+//     // rxTrig = true;
+//     // SpiTx(_spi, 0);
+//     SpiRx(_spi);
+//     // while (_state){
+//     while (_rx_idx < _rx_len){
+//        if(sys_hrc.gettime_diff(startTime) > SPI_TIMEOUT_IN_SECONDS*sys_hrc.SEC_TICKS){//5 200ns*5*1000*1000
+//            if (_rx_idx < _rx_len){
+//                 _rx_ptr = nullptr;
+//                 _rx_len = 0;
+//                 _rx_idx = 0;
+//                 SpiTxFifoFlush(_spi, 0);
+//                 SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
+           
+//                 _spi->CTL &= ~BITM_SPI_CTL_SPIEN;//disable spi
+//                 sys_hrc.wait_us(1000);
+//                 _spi->CTL |= BITM_SPI_CTL_SPIEN;//enable spi
+
+//                 return SPI_RETURN_ERROR;
+//            }        
+//        }
+//     }
+//     _rx_ptr = nullptr;
+//     _rx_len = 0;
+//     _rx_idx = 0;
+//     SpiTxFifoFlush(_spi, 0);
+//     SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
+//     return SPI_RETURN_OK;
+// }
+// #else //cfp2
 int SPI_BasicMaster::rx(uint8_t *data, size_t len) {
     uint8_t count = 0;
 loop:
@@ -450,7 +451,7 @@ loop:
     SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
     return SPI_RETURN_OK;
 }
-#endif
+// #endif
 
 int SPI_BasicMaster::xic(const uint8_t *tx_data, uint8_t *rx_data, size_t len) {
     SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);

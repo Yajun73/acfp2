@@ -47,7 +47,7 @@
  */
 #pragma once
 #include <stdint.h>
-
+#include "prj_common.h"
 #include "mcu_gpio.h"
 #include "mcu_spi.h"
 #include "util_rtos.h"
@@ -391,7 +391,7 @@ class S25FL064 {
 
     U32 cfg_table_read(U32 address, U8 *data, U32 count) {
         // read(CFG_TABLE_START_ADDR + address, data, count);
-        read(address, data, count);
+        return read(address, data, count);
     }
 
     bool wip(void); //WIP(write in progress)

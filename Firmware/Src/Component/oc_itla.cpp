@@ -41,7 +41,7 @@
 
 #include <string.h>
 #include "GptLib.h"
-
+#include "prj_common.h"
 #include "app_ddm.h"
 #include "app_msa.h"
 #include "app_vio.h"
@@ -107,6 +107,9 @@ bool ITLA::read_is_untrusted() {
 }
 
 uint32_t ITLA::read(uint8_t regaddr) {
+#if !HAS_ITLA
+    return 0;
+#endif
     mutex_acquire();
 
     int result;
@@ -156,6 +159,9 @@ loop:
 }
 
 uint32_t ITLA::write(uint8_t regaddr, uint16_t regval) {
+#if !HAS_ITLA
+    return 0;
+#endif
     mutex_acquire();
 
     if (regaddr == CMD_CHANNEL) {

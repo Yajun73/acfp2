@@ -1544,12 +1544,12 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
 
     if (b010Val.bit.softLpwr_RW != b010OldVal.bit.softLpwr_RW) {
         if (b010Val.bit.softLpwr_RW) {
-            if (task_fsm.is_HighPowerUp()) {
+            if (task_fsm.is_HighPowerDown()||task_fsm.is_HighPowerUp()||task_fsm.is_TxOff()) {
                 // task_dip.lowpwr_int_inHiPwrUp();
-                pin_dip.lowpwr_int_inHiPwrUp();
-            } else if (task_fsm.is_txOffOrAbove()) {
+                pin_dip.lowpwr_int_ToHiPwrDown(); //goto highPowerDown
+            } else if (task_fsm.is_TxTurnOff()||task_fsm.is_TxTurnOn()||task_fsm.is_Ready()) {     
                 // task_dip.lowpwr_int();
-                pin_dip.lowpwr_int();
+                pin_dip.lowpwr_int_ToTxTurnOff();   //goto tx-turn-off
             }
         } else {
             if (task_fsm.is_LowPwr()) {

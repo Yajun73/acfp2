@@ -45,30 +45,32 @@
 #include "util_debug.h"
 #include <stdint.h>
 #include "app_vio.h"
+#include "mcu_flash.h"
 namespace app {
 namespace debug {
 
 // keep consistent with config.py
-static const uint16_t idx_txK = 86;
-static const uint16_t idx_txB = 90;
-static const uint16_t idx_rxK = 94;
-static const uint16_t idx_rxB = 98;
-static const uint16_t idx_vccK = 102;
-static const uint16_t idx_vccB = 106;
-static const uint16_t idx_x6Param = 130; 
-static const uint16_t idx_x5Param = 135; 
-static const uint16_t idx_x4Param = 140; 
-static const uint16_t idx_x3Param = 145; 
-static const uint16_t idx_x2Param = 150;
-static const uint16_t idx_x1Param = 155; 
-static const uint16_t idx_x0Param = 160; 
-static const uint16_t idx_rxLosSrc = 200;
-static const uint16_t idx_dsp_use_channel_1 = 260;
-static const uint16_t idx_dsp_use_channel_2 = 261;
-static const uint16_t idx_dsp_mode = 262;
+// static const uint16_t idx_txK = 86;
+// static const uint16_t idx_txB = 90;
+// static const uint16_t idx_rxK = 94;
+// static const uint16_t idx_rxB = 98;
+// static const uint16_t idx_vccK = 102;
+// static const uint16_t idx_vccB = 106;
+// static const uint16_t idx_x6Param = 130; 
+// static const uint16_t idx_x5Param = 135; 
+// static const uint16_t idx_x4Param = 140; 
+// static const uint16_t idx_x3Param = 145; 
+// static const uint16_t idx_x2Param = 150;
+// static const uint16_t idx_x1Param = 155; 
+// static const uint16_t idx_x0Param = 160; 
+// static const uint16_t idx_rxLosSrc = 200;
+// static const uint16_t idx_dsp_use_channel_1 = 260;
+// static const uint16_t idx_dsp_use_channel_2 = 261;
+// static const uint16_t idx_dsp_mode = 262;
 
 class DDB : public utils::ActiveObject {
   public:
+/*
 #if defined(MCU_ABC)
     enum class AOUT_ID : uint8_t {
         PH_XI_AC_DAC, // VDAC0
@@ -94,7 +96,7 @@ class DDB : public utils::ActiveObject {
         ABC_VGA_R,
         ID_MAX};
 #endif
-
+*/
     enum class DDB_STATUS : uint8_t { IDLE,
                                       CMD_COMPLETED_SUCCEED,
                                       CMD_IN_PROGRESS,
@@ -119,7 +121,7 @@ class DDB : public utils::ActiveObject {
     };
 
     enum class DDB_CMD_CODE : uint16_t {
-        I2C1 = 0x0e01,
+        I2C2 = 0x0e01,
         SPI = 0x0e02,
         IMC = 0x0e03,
         APC = 0x0e04,
@@ -143,11 +145,12 @@ class DDB : public utils::ActiveObject {
 
     static constexpr int DDB_BASEADDR = 0x9C00;
     static constexpr int DDB_SIZE = 0x200;
-
-#if defined(MCU_ABC)
-    static constexpr int DDB_STACKSIZE = 4096;
-#else
+    static constexpr int DDB_INPROCESS = 0x0203;
+    static constexpr int DDB_IDLE = 0x0001;
+#if defined(MCU_MAIN)
     static constexpr int DDB_STACKSIZE = 7 * 128;
+#elif defined(MCU_ABC)
+    static constexpr int DDB_STACKSIZE = 4096;
 #endif
     static constexpr bool CRC_EN = false;
 
@@ -165,7 +168,7 @@ class DDB : public utils::ActiveObject {
 
     void spin(void);
 
-    int i2c1();
+    int i2c2();
     int spi();
     int imc();
     int ver();
@@ -181,7 +184,7 @@ class DDB : public utils::ActiveObject {
     int ltc();
     int upgrade();
     int apc_x();
-    int ABC_MCU();
+    int abc_mcu();
 #if TRACE_TONE_EN      
     int trace_tone_x();
 #endif    
@@ -190,7 +193,7 @@ class DDB : public utils::ActiveObject {
 
 
 #if defined(MCU_ABC)
-    unsigned long long fwDownloadAddr = 0x20000;
+    unsigned long long fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
 #endif
 
     // utils::rtos::message_queue _mq;

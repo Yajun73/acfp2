@@ -39,6 +39,7 @@
 
 */
 #include <cstring>
+#include "prj_common.h"
 #include "bd_s25fl064.h"
 #include "util_crc.h"
 #include "util_clock.h"
@@ -273,6 +274,9 @@ U32 S25FL064::program_page(U32 address, const U8 *data, U32 count) {
 }
 
 int S25FL064::tx(const uint8_t *data, size_t len) {
+#if !HAS_S25FL064
+    return -1;
+#endif
     //    _cs.state(mcu::gpio::State::LOW);
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | 
                     BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
@@ -281,6 +285,9 @@ int S25FL064::tx(const uint8_t *data, size_t len) {
 }
 
 int S25FL064::rx(uint8_t *data, size_t len) {
+#if !HAS_S25FL064
+    return -1;
+#endif
     //    _cs.state(mcu::gpio::State::LOW);
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | 
                 BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
@@ -289,6 +296,9 @@ int S25FL064::rx(uint8_t *data, size_t len) {
 }
 
 int S25FL064::trx(const uint8_t *tx_data, size_t tx_len, uint8_t *rx_data, size_t rx_len) {
+#if !HAS_S25FL064
+    return -1;
+#endif    
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | 
                 BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
     _cs.state(mcu::gpio::State::LOW);

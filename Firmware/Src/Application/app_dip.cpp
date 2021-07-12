@@ -127,6 +127,9 @@ void DIP::write(uint16_t addr, uint16_t val, uint16_t old_val) {
 }
 
 void DIP::spin() {
+#if !HAS_TASK_DIP
+    return;
+#endif
     utils::rtos::thread::threadStartReleaseMutex();
     uint16_t data[4];
 
@@ -163,7 +166,7 @@ void DIP::spin() {
 DIP::DIP() : utils::ActiveObject{"DIP", osPriorityRealtime, DIP_STACKSIZE} {
 }
 
-void PIN_DIP::lowpwr_int_inHiPwrUp() {
+void PIN_DIP::lowpwr_int_ToHiPwrDown() {
     uint16_t data[4];
     data[0] = LPWR_INT_ACTION;
     data[1] = 0;
@@ -172,7 +175,7 @@ void PIN_DIP::lowpwr_int_inHiPwrUp() {
     _mq.put(data, 0, 0);
 }
 
-void PIN_DIP::lowpwr_int() {
+void PIN_DIP::lowpwr_int_ToTxTurnOff() {
     uint16_t data[4];
     data[0] = LPWR_INT_ACTION;
     data[1] = 1;
@@ -191,6 +194,9 @@ void PIN_DIP::fault_int() {
 }
 
 void PIN_DIP::spin() {
+#if !HAS_TASK_PDIP
+    return;
+#endif
     utils::rtos::thread::threadStartReleaseMutex();
     uint16_t data[4];
     while (true) {

@@ -40,7 +40,7 @@
 */
 
 #include <cmath>
-
+#include "prj_common.h"
 #include "app_ddm.h"
 #include "app_vio.h"
 #include "bd_s25fl064.h"
@@ -110,6 +110,9 @@ TEC::TEC()
 }
 
 void TEC::wait_tec_reach_target(uint32_t timeout_ms, bool need_fault) {
+#if !HAS_CDM
+    return;
+#endif
     int tec_timeout = 0;
     float temp;
     while (fabs((temp = x()) - target()) > 5.0f) {
@@ -134,6 +137,9 @@ constexpr float TEMP_DELTA = 2.0f;
 constexpr float TEMP_THRESHOLD = 75.0f;
 constexpr int TEMP_THRESHOLD_TIMES = 10;
 void TEC::spin(void) {
+#if !HAS_TASK_TEC
+    return;
+#endif
     int overtemp_times = 0;
     float temp;
     while (true) {
@@ -201,6 +207,9 @@ CDM::CDM()
       pw{false} {}
 
 void CDM::get_vb_from_freq(void) {
+#if !HAS_CDM
+    return;
+#endif
     float val_vbx, val_vby;
     val_vbx = sys_ddm.vb_x_k * sys_ddm.itla_thz + sys_ddm.vb_x_b;
     val_vby = sys_ddm.vb_y_k * sys_ddm.itla_thz + sys_ddm.vb_y_b;
@@ -236,11 +245,17 @@ void CDM::get_vb_from_freq(void) {
 }
 
 void CDM::comove_eq(float x, float y) {
+#if !HAS_CDM
+    return;
+#endif
     eqx.aval(x);
     eqy.aval(y);
 }
 
 void CDM::comove_vbeq(float oldv, float newv) {
+#if !HAS_CDM
+    return;
+#endif
     if (newv > oldv) {
         auto step_vx = (newv - oldv) / 8.0f;
         auto step_vy = (newv - oldv) / 8.0f;
@@ -270,6 +285,9 @@ void CDM::comove_vbeq(float oldv, float newv) {
 }
 
 void CDM::change_vb(void) {
+#if !HAS_CDM
+    return;
+#endif
     if (!pw)
         return;
     auto orig_vbx = sys_ddm.VBx;
@@ -281,6 +299,9 @@ void CDM::change_vb(void) {
 }
 
 void CDM::power(bool state) {
+#if !HAS_CDM
+    return;
+#endif
     app::vio::AOUT ph_xi_dac(app::vio::AOUT::PH_XI_DAC);
     app::vio::AOUT ph_xq_dac(app::vio::AOUT::PH_XQ_DAC);
     app::vio::AOUT ph_xp_dac(app::vio::AOUT::PH_XP_DAC);

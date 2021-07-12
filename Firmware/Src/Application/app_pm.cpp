@@ -94,6 +94,9 @@ namespace app {
 namespace msa {
 
 void PM::spin() {
+#if !HAS_TASK_PM
+    return;
+#endif
 #ifdef DEBUG
     utils::debug::printf("PM enter.\n");
     static utils::debug::Profiling p;

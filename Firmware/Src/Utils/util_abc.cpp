@@ -972,6 +972,9 @@ ABC_Controller::ABC_Controller()
       _algo{ABC_Controller::PID} {}
 
 void ABC_Controller::spin(void) {
+#if !HAS_TASK_ABC_CTRL
+    return;
+#endif
     while (true) {
         for (int i = 0; i < 6; i++) {
             utils::rtos::delay(5);
@@ -988,6 +991,9 @@ ABC_polling::ABC_polling()
     : utils::ActiveObject{"ABC_polling", osPriorityLow, 1024} {}
 
 void ABC_polling::spin(void) {
+#if !HAS_TASK_ABC_POLL
+    return;
+#endif
     utils::debug::printf("ABC_polling\n");
     while (true) {
         abc_collect_modulator_bias();
@@ -1020,26 +1026,19 @@ uint16_t ABC_polling::abc_stage_get_all() {
 }
 
 void ABC_polling::abc_collect_modulator_bias() {
-    float temp;
-    float pre = 1.991f;
-    uint8_t offset = (int)app::debug::DDB::AOUT_ID::PH_XI_DAC;
-    temp = pre * ad5668.aval((int)app::debug::DDB::AOUT_ID::PH_XI_DAC - offset);
-    write_msa(0xB3A0, (uint16_t)(temp * 1000 / 2.0f));
+    app::vio::AOUT ph_xi_dac(app::vio::AOUT::ID::PH_XI_DAC);
+    app::vio::AOUT ph_xq_dac(app::vio::AOUT::ID::PH_XQ_DAC);
+    app::vio::AOUT ph_xp_dac(app::vio::AOUT::ID::PH_XP_DAC);
+    app::vio::AOUT ph_yi_dac(app::vio::AOUT::ID::PH_YI_DAC);
+    app::vio::AOUT ph_yq_dac(app::vio::AOUT::ID::PH_YQ_DAC);
+    app::vio::AOUT ph_yp_dac(app::vio::AOUT::ID::PH_YP_DAC);
 
-    temp = pre * ad5668.aval((int)app::debug::DDB::AOUT_ID::PH_XQ_DAC - offset);
-    write_msa(0xB3B0, (uint16_t)(temp * 1000 / 2.0f));
-
-    temp = pre * ad5668.aval((int)app::debug::DDB::AOUT_ID::PH_XP_DAC - offset);
-    write_msa(0xB3C0, (uint16_t)(temp * 1000 / 2.0f));
-
-    temp = pre * ad5668.aval((int)app::debug::DDB::AOUT_ID::PH_YI_DAC - offset);
-    write_msa(0xB3D0, (uint16_t)(temp * 1000 / 2.0f));
-
-    temp = pre * ad5668.aval((int)app::debug::DDB::AOUT_ID::PH_YQ_DAC - offset);
-    write_msa(0xB3E0, (uint16_t)(temp * 1000 / 2.0f));
-
-    temp = pre * ad5668.aval((int)app::debug::DDB::AOUT_ID::PH_YP_DAC - offset);
-    write_msa(0xB3F0, (uint16_t)(temp * 1000 / 2.0f));
+    write_msa(0xB3A0, (uint16_t)(ph_xi_dac.aval() * 1000 / 2.0f));
+    write_msa(0xB3B0, (uint16_t)(ph_xq_dac.aval() * 1000 / 2.0f));
+    write_msa(0xB3C0, (uint16_t)(ph_xp_dac.aval() * 1000 / 2.0f));
+    write_msa(0xB3D0, (uint16_t)(ph_yi_dac.aval() * 1000 / 2.0f));
+    write_msa(0xB3E0, (uint16_t)(ph_yq_dac.aval() * 1000 / 2.0f));
+    write_msa(0xB3F0, (uint16_t)(ph_yp_dac.aval() * 1000 / 2.0f));
 }
 
 void ABC_polling::abc_collect_cdm_gain_peak() {

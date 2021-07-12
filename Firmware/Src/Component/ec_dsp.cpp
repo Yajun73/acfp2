@@ -543,6 +543,9 @@ void DSP::registerlevel_BurstRead(uint32_t addr, uint16_t byteNum, uint8_t *resu
 }
 
 uint8_t DSP::fw_download_via_hostspi() {
+#if !HAS_DSP
+    return 0;
+#endif
     const uint32_t section[7] = {0x000000, 0x001000, 0x002000, 0x003000, 0x004000, 0x103000, 0x182C00};
     const uint32_t memory[7] = {0x10100000, 0x10900000, 0x11100000, 0x11900000, 0x10101000, 0x10200000, 0x1027FC00};
     const uint32_t size[7] = {0x04, 0x04, 0x04, 0x04, 1020, 511, 1};
@@ -673,6 +676,9 @@ uint8_t DSP::fw_download_via_hostspi() {
 }
 
 bool DSP::echo_test() {
+#if !HAS_DSP
+    return true;
+#endif
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(CanopusApi_arg_t));
     IPHI_Echo_arg_t *arg = (IPHI_Echo_arg_t *)&arg_;
@@ -700,6 +706,9 @@ bool DSP::echo_test() {
 }
 
 void DSP::dsp_bring_up() {
+#if !HAS_DSP
+    return;
+#endif
     state(0);
     dsp_power_up();
     step_start_dsp();
@@ -810,6 +819,9 @@ void DSP::wait_voltage_get_steady(app::vio::AIN::ID id, float min, float max) {
 
 
 void DSP::dsp_power_up() {
+#if !HAS_DSP
+    return;
+#endif
     app::vio::DIO dsp_reset_n(app::vio::DIO::DSP_RST_N);
     dsp_reset_n.state(app::vio::DIO::State::LOW);
     utils::rtos::delay(1);  
@@ -853,6 +865,9 @@ void DSP::dsp_power_up() {
 }
 
 void DSP::dsp_power_down() {
+#if !HAS_DSP
+    return;
+#endif
     state(0);
     // utils::rtos::delay(100); // notice polling and pm task to stop call dsp api
 
@@ -886,6 +901,9 @@ void DSP::dsp_power_down() {
 }
 
 uint8_t DSP::step_start_dsp() {
+#if !HAS_DSP
+    return 0;
+#endif
     uint16_t temp;
     app::vio::DIO dsp_reset_n(app::vio::DIO::DSP_RST_N);
     dsp_reset_n.state(app::vio::DIO::State::LOW);
@@ -992,6 +1010,7 @@ uint8_t DSP::step_config_dsp() {
     app::msa::cb_9F02_func(sys_msa.read(0x9F02), sys_msa.the9F02ValOld);
 
     state(8);
+    return 0;
 }
 
 void DSP::protection_switch_over_timeout_issue() {
@@ -1105,6 +1124,9 @@ void DSP::avs_init() {
 }
 
 void DSP::avs() {
+#if !HAS_DSP
+    return;
+#endif
     if (!dsp_canopus.isReady() || app::msa::MSA::DISABLE_AVS())
         return;
     IPHI_ControlAvs_rsp_t _poll_slow_buf;

@@ -39,7 +39,10 @@
 
 */
 
-
+#include "prj_common.h"
+#include "app_msa.h"
+#include "app_ddm.h"
+#include "app_vio.h"
 #include "bd_s25fl064.h"
 #include "ec_dsp.h"
 #include "oc_cdm.h"
@@ -49,9 +52,6 @@
 #include "util_rtos.h"
 #include "util_pid.h"
 #include "util_apc.h"
-#include "app_msa.h"
-#include "app_ddm.h"
-#include "app_vio.h"
 #include <arm_math.h>
 
 namespace utils {
@@ -143,6 +143,9 @@ float APC::y(void) {
 }
 
 void APC::spin(void) {
+#if !HAS_TASK_APC
+    return;
+#endif
     while (true) {
         utils::rtos::delay_until(_period);
         // service();

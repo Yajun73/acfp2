@@ -52,8 +52,8 @@ class DIP : public utils::ActiveObject {
 class PIN_DIP : public utils::ActiveObject {
   public:
     PIN_DIP();
-    void lowpwr_int_inHiPwrUp();
-    void lowpwr_int();
+    void lowpwr_int_ToHiPwrDown();
+    void lowpwr_int_ToTxTurnOff();
     void fault_int();
 
   private:

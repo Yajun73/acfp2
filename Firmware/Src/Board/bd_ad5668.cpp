@@ -39,12 +39,16 @@
 
 */
 #include "bd_AD5668.h"
+#include "prj_common.h"
 #include <cassert>
 #include "app_vio.h"
 
 namespace bd {
 namespace aio {
 void AD5668::cmd_tx(uint32_t cmd) {
+#if !HAS_5668
+    return;
+#endif
     uint8_t cmdBuf[4];
     cmdBuf[0] = cmd >> 24;
     cmdBuf[1] = (cmd >> 16) & 0xFF;

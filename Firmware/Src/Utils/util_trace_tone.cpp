@@ -38,7 +38,8 @@
 -------------------------- END-OF-HEADER -----------------------------
 
 */
-
+#include "prj_common.h"
+#include <arm_math.h>
 #include "bd_s25fl064.h"
 #include "ec_dsp.h"
 #include "oc_cdm.h"
@@ -51,7 +52,7 @@
 #include "app_vio.h"
 #include "app_ddm.h"
 
-#include <arm_math.h>
+
 namespace utils {
 namespace ctrl {
 
@@ -90,6 +91,9 @@ float TraceTone::y(void) {
 }
 
 void TraceTone::spin(void) {
+#if !HAS_TASK_APC
+    return;
+#endif
     while (true) {
         utils::rtos::delay_until(_period);
         service();

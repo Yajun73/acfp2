@@ -1358,7 +1358,7 @@ void DDM::initializeOther(bool overwrite_all) {
         piX1Pow = getConfigInt(startAddr, bd::flash::S25FL064::new_piX1Pow, 1, 1, (uint8_t)0);
         piX0Pow = getConfigInt(startAddr, bd::flash::S25FL064::new_piX0Pow, 1, 1, (uint8_t)0);
     }
-
+#if TRACE_TONE_EN
     if (mi_control_mode_sel == 0xff && mi_target == 0xff) {
         trace_tone_enable = 0;
         mi_control_mode_sel = 1;
@@ -1377,7 +1377,7 @@ void DDM::initializeOther(bool overwrite_all) {
         mi_coefficient_k_10 = 0.5339f;
         mi_coefficient_b_10 = 0.04f;
     }
-
+#endif
     loadRegisterFromConfig(overwrite_all); // place at the end
 }
 

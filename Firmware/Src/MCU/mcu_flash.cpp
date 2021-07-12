@@ -121,6 +121,7 @@ uint8_t FLASH::write_words_flow(unsigned long lAddr, uint16_t *src, uint16_t num
         udData |= src[4 * i];
         write_64Bits(lAddr + i * 8, udData);
     }
+    return 0;
 }
 
 FLASH::IMAGE_NO FLASH::image_running_at() {

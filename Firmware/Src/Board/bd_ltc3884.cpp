@@ -38,12 +38,12 @@
 -------------------------- END-OF-HEADER -----------------------------
 
 */
-
+#include "prj_common.h"
 #include "bd_ltc3884.h"
 #include "util_debug.h"
 #include "util_log.h"
-#include "app_msa.h"
 #include "util_fsm.h"
+#include "app_msa.h"
 #include <debugio.h>
 
 namespace bd {
@@ -114,6 +114,9 @@ uint8_t LTC3884::mfr_common(void) {
 
 
 uint8_t LTC3884::read_byte(const uint8_t reg) {
+#if !HAS_LTC
+    return 0;
+#endif
     _mutex.acquire(osWaitForever);
     // sys_hrc.wait_us(I2C_WAITTIME);
     uint8_t buf[1 + RD_SHIFT];
@@ -144,6 +147,9 @@ uint8_t LTC3884::read_byte(const uint8_t reg) {
 }
 
 void LTC3884::write_byte(const uint8_t reg, const uint8_t val) {
+#if !HAS_LTC
+    return;
+#endif
     _mutex.acquire(osWaitForever);
     // sys_hrc.wait_us(I2C_WAITTIME);
     uint8_t buf[2] = {0};
@@ -174,6 +180,9 @@ void LTC3884::write_byte(const uint8_t reg, const uint8_t val) {
 }
 
 uint16_t LTC3884::read_word(const uint8_t reg) {
+#if !HAS_LTC
+    return 0;
+#endif
     _mutex.acquire(osWaitForever);
     // sys_hrc.wait_us(I2C_WAITTIME);
     uint8_t buf[2 + RD_SHIFT] = {0};
@@ -199,6 +208,9 @@ uint16_t LTC3884::read_word(const uint8_t reg) {
 }
 
 void LTC3884::write_word(const uint8_t reg, const uint16_t val) {
+#if !HAS_LTC
+    return;
+#endif
     _mutex.acquire(osWaitForever);
     // sys_hrc.wait_us(I2C_WAITTIME);
     uint8_t buf[3] = {0};
@@ -227,6 +239,9 @@ void LTC3884::write_word(const uint8_t reg, const uint16_t val) {
 }
 
 int LTC3884::write_byte_withcheck(const uint8_t reg, const uint8_t val) {
+#if !HAS_LTC
+    return 0;
+#endif
     _mutex.acquire(osWaitForever);
     uint8_t tx_buf[2] = {0};
     uint8_t rx_buf[1 + RD_SHIFT] = {0};
@@ -261,6 +276,9 @@ int LTC3884::write_byte_withcheck(const uint8_t reg, const uint8_t val) {
 }
 
 void LTC3884::Initialize() {
+#if !HAS_LTC
+    return;
+#endif
 #ifdef DEBUG
     utils::debug::printf("LTC3884::Initialize\n");
 #endif

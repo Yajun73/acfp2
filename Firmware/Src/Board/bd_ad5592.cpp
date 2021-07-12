@@ -48,6 +48,9 @@ namespace bd {
 namespace aio {
 
 void AD5592::cmd_tx(uint16_t cmd) {
+#if !HAS_5592
+    return;
+#endif
     cmdBuf[0] = cmd >> 8;
     cmdBuf[1] = cmd & 0xFF;
     _cs.state(mcu::gpio::State::LOW);
@@ -110,7 +113,9 @@ uint16_t AD5592::dval_dac(int channel) { // read dac setting value as dac value
 //       cmd_tx(dacReadBack);//disabel dac readback
 //
 //       return ((buf[0] & 0x0f) << 8) | buf[1];
-       return dacValShadow[channel];
+        return dacValShadow[channel];
+    } else {
+        return 0;
     }
 }
 
@@ -192,16 +197,18 @@ int AD5592::tx(const uint8_t *data, size_t len) {
     //    _cs.state(mcu::gpio::State::LOW);
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                           BITM_SPI_CTL_CPHA | BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=1
-    _spi.tx(data, len);
+    int ret = _spi.tx(data, len);
     //    _cs.state(mcu::gpio::State::HIGH);
+    return ret;
 }
 
 int AD5592::rx(uint8_t *data, size_t len) {
     //    _cs.state(mcu::gpio::State::LOW);
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                           BITM_SPI_CTL_CPHA | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=1
-    _spi.rx(data, len);
+    int ret = _spi.rx(data, len);
     //    _cs.state(mcu::gpio::State::HIGH);
+    return ret;
 }
 
 AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::ID cs_id, uint8_t cfgVal_ad, uint8_t cfgVal_da, uint8_t cfgVal_gpi, uint8_t cfgVal_gpo) 

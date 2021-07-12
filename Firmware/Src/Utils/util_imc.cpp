@@ -44,12 +44,12 @@
  */
 
 #include <cstring>
-
+#include "prj_common.h"
 #include "app_debug.h"
 #include "app_msa.h"
-#include "util_crc.h"
 #include "mcu_gpio.h"
 #include "oc_cdm.h"
+#include "util_crc.h"
 #include "util_clock.h"
 #include "util_debug.h"
 #include "util_fsm.h"
@@ -60,6 +60,9 @@ namespace utils {
 namespace imc {
 
 int8_t wait_for_cip() {
+#if !HAS_IMC
+    return 0;
+#endif
     uint64_t lastTime = sys_hrc.current();
     while (imc_master.cip()) {
         if (abs(sys_hrc.current()-lastTime)> IMC_TIMEOUT_IN_SECONDS * utils::clock::hrc::TICKS_PER_S) {
@@ -72,6 +75,9 @@ int8_t wait_for_cip() {
     return IMC_RETURN_OK;
 }
 int8_t wait_for_idle(){
+#if !HAS_IMC
+    return 1;
+#endif
     uint64_t lastTime = sys_hrc.current();
     uint16_t retry_times=0;
     while (!imc_master.idle()){
@@ -90,6 +96,9 @@ int8_t wait_for_idle(){
     return IMC_RETURN_OK;
 }
 void imc_reset(){
+#if !HAS_IMC
+    return;
+#endif
     mcu::gpio::Pin mcu_int_main(mcu::gpio::ID::MCU_INT_MAIN);
     mcu_int_main.state(mcu::gpio::State::HIGH); // ABC's I2C is perhaps dead, notify abc to reset I2C
     sys_hrc.wait_us(10 * 1000);
@@ -101,6 +110,9 @@ IMC_Master::IMC_Master(mcu::i2c::I2C_BasicMaster &i2cm, utils::rtos::mutex &mute
     : _i2cm{i2cm}, _mutex{mutex} {}
 
 void IMC_Master::regw(uint16_t regaddr, uint16_t regval) {
+#if !HAS_IMC
+    return;
+#endif
     uint8_t buf[4];
     uint16_t timout_count_tx = 0;
 loop:
@@ -126,6 +138,9 @@ loop:
 }
 
 uint16_t IMC_Master::regr(uint16_t regaddr) {
+#if !HAS_IMC
+    return 0;
+#endif
     uint8_t buf[2];
     uint16_t timout_count_tx = 0;
     uint16_t timout_count_rx = 0;

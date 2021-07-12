@@ -39,7 +39,7 @@
 
 */
 #include <cmath>
-
+#include "prj_common.h"
 #include "app_ddm.h"
 #include "app_msa.h"
 #include "app_pm.h"
@@ -705,6 +705,9 @@ void State_HighPowerDown::process_events(uint32_t events) {
 }
 
 void FSM::spin() {
+#if !HAS_TASK_FSM
+    return;
+#endif
     utils::rtos::thread::threadStartReleaseMutex();
     uint32_t flags;
     while (true) {

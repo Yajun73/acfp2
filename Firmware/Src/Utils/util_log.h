@@ -187,17 +187,18 @@ class Recorder {
     bool log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uint32_t timeout);
 };
 
-#else
-class Recorder { // dummy functions
-  public:
-    bool log_HTP(uint8_t type_id, uint32_t count, float aval) {} 
-    bool log_AIN(uint8_t type_id, uint32_t count, float aval) {}
-    bool log_DSP(ArgHeader *argHeader, RspHeader *rspHeader) {}
-    bool log_LTC(uint8_t cmd, uint16_t count, uint16_t dval, uint8_t is_write) {}
-    bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0) {}   
-};
+//#else
+//class Recorder { // dummy functions
+//  public:
+//    bool log_HTP(uint8_t type_id, uint32_t count, float aval) {} 
+//    bool log_AIN(uint8_t type_id, uint32_t count, float aval) {}
+//    bool log_DSP(ArgHeader *argHeader, RspHeader *rspHeader) {}
+//    bool log_LTC(uint8_t cmd, uint16_t count, uint16_t dval, uint8_t is_write) {}
+//    bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0) {}   
+//};
 #endif
 } // namespace log
 } // namespace utils
-
+#if HAS_LOGGER 
 extern utils::log::Recorder logger;
+#endif
