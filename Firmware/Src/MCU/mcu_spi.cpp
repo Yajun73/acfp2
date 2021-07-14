@@ -368,6 +368,7 @@ loop:
     _tx_idx = 0;
     SpiRxFifoFlush(_spi, 0);
     SpiFifoFlush(_spi, BITM_SPI_CTL_TFLUSH, BITM_SPI_CTL_RFLUSH);
+    sys_hrc.wait_us(1); // wait 1us to make sure the last byte send out. suppose 10MHz, 0.8us for one byte
     return SPI_RETURN_OK;
 }
 // #endif

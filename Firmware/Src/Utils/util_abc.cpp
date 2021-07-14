@@ -113,7 +113,7 @@ void Timer::setting(int iTLd) {
 
 static constexpr float FREQ_IIR_INDEX[2] = {1.0, 40.0};
 static constexpr int FREQ_IIR_SAMP_CYCLE[2] = {1, 3};
-static constexpr int FREQ_IIR_DIVISORS[4] = {14, 35, 10, 70};
+static constexpr int FREQ_IIR_DIVISORS[4] = {14, 35, 10, 70}; //dither1_freq, dither2_freq, demod_freq, demod_iter, freq actually period
 
 static constexpr int FREQ_DIVISORS[][4] = {{28, 21, 12, 84},
                                            {35, 14, 10, 70},
@@ -134,23 +134,34 @@ static constexpr int FREQ_DIVISORS[][4] = {{28, 21, 12, 84},
                                            // {90, 72, 40, 360},
                                            {99, 22, 18, 198},
                                            {42, 56, 168, 168}};
-static constexpr int FREQ_DIVISORS_LEN =
-    sizeof(FREQ_DIVISORS) / (sizeof(int) * 4);
+static constexpr int FREQ_DIVISORS_LEN = sizeof(FREQ_DIVISORS) / (sizeof(int) * 4);
 
-Servo::Servo() : _freq_idx{0}, _demod_iter{1}, _d1_phase{-1}, _d2_phase{-1},
-                 _iir_enable{0}, IIRLENGTH{IIRMAXLENGTH}, IIRLENGTH_First{3 * FREQ_IIR_DIVISORS[3]},
-                 IIRLENGTH_End{FREQ_IIR_DIVISORS[3]}, IIRLENGTH_DELAY{1},
-                 iir_coeff_gain_p{0.009337f}, iir_coeff_Den0_p{-1.88444f}, iir_coeff_Den1_p{0.98133f},
-                 iir_coeff_gain_c{0.018503f}, iir_coeff_Den0_c{-1.76891f}, iir_coeff_Den1_c{0.96299f},
-                 usChildAmp{250}, usParentAmp{400} {}
-
+Servo::Servo() {
+    _freq_idx = 0;
+    _demod_iter =1;
+    _d1_phase = -1;
+    _d2_phase = -1;
+    _iir_enable = false; 
+    IIRLENGTH = IIRMAXLENGTH;
+    IIRLENGTH_First = 3 * FREQ_IIR_DIVISORS[3];
+    IIRLENGTH_End = FREQ_IIR_DIVISORS[3];
+    IIRLENGTH_DELAY = 1;
+    iir_coeff_gain_p = 0.009337f;
+    iir_coeff_Den0_p = -1.88444f;
+    iir_coeff_Den1_p = 0.98133f;
+    iir_coeff_gain_c = 0.018503f;
+    iir_coeff_Den0_c = -1.76891f;
+    iir_coeff_Den1_c = 0.96299f;
+    usChildAmp = 250;
+    usParentAmp = 400;
+}
 void Servo::dither1(int i, int freq, int amp) {
     _d1_phase = i, _d1_idx = 0, _d1_freq = freq;
     // if (0 == i || 3 == i) {
     //     amp = amp*380/660;
     // }
     for (int i = 0; i < freq; i++) {
-        _dithers[0][i] = 2048 + arm_sin_f32(2 * PI * i / freq) * amp;
+        _dithers[0][i] = DITHER_BASE + arm_sin_f32(2 * PI * i / freq) * amp;
     }
 }
 void Servo::dither1(int i) {
@@ -162,7 +173,7 @@ void Servo::dither1(int i) {
 void Servo::dither2(int i, int freq, int amp) {
     _d2_phase = i, _d2_idx = 0, _d2_freq = freq;
     for (int i = 0; i < freq; i++) {
-        _dithers[1][i] = 2048 + arm_sin_f32(2 * PI * i / freq) * amp;
+        _dithers[1][i] = DITHER_BASE + arm_sin_f32(2 * PI * i / freq) * amp;
     }
 }
 void Servo::dither2(int i) {
@@ -174,31 +185,13 @@ void Servo::dither2(int i) {
 
 void Servo::setting(int freq_idx, int amplitude, int theta, int iter) {
     assert(freq_idx < FREQ_DIVISORS_LEN);
-    assert(amplitude <= 2047 && amplitude >= 0);
+    assert(amplitude < DITHER_BASE && amplitude >= 0);
     assert(theta >= -360 && theta <= 360);
     _freq_idx = freq_idx;
     _amplitude = amplitude;
     _theta = theta;
     _demod_iter = iter;
-    // int d1_freq = FREQ_DIVISORS[_freq_idx][0];
-    // int d2_freq = FREQ_DIVISORS[_freq_idx][1];
-    // int demod_freq = FREQ_DIVISORS[_freq_idx][2];
-    // int demod_iter = FREQ_DIVISORS[_freq_idx][3];
-    // for (int i = 0; i < d1_freq; i++) {
-    //     _dithers[0][i] = 2048 + arm_sin_f32(2 * PI * i / d1_freq) *
-    //     _amplitude;
-    // }
-    // for (int i = 0; i < d2_freq; i++) {
-    //     _dithers[1][i] = 2048 + arm_sin_f32(2 * PI * i / d2_freq) *
-    //     _amplitude;
-    // }
-    // for (int i = 0; i < demod_iter; i++) {
-    //     _demod_sine[i] =
-    //         arm_sin_f32(2 * PI * i / demod_freq + theta / 360 * 2 * PI);
-    //     _demod_cosine[i] =
-    //         arm_cos_f32(2 * PI * i / demod_freq + theta / 360 * 2 * PI);
-    // }
-    // change_theta(theta);
+
 }
 
 void Servo::change_theta(int t) {
@@ -238,11 +231,22 @@ void Servo::change_theta(int t, int _ph) {
 }
 
 void Servo::enable_dither(bool ena) {
-    _dither_enable = ena;
-    if (!ena) {
+    // _dither_enable = ena;
+    if (!ena) { // disable
         _d1_phase = -1;
         _d2_phase = -1;
+        // AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);
+        // pADI_ADC->ADCSEQ |= 1;//en sequencer
+
+        // dither_en_now = 0;
+    }else if( (!_dither_enable) && (ena) ){ // from disable to enable
+        mcu_adc.ADC_sequence = false;
+        while(!mcu_adc.ADC_single);
+        // wait ADC handling finished in sequence ISR
+
     }
+
+    _dither_enable = ena;
 }
 
 void Servo::iir_setting(int len, int first, int end) {
@@ -329,18 +333,21 @@ static ADI_DACx_TypeDef *PHASE_VDACs[6] = { //dither
 
 void Servo::mod(void) {
     if (_dither_enable) {
-        // disable ADC sequence sample
-        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
-        NVIC_DisableIRQ(SEQ_IRQn);//disable sequence interrupt
-        pADI_ADC->ADCSEQ &= ~(((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN))); 
+        if(0 == dither_en_now){
+            // disable ADC sequence sample
+            AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
+            NVIC_DisableIRQ(SEQ_IRQn);//disable sequence interrupt
+            pADI_ADC->ADCSEQ &= ~(((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN))); 
 
-        // enable signal channel sample
-        AdcPinSingleExt(SING_END_CHAN_REFN_AIN2);
-        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+            // enable signal channel sample
+            AdcPinSingleExt(SING_END_CHAN_REFN_AIN2);
+            AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+            dither_en_now = 1;
+        }
         
         for (int i = 0; i < 6; i++) {
             if (i != _d1_phase && i != _d2_phase)
-                PHASE_VDACs[i]->DACDAT = 2048 << 16;
+                PHASE_VDACs[i]->DACDAT = DITHER_BASE << 16;
             else if (i == _d1_phase)
                 PHASE_VDACs[i]->DACDAT =
                     _dithers[0][_d1_idx++ % _d1_freq] << 16;
@@ -351,12 +358,14 @@ void Servo::mod(void) {
         // AdcPin(VREFN_NADC, AIN13);
         // AdcGo(ADCCON_C_TYPE_SINGLE);
     } else {
-        for (int i = 0; i < 6; i++)
-            PHASE_VDACs[i]->DACDAT = 2048 << 16;
-        static int tmp = 0;
-        if (++tmp % 20 == 0) {
-            // AdcGo(ADCCON_C_TYPE_CONT);
-            // pADI_ADC->ADCSEQ |= 0xC0000000;
+        if(1 == dither_en_now){
+            for (int i = 0; i < 6; i++)
+                PHASE_VDACs[i]->DACDAT = DITHER_BASE << 16;
+            // static int tmp = 0;
+            // if (++tmp % 20 == 0) {
+                // AdcGo(ADCCON_C_TYPE_CONT);
+                // pADI_ADC->ADCSEQ |= 0xC0000000;
+
             // enable ADC sequence sample
             AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
             mcu_adc.ADC_sequence = true; 
@@ -364,17 +373,22 @@ void Servo::mod(void) {
             pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));             
             NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
             AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+            dither_en_now = 0;
+            // }
         }
     }
 }
 
 void Servo::demod(void) {
+    if(0 == dither_en_now){
+        return;
+    }
     switch (_demod_state) {
     case 1 /* beating synchronization */:
     case 2 /* beating demodulation */: {
         if (1 == _demod_state) {
             if ((_d1_idx % FREQ_DIVISORS[_freq_idx][3] == 0) &&
-                (_d2_idx % FREQ_DIVISORS[_freq_idx][3] == 0)) {
+                (_d2_idx % FREQ_DIVISORS[_freq_idx][3] == 0)) { //2 dither syschronized 
                 _demod_state = 2;
                 memset(_demods, 0, MAXLENGTH * sizeof(float));
                 _demod_idx = 0;
@@ -663,15 +677,15 @@ F32 MZ_Controller_PID::x(void) {
             abc_servo.dither1(d1, FREQ_DIVISORS[fidx][0], amp);
             abc_servo.dither2(d2, FREQ_DIVISORS[fidx][1], amp);
         }
-        abc_servo.enable_dither(true);
+        abc_servo.enable_dither(true); //start mod() in timer.isr()
 
         utils::rtos::delay(BLACKOUT_TIME_IN_MS);
 
-        abc_servo.demod_state(1);
+        abc_servo.demod_state(1);   //start demod() in timer.isr()
         while (abc_servo.demod_state())
-            ;
+            ;                            //wait for demod[] ready
 
-        abc_servo.enable_dither(false);
+        abc_servo.enable_dither(false); //close mode()
     } break;
 
     case 1 /* fundamental 1st */: {

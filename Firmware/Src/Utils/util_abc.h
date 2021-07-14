@@ -79,7 +79,7 @@ class Servo {
   public:
     Servo();
     ~Servo() = default;
-
+    static constexpr uint16_t DITHER_BASE = 2048;
     void setting(int, int, int, int);
     void setting(int *f, int *a, int *t, int *i) { *f = _freq_idx, *a = _amplitude, *t = _theta, *i = _demod_iter; }
     bool enable_dither(void) { return _dither_enable; }
@@ -95,7 +95,7 @@ class Servo {
     int dither1(void) { return _d1_phase; }
     int dither2(void) { return _d2_phase; }
 
-    void demod_state(int i) { _demod_state = i, _demod_idx = 0; }
+    void demod_state(int i) { _demod_state = i; } //, _demod_idx = 0;
     int demod_state() { return _demod_state; }
     void demod_calc(int, F32 &, F32 &);
     void demod_calc_iir(int, F32 &, F32 &);
@@ -137,6 +137,7 @@ class Servo {
     uint16_t IIRLENGTH,IIRLENGTH_First,IIRLENGTH_End,IIRLENGTH_DELAY;
     uint16_t usChildAmp;
     uint16_t usParentAmp;
+    uint8_t dither_en_now = 0;
 };
 
 static constexpr int PH2DCCH_5668[6] = {2, 0, 1, 5, 3, 4};
