@@ -25,8 +25,16 @@
  * Function: Portable interface for each platform.
  * Created on: 2015-04-28
  */
- 
+
 #include <elog.h>
+#include <elog_flash.h>
+#include <debugio.h>
+#include <cmsis_os2.h>
+#include <stdio.h>
+#include "FreeRTOS.h"
+#include "task.h"
+#include "wrap_s25fl064.h"
+// static osSemaphoreId_t output_lock;
 
 /**
  * EasyLogger port initialize
@@ -35,9 +43,7 @@
  */
 ElogErrCode elog_port_init(void) {
     ElogErrCode result = ELOG_NO_ERR;
-
-    /* add your code here */
-    
+    // output_lock = osSemaphoreNew(1U, 1U, NULL);
     return result;
 }
 
@@ -49,26 +55,26 @@ ElogErrCode elog_port_init(void) {
  */
 void elog_port_output(const char *log, size_t size) {
     
-    /* add your code here */
-    
+    /* output to terminal */
+    // debug_printf("%.*s", (int)size, log);
+    /* output to flash */
+    elog_flash_write(log, size);
 }
 
 /**
  * output lock
  */
 void elog_port_output_lock(void) {
-    
-    /* add your code here */
-    
+    // osSemaphoreAcquire(output_lock, osWaitForever);
+    wrap_elog_mutexAcquire();
 }
 
 /**
  * output unlock
  */
 void elog_port_output_unlock(void) {
-    
-    /* add your code here */
-    
+    // osSemaphoreRelease(output_lock);
+    wrap_elog_mutexRelease();
 }
 
 /**
@@ -77,9 +83,9 @@ void elog_port_output_unlock(void) {
  * @return current time
  */
 const char *elog_port_get_time(void) {
-    
-    /* add your code here */
-    
+    static char cur_system_time[16] = { 0 };
+    snprintf(cur_system_time, 16, "tick:%010d", osKernelGetTickCount());
+    return cur_system_time;    
 }
 
 /**
@@ -87,10 +93,8 @@ const char *elog_port_get_time(void) {
  *
  * @return current process name
  */
-const char *elog_port_get_p_info(void) {
-    
-    /* add your code here */
-    
+const char *elog_port_get_p_info(void) {    
+    return "";
 }
 
 /**
@@ -99,7 +103,6 @@ const char *elog_port_get_p_info(void) {
  * @return current thread name
  */
 const char *elog_port_get_t_info(void) {
-    
-    /* add your code here */
-    
+    osThreadId_t id = osThreadGetId();
+    return osThreadGetName(id);
 }

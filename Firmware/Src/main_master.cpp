@@ -130,6 +130,27 @@ static const osMutexAttr_t GLOBAL_SPI_ATTR = {
 utils::rtos::mutex a_cfp2::main_spi0_mutex{&GLOBAL_SPI_ATTR};
 utils::rtos::mutex a_cfp2::main_spi2_mutex{&GLOBAL_SPI_ATTR};
 
+static const osMutexAttr_t GLOBAL_EFLASH_ATTR = {
+   "EFLASH",                                 // human readable mutex name
+   osMutexRecursive | osMutexPrioInherit,  // attr_bits
+   NULL,                                   // memory for control block
+   0U                                      // size for control block
+};
+utils::rtos::mutex a_cfp2::eflash_mutex{&GLOBAL_EFLASH_ATTR};
+static const osMutexAttr_t GLOBAL_EFELOG_ATTR = {
+   "EFELOG",                                 // human readable mutex name
+   osMutexRecursive | osMutexPrioInherit,  // attr_bits
+   NULL,                                   // memory for control block
+   0U                                      // size for control block
+};
+utils::rtos::mutex a_cfp2::efelog_mutex{&GLOBAL_EFELOG_ATTR};
+static const osMutexAttr_t GLOBAL_ELOG_ATTR = {
+   "ELOG",                                 // human readable mutex name
+   osMutexRecursive | osMutexPrioInherit,  // attr_bits
+   NULL,                                   // memory for control block
+   0U                                      // size for control block
+};
+utils::rtos::mutex a_cfp2::elog_mutex{&GLOBAL_ELOG_ATTR};
 // bd::dio::PCAL6416 pcal6416{i2cm1, 0x40};
 bd::dsp::LTC3884 ltc3884{i2cm2, a_cfp2::main_i2c2_mutex, 0x60};
 bd::aio::AD527X ad5272{i2cm2, a_cfp2::main_i2c2_mutex, 0x5e, false, 20000.0f};

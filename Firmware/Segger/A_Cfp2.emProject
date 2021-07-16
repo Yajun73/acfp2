@@ -19,7 +19,7 @@
       arm_target_interface_type="SWD"
       arm_v8M_has_cmse="Yes"
       c_preprocessor_definitions="ARM_MATH_ARMV8MML;INITIALIZE_USER_SECTIONS;LFS_NO_ERROR"
-      c_user_include_directories=".;../Libs/ADuCM410/common;../Libs/CMSIS_5-5.4.0/CMSIS/Core/Include;../Libs/CMSIS_5-5.4.0/CMSIS/Driver/Include;../Libs/CMSIS_5-5.4.0/CMSIS/RTOS2/Include;../Libs/CMSIS_5-5.4.0/CMSIS/DSP/Include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure;../Libs/CMSIS-FreeRTOS-10.3.1/CMSIS/RTOS2/FreeRTOS/include;../Libs/littlefs-2.2.1;../Libs/EasyLogger-2.2.0/easylogger/inc;../Libs/EasyLogger-2.2.0/easylogger/plugins/file;../Libs/EasyLogger-2.2.0/easylogger/plugins/flash;../Libs/EasyFlash-4.1.0/easyflash/inc;../Libs/dsp_libs/lib_canopus;../Libs/dsp_libs;../Src/Utils/Log;../Src/Utils/RTOS;../Src/Utils/RTOS/FreeRTOS;../Src/Utils;../Src/MCU;../Src/Board;../Src/IO;../Src/Component;../Src/Application;../Src"
+      c_user_include_directories=".;../Libs/ADuCM410/common;../Libs/CMSIS_5-5.4.0/CMSIS/Core/Include;../Libs/CMSIS_5-5.4.0/CMSIS/Driver/Include;../Libs/CMSIS_5-5.4.0/CMSIS/RTOS2/Include;../Libs/CMSIS_5-5.4.0/CMSIS/DSP/Include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure;../Libs/CMSIS-FreeRTOS-10.3.1/CMSIS/RTOS2/FreeRTOS/include;../Libs/littlefs-2.2.1;../Libs/EasyLogger-2.2.0/easylogger/inc;../Libs/EasyLogger-2.2.0/easylogger/plugins/file;../Libs/EasyLogger-2.2.0/easylogger/plugins/flash;../Libs/EasyFlash-4.1.0/easyflash/inc;../Libs/dsp_libs/lib_canopus;../Libs/dsp_libs;../Src/Utils/RTOS;../Src/Utils/RTOS/FreeRTOS;../Src/Utils;../Src/MCU;../Src/Board;../Src/IO;../Src/Component;../Src/Application;../Src"
       debug_register_definition_file="$(ProjectDir)/ADuCM410/ADuCM410.svd"
       debug_target_connection="J-Link"
       gcc_c_language_standard="c11"
@@ -374,46 +374,55 @@
         <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
       </folder>
       <folder Name="EasyLogger">
-        <file file_name="../Src/Utils/Log/elog_cfg.h" />
-        <file file_name="../Src/Utils/Log/elog_file_cfg.h" />
-        <file file_name="../Src/Utils/Log/elog_file_port.c" />
-        <file file_name="../Src/Utils/Log/elog_flash_cfg.h" />
-        <file file_name="../Src/Utils/Log/elog_flash_port.c" />
-        <file file_name="../Src/Utils/Log/elog_port.c" />
+        <file file_name="../Libs/EasyLogger-2.2.0/easylogger/inc/elog.h" />
+        <file file_name="../Libs/EasyLogger-2.2.0/easylogger/inc/elog_cfg.h" />
+
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog.c" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_utils.c" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_buf.c" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_async.c" />
-        <file file_name="../Libs/EasyLogger-2.2.0/easylogger/inc/elog.h" />
-        <configuration Name="Main Debug" build_exclude_from_build="Yes" />
-        <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        
+        <file file_name="../Libs/EasyLogger-2.2.0/easylogger/port/elog_port.c" />
+
+        <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash.h" />
+        <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash.c" />
+        <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash_cfg.h" />
+        <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash_port.c" />
+
         <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
       </folder>
       <folder Name="EasyFlash">
-        <file file_name="../Src/Utils/Log/ef_cfg.h" />
-        <file file_name="../Src/Utils/Log/ef_port.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/easyflash.h" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/ef_def.h" />
+        <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/ef_cfg.h" />
+        <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/wrap_s25fl064.h" />
+
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/easyflash.c" />
-        <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env_legacy_wl.c" />
-        <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env_legacy.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env.c" />
+        <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env_legacy.c" />
+        <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env_legacy_wl.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_iap.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_log.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_utils.c" />
-        <configuration Name="Main Debug" build_exclude_from_build="Yes" />
-        <configuration Name="Main Release" build_exclude_from_build="Yes" />
+
+        <file file_name="../Libs/EasyFlash-4.1.0/easyflash/port/ef_port.c" />
+        <file file_name="../Libs/EasyFlash-4.1.0/easyflash/port/wrap_s25fl064.cpp" />
+
         <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
       </folder>
       <folder Name="Dsp Libs">
-        <file file_name="../Libs/dsp_libs/lib_canopus/iphi_canopus_api.cpp" />
-        <file file_name="../Libs/dsp_libs/lib_canopus/iphi_canopus_api.h" />
-        <file file_name="../Libs/dsp_libs/lib_canopus/iphi_canopus_defines.h" />
-        <file file_name="../Libs/dsp_libs/lib_deneb/iphi_deneb_api.cpp" />
-        <file file_name="../Libs/dsp_libs/lib_deneb/iphi_deneb_api.h" />
-        <file file_name="../Libs/dsp_libs/lib_deneb/iphi_deneb_defines.h" />
+        <folder Name="Canopus">
+          <file file_name="../Libs/dsp_libs/lib_canopus/iphi_canopus_api.cpp" />
+          <file file_name="../Libs/dsp_libs/lib_canopus/iphi_canopus_api.h" />
+          <file file_name="../Libs/dsp_libs/lib_canopus/iphi_canopus_defines.h" />
+        </folder>
+        <folder Name="Deneb">
+          <file file_name="../Libs/dsp_libs/lib_deneb/iphi_deneb_api.cpp" />
+          <file file_name="../Libs/dsp_libs/lib_deneb/iphi_deneb_api.h" />
+          <file file_name="../Libs/dsp_libs/lib_deneb/iphi_deneb_defines.h" />
+        </folder>
         <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
         <configuration Name="ABC Release" build_exclude_from_build="Yes" />
       </folder>

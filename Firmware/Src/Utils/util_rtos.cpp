@@ -47,7 +47,7 @@
 #include "bd_s25fl064.h"
 #include "ec_dsp.h"
 #include "oc_itla.h"
-
+#include "wrap_s25fl064.h"
 namespace utils {
 namespace rtos {
 
@@ -82,7 +82,15 @@ void thread::threadStartReleaseMutex(){
         // utils::debug::printf("thread 0x%8x release itla mutex, sta %d.\n", this_thread::id(), mSta);
     }
 #endif
-
+    if (wrap_eflash_mutex_owner_id() == this_thread::id()) {
+        wrap_eflash_mutex_reCreate();
+    }
+    if (wrap_efelog_mutex_owner_id() == this_thread::id()) {
+        wrap_efelog_mutex_reCreate();
+    }
+    if (wrap_elog_mutex_owner_id() == this_thread::id()) {
+        wrap_elog_mutex_reCreate();
+    }
 #elif defined(MCU_ABC)
     if (a_cfp2::abc_i2c2_mutex.owner().id() == this_thread::id()) {
         a_cfp2::abc_i2c2_mutex.reCreate();

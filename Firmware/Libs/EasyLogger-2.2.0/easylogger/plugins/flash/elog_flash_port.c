@@ -27,6 +27,13 @@
  */
 
 #include "elog_flash.h"
+#include <debugio.h>
+#include <cmsis_os2.h>
+#include <stdio.h>
+#include "FreeRTOS.h"
+#include "task.h"
+
+// static osSemaphoreId_t flash_log_lock;
 
 /**
  * EasyLogger flash log pulgin port initialize
@@ -35,9 +42,7 @@
  */
 ElogErrCode elog_flash_port_init(void) {
     ElogErrCode result = ELOG_NO_ERR;
-    
-    /* add your code here */
-
+    // flash_log_lock = osSemaphoreNew(1U, 1U, NULL);
     return result;
 }
 
@@ -48,25 +53,21 @@ ElogErrCode elog_flash_port_init(void) {
  * @param size log size
  */
 void elog_flash_port_output(const char *log, size_t size) {
-    
-    /* add your code here */
-    
+    // debug_printf("%.*s", (int)size, log);    
 }
 
 /**
  * flash log lock
  */
 void elog_flash_port_lock(void) {
-    
-    /* add your code here */
-    
+    // osSemaphoreAcquire(flash_log_lock, osWaitForever);  
+    wrap_efelog_mutexAcquire();  
 }
 
 /**
  * flash log unlock
  */
 void elog_flash_port_unlock(void) {
-    
-    /* add your code here */
-    
+    // osSemaphoreRelease(flash_log_lock);  
+    wrap_efelog_mutexRelease();  
 }

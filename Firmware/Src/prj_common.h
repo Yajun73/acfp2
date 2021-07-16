@@ -120,7 +120,12 @@
 
 #define HAS_OSNR_CALIBRATION 0
 
+
 namespace a_cfp2 {
+
+extern utils::rtos::mutex eflash_mutex;
+extern utils::rtos::mutex efelog_mutex;
+extern utils::rtos::mutex elog_mutex;
 
 extern uint16_t reset_state;
 #ifdef MCU_MAIN
@@ -134,7 +139,6 @@ extern utils::rtos::mutex abc_i2c2_mutex;
 #endif
 // void Reset_State(void);
 // void increase_log_page(void);
-
 
 enum class AwsRemoteDspMode {
    MSA_MODE = 0,
