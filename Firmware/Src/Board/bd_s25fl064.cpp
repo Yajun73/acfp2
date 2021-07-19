@@ -55,6 +55,9 @@ namespace flash {
 S25FL064::S25FL064(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::ID cs_id) : _spi{spi}, _mutex{mutex}, _cs{cs_id}{}
 
 bool S25FL064::erase_sector(U32 index) {
+#if !HAS_S25FL064
+    return 0;
+#endif
 
     _mutex.acquire(osWaitForever);
 
@@ -91,7 +94,9 @@ bool S25FL064::erase_sector(U32 index) {
 }
 
 U32 S25FL064::program(U32 address, const U8 *data, U32 count) {
-
+#if !HAS_S25FL064
+    return 0;
+#endif
     _mutex.acquire(osWaitForever);
 
     _faults = 0;
@@ -118,7 +123,9 @@ U32 S25FL064::program(U32 address, const U8 *data, U32 count) {
 }
 
 U32 S25FL064::read(U32 address, U8 *data, U32 count) {
-
+#if !HAS_S25FL064
+    return 0;
+#endif
     _mutex.acquire(osWaitForever);
 
     // Place the address in big-endian byte order. Bits 23-0. Upper byte is not
@@ -142,7 +149,9 @@ U32 S25FL064::read(U32 address, U8 *data, U32 count) {
 }
 //high-speed read
 U32 S25FL064::hsread(U32 address, U8 *data, U32 count) { 
-
+#if !HAS_S25FL064
+    return 0;
+#endif
     _mutex.acquire(osWaitForever);
 
     // Place the address in big-endian byte order. Bits 23-0. Upper byte is not
@@ -163,6 +172,9 @@ U32 S25FL064::hsread(U32 address, U8 *data, U32 count) {
 }
 
 void S25FL064::wait_wip(){ //TODO: Timeout
+#if !HAS_S25FL064
+    return;
+#endif
     while(wip()){       
         sys_hrc.wait_us(1000); // 1ms, 1000us
     }
@@ -222,6 +234,9 @@ void S25FL064::id(U8 *id) {
 }
 
 U32 S25FL064::program_page(U32 address, const U8 *data, U32 count) {
+#if !HAS_S25FL064
+    return 0;
+#endif
     // Number of bytes from the current address to the end of the page. This the
     // maximum number of bytes that can be written in a single program command.
     U32 subcount = PAGE_SIZE - (address & PAGE_MASK);
@@ -312,6 +327,9 @@ int S25FL064::trx(const uint8_t *tx_data, size_t tx_len, uint8_t *rx_data, size_
 }
 //app api
 uint32_t S25FL064::get_fw_start_address() {
+#if !HAS_S25FL064
+    return 0;
+#endif
     int32_t key1, key2;
     hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
     hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
@@ -319,6 +337,9 @@ uint32_t S25FL064::get_fw_start_address() {
 }
 
 uint32_t S25FL064::get_fw_stored_address() {
+#if !HAS_S25FL064
+    return 0;
+#endif
     int32_t key1, key2;
     hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
     hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
@@ -330,6 +351,9 @@ uint32_t S25FL064::get_fw_stored_address() {
 }
 
 bool S25FL064::erase_stored_fw_image(uint32_t siz) {
+#if !HAS_S25FL064
+    return 0;
+#endif
     uint32_t start_addr = (get_fw_start_address() == DSP_FW_START_ADDR) ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
     int start_sector = start_addr / SECTOR_SIZE;
     int siz_sectors = (siz + SECTOR_SIZE - 1) / SECTOR_SIZE;
@@ -371,6 +395,9 @@ uint32_t S25FL064::crc32(uint32_t start_addr, size_t len) {
 }
 
 void S25FL064::msa_upgrade_flags_write(uint8_t flag, uint8_t val) {
+#if !HAS_S25FL064
+    return;
+#endif
     uint8_t buf[MSA_UPGRADE_FLAGS_NUM];
     read(MSA_UPGRADE_FLAGS_ADDR, buf, MSA_UPGRADE_FLAGS_NUM);
     buf[flag] = val;

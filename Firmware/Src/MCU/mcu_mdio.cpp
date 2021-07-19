@@ -54,8 +54,8 @@ MDIO_SETUP_t gMdioSetup =
    .mdDrive = ENUM_MDIO_MDCON_MD_DRV_MD_DRV_PP,        //Enable Open-drain or Push-pull of MDIO Drive
    .mdPhyWidth = ENUM_MDIO_MDCON_MD_PHM_EN_3BITS,    // PHY Address Bit Width = 3bits
    .mdDevAddr = 0x01,                               //device address. Normally 01. 
-   .mdPhySel = 0x07,          //bit0:2 Selects Expected PHYADR Bits. All the 5 bits PHYADR according to correspond software provided
-   .mdSwAddr = 0x05,           //Software Provided PHYADR. 
+   .mdPhySel = 0x07,          //bit0:2 Selects Expected PHYADR Bits. All the 5 bits PHYADR according to correspond software provided,0:phyaddr 1:softaddr
+   .mdSwAddr = 0x06,           //Software Provided PHYADR. 
    .mdPaddrPe= 0x07,        //PADDR[4:0] PE Control.default ,not found to be useful in MdSetup()?
    
 //-----------Interrupt ------------     

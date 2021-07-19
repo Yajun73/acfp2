@@ -148,7 +148,7 @@ class DDB : public utils::ActiveObject {
     static constexpr int DDB_INPROCESS = 0x0203;
     static constexpr int DDB_IDLE = 0x0001;
 #if defined(MCU_MAIN)
-    static constexpr int DDB_STACKSIZE = 7 * 128;
+    static constexpr int DDB_STACKSIZE = 8192; //7 * 128
 #elif defined(MCU_ABC)
     static constexpr int DDB_STACKSIZE = 4096;
 #endif

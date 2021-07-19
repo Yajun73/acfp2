@@ -2035,9 +2035,7 @@ DDB::DDB()
 }
 
 void DDB::spin() {
-#if !HAS_TASK_DDB
-    return;
-#endif
+
     uint64_t epoch = epoch = ::sys_hrc.current();
     uint64_t span;
     uint16_t val;
@@ -2053,9 +2051,7 @@ void DDB::spin() {
 }
 #elif defined(MCU_ABC)
 void DDB::spin() {
-#if !HAS_TASK_DDB
-    return;
-#endif
+
     uint64_t epoch = epoch = ::sys_hrc.current();
     uint64_t span;
     uint16_t val;

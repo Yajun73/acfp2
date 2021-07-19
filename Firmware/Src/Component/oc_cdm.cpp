@@ -137,9 +137,6 @@ constexpr float TEMP_DELTA = 2.0f;
 constexpr float TEMP_THRESHOLD = 75.0f;
 constexpr int TEMP_THRESHOLD_TIMES = 10;
 void TEC::spin(void) {
-#if !HAS_TASK_TEC
-    return;
-#endif
     int overtemp_times = 0;
     float temp;
     while (true) {

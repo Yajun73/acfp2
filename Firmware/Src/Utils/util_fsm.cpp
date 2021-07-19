@@ -705,9 +705,7 @@ void State_HighPowerDown::process_events(uint32_t events) {
 }
 
 void FSM::spin() {
-#if !HAS_TASK_FSM
-    return;
-#endif
+
     utils::rtos::thread::threadStartReleaseMutex();
     uint32_t flags;
     while (true) {

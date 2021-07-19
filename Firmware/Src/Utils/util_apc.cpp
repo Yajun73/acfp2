@@ -143,9 +143,7 @@ float APC::y(void) {
 }
 
 void APC::spin(void) {
-#if !HAS_TASK_APC
-    return;
-#endif
+
     while (true) {
         utils::rtos::delay_until(_period);
         // service();

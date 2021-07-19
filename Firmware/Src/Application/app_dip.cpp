@@ -127,9 +127,7 @@ void DIP::write(uint16_t addr, uint16_t val, uint16_t old_val) {
 }
 
 void DIP::spin() {
-#if !HAS_TASK_DIP
-    return;
-#endif
+
     utils::rtos::thread::threadStartReleaseMutex();
     uint16_t data[4];
 
@@ -194,9 +192,7 @@ void PIN_DIP::fault_int() {
 }
 
 void PIN_DIP::spin() {
-#if !HAS_TASK_PDIP
-    return;
-#endif
+
     utils::rtos::thread::threadStartReleaseMutex();
     uint16_t data[4];
     while (true) {

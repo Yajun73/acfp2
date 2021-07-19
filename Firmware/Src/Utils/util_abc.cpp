@@ -986,9 +986,6 @@ ABC_Controller::ABC_Controller()
       _algo{ABC_Controller::PID} {}
 
 void ABC_Controller::spin(void) {
-#if !HAS_TASK_ABC_CTRL
-    return;
-#endif
     while (true) {
         for (int i = 0; i < 6; i++) {
             utils::rtos::delay(5);
@@ -1005,9 +1002,6 @@ ABC_polling::ABC_polling()
     : utils::ActiveObject{"ABC_polling", osPriorityLow, 1024} {}
 
 void ABC_polling::spin(void) {
-#if !HAS_TASK_ABC_POLL
-    return;
-#endif
     utils::debug::printf("ABC_polling\n");
     while (true) {
         abc_collect_modulator_bias();

@@ -91,9 +91,6 @@ float TraceTone::y(void) {
 }
 
 void TraceTone::spin(void) {
-#if !HAS_TASK_APC
-    return;
-#endif
     while (true) {
         utils::rtos::delay_until(_period);
         service();

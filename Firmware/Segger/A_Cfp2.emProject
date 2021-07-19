@@ -376,19 +376,15 @@
       <folder Name="EasyLogger">
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/inc/elog.h" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/inc/elog_cfg.h" />
-
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog.c" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_utils.c" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_buf.c" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/src/elog_async.c" />
-        
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/port/elog_port.c" />
-
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash.h" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash.c" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash_cfg.h" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash_port.c" />
-
         <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
       </folder>
@@ -397,7 +393,6 @@
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/ef_def.h" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/ef_cfg.h" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/inc/wrap_s25fl064.h" />
-
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/easyflash.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_env_legacy.c" />
@@ -405,10 +400,8 @@
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_iap.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_log.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_utils.c" />
-
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/port/ef_port.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/port/wrap_s25fl064.cpp" />
-
         <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
       </folder>
@@ -442,7 +435,7 @@
       CMSIS_DSP="No"
       Name="ABC Debug"
       linker_additional_files="" />
-    <configuration Name="Main Debug" speed="500" />
+    <configuration Connection="USB 69661264" Name="Main Debug" speed="2000" />
     <configuration
       Name="ABC Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
@@ -450,7 +443,7 @@
     <configuration
       Name="Main Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-m$(EXE)"
-      speed="1000" />
+      speed="2000" />
   </project>
   <configuration
     Name="THUMB"
@@ -486,10 +479,14 @@
     gcc_optimization_level="None"
     hidden="Yes" />
   <configuration
+    Connection="USB"
     Name="Main Debug"
+    arm_target_interface_type="SWD"
     inherited_configurations="THUMB;Main-Debug" />
   <configuration
+    Connection="USB 69661264"
     Name="Main Release"
+    arm_target_interface_type="SWD"
     inherited_configurations="THUMB;Main-Release"
     linker_output_format="bin"
     speed="2000" />
@@ -498,6 +495,7 @@
     inherited_configurations="THUMB;ABC-Debug" />
   <configuration
     Name="ABC Release"
+    arm_target_interface_type="SWD"
     inherited_configurations="ABC-Release;THUMB"
-    speed="100" />
+    speed="2000" />
 </solution>

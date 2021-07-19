@@ -207,7 +207,7 @@ utils::log::Recorder logger;
 #endif
 
 int main(int argc, char *argv[]) {
-    // utils::debug::printf("CFP2-DCO MCU-Main\n");
+    utils::debug::printf("CFP2-DCO MCU-Main\n");
     uint8_t firstDownload = mcu_flash.keys_init();
     // if (firstDownload) {
     //     sys_msa.image_state((uint8_t)app::msa::MSA::IMAGE_STATE::SA1);
