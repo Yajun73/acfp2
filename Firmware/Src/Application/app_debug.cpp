@@ -1556,15 +1556,15 @@ int DDB::upgrade() {
         // mcu_flash.erase_standby_all();
         fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
-            mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A
-            mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);   // Image Committed: Image A 
-            mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
+            // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A
+            // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);   // Image Committed: Image A 
+            // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
             mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image
 
         } else if (mcu::flash::FLASH::IMAGE_NO::IMAGE_B == mcu_flash.image_running_at()) {
-            mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
-            mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Image Committed: Image B 
-            mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
+            // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
+            // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Image Committed: Image B 
+            // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
             mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
         }
         // mcu_flash.erase_standby();

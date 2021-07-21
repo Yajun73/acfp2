@@ -200,7 +200,7 @@ void State_LowPower::enter(void) {
     app::vio::AOUT drb(app::vio::AOUT::DRV_4V_DAC);
     drb.aval(4.2f);
 
-    utils::imc::IMC_UPGRADE imc_upgrade;
+    // utils::imc::IMC_UPGRADE imc_upgrade;
     auto ver = imc_upgrade.version();
     // app::msa::MSA::internal_write_uint64(0x9001, ver, pdLITTLE_ENDIAN); // 0x9001, 0x9002, 0x9003, 0x9004
     // app::msa::MSA::internal_write_uint64(0x9001, ~ver, pdLITTLE_ENDIAN); // refresh abc main mcu image AB version, 0x9001/0x9002(A), 0x9003/0x9004(B)

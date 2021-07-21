@@ -2583,7 +2583,7 @@ bool cb_9079(uint16_t val, uint16_t oldVal) {
 
 // ad5272 interface
 bool cb_907A(uint16_t val, uint16_t oldVal) {
-    utils::imc::IMC_UPGRADE imc_upgrade;
+    // utils::imc::IMC_UPGRADE imc_upgrade;
     auto ver = imc_upgrade.version();
     // MSA::internal_write_uint64(0x9001, ver, pdLITTLE_ENDIAN); // refresh abc main mcu image A version, 0x9001, 0x9002, 0x9003, 0x9004
     MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(inactive), 0x90FE/0x90FF(active), since V020d35
@@ -2871,80 +2871,143 @@ bool cb_B04D(uint16_t regval, uint16_t oldVal) {
 }
 
 void MSA::image_state(uint32_t state) {
+    #if MCUFLASH_STATE
     //mcu-flash
-    // mcu_flash.write_flash_page_item( mcu::flash::FLASH::INACTIVE_LAST_3rd_PAGE_ADDRESS, 
-    //                                  (uint8_t)(mcu::flash::FLASH::PAGE_L3rd_ID::IMAGE_USTATE),
-    //                                  state,
-    //                                  (uint8_t)(mcu::flash::FLASH::PAGE_L3rd_ID::ID_MAX));
+    mcu_flash.write_flash_page_item( mcu::flash::FLASH::INACTIVE_LAST_3rd_PAGE_ADDRESS, 
+                                     (uint8_t)(mcu::flash::FLASH::PAGE_L3rd_ID::IMAGE_USTATE),
+                                     state,
+                                     (uint8_t)(mcu::flash::FLASH::PAGE_L3rd_ID::ID_MAX));
+    mcu_flash.write_flash_page_item( mcu::flash::FLASH::ACTIVE_LAST_3rd_PAGE_ADDRESS, 
+                                     (uint8_t)(mcu::flash::FLASH::PAGE_L3rd_ID::IMAGE_USTATE),
+                                     state,
+                                     (uint8_t)(mcu::flash::FLASH::PAGE_L3rd_ID::ID_MAX));
+    #else
     //ex-flash
     s25fl064.msa_upgrade_flags_write(bd::flash::S25FL064::MSA_UPGRADE_FLAG_IMAGE_STATE, state);
+    #endif
+#ifdef DEBUG
+    utils::debug::printf("IMAGE_STATE : %s\n", state_str[state]);
+#endif
 }
 
 MSA::IMAGE_STATE MSA::image_state() {
     uint8_t res = 0xff; 
+    #if MCUFLASH_STATE
     //mcu-flash 
-    // res = *((uint8_t*)mcu::flash::FLASH::IMAGE_UPGRADE_STATE);  
+    res = *((uint8_t*)mcu::flash::FLASH::IMAGE_UPGRADE_STATE);  
+    #else
     //ex-flash 
     s25fl064.read(bd::flash::S25FL064::MSA_UPGRADE_FLAGS_ADDR +     
                       bd::flash::S25FL064::MSA_UPGRADE_FLAG_IMAGE_STATE,
                   &res, 1);
+    #endif
     return res == 0xff? MSA::IMAGE_STATE::INIT : MSA::IMAGE_STATE(res);
+    
 }
 
 void MSA::image_state_init(){
     // trial_run 
     if (a_cfp2::trial_run_state_flag){
+#ifdef DEBUG
+        utils::debug::printf("trial_run state init \n");
+#endif
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()){ //RUN(A) from B
             image_state((uint32_t)IMAGE_STATE::SB4);
-            mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Master: Image A: running 
         }else { //RUN(B) from A
-            image_state((uint32_t)IMAGE_STATE::SA4);                               
-            mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Master: Image A: running
-        } 
+            image_state((uint32_t)IMAGE_STATE::SA4);                          
+        }
+
+        
         a_cfp2::trial_run_state_flag=false;
         return;
     }
-    // first downloaded
+    //normal 
+    STATEVAL state_val;
+    state_val.word = 0;
+
+    state_val.bit.state_Running_A = (uint16_t)(mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at());
+    state_val.bit.state_Running_B = (uint16_t)(mcu::flash::FLASH::IMAGE_NO::IMAGE_B == mcu_flash.image_running_at());
+    state_val.bit.state_Commited_A = (uint16_t)mcu_flash.is_committed(mcu::flash::FLASH::IMAGE_NO::IMAGE_A);
+    state_val.bit.state_Commited_B = (uint16_t)mcu_flash.is_committed(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);
+    // if (1 == state_val.bit.state_Commited_A) {
+    //     state_val.bit.state_Valid_A = 1;
+    //     mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, true);
+    // }else if (1 == state_val.bit.state_Commited_B) {
+    //     state_val.bit.state_Valid_B = 1;
+    //     mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, true);
+    // }
+    mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,state_val.bit.state_Running_A == 1);
+    mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,state_val.bit.state_Running_B == 1);
+    mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,state_val.bit.state_Commited_A == 1);
+    mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,state_val.bit.state_Commited_B == 1);
+    state_val.bit.state_Valid_A = mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A);
+    state_val.bit.state_Valid_B = mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);
+    state_val.bit.state_Version = utils::version::image_A_version()==utils::version::image_B_version()? 1: 0;
+    
+    switch(state_val.word)
+    {
+    case 0b0000111:{
+        image_state((uint32_t)IMAGE_STATE::SA1);
+    } break;
+    case 0b0100111:{
+        image_state((uint32_t)IMAGE_STATE::SA3);
+    } break;
+    case 0b0101110:{
+        image_state((uint32_t)IMAGE_STATE::SA4);
+    } break;
+    case 0b1100111:{
+        image_state((uint32_t)IMAGE_STATE::SA5);
+    } break;
+    case 0b0111000:{
+        image_state((uint32_t)IMAGE_STATE::SB1);
+    } break;
+    case 0b0111100:{
+        image_state((uint32_t)IMAGE_STATE::SB3);
+    } break;
+    case 0b0110101:{
+        image_state((uint32_t)IMAGE_STATE::SB4);
+    } break;
+    case 0b1111100:{
+        image_state((uint32_t)IMAGE_STATE::SB5);
+    } break;
+    default: //unknown err
+        image_state((uint32_t)IMAGE_STATE::INIT);
+        break;
+    }
+    // re-initialize state if unknown err
     if (IMAGE_STATE::INIT == image_state()){ 
+#ifdef DEBUG
+        utils::debug::printf("re-initialize state, state_val = %x \n", state_val.word);
+#endif
         internal_write(0xB051,0);   
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()){
             image_state((uint32_t)IMAGE_STATE::SA1);
             mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A 
             mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);   // Image Committed: Image A 
+            mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_A);
             mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
             mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image
             
             imc_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A 
             imc_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);   // Image Committed: Image A 
+            imc_upgrade.commit_image_A();
             imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
             imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image
         } else {
             image_state((uint32_t)IMAGE_STATE::SB1);
             mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
             mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Image Committed: Image B 
+            mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);
             mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
             mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
             
             imc_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
             imc_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Image Committed: Image B 
+            imc_upgrade.commit_image_B();
             imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
             imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
         }
-    // reboot state_update
-    } else if (IMAGE_STATE::SA2 == image_state()) {
-        image_state((uint32_t)IMAGE_STATE::SA1);       
-    } else if (IMAGE_STATE::SA4 == image_state()){
-        image_state((uint32_t)IMAGE_STATE::SA3);
-        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A 
-        imc_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A  
-    } else if (IMAGE_STATE::SB2 == image_state()){
-        image_state((uint32_t)IMAGE_STATE::SB1); 
-    } else if (IMAGE_STATE::SB4 == image_state()){
-        image_state((uint32_t)IMAGE_STATE::SB3); 
-        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
-        imc_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
-    }
-
+    } 
 }
 
 // static bool npsbf_flag;
@@ -2971,7 +3034,9 @@ uint8_t MSA::fw_download_start() {
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED; 
     }
-
+#ifdef DEBUG
+    utils::debug::printf("fw_download_start() \n");
+#endif
     // B051VAL b051Val;
     // b051Val.word = sys_msa.read(0xB051);
     // if (b051Val.bit.imgRunning_RO != b051Val.bit.imgCommitted_RO) {
@@ -2986,7 +3051,7 @@ uint8_t MSA::fw_download_start() {
     npsbf_format_is_valid = false;
     fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
 
-    utils::imc::IMC_UPGRADE imc_upgrade;
+    // utils::imc::IMC_UPGRADE imc_upgrade;
     imc_upgrade.upgrade_start();
     // mcu_flash.erase_standby();
 
@@ -2997,17 +3062,17 @@ uint8_t MSA::fw_download_start() {
     if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
         image_state(uint8_t(IMAGE_STATE::SA2)); 
         //main-mcu
-        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A
-        mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);   // Image Committed: Image A 
-        mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
+        // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A
+        // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);   // Image Committed: Image A 
+        // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
         mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image
 
     } else if (mcu::flash::FLASH::IMAGE_NO::IMAGE_B == mcu_flash.image_running_at()) {
         image_state(uint8_t(IMAGE_STATE::SB2));
         //main-mcu
-        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
-        mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Image Committed: Image B 
-        mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
+        // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
+        // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Image Committed: Image B 
+        // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
         mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
     }
 
@@ -3020,7 +3085,10 @@ uint8_t MSA::fw_block_done() {
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED; //upgrade_data only while STATE_S2 
     }
-    utils::imc::IMC_UPGRADE imc_upgrade;
+#ifdef DEBUG
+    utils::debug::printf("fw_block_done(), npsbf_block_nr=%d\n", npsbf_block_nr);
+#endif
+    // utils::imc::IMC_UPGRADE imc_upgrade;
     uint16_t len = sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET]; // little-endian, old
     // uint16_t len = (sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET]>>8) | ((sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET] & 0xff) << 8); //big-endian
     //check upgrade_data crc
@@ -3121,36 +3189,25 @@ uint8_t MSA::fw_download_complete() {
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED; //download_complete only while STATE_S2 
     }
+#ifdef DEBUG
+    utils::debug::printf("fw_download_complete() \n");
+#endif
     if (!npsbf_format_is_valid) {
         internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
         sys_msa.internal_write(0x90B9, 10);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED;
     }
-    utils::imc::IMC_UPGRADE imc_upgrade;
-    // uint32_t rawCrcVal = *((uint32_t *)(mcu::flash::FLASH::MAX_DOWNLOAD_CODE_SIZE - 4));
-    // const uint16_t blockCount = 256;
-    // uint64_t startAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
-    // uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;
+    // utils::imc::IMC_UPGRADE imc_upgrade;
 
-    if (!app::msa::MSA::DISABLE_CRC_EN()) {
-        // uint32_t offset = 0;
-        // while (offset < npsbf_master_len) {
-        //     if (npsbf_master_len - offset >= blockCount) {
-        //         crcAccum = Crc32(crcAccum, (uint8_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_BASE + offset), blockCount);
-        //         offset += blockCount;
-        //     } else if (npsbf_master_len % blockCount) {
-        //         crcAccum = Crc32(crcAccum, (uint8_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_BASE + offset), npsbf_master_len % blockCount);
-        //         break;
-        //     }
-        // }
-        uint32_t main_crcAccum = mcu_flash.checksum_crc32(mcu::flash::FLASH::INACTIVE_IMAGE_BASE, npsbf_master_len, 256);
+    if (!app::msa::MSA::DISABLE_CRC_EN()) {       
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
-            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, main_crcAccum);
+            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, npsbf_master_crc32);
             mcu_flash.image_size(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, npsbf_master_len);
         }else{
-            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, main_crcAccum);
+            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, npsbf_master_crc32);
             mcu_flash.image_size(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, npsbf_master_len);
         }
+        uint32_t main_crcAccum = mcu_flash.checksum_crc32(mcu::flash::FLASH::INACTIVE_IMAGE_BASE, npsbf_master_len, 256);
         bool mainMcuCrc = (npsbf_master_crc32 == main_crcAccum || npsbf_master_crc32 == ~main_crcAccum);
         bool subMcuCrc = imc_upgrade.download_complete();
         bool dspFwCrc = true;
@@ -3192,22 +3249,32 @@ uint8_t MSA::fw_download_complete() {
 }
 
 uint8_t MSA::run_image_A() {
-    if (IMAGE_STATE::SA3 != image_state() && IMAGE_STATE::SB3 != image_state()
-        && IMAGE_STATE::SA4 != image_state() && IMAGE_STATE::SB4 != image_state()
-        && IMAGE_STATE::SA5 != image_state()) {
+    // if (IMAGE_STATE::SA3 != image_state() && IMAGE_STATE::SB3 != image_state()
+    //     && IMAGE_STATE::SA4 != image_state() && IMAGE_STATE::SB4 != image_state()
+    //     && IMAGE_STATE::SA5 != image_state()) {
+    if(mcu::flash::FLASH::IMAGE_NO::IMAGE_A != mcu_flash.image_running_at()
+        && IMAGE_STATE::SB3 != image_state() && IMAGE_STATE::SB4 != image_state()){
         // sys_msa.internal_write(0x90B9, 20);
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED; 
     }
-
+#ifdef DEBUG
+    utils::debug::printf("run_image_A() \n");
+#endif
     switch (image_state())
     {
-    case IMAGE_STATE::SA3:{
+    case IMAGE_STATE::SA1:
+    case IMAGE_STATE::SA2:
+    case IMAGE_STATE::SA3:
+    case IMAGE_STATE::SA5:
+    case IMAGE_STATE::SB4:
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
+        break;
     case IMAGE_STATE::SB3:{
-
-        utils::imc::IMC_UPGRADE imc_upgrade;
+#ifdef DEBUG
+        utils::debug::printf("run_image_A() from SB3 \n");
+#endif
+        // utils::imc::IMC_UPGRADE imc_upgrade;
         imc_upgrade.run_image_A();
 
         mcu_flash.trial_run_first_flag_set();
@@ -3216,9 +3283,9 @@ uint8_t MSA::run_image_A() {
 
         for (int i = 0; i < 10000; i++) { 
         }
-        if (app::msa::MSA::FORCE_UPGRADE_WITHOUT_HITLESS()) { // force_no_hitless
-            mcu_flash.write_no_hitless_flag(0);
-        }        
+        // if (app::msa::MSA::FORCE_UPGRADE_WITHOUT_HITLESS()) { // force_no_hitless
+        //     mcu_flash.write_no_hitless_flag(0);
+        // }        
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?
 
@@ -3228,21 +3295,27 @@ uint8_t MSA::run_image_A() {
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
     case IMAGE_STATE::SA4:{
-        image_state((uint32_t)IMAGE_STATE::SA3);
-        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Master: Image A: running
-        imc_flash.running_flag((uint8_t)mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    //slave: Image A running
+#ifdef DEBUG
+        utils::debug::printf("run_image_A() from SA4 \n");
+#endif
+        // utils::imc::IMC_UPGRADE imc_upgrade;
+        imc_upgrade.run_image_A();
+
+        mcu_flash.trial_run_first_flag_set();
+        a_cfp2::trial_run_swap_flag = true;
+        a_cfp2::trial_run_state_flag = true;
+
+        // image_state((uint32_t)IMAGE_STATE::SA3);
+        // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Master: Image A: running
+        // imc_flash.running_flag((uint8_t)mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    //slave: Image A running
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?
         imc_flash.reset();          // reset slave
+        for (int i = 0; i < 10000; i++) { 
+        }
         NVIC_SystemReset();         // reset main
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
-    case IMAGE_STATE::SB4:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break; 
-    case IMAGE_STATE::SA5:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;   
     default:
         break;
     }
@@ -3252,35 +3325,41 @@ uint8_t MSA::run_image_A() {
 }
 
 uint8_t MSA::run_image_B() {
-    if (IMAGE_STATE::SA3 != image_state() && IMAGE_STATE::SB3 != image_state()
-        && IMAGE_STATE::SA4 != image_state() && IMAGE_STATE::SB4 != image_state()
-        && IMAGE_STATE::SB5 != image_state()) {
+    // if (IMAGE_STATE::SA3 != image_state() && IMAGE_STATE::SB3 != image_state()
+    //     && IMAGE_STATE::SA4 != image_state() && IMAGE_STATE::SB4 != image_state()
+    //     && IMAGE_STATE::SB5 != image_state()) {
+    if(mcu::flash::FLASH::IMAGE_NO::IMAGE_B != mcu_flash.image_running_at()
+        && IMAGE_STATE::SA3 != image_state() && IMAGE_STATE::SA4 != image_state()){
         // sys_msa.internal_write(0x90B9, 20);
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
-        return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED;  
+        return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED; 
     }
-
+#ifdef DEBUG
+    utils::debug::printf("run_image_B() \n");
+#endif
     switch (image_state())
     {
-    case IMAGE_STATE::SB3:{
+    case IMAGE_STATE::SB1:
+    case IMAGE_STATE::SB2:
+    case IMAGE_STATE::SB3:
+    case IMAGE_STATE::SB5:
+    case IMAGE_STATE::SA4:
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
+        break;
     case IMAGE_STATE::SA3:{
-
-        utils::imc::IMC_UPGRADE imc_upgrade;
+#ifdef DEBUG
+        utils::debug::printf("run_image_A() from SA3 \n");
+#endif
+        // utils::imc::IMC_UPGRADE imc_upgrade;
         imc_upgrade.run_image_B();
-        // uint32_t k1b0Val = *((uint32_t *)(mcu::flash::FLASH::K1B0_ADDR));
-        // mcu_flash.keys_b1_write(k1b0Val + 1, 0xFFFFFFFF); // set keys to trial run
-        // mcu_flash.trial_run_first_flag_write(0x5a5a5a5a);
+
         mcu_flash.trial_run_first_flag_set();
         a_cfp2::trial_run_swap_flag = true;
         a_cfp2::trial_run_state_flag = true;
 
         for (int i = 0; i < 10000; i++) { 
         }
-        if (app::msa::MSA::FORCE_UPGRADE_WITHOUT_HITLESS()) { // force_no_hitless
-            mcu_flash.write_no_hitless_flag(0);
-        }        
+      
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?
 
@@ -3290,21 +3369,20 @@ uint8_t MSA::run_image_B() {
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
     case IMAGE_STATE::SB4:{
-        image_state((uint32_t)IMAGE_STATE::SB3);
-        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Master: Image B: running
-        imc_flash.running_flag((uint8_t)mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    //slave: Image B running
+#ifdef DEBUG
+        utils::debug::printf("run_image_A() from SB4 \n");
+#endif
+        // image_state((uint32_t)IMAGE_STATE::SB3);
+        // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Master: Image B: running
+        // imc_flash.running_flag((uint8_t)mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    //slave: Image B running
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?
         imc_flash.reset();          // reset slave
+        for (int i = 0; i < 10000; i++) { 
+        }
         NVIC_SystemReset();         // reset main
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
-    case IMAGE_STATE::SA4:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break; 
-    case IMAGE_STATE::SB5:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;   
     default:
         break;
     }
@@ -3318,13 +3396,15 @@ uint8_t MSA::copy_image_AB() { // copy from A_image to B_image
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED; 
     }
-
-    utils::imc::IMC_UPGRADE imc_upgrade;
+#ifdef DEBUG
+    utils::debug::printf("copy_image_AB() \n");
+#endif
+    // utils::imc::IMC_UPGRADE imc_upgrade;
     imc_upgrade.copy_image();
     mcu_flash.copy_image();
 
     image_state((uint32_t)IMAGE_STATE::SA5);
-    mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Master: Image B: valid
+    mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Master: Image B: valid, CRC Check to be added
     return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED;
 
 }
@@ -3335,7 +3415,10 @@ uint8_t MSA::copy_image_BA() { // copy from B_image to A_image
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED; 
     }
-    utils::imc::IMC_UPGRADE imc_upgrade;
+#ifdef DEBUG
+    utils::debug::printf("copy_image_BA() \n");
+#endif
+    // utils::imc::IMC_UPGRADE imc_upgrade;
     imc_upgrade.copy_image();
     mcu_flash.copy_image();
 
@@ -3345,33 +3428,26 @@ uint8_t MSA::copy_image_BA() { // copy from B_image to A_image
 }
 
 uint8_t MSA::commit_image_A() {
-    if (   IMAGE_STATE::SA1 != image_state() && IMAGE_STATE::SA2 != image_state()
-        && IMAGE_STATE::SA3 != image_state() && IMAGE_STATE::SA4 != image_state()
-        && IMAGE_STATE::SA5 != image_state() && IMAGE_STATE::SB4 != image_state()) {
+    if(mcu::flash::FLASH::IMAGE_NO::IMAGE_A != mcu_flash.image_running_at()
+        && IMAGE_STATE::SB4 != image_state()) {
         // sys_msa.internal_write(0x90B9, 20);
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED;  
     }
-
+#ifdef DEBUG
+    utils::debug::printf("commit_image_A() \n");
+#endif
     switch (image_state())
     {
-    case IMAGE_STATE::SA1:{
+    case IMAGE_STATE::SA1:
+    case IMAGE_STATE::SA2:
+    case IMAGE_STATE::SA3:
+    case IMAGE_STATE::SA4:
+    case IMAGE_STATE::SA5:
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
-    case IMAGE_STATE::SA2:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
-    case IMAGE_STATE::SA3:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
-    case IMAGE_STATE::SA4:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
-    case IMAGE_STATE::SA5:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
+        break;
     case IMAGE_STATE::SB4:{
-        utils::imc::IMC_UPGRADE imc_upgrade;
+        // utils::imc::IMC_UPGRADE imc_upgrade;
         imc_upgrade.commit_image_A();
         mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_A); // after switch image A trial run, so commit
         
@@ -3387,33 +3463,26 @@ uint8_t MSA::commit_image_A() {
 }
 
 uint8_t MSA::commit_image_B() {
-    if (   IMAGE_STATE::SB1 != image_state() && IMAGE_STATE::SB2 != image_state()
-        && IMAGE_STATE::SB3 != image_state() && IMAGE_STATE::SB4 != image_state()
-        && IMAGE_STATE::SB5 != image_state() && IMAGE_STATE::SA4 != image_state()) {
+    if(mcu::flash::FLASH::IMAGE_NO::IMAGE_B != mcu_flash.image_running_at()
+        && IMAGE_STATE::SA4 != image_state()) {
         // sys_msa.internal_write(0x90B9, 20);
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED;  
     }
-
+#ifdef DEBUG
+    utils::debug::printf("commit_image_B() \n");
+#endif
     switch (image_state())
     {
-    case IMAGE_STATE::SB1:{
+    case IMAGE_STATE::SB1:
+    case IMAGE_STATE::SB2:
+    case IMAGE_STATE::SB3:
+    case IMAGE_STATE::SB4:
+    case IMAGE_STATE::SB5:
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
-    case IMAGE_STATE::SB2:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
-    case IMAGE_STATE::SB3:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
-    case IMAGE_STATE::SB4:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
-    case IMAGE_STATE::SB5:{
-        return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
-    } break;
+        break;
     case IMAGE_STATE::SA4:{
-        utils::imc::IMC_UPGRADE imc_upgrade;
+        // utils::imc::IMC_UPGRADE imc_upgrade;
         imc_upgrade.commit_image_B();
         mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);       // after switch image A trial run, so commit
         mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Master: Image A: commit
@@ -3433,6 +3502,9 @@ uint8_t MSA::fw_download_abort() {
         internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED;  
     }
+#ifdef DEBUG
+    utils::debug::printf("fw_download_abort() \n");
+#endif
     // internal_write(0xB051, 0);
     // refresh_b051();
     npsbf_block_nr = 0;

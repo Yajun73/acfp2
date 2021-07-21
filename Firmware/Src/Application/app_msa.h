@@ -174,6 +174,20 @@ typedef struct
 typedef union {
     uint16_t word;
     struct {
+        uint16_t state_Running_A : 1;  // 1-Assert
+        uint16_t state_Commited_A : 1; // 1-Assert
+        uint16_t state_Valid_A : 1;    // 1-Assert
+        uint16_t state_Running_B : 1;    // 1-Assert
+        uint16_t state_Commited_B : 1;    // 1-Assert
+        uint16_t state_Valid_B : 1;       // 1-Assert
+        uint16_t state_Version: 1;        // 1: ver_A=ver_B, 0:ver_A!=ver_B
+        uint16_t rsvd : 9; // 
+    } bit;
+} STATEVAL;
+
+typedef union {
+    uint16_t word;
+    struct {
         uint16_t reserved : 1;         //
         uint16_t prgCtrl1State_RO : 1; // 1-Assert
         uint16_t prgCtrl2State_RO : 1; // 1-Assert
@@ -460,7 +474,7 @@ typedef union {
 typedef union {
     uint16_t word;
     struct {
-        uint16_t signalEmphasis : 4; //Pre/De-emphasis = N * 0.5 dB, N = 0, ï¿½?15
+        uint16_t signalEmphasis : 4; //Pre/De-emphasis = N * 0.5 dB, N = 0, ï¿5
         uint16_t reserved : 4;
         uint16_t signalEqualizeGain : 5; //
         uint16_t reserved2 : 2;
@@ -508,6 +522,8 @@ class MSA {
         SB4,     //trial running at A, A B both valid
         SB5,      //running at B, valid, A B same
     };
+    
+    static constexpr char state_str[][5] = {"INIT","SA1","SA2","SA3","SA4","SA5","SB1","SB2","SB3","SB4","SB5"};
 
     enum class UPGRADE_COMMAND_STATUS : uint8_t {
         IDLE = 0,

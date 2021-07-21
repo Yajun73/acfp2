@@ -36,7 +36,7 @@ from chameleon.configuration import Configuration
 from chameleon.nvr import NVR
 from chameleon.canopus_enum import *
 
-SER_PORT = 'COM3'
+SER_PORT = 'COM13'
 
 b = Broker()
 b.port = SER_PORT

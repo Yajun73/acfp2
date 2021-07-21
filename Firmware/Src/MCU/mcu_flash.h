@@ -92,8 +92,8 @@ class FLASH{
     };
     static constexpr uint32_t MAX_PAGE_ITEM_NUM = (uint32_t)(PAGE_L2nd_ID::ID_MAX); //NOW Last 2nd page > Last 3rd page
 
-    static constexpr uint32_t ACTIVE_IMAGE_SIZE_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;            //0x7C000=62*0x2000:(0:7),the second page from end
-    static constexpr uint32_t ACTIVE_IMAGE_CRC32_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;          //0x7C008      
+    static constexpr uint32_t ACTIVE_IMAGE_SIZE_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;            //0x7C000, Header info
+    static constexpr uint32_t ACTIVE_IMAGE_CRC32_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;          //0x7C008, Header info      
     static constexpr uint32_t ACTIVE_IMAGE_RUNNING_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_RUNNING)*8;      //0x7C010
     static constexpr uint32_t ACTIVE_IMAGE_COMMIT_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8;        //0x7C018
     static constexpr uint32_t ACTIVE_IMAGE_VALID_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_VALID)*8;          //0x7C020
@@ -102,8 +102,8 @@ class FLASH{
     static constexpr uint32_t ACTIVE_IMAGE_TRIAL_ADDRESS = ACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_TRIAL)*8;           //0x7A000   
     static constexpr uint32_t ACTIVE_IMAGE_USTATE_ADDRESS = ACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;         //0x7A008 
 
-    static constexpr uint32_t INACTIVE_IMAGE_SIZE_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;;           //0xFC000=0x80000+62*0x2000:(0:7),the second page from end
-    static constexpr uint32_t INACTIVE_IMAGE_CRC32_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;          //0xFC008
+    static constexpr uint32_t INACTIVE_IMAGE_SIZE_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;;           //0xFC000, Header info
+    static constexpr uint32_t INACTIVE_IMAGE_CRC32_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;          //0xFC008, Header info
     static constexpr uint32_t INACTIVE_IMAGE_RUNNING_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_RUNNING)*8;      //0xFC010
     static constexpr uint32_t INACTIVE_IMAGE_COMMIT_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8;        //0xFC018
     static constexpr uint32_t INACTIVE_IMAGE_VALID_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_VALID)*8;          //0xFC020
@@ -113,7 +113,7 @@ class FLASH{
     static constexpr uint32_t INACTIVE_IMAGE_USTATE_ADDRESS = INACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;         //0xFA008 
   
     static constexpr uint32_t TRIAL_RUN_FIRST_FLAG = INACTIVE_IMAGE_TRIAL_ADDRESS;                  //0xFA000;
-    static constexpr uint32_t IMAGE_UPGRADE_STATE = INACTIVE_IMAGE_USTATE_ADDRESS;                  //0x7A000;
+    static constexpr uint32_t IMAGE_UPGRADE_STATE = INACTIVE_IMAGE_USTATE_ADDRESS;                  //0xFA008;
 
     static constexpr uint32_t B0_KEYS_PAGE_ADDR = ACTIVE_LAST_1st_PAGE_ADDRESS;                     //KEYS at the last page
     static constexpr uint32_t B1_KEYS_PAGE_ADDR = INACTIVE_LAST_1st_PAGE_ADDRESS;                   //KEYS at the last page
@@ -122,6 +122,7 @@ class FLASH{
     static constexpr uint32_t K2B0_ADDR = 0x0007FFC8;
     static constexpr uint32_t K1B1_ADDR = 0x000FFFC0;
     static constexpr uint32_t K2B1_ADDR = 0x000FFFC8;
+    static constexpr uint32_t DEFAULT_U32VAL = 0xFFFFFFFF;
 
     static constexpr uint32_t CRC32_ERROR = 0xeeeeeeee;
     static constexpr uint32_t RUNNING_VALUE = 0x1234abcd;
@@ -156,7 +157,7 @@ class FLASH{
     void k2b1_write(uint32_t val);
     void k2b0_write(uint32_t val);
     void keys_b1_write(uint32_t k1b1temp, uint32_t k2b1temp);
-    uint8_t keys_init();
+    uint8_t keys_init_first_downloaded();
 
     void copy_image(void);
     bool copy_image_withcheck();
@@ -165,7 +166,8 @@ class FLASH{
     void write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint32_t item_val, uint8_t max_id);
 
     static bool current_is_trial_run();
-    void trial_run_first_flag_write(uint32_t val);
+    static bool current_is_firstdownloaded();
+
     void trial_run_first_flag_set();
     bool trial_run_first_flag_get();
 
@@ -193,11 +195,12 @@ class FLASH{
     bool running_flag(IMAGE_NO);
 
     void commit_image(IMAGE_NO);
+    bool is_committed(IMAGE_NO );
 
     bool active_sta_flag_check();
     bool inactive_sta_flag_check();
-    void write_no_hitless_flag(uint8_t image_num); // force_no_hitless, image_num :0 active, 1: inactive
-    static bool active_no_hitless_flag_check(); // no_hitless_flag
+    // void write_no_hitless_flag(uint8_t image_num); // force_no_hitless, image_num :0 active, 1: inactive
+    // static bool active_no_hitless_flag_check(); // no_hitless_flag
     
     
 

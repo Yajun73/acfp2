@@ -161,6 +161,7 @@ bd::aio::AD5592 ad5592_u59(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_S
 
 utils::imc::IMC_Master imc_master{i2cm0, a_cfp2::main_i2c0_mutex};
 utils::imc::IMC_ABC imc_abc;
+utils::imc::IMC_UPGRADE imc_upgrade;
 utils::imc::IMC_FLASH imc_flash;
 utils::imc::IMC_ABC_MCU imc_abc_mcu;
 app::ddm::DDM sys_ddm __attribute__((section(".state_hitless")));
@@ -208,7 +209,7 @@ utils::log::Recorder logger;
 
 int main(int argc, char *argv[]) {
     utils::debug::printf("CFP2-DCO MCU-Main\n");
-    uint8_t firstDownload = mcu_flash.keys_init();
+    uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
     // if (firstDownload) {
     //     sys_msa.image_state((uint8_t)app::msa::MSA::IMAGE_STATE::SA1);
     // }

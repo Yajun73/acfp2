@@ -250,6 +250,7 @@ class IMC_FLASH {
 
 #if defined(MCU_MAIN)
 extern utils::imc::IMC_Master imc_master;
+extern utils::imc::IMC_UPGRADE imc_upgrade;
 extern utils::imc::IMC_ABC imc_abc;
 extern utils::imc::IMC_ABC_MCU imc_abc_mcu;
 extern utils::imc::IMC_FLASH imc_flash;

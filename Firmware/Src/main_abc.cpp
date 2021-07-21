@@ -121,7 +121,7 @@ bd::aio::AD527X ad5274{i2cm2, a_cfp2::abc_i2c2_mutex, 0x5e, true, 100000.0f};
 app::debug::DDB task_ddbg;
 
 int main(int argc, char *argv[]) {
-    uint8_t firstDownload = mcu_flash.keys_init();
+    uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
 
     // set all ISRs priority
     //Timebase, used by interface, highest

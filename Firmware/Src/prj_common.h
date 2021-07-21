@@ -64,6 +64,8 @@
 
 #define TRACE_TONE_EN 0
 
+#define MCUFLASH_STATE  1   // mcu_flash or ex-flash
+
 // #define STRESS_TEST 1
 #define HAS_IMC         0
 #define HAS_DSP         0
