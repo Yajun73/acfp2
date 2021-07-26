@@ -27,7 +27,7 @@ uint32_t Crc_Not(uint32_t crc_accum)
 	return ~crc_accum;
 }
 
-
+//calculate CRC of 16bit-big-endian data-array by swapping to 8bit-little-endian
 uint32_t Crc32_16bit(uint32_t crc_accum, uint16_t *pCrcData, uint16_t   crcCount)
 {
     uint16_t j;

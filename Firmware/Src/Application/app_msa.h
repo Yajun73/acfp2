@@ -3,6 +3,7 @@
 #include "prj_common.h"
 #include "app_vio.h"
 #include "mcu_gpio.h"
+#include "mcu_flash.h"
 #include "util_ao.h"
 #include "util_debug.h"
 
@@ -474,7 +475,7 @@ typedef union {
 typedef union {
     uint16_t word;
     struct {
-        uint16_t signalEmphasis : 4; //Pre/De-emphasis = N * 0.5 dB, N = 0, ï¿5
+        uint16_t signalEmphasis : 4; //Pre/De-emphasis = N * 0.5 dB, N = 0, ï¿½5
         uint16_t reserved : 4;
         uint16_t signalEqualizeGain : 5; //
         uint16_t reserved2 : 2;
@@ -605,7 +606,7 @@ class MSA {
     MSA();
 
     uint8_t fw_download_start();
-    uint8_t fw_block_done();
+    void fw_block_done();
     uint8_t fw_download_complete();
     uint8_t fw_download_abort();
     uint8_t run_image_A();
@@ -789,7 +790,7 @@ class MSA {
         _multi_word_flags = old_flags;
     }
 
-    unsigned long long fwDownloadAddr = 0x20000;
+    unsigned long long fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
     uint16_t theB011ValOld;
     uint16_t theB012ValOld;
     uint16_t theB014ValOld;

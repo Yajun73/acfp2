@@ -59,10 +59,10 @@
 extern "C" void Swap_and_Reset(void)  __attribute__ ((section(".Swap_and_Reset_load")));
 extern "C" void Swap_and_Reset(void){
     
-    if (pADI_FLASH->FEECON1 & (1 << 3)) { //swap judge
-        pADI_FLASH->FEECON1 &= ~(1 << 3);
+    if (pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPPROGRAMCODE) { //swap judge
+        pADI_FLASH->FEECON1 &= ~BITM_FLASH_FEECON1_SWAPPROGRAMCODE;
     } else {
-        pADI_FLASH->FEECON1 |= 1 << 3;
+        pADI_FLASH->FEECON1 |= BITM_FLASH_FEECON1_SWAPPROGRAMCODE;
     }
     pADI_FLASH->FEEKEY = 0;
 

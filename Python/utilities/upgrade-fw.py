@@ -107,7 +107,7 @@ def package(mainfilepath, abcfilepath, merged_file):
         bytes1 = bin1[0 : len1]        
         data1 = bytearray(bytes1)
         while len1 < (packageLength - Upgrade.FW_BIN_TAIL_LEN):  #while len1 < (packageLength - 8):
-            data1.append(0)
+            data1.append(0)      #TODO: append 0X00 or 0xff?
             len1 = len1 + 1
         print('main len after pad', hex(len1))
         crcAccum1 = CRC32(DEFAULT_CRC32_INIT_VALUE, data1, len1) # crc exclude tail
@@ -291,7 +291,7 @@ if __name__ == '__main__':
         slaveBin2Face = dir_name + '/chameleon-slave-dimg-' + arguments.release + '.bin'
         
         trial_run_addr = get_trial_run_code_addr(main_map)
-        if (trial_run_addr != '0x00000000000027a4'):
+        if (trial_run_addr != '0x0000000000002814'):
             print('invalid main_trial_run_addr=', trial_run_addr)
             sys.exit(0)
 
@@ -388,29 +388,33 @@ if __name__ == '__main__':
         print(arguments.binary)
         run_ver = Version(broker)        
         crc_info = upgrade.get_file_crc_info(arguments.binary)        
-        print('running FW version = {}, target version = {}'.format(hex(run_ver.val['A_image']), hex(crc_info['version'])))   
-        if crc_info['is_new_format'] and run_ver.val['A_image'] < 0x20b00:
-           print("please old format FW to upgrade")
-           sys.exit(0) 
+        print('running FW version = {}, target version = {}'.format(hex(run_ver.val['A_image']), hex(crc_info['version'])))
+        if crc_info['is_new_format'] == 0:
+            print("invalid format.")
+            sys.exit(0)
+        # if crc_info['is_new_format'] and run_ver.val['A_image'] < 0x20b00:
+        #    print("please old format FW to upgrade")
+        #    sys.exit(0)
                       
-        if crc_info['is_new_format'] == 0:   
-            if not arguments.oldformat:
-                print("old format is invalid.")
-                sys.exit(0)
-            else:
-                broker.enter_vendor_password()
-                broker.mdio_write_bit(0x9016, 6, 1) # enable oldformat
-                print(arguments.oldformat)
-
-            file_size = os.path.getsize(arguments.binary)                                      
-            if file_size < 120000 or file_size > 240000:
-                print("FW file size is invalid")
-                sys.exit(0)  
-            
-            if crc_info['version'] < 0x20000:
-                print(crc_info)
-                print("invalid FW version")
-                sys.exit(0)  
+        # if crc_info['is_new_format'] == 0:
+        #     if not arguments.oldformat:
+        #         print("old format is invalid.")
+        #         sys.exit(0)
+        #     else:
+        #         broker.enter_vendor_password()
+        #         broker.mdio_write_bit(0x9016, 6, 1) # enable oldformat
+        #         print(arguments.oldformat)
+        #
+        #     file_size = os.path.getsize(arguments.binary)
+        #     print("FW file size = {}".format(file_size))
+        #     # if file_size < 120000 or file_size > 240000:
+        #     #     print("FW file size is invalid")
+        #     #     sys.exit(0)
+        #     #
+        #     if crc_info['version'] < 0x20000:
+        #         print(crc_info)
+        #         print("invalid FW version")
+        #         sys.exit(0)
 
         # broker.mdio_write_bit(0x9016, 14, 1) #disable CRC
         # status = upgrade.start()
@@ -429,48 +433,34 @@ if __name__ == '__main__':
             print('download failed:', status)
             sys.exit(0)
         print('download Success!')
-        broker.mdio_write_bit(0x9016, 6, 0) # disable old format
+        # broker.mdio_write_bit(0x9016, 6, 0) # disable old format
         
         status = upgrade.complete()
         if status != 'Success!':
-            if (run_ver.val['A_image'] == 0x20601 or run_ver.val['A_image'] == 0x20602 or run_ver.val['A_image'] == 0x20600 or run_ver.val['A_image'] == 0x206fe or run_ver.val['A_image'] == 0x206ff or run_ver.val['A_image'] == 0x20502) and crc_info['version'] >= 0x20700:  
-                upgrade.activatex()  # the crc calculated by fw <v270 can not equals v270, so force to upgrade it
-            elif (run_ver.val['A_image'] < 0x207ff) and crc_info['version'] >= 0x207ff:  
-                upgrade.activatex()
-            elif (run_ver.val['A_image'] >= 0x207ff) and crc_info['version'] < 0x207ff:  
-                upgrade.activatex()
-            else:
-                print('complete failed:', status)
+            # if (run_ver.val['A_image'] == 0x20601 or run_ver.val['A_image'] == 0x20602 or run_ver.val['A_image'] == 0x20600 or run_ver.val['A_image'] == 0x206fe or run_ver.val['A_image'] == 0x206ff or run_ver.val['A_image'] == 0x20502) and crc_info['version'] >= 0x20700:
+            #     upgrade.activatex()  # the crc calculated by fw <v270 can not equals v270, so force to upgrade it
+            # elif (run_ver.val['A_image'] < 0x207ff) and crc_info['version'] >= 0x207ff:
+            #     upgrade.activatex()
+            # elif (run_ver.val['A_image'] >= 0x207ff) and crc_info['version'] < 0x207ff:
+            #     upgrade.activatex()
+            # else:
+            print('complete failed:', status)
             sys.exit(0)
         print('complete Success!')
 
-        # status = upgrade.complete()
-        # if status != True: # failed or timeout
-        #     print('complete failed:', status)
-        #     if (run_ver.val['A_image'] == 0x20601 or run_ver.val['A_image'] == 0x20602 or run_ver.val['A_image'] == 0x20600 or run_ver.val['A_image'] == 0x206fe or run_ver.val['A_image'] == 0x206ff or run_ver.val['A_image'] == 0x20502) and crc_info['version'] >= 0x20700:  
-        #         upgrade.activatex()  # the crc calculated by fw <v270 can not equals v270, so force to upgrade it
-        #     elif (run_ver.val['A_image'] < 0x207ff) and crc_info['version'] >= 0x207ff:  
-        #         upgrade.activatex()
-        #     elif (run_ver.val['A_image'] >= 0x207ff) and crc_info['version'] < 0x207ff:  
-        #         upgrade.activatex()
-        #     else:
-        #         print('complete failed:', status)
-        #     sys.exit(0)
-        # print('complete Success!')
-
         if arguments.force:
             print('force....')
-            k1b0, = struct.unpack('<I', flash.mem_read(0x1dfe0,2))
-            k2b0, = struct.unpack('<I', flash.mem_read(0x1dfe8,2))
+            k1b0, = struct.unpack('<I', flash.mem_read(Flash.K1B0_ADDR,2))
+            k2b0, = struct.unpack('<I', flash.mem_read(Flash.K2B0_ADDR,2))
             k1b1 = k1b0 + 1
-            flash.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00'*8)
-            flash.mem_write(0x3dfe8, struct.pack('<I', 0)*2)
+            flash.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b1) + b'\x00'*8)
+            flash.mem_write(Flash.K2B1_ADDR, struct.pack('<I', 0)*2)
 
-            k1b0, = struct.unpack('<I', imc.mem_read(0x1dfe0,2))
-            k2b0, = struct.unpack('<I', imc.mem_read(0x1dfe8,2))
+            k1b0, = struct.unpack('<I', imc.mem_read(Flash.K1B0_ADDR,2))
+            k2b0, = struct.unpack('<I', imc.mem_read(Flash.K2B0_ADDR,2))
             k1b1 = k1b0 + 1
-            imc.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00'*8)
-            imc.mem_write(0x3dfe8, struct.pack('<I', 0)*2)   
+            imc.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b1) + b'\x00'*8)
+            imc.mem_write(Flash.K2B1_ADDR, struct.pack('<I', 0)*2)
             print('Force commit successfully without trial run.')
         else:                
             current_image = upgrade.ReadCurrentImage()

@@ -169,10 +169,10 @@ void GPIO_Initialize() {
     assert(sizeof(gpio_cfgs) / sizeof(gpio_cfg_t) == static_cast<int>(ID::ID_MAX));
     // PORT 0, 1 selsect power rail
 #if defined(MCU_MAIN)
-    DioPwrCfgPin(pADI_GPIO0, PIN0 | PIN1 | PIN2 | PIN3, 0x0);//1.8v,DSP-SPI
-    DioPwrCfgPin(pADI_GPIO1, PIN2 | PIN3 | PIN4 | PIN5 | PIN6, 0x0); //1.8v DSP-IO, PIN7:LINE_LOS TOBE Decided
+    DioPwrCfgPin(pADI_GPIO0, PIN0 | PIN1 | PIN2 | PIN3, GPIO_PWR_1VX);//1.8v,DSP-SPI
+    DioPwrCfgPin(pADI_GPIO1, PIN2 | PIN3 | PIN4 | PIN5 | PIN6, GPIO_PWR_1VX); //1.8v DSP-IO, PIN7:LINE_LOS TOBE Decided
 #elif defined(MCU_ABC)
-    DioPwrCfgPin(pADI_GPIO1, PIN0, 0);  //1.8v DSP-IO
+    DioPwrCfgPin(pADI_GPIO1, PIN0, GPIO_PWR_1VX);  //1.8v DSP-IO
 #endif
     for (int i = 0; i < static_cast<int>(ID::ID_MAX); i++) {
 

@@ -151,7 +151,7 @@ static const osMutexAttr_t GLOBAL_ELOG_ATTR = {
    0U                                      // size for control block
 };
 utils::rtos::mutex a_cfp2::elog_mutex{&GLOBAL_ELOG_ATTR};
-// bd::dio::PCAL6416 pcal6416{i2cm1, 0x40};
+
 bd::dsp::LTC3884 ltc3884{i2cm2, a_cfp2::main_i2c2_mutex, 0x60};
 bd::aio::AD527X ad5272{i2cm2, a_cfp2::main_i2c2_mutex, 0x5e, false, 20000.0f};
 

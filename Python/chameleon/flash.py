@@ -12,7 +12,23 @@ class Flash:
     MAX_MAIN_CODE_SIZE = 0x78000 # 60*8k=480k=0x78000 the old is 0x1d800: 118k
     MAX_MAIN_CODE_ADDR = MAX_MAIN_CODE_SIZE + 0x80000 # 0xf8000, the old is 0x3d800
     VERSION_BASE_ADDR = 0x1e4   # 0x1ec -0x8
+    K1B0_ADDR = 0x0007FFC0
+    K2B0_ADDR = 0x0007FFC8
+    K1B1_ADDR = 0x000FFFC0
+    K2B1_ADDR = 0x000FFFC8
+    USTATE_ADDR = 0x0007A008
+    ACTIVE_RUN_FLAG_ADDR = 0x7C010
+    ACTIVE_COMMIT_FLAG_ADDR = 0x7C018
+    ACTIVE_VALID_FLAG_ADDR = 0x7C020
+    INACTIVE_RUN_FLAG_ADDR = 0xFC010
+    INACTIVE_COMMIT_FLAG_ADDR = 0xFC018
+    INACTIVE_VALID_FLAG_ADDR = 0xFC020
 
+    RUNNING_VALUE = 0x1234abcd
+    COMMITED_VALUE = 0xabcd1234
+    STA_VALID_VALUE = 0x5aa5cdef
+
+    FEECON1_ADDR = 0x40048038
     # ex-flash(s25fl064)
     PAGE_SIZE = 256
     PAGE_COUNT = 4 * 4 * 2 * 1024
@@ -325,7 +341,7 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    def mem_read(self, addr, len): # read mcu_flash
+    def mem_read(self, addr, len): # read mcu_flash len(uint16) = sizeof BYTE/2
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x13)

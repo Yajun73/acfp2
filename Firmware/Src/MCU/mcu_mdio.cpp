@@ -85,12 +85,12 @@ void MDIO::Initialize() {
     NVIC_EnableIRQ(MDIO_IRQn);  //Enable MDIO interrupt source in NVIC.
 // set all ISRs priority
     //Timebase, used by interface, highest
-    NVIC_SetPriority(GPT2_IRQn, 0);     // HRC,                     14
+    NVIC_SetPriority(GPT2_IRQn, 2);     // HRC,                     14
     //Interface
     //Interface with outside-client
-    NVIC_SetPriority(MDIO_IRQn, 1);     // MDIO,                    17
+    NVIC_SetPriority(MDIO_IRQn, 0);     // MDIO,                    17
     //Interface with mcu_slave
-    NVIC_SetPriority(I2C0M_IRQn, 1);    //IMC                       25 
+    NVIC_SetPriority(I2C0M_IRQn, 0);    //IMC                       25 
     //Interface with Component
     NVIC_SetPriority(UART1_IRQn, 2);    //ITLA                      20
     NVIC_SetPriority(SPI0_IRQn, 2);     //DSP                       21

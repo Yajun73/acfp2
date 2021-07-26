@@ -68,12 +68,12 @@ inline uint32_t __attribute__((always_inline)) Inactive_version() {
 }
 
 inline uint32_t __attribute__((always_inline)) image_A_version() { 
-    bool swapped = pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPINFLASHEN;
+    bool swapped = pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPPROGRAMCODE;
     return swapped ? Inactive_version() : Active_version();
 }
 
 inline uint32_t __attribute__((always_inline)) image_B_version() { 
-    bool swapped = pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPINFLASHEN;
+    bool swapped = pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPPROGRAMCODE;
     return swapped ? Active_version() : Inactive_version();
 }
 

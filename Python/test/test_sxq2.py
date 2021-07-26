@@ -56,17 +56,27 @@ imc=IMC(b)
 result_tuning = {}
 
 """
-b.port='COM3'
-dsp = Canopus(b)
-ca = CanopusApi(dsp)
-abc = ABC(b)
-itla = ITLA(b)
-ltc = LTC(b)
-cdm = CDM(b)
-ddm = DDM(b)
-apc = APC(b)
-log = Log(b)
+import sys
+import math
+import os
+import struct
+import time
+from chameleon.broker import Broker
+from chameleon.flash import Flash
+from chameleon.version import Version
+from chameleon.aout import Aout
+from chameleon.ain import Ain
+from chameleon.dpin import DPin
+from chameleon.upgrade import Upgrade
+
+b = Broker()
+b.port='COM13'
 flash = Flash(b)
+upgrade = Upgrade(b)
+
+bin = "../Release/0x01020101/MERGE_0x01020101_o_dsp.bin"
+bin = "../Release/0x01020102/MERGE_0x01020102_o_dsp.bin"
+
 
 b.mdio_write(0x9302,1)  #Open PID_StatusRefresh
 

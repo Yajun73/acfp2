@@ -1080,7 +1080,7 @@ bool IMC_UPGRADE::block_done(uint16_t length, uint16_t *data) {
 loop:
     if(IMC_RETURN_OK != wait_for_idle()){
         imc_master.mutex_release();
-        return 0;
+        return true;
     }
 
     for (int i = 0; i < length; i++) {
@@ -1118,7 +1118,7 @@ bool IMC_UPGRADE::download_complete() {
 loop:
     if(IMC_RETURN_OK != wait_for_idle()){
         imc_master.mutex_release();
-        return 0;
+        return true;
     }
 
     imc_master.regw(0x9c02, 0x03);
@@ -1359,6 +1359,43 @@ loop:
     }
     imc_master.mutex_release();
 }
+
+bool IMC_FLASH::running_flag(uint8_t image_num) {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return false;
+    }
+    imc_master.regw(0x9c03, image_num);
+    imc_master.regw(0x9c02, 0x1);
+    imc_master.regw(0x9c01, 2);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    bool flag = false;
+    flag = (1 == imc_master.regr(0x9c02));
+    imc_master.mutex_release();
+    return flag;
+}
+
+void IMC_FLASH::running_flag_set() {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
+    imc_master.regw(0x9c02, 0x1);
+    imc_master.regw(0x9c01, 1);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    imc_master.mutex_release();
+}
+
 void IMC_FLASH::commit_flag(uint8_t image_num, bool en) {
     imc_master.mutex_acquire();
 loop:
@@ -1376,6 +1413,43 @@ loop:
     }
     imc_master.mutex_release();
 }
+
+bool IMC_FLASH::commit_flag(uint8_t image_num) {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return false;
+    }
+    imc_master.regw(0x9c03, image_num);
+    imc_master.regw(0x9c02, 0x2);
+    imc_master.regw(0x9c01, 2);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    bool flag = false;
+    flag = (1 == imc_master.regr(0x9c02));
+    imc_master.mutex_release();
+    return flag;
+}
+
+void IMC_FLASH::commit_flag_set() {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return;
+    }
+    imc_master.regw(0x9c02, 0x2);
+    imc_master.regw(0x9c01, 1);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    imc_master.mutex_release();
+}
+
 void IMC_FLASH::valid_flag(uint8_t image_num, bool en) {
     imc_master.mutex_acquire();
 loop:
@@ -1392,6 +1466,26 @@ loop:
         goto loop;
     }
     imc_master.mutex_release();
+}
+
+bool IMC_FLASH::valid_flag(uint8_t image_num) {
+    imc_master.mutex_acquire();
+loop:
+    if(IMC_RETURN_OK != wait_for_idle()){
+        imc_master.mutex_release();
+        return false;
+    }
+    imc_master.regw(0x9c03, image_num);
+    imc_master.regw(0x9c02, 0x3);
+    imc_master.regw(0x9c01, 2);
+    imc_master.regw(0x9c00, 0x0f06);
+    if (wait_for_cip() == -9) {
+        goto loop;
+    }
+    bool flag = false;
+    flag = (1 == imc_master.regr(0x9c02));
+    imc_master.mutex_release();
+    return flag;
 }
 
 void IMC_FLASH::erase_standby() {

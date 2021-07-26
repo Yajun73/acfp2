@@ -694,25 +694,46 @@ int DDB::flash() {
     // utils::debug::printf("flash.\n");
     switch (_regs[2]) {
     case 0x01 /* MCU Flash set running_flag */: {
-        bool en = _regs[4]==1;
-        uint16_t img_num = _regs[3];    
-        if(img_num == 0)  mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, en);  // Image Running: Image A
-        else mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, en);  // Image Running: Image A
-        _regs[1] = 0;
+        if (1==_regs[1])/* running_flag_set() */{
+            mcu_flash.running_flag_set();
+            _regs[1] = 0;
+        } else if (2==_regs[1])/* get running_flag */{
+            mcu::flash::FLASH::IMAGE_NO image_no = _regs[3] == 0? mcu::flash::FLASH::IMAGE_NO::IMAGE_A: mcu::flash::FLASH::IMAGE_NO::IMAGE_B;
+            _regs[2] = mcu_flash.running_flag(image_no)? 1: 0;
+            _regs[1] = 1;
+        } else if(3==_regs[1])/* running_flag() */{
+            bool en = _regs[4]==1;
+            mcu::flash::FLASH::IMAGE_NO image_no = _regs[3] == 0? mcu::flash::FLASH::IMAGE_NO::IMAGE_A: mcu::flash::FLASH::IMAGE_NO::IMAGE_B;   
+            mcu_flash.running_flag(image_no, en);
+            _regs[1] = 0; 
+        } 
     } break;
     case 0x02 /* MCU Flash set commit flag */: {
-        bool en = _regs[4]==1;
-        uint16_t img_num = _regs[3];
-        if(img_num == 0)  mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, en);  // Image Running: Image A
-        else mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, en);  // Image Running: Image A
-        _regs[1] = 0;
+        if (1==_regs[1])/* commit_flag_set() */{
+            mcu_flash.commit_flag_set();
+            _regs[1] = 0;
+        } else if(2==_regs[1])/* get commit_flag() */{
+            mcu::flash::FLASH::IMAGE_NO image_no = _regs[3] == 0? mcu::flash::FLASH::IMAGE_NO::IMAGE_A: mcu::flash::FLASH::IMAGE_NO::IMAGE_B;
+            _regs[2] = mcu_flash.commit_flag(image_no)? 1: 0;
+            _regs[1] = 1;  
+        } else if(3==_regs[1])/* commit_flag() */{
+            bool en = _regs[4]==1;
+            mcu::flash::FLASH::IMAGE_NO image_no = _regs[3] == 0? mcu::flash::FLASH::IMAGE_NO::IMAGE_A: mcu::flash::FLASH::IMAGE_NO::IMAGE_B;
+            mcu_flash.commit_flag(image_no, en);
+            _regs[1] = 0;
+        }
     } break;
     case 0x03 /* MCU Flash set valid flag */: {
-        bool en = _regs[4]==1;
-        uint16_t img_num = _regs[3];
-        if(img_num == 0)  mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, en);  // Image Running: Image A
-        else mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, en);  // Image Running: Image A
-        _regs[1] = 0;
+        if(2==_regs[1])/* get valid flag() */{
+            mcu::flash::FLASH::IMAGE_NO image_no = _regs[3] == 0? mcu::flash::FLASH::IMAGE_NO::IMAGE_A: mcu::flash::FLASH::IMAGE_NO::IMAGE_B;
+            _regs[2] = mcu_flash.valid_flag(image_no)? 1: 0;
+            _regs[1] = 1;  
+        } else if(3==_regs[1])/* valid_flag() */{
+            bool en = _regs[4]==1;
+            mcu::flash::FLASH::IMAGE_NO image_no = _regs[3] == 0? mcu::flash::FLASH::IMAGE_NO::IMAGE_A: mcu::flash::FLASH::IMAGE_NO::IMAGE_B;
+            mcu_flash.valid_flag(image_no, en);
+            _regs[1] = 0;
+        }
     } break;
     case 0x04: { // erase standby flash
         mcu_flash.erase_standby();

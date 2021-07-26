@@ -435,7 +435,7 @@
       CMSIS_DSP="No"
       Name="ABC Debug"
       linker_additional_files="" />
-    <configuration Connection="USB 69661264" Name="Main Debug" speed="2000" />
+    <configuration Connection="USB 59768878" Name="Main Debug" speed="2000" />
     <configuration
       Name="ABC Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
@@ -479,12 +479,12 @@
     gcc_optimization_level="None"
     hidden="Yes" />
   <configuration
-    Connection="USB"
+    Connection="USB 59768878"
     Name="Main Debug"
     arm_target_interface_type="SWD"
     inherited_configurations="THUMB;Main-Debug" />
   <configuration
-    Connection="USB 69661264"
+    Connection="USB 59768878"
     Name="Main Release"
     arm_target_interface_type="SWD"
     inherited_configurations="THUMB;Main-Release"

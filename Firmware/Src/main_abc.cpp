@@ -125,7 +125,7 @@ int main(int argc, char *argv[]) {
 
     // set all ISRs priority
     //Timebase, used by interface, highest
-    NVIC_SetPriority(GPT2_IRQn, 0);     // HRC,             14
+    NVIC_SetPriority(GPT2_IRQn, 2);     // HRC,             14
     //Interface with mcu_master
     NVIC_SetPriority(I2C0S_IRQn, 1);    // imc              24
     //Interface

@@ -109,6 +109,23 @@ class Broker(serial.Serial):
         self.close()
         return int(str(rx).split('>')[1].split('\\')[0], 16)
 
+    def mdio_read_hex(self, addr):
+        self.open()
+        tx = ("*MDIO -g %s\r\n" % hex(addr)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return hex(int(str(rx).split('>')[1].split('\\')[0], 16))
+
+    def mdio_read_bin(self, addr):
+        self.open()
+        tx = ("*MDIO -g %s\r\n" % hex(addr)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return bin(int(str(rx).split('>')[1].split('\\')[0], 16))
     # def mdio_sr(self, addr, len):
     #     self.open()
     #     tx = ("*MDIR -g %s %d\r\n" % (hex(addr), len)).encode()
@@ -132,6 +149,7 @@ class Broker(serial.Serial):
         return status
 
     def mdio_write_nowait(self, addr, val):
+        # print("mdio_write_nowait:addr={:#x} val={:#x}".format(addr, val))
         self.open()
         tx = ("*MDIO -s %s %s\r\n" % (hex(addr), hex(val))).encode()
         self.write(tx)
@@ -139,7 +157,8 @@ class Broker(serial.Serial):
         self.readline()
         self.close()
 
-    def mdio_write(self, addr, val, timeout = 120):   
+    def mdio_write(self, addr, val, timeout = 120):
+        # print("mdio_write:addr={:#x} val={:#x}".format(addr,val))
         epoch = time.time()
         epoch1 = time.time()                             
         while not self.mdio_write_is_ready():

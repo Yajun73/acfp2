@@ -238,8 +238,13 @@ class IMC_FLASH {
     void reset();
     void write_words_flow(unsigned long lAddr, uint16_t *data, uint16_t len);
     void running_flag(uint8_t image_num, bool en); //0:A  1:B
+    bool running_flag(uint8_t image_num);//0:A  1:B
+    void running_flag_set();
     void commit_flag(uint8_t image_num, bool en); //0:A  1:B
+    bool commit_flag(uint8_t image_num); //0:A  1:B
+    void commit_flag_set();
     void valid_flag(uint8_t image_num, bool en); //0:A  1:B
+    bool valid_flag(uint8_t image_num); //0:A  1:B
     void erase_standby(); 
     uint32_t read_msa(uint16_t addr);
     void write_msa(uint16_t addr, uint16_t val);

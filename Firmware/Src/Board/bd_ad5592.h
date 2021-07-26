@@ -45,7 +45,30 @@
  * MCU_MAIN SPI0, multiplexed with S25FL064, the external FLASH.
  * to control ICR: GA_XI/XQ/YI/YQ, OA_XI/XQ/YI/YQ
  */
+/*
+ad5592_u28, pin assignment:
+        OA_XI,      // I/O0 DAC Output 
+        OA_XQ,      // I/O1 DAC Output 
+        OA_YI,      // I/O2 DAC Output 
+        OA_YQ,      // I/O3 DAC Output
 
+        GA_XI,      //I/O4  ADC Input 
+        GA_XQ,      //I/O5  ADC Input 
+        GA_YI,      //I/O6  ADC Input 
+        GA_YQ,      //I/O7  ADC Input 
+
+ad5592_u59, pin assignment:
+        PRG_ALRM1,  // I/O0   GPIO-OUT
+        PRG_ALRM2,  // I/O1   GPIO-OUT
+        PRG_ALRM3,  // I/O2   GPIO-OUT
+        
+        ITEC,       // I/O3   ADC TEC current,
+        VTEC,       // I/O4   ADC TEC voltage,
+        IN_3V3_ADC, // I/O5   ADC 3V3_IN voltage monitor, Vadc = V/2
+
+        SOA_DAC,    // I/O6,  DAC  SOA  current control, I =  0.032128*Vdac
+        RX_VOA_DAC, // I/O7,  DAC  RX_VOA control, V = 2*Vdac
+*/
 #include "mcu_gpio.h"
 #include "mcu_spi.h"
 #include <stdint.h>
