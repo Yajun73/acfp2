@@ -123,6 +123,7 @@ class FLASH{
     static constexpr uint32_t K1B1_ADDR = 0x000FFFC0;
     static constexpr uint32_t K2B1_ADDR = 0x000FFFC8;
     static constexpr uint32_t DEFAULT_U32VAL = 0xFFFFFFFF;
+    static constexpr uint64_t DEFAULT_U64VAL = 0xFFFFFFFFFFFFFFFF;
 
     static constexpr uint32_t CRC32_ERROR = 0xeeeeeeee;
     static constexpr uint32_t RUNNING_VALUE = 0x1234abcd;
@@ -157,16 +158,15 @@ class FLASH{
     void k2b1_write(uint32_t val);
     void k2b0_write(uint32_t val);
     void keys_b1_write(uint32_t k1b1temp, uint32_t k2b1temp);
-    uint8_t keys_init_first_downloaded();
+    uint8_t keys_init_first_downloaded(bool force=false);
 
     void copy_image(void);
     bool copy_image_withcheck();
     
     //Last 4 pages item read and write
-    void write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint32_t item_val, uint8_t max_id);
+    void write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint64_t item_val, uint8_t max_id);
 
     static bool current_is_trial_run();
-    static bool current_is_firstdownloaded();
 
     void trial_run_first_flag_set();
     bool trial_run_first_flag_get();
@@ -186,6 +186,7 @@ class FLASH{
     uint32_t image_crc(IMAGE_NO);
 
     void commit_flag(IMAGE_NO, bool);
+    void commit_flag_set();
     bool commit_flag(IMAGE_NO);
 
     void valid_flag(IMAGE_NO, bool);
@@ -193,9 +194,12 @@ class FLASH{
 
     void running_flag(IMAGE_NO, bool); //image_num: 0:A ,1 :B, en:1,set_flag, 0:clear
     bool running_flag(IMAGE_NO);
+    void running_flag_set();
 
-    void commit_image(IMAGE_NO);
-    bool is_committed(IMAGE_NO );
+    void trial_run_flash1();
+    bool commit_image(IMAGE_NO);
+    bool is_committed(IMAGE_NO);
+    IMAGE_NO image_committed_at(); 
 
     bool active_sta_flag_check();
     bool inactive_sta_flag_check();

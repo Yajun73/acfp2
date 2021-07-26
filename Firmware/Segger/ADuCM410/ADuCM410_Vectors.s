@@ -866,7 +866,7 @@ _vectors:
   /* add in S2 end */
 
 _vectors_end:
-  .word 0x01020101/*version Major/Minor/BuildNum*/
+  .word 0x01020101 /*version Major/Minor/BuildNum*/
   .word 0x20171103
 #ifdef VECTORS_IN_RAM
   .section .vectors_ram, "ax"
