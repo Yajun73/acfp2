@@ -77,24 +77,9 @@
 #define HAS_LTC         0
 #define HAS_S25FL064    0
 
-#if defined(MCU_MAIN)
-
-#define HAS_TASK_PDIP       1
-#define HAS_TASK_DIP        1
-#define HAS_TASK_DDB        1
-#define HAS_TASK_APC        0
-#define HAS_TASK_TEC        0
-#define HAS_TASK_FSM        0
-#define HAS_TASK_TraceTone  0
-#define HAS_TASK_PM         0
-#define HAS_TASK_POLLING    0
-#define HAS_TASK_POLLSLOW   0
-
-#elif defined(MCU_ABC)
-#define HAS_TASK_ABC_POLL   0
-#define HAS_TASK_ABC_CTRL   0
-#define HAS_TASK_DDB        1
-#endif
+#define HAS_PLA0_INT    0
+#define HAS_TXDIS_INT    0
+#define HAS_LOWPWR_INT    0
 
 #define USING_DSP_CANOPUS 1
 #define USING_DSP_DENEB   0

@@ -523,9 +523,9 @@ class MSA {
         SB4,     //trial running at A, A B both valid
         SB5,      //running at B, valid, A B same
     };
-    
+#ifdef DEBUG
     static constexpr char state_str[][5] = {"INIT","SA1","SA2","SA3","SA4","SA5","SB1","SB2","SB3","SB4","SB5"};
-
+#endif
     enum class UPGRADE_COMMAND_STATUS : uint8_t {
         IDLE = 0,
         COMPLETED,
@@ -542,8 +542,10 @@ class MSA {
         OTHER_ERROR    // ext
     };
 
-    void image_state(uint32_t state);
+    void image_state(IMAGE_STATE);
     IMAGE_STATE image_state();
+    bool image_state_is_SA();
+    bool image_state_is_SB();
     void image_state_init();
 
     static constexpr int CFP_NVR_BASEADDR = 0x8000;

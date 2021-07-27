@@ -151,13 +151,13 @@ class FLASH{
     void erase_standby();
     void erase_standby_all();    
     uint8_t write_words_flow(unsigned long lAddr, uint16_t * src, uint16_t num);
-    IMAGE_NO image_running_at();
+    
     uint32_t checksum_crc32(uint32_t addr, uint32_t len, uint16_t blockSize=128);
   
-    void k1b1_write(uint32_t val);
-    void k2b1_write(uint32_t val);
-    void k2b0_write(uint32_t val);
-    void keys_b1_write(uint32_t k1b1temp, uint32_t k2b1temp);
+    // void k1b1_write(uint32_t val);
+    // void k2b1_write(uint32_t val);
+    // void k2b0_write(uint32_t val);
+    // void keys_b1_write(uint32_t k1b1temp, uint32_t k2b1temp);
     uint8_t keys_init_first_downloaded(bool force=false);
 
     void copy_image(void);
@@ -165,19 +165,15 @@ class FLASH{
     
     //Last 4 pages item read and write
     void write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint64_t item_val, uint8_t max_id);
+    
+
 
     static bool current_is_trial_run();
-
     void trial_run_first_flag_set();
     bool trial_run_first_flag_get();
 
     bool inActive_fw_info_write(uint32_t length, uint32_t crcVal);
     bool inactive_image_crc_check();
-
-    bool active_commit_flag_check();
-    void active_commit_flag_set();   //commit_flag_set
-    bool inactive_commit_flag_check();
-    void upgrade_flag_set(uint8_t block_num, uint8_t item_index);   //commit_flag_set ,0： active ,1: inactive
 
     void image_size(IMAGE_NO, uint32_t);
     uint32_t image_size(IMAGE_NO);
@@ -185,28 +181,25 @@ class FLASH{
     void image_crc(IMAGE_NO, uint32_t);
     uint32_t image_crc(IMAGE_NO);
 
+    void running_flag(IMAGE_NO, bool); //image_num: 0:A ,1 :B, en:1,set_flag, 0:clear
+    void running_flag_set();      //auto set running_flag
+    bool running_flag(IMAGE_NO);
+  
     void commit_flag(IMAGE_NO, bool);
-    void commit_flag_set();
+    void commit_flag_set();     //auto set commit_flag
     bool commit_flag(IMAGE_NO);
 
     void valid_flag(IMAGE_NO, bool);
     bool valid_flag(IMAGE_NO);
 
-    void running_flag(IMAGE_NO, bool); //image_num: 0:A ,1 :B, en:1,set_flag, 0:clear
-    bool running_flag(IMAGE_NO);
-    void running_flag_set();
-
     void trial_run_flash1();
     bool commit_image(IMAGE_NO);
     bool is_committed(IMAGE_NO);
-    IMAGE_NO image_committed_at(); 
 
-    bool active_sta_flag_check();
-    bool inactive_sta_flag_check();
-    // void write_no_hitless_flag(uint8_t image_num); // force_no_hitless, image_num :0 active, 1: inactive
-    // static bool active_no_hitless_flag_check(); // no_hitless_flag
+    IMAGE_NO image_committed_at(); 
+    IMAGE_NO image_running_at();
     
-    
+    void image_state_init();
 
     utils::rtos::mutex mutex_;    
 };

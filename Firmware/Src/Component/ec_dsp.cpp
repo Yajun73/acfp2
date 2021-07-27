@@ -782,11 +782,11 @@ void DSP::dsp_bring_up() {
     // SetGpio(1, IPHI_GPIO_DIRECTION_OUTPUT, IPHI_GPIO_STATUS_LOW); // GPIO1 -> p3.3 
     // SetGpioMap(0x12345678, 0, 0, IPHI_GPIO_DIRECTION_OUTPUT);
     // SetGpioMap(0x12345678, 1, 1, IPHI_GPIO_DIRECTION_OUTPUT);
-
-    // NVIC_EnableIRQ(PLA0_IRQn);
-    NVIC_EnableIRQ(PLA1_IRQn);
-    // NVIC_EnableIRQ(PLA2_IRQn);
-    // NVIC_EnableIRQ(PLA3_IRQn);
+#if HAS_PLA0_INT
+    NVIC_EnableIRQ(PLA0_IRQn);      //DISable in debug
+#else
+    NVIC_DisableIRQ(PLA0_IRQn);         //DISable in debug
+#endif
     // DISABLE IRQ when leaving READY
 #endif
     state(9);

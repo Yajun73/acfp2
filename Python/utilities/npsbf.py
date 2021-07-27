@@ -99,6 +99,8 @@ if __name__ == '__main__':
                bin_slave = bin
                print("slave revision = ", hex(struct.unpack('<I', bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]))
                npsbf_header[20:24] = bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4]
+               if npsbf_header[20:24] != npsbf_header[8:12]:
+                   raise Exception("MAIN SLAVE bin revision inconsistent!")
                bin_len = len(bin)
                print("slave len = ", hex(bin_len))
                npsbf_header[24:28] = struct.pack('<I', bin_len)

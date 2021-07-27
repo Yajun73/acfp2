@@ -1609,20 +1609,10 @@ int DDB::upgrade() {
         _regs[1] = 1;
     } break;
     case 3: { // download complete
-        uint32_t rawCrcVal = *((uint32_t *)(fwDownloadAddr - 4)); //tail in slave_bin
+        //raw CRC in slave_bin-tail
+        uint32_t rawCrcVal = *((uint32_t *)(fwDownloadAddr - 4));
+        //re-calculate the real-CRC 
         uint32_t slave_len = fwDownloadAddr - mcu::flash::FLASH::INACTIVE_IMAGE_BASE - mcu::flash::FLASH::FW_BIN_TAIL_LEN;
-        // uint16_t blockCount = 256;
-        // uint64_t startAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
-        // uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;
-        // while (startAddr < (fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN)) {
-        //     if (((fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN) - startAddr) >= blockCount) {
-        //         crcAccum = Crc32(crcAccum, (uint8_t *)(startAddr), blockCount);
-        //         startAddr += blockCount;
-        //     } else {
-        //         crcAccum = Crc32(crcAccum, (uint8_t *)(startAddr), (fwDownloadAddr - mcu::flash::FLASH::FW_BIN_TAIL_LEN) - startAddr);
-        //         break;
-        //     }
-        // }
         uint32_t crcAccum = mcu_flash.checksum_crc32(mcu::flash::FLASH::INACTIVE_IMAGE_BASE, slave_len, 256);
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
             mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, crcAccum);
@@ -1646,34 +1636,32 @@ int DDB::upgrade() {
     } break;
 
     case 4: {                   // run image A
-        mcu_flash.trial_run_first_flag_set();
+        // mcu_flash.trial_run_first_flag_set();
         a_cfp2::trial_run_swap_flag = true;
         a_cfp2::trial_run_state_flag = true;
+
         mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: running
-        for (int i = 0; i < 10000; i++) {
-        }
         NVIC_SystemReset();
     } break;
 
     case 5: {                   // run image B       
-        mcu_flash.trial_run_first_flag_set();
+        // mcu_flash.trial_run_first_flag_set();
         a_cfp2::trial_run_swap_flag = true;
         a_cfp2::trial_run_state_flag = true;
+
         mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image A: running
-        for (int i = 0; i < 10000; i++) {
-        }
         NVIC_SystemReset();
     } break;
     case 6: {                    // commit A
         // mcu_flash.k2b0_write(0); //after switch image A trial run, so commit need to set k2b0 to 0
         mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_A);
-        mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);
+        // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);
         _regs[1] = 0;
     } break;
     case 7: {                    // commit B
         // mcu_flash.k2b0_write(0); //after switch image B trial run, so commit need to set k2b0 to 0
         mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);
-        mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);
+        // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);
         _regs[1] = 0;
     } break;
     case 8: { // current version

@@ -347,7 +347,7 @@ extern "C" {
 #if defined(MCU_MAIN)
 // LINE_LOS ,Hardware
 void Ext_Int1_Handler(void) { 
-    // EiClr(EXTINT1);
+    EiClr(EXTINT1);
 	// mcu::gpio::Pin linelos_n(mcu::gpio::ID::LINE_LOS);
     // mcu::gpio::Pin rx_los_pin(mcu::gpio::ID::RX_LOS);
     // if (mcu::gpio::State::HIGH == linelos_n.state()) {

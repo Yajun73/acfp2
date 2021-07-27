@@ -831,38 +831,38 @@ _vectors:
   .word Comparator2_Int_Handler
   .word Comparator3_Int_Handler
   .word VDAC_Int_Handler 
-  //.word LVDIE_Int_Handler/* add in S2 */
-  //.word HVDIE_Int_Handler
-  //.word SPI_LVD2D_Int_Handler
-  //.word SPI_HVD2D_Int_Handler
-  //.word SPI_LV_TX_Int_Handler
-  //.word SPI_LV_RX_Int_Handler
-  //.word SPI_HV_TX_Int_Handler
-  //.word SPI_HV_RX_Int_Handler
-  //.word DMA_TRIG0_Int_Handler
-  //.word DMA_TRIG1_Int_Handler
-  //.word DMA_SW0_Int_Handler
-  //.word DMA_SW1_Int_Handler
-  //.word DMA_CACHE_Int_Handler
-  //.word DMA_DIGCOMP_Int_Handler
-  //.word GPIO_INTA_Int_Handler 
-  //.word GPIO_INTB_Int_Handler 
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
-  //.word UnUsed_Handler
+  .word LVDIE_Int_Handler/* add in S2 */
+  .word HVDIE_Int_Handler
+  .word SPI_LVD2D_Int_Handler
+  .word SPI_HVD2D_Int_Handler
+  .word SPI_LV_TX_Int_Handler
+  .word SPI_LV_RX_Int_Handler
+  .word SPI_HV_TX_Int_Handler
+  .word SPI_HV_RX_Int_Handler
+  .word DMA_TRIG0_Int_Handler
+  .word DMA_TRIG1_Int_Handler
+  .word DMA_SW0_Int_Handler
+  .word DMA_SW1_Int_Handler
+  .word DMA_CACHE_Int_Handler
+  .word DMA_DIGCOMP_Int_Handler
+  .word GPIO_INTA_Int_Handler 
+  .word GPIO_INTB_Int_Handler 
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
+  .word UnUsed_Handler
   /* add in S2 end */
 
 _vectors_end:

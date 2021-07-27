@@ -70,7 +70,7 @@ extern "C" void Swap_and_Reset(void){
     __NOP();
     __NOP();
     
-    // __ASM("b.w #0x18c");
+    // __ASM("b.w #0x16c");
     __ASM("b.w #0x1ec");
     while(1){
 
