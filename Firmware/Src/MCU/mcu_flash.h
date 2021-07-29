@@ -192,7 +192,7 @@ class FLASH{
     void valid_flag(IMAGE_NO, bool);
     bool valid_flag(IMAGE_NO);
 
-    void trial_run_flash1();
+    void trial_run_image();
     bool commit_image(IMAGE_NO);
     bool is_committed(IMAGE_NO);
 

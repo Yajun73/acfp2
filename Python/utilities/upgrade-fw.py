@@ -291,12 +291,12 @@ if __name__ == '__main__':
         slaveBin2Face = dir_name + '/chameleon-slave-dimg-' + arguments.release + '.bin'
         
         trial_run_addr = get_trial_run_code_addr(main_map)
-        if (trial_run_addr != '0x0000000000002814'):
+        if (trial_run_addr != '0x000000000000280c'):  #280c 2814
             print('invalid main_trial_run_addr=', trial_run_addr)
             sys.exit(0)
 
         trial_run_addr = get_trial_run_code_addr(slave_map)
-        if (trial_run_addr != '0x0000000000002464'):
+        if (trial_run_addr != '0x000000000000245c'):  # 245c 2464
             print('invalid slave trial_run_addr=', trial_run_addr)
             sys.exit(0)
 

@@ -54,8 +54,20 @@ class Upgrade:
 
     def get_curr_running_info(self):
         feecon1, = struct.unpack('<I', self._flash.mem_read(Flash.FEECON1_ADDR, 2))
-        image = 'B' if feecon1&(1<<3) else 'A'
-        return {'FEECON1':hex(feecon1), 'Image_running':image}
+        k1b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.K1B0_ADDR, 2))
+        k2b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B0_ADDR, 2))
+        k1b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K1B1_ADDR, 2))
+        k2b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B1_ADDR, 2))
+        active_image = 'Image_B' if feecon1&(1<<3) else 'Image_A'
+        inactive_image = 'Image_A' if feecon1 & (1 << 3) else 'Image_B'
+        # return {'FEECON1':hex(feecon1),
+        #         "Active": "{},k1b0_m={} k2b0_m={}".format(image,k1b0_m,k2b0_m),
+        #         "inActive": "{},k1b0_m={} k2b0_m={}".format(image,k1b0_m,k2b0_m)}
+        print("FEECON1: {:#x}\n"
+              "Active: \t{},\tk1b0_m={:#08x} \tk2b0_m={:#08x}\n"
+              "inActive: \t{},\tk1b1_m={:#08x} \tk2b1_m={:#08x}".format(feecon1,
+                                                        active_image,k1b0_m,k2b0_m,
+                                                        inactive_image,k1b1_m,k2b1_m))
 
     def get_ustate_inmcuflash(self):
         image_state, = struct.unpack('<I', self._flash.mem_read(Flash.USTATE_ADDR, 2))
@@ -105,9 +117,7 @@ class Upgrade:
     def wait_command_complete(self, time_out=600):
         returnStatus = 'In_progress'
         timeStartTick = time.time()
-        # while time.time() -timeStartTick < 1:
-        #     print(hex(self._b.mdio_read(0xb051)))
-        #     time.sleep(0.1)
+        # self._b.mdio_write_wait_ready(100)
         status = self.get_upgrade_command_status()
         while (1):
             if status == self.UPGRADE_COMMAND_STATUS_COMPLETED:
@@ -148,6 +158,9 @@ class Upgrade:
     def start(self):
         print('download start..')
         self._b.mdio_write_bits(0xB04D, 0b1111 << 12, 1 << 12)
+        if self._b.mdio_write_wait_ready(10) == False:
+            print('start timeout!')
+            return "Failed!"
         return self.wait_cmd_complete()
 
     def wait_upgrade_data_block_is_ready(self):
@@ -208,7 +221,7 @@ class Upgrade:
         with open(filepath, 'rb') as f:
             bin0 = f.read()
             len0 = len(bin0)
-            print(len0)
+            print("bin_len:{:#x}".format(len0))
             sendindex = 0
             retry_count = 0
 
@@ -216,7 +229,7 @@ class Upgrade:
                 blockSize = self.get_max_upgrade_data_block_size() * 2  # 128 registers = 256 bytes
                 if (sendindex + blockSize) > len0:
                     blockSize = len0 - sendindex
-                print("sendindex:{:#x}, blockSize:{:#x},({}/{})".format(sendindex,blockSize,sendindex/blockSize,(len0+255)//blockSize))
+                print("sendindex:{:#x}, blockSize:{:#x},({}/{})".format(sendindex,blockSize,sendindex/blockSize,len0//blockSize))
                 data = bin0[sendindex:(sendindex + blockSize)]
 
                 self.wait_upgrade_data_block_is_ready()
@@ -274,6 +287,9 @@ class Upgrade:
     def complete(self):
         print('download complete')
         self._b.mdio_write_bits(0xB04D, 0b1111 << 12, 2 << 12)
+        if self._b.mdio_write_wait_ready(20) == False:
+            print('complete timeout!')
+            return "Failed!"
         if self.wait_command_complete() == 'Complete':
             return "Success!"
         else:
@@ -314,24 +330,30 @@ class Upgrade:
         print('commit:', image)
         images = {'A': 8, 'B': 9}
         self._b.mdio_write_bits(0xB04D, 0b1111 << 12, images[image] << 12)
-        # if self.wait_command_complete() == 'Complete':
-        #     return "Success!"
-        # else:
-        #     return "Failed!"
-
-        if self._b.mdio_write_wait_ready(300) == False:
+        if self._b.mdio_write_wait_ready(10) == False:
             print('commit timeout!')
             return "Failed!"
-
-        if self.get_upgrade_command_status() == self.UPGRADE_COMMAND_STATUS_COMPLETED:
+        if self.wait_command_complete() == 'Complete':
             return "Success!"
         else:
-            print('status=', self.get_upgrade_command_status())
             return "Failed!"
+
+        # if self._b.mdio_write_wait_ready(300) == False:
+        #     print('commit timeout!')
+        #     return "Failed!"
+        #
+        # if self.get_upgrade_command_status() == self.UPGRADE_COMMAND_STATUS_COMPLETED:
+        #     return "Success!"
+        # else:
+        #     print('status=', self.get_upgrade_command_status())
+        #     return "Failed!"
 
     def abort(self):
         print('download abort')
         self._b.mdio_write_bits(0xB04D, 0b1111 << 12, 5 << 12)
+        if self._b.mdio_write_wait_ready(10) == False:
+            print('abort timeout!')
+            return "Failed!"
         if self.wait_command_complete() == 'Complete':
             return "Success!"
         else:

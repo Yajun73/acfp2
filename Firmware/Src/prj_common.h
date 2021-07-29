@@ -109,6 +109,10 @@
 
 
 namespace a_cfp2 {
+    
+constexpr uint8_t NO_SWAP = 0;
+constexpr uint8_t SWAP_TO_A = 1;
+constexpr uint8_t SWAP_TO_B = 2;
 
 extern utils::rtos::mutex eflash_mutex;
 extern utils::rtos::mutex efelog_mutex;
@@ -146,6 +150,6 @@ constexpr uint32_t HITLESS_MAGIC_VERSION = 0xfdfdfdf0;
 extern bool hitless_flag;
 extern hitless_t hitless_state;
 extern bool trial_run_state_flag;
-extern bool trial_run_swap_flag;
+extern uint8_t trial_run_swap_flag;
 
 }  // namespace a_cfp2

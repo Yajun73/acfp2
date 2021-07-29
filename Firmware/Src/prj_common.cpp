@@ -56,14 +56,18 @@
 #include "mcu_gpio.h"
 
 // extern "C" void Trial_Run(void)  __attribute__ ((section(".Trial_Run_load")));
-extern "C" void Swap_and_Reset(void)  __attribute__ ((section(".Swap_and_Reset_load")));
-extern "C" void Swap_and_Reset(void){
-    
-    if (pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPPROGRAMCODE) { //swap judge
-        pADI_FLASH->FEECON1 &= ~BITM_FLASH_FEECON1_SWAPPROGRAMCODE;
-    } else {
-        pADI_FLASH->FEECON1 |= BITM_FLASH_FEECON1_SWAPPROGRAMCODE;
+extern "C" void Swap_and_Reset(uint8_t)  __attribute__ ((section(".Swap_and_Reset_load")));
+extern "C" void Swap_and_Reset(uint8_t cmd){
+    if(1==cmd){
+        pADI_FLASH->FEECON1 &= ~BITM_FLASH_FEECON1_SWAPPROGRAMCODE; //swap to A
+    }else {
+        pADI_FLASH->FEECON1 |= BITM_FLASH_FEECON1_SWAPPROGRAMCODE; //swap to B
     }
+    // if (pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPPROGRAMCODE) { //swap judge
+    //     pADI_FLASH->FEECON1 &= ~BITM_FLASH_FEECON1_SWAPPROGRAMCODE;
+    // } else {
+    //     pADI_FLASH->FEECON1 |= BITM_FLASH_FEECON1_SWAPPROGRAMCODE;
+    // }
     pADI_FLASH->FEEKEY = 0;
 
     __NOP();
@@ -77,18 +81,10 @@ extern "C" void Swap_and_Reset(void){
     }
 }
 extern "C" void Trial_Run(void) {
-    // uint32_t trialRunFlag = *(uint32_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_TRIAL_ADDRESS);
-    // if (0x5a5a5a5a == trialRunFlag) {
-        // uint32_t flash0_key1 = *(uint32_t *)mcu::flash::FLASH::K1B0_ADDR;
-        // uint32_t flash0_key2 = *(uint32_t *)mcu::flash::FLASH::K2B0_ADDR;
-        // uint32_t flash1_key1 = *(uint32_t *)mcu::flash::FLASH::K1B1_ADDR;
-        // uint32_t flash1_key2 = *(uint32_t *)mcu::flash::FLASH::K2B1_ADDR;
-        // if ((flash1_key1 != 0xFFFFFFFF) && (flash1_key1 > flash0_key1) && (0xFFFFFFFF == flash1_key2)) {
-        //     while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
-        //     FeePErs(mcu::flash::FLASH::INACTIVE_IMAGE_TRIAL_ADDRESS);
-        //     while(FeeSta() & BITM_FLASH_FEESTA_CMDBUSY);//wait busy
+
     if(a_cfp2::trial_run_swap_flag){
-        a_cfp2::trial_run_swap_flag = false;
+        uint8_t cmd = a_cfp2::trial_run_swap_flag;
+        a_cfp2::trial_run_swap_flag = 0;
         if(mcu::flash::FLASH::STA_VALID_VALUE == *((uint32_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_VALID_ADDRESS))){
             //Clears enabled caches
             pADI_CACHE->KEY = 0xF123F456;
@@ -97,7 +93,7 @@ extern "C" void Trial_Run(void) {
 
             pADI_FLASH->FEEKEY = 0xF123F456;
 
-            Swap_and_Reset();
+            Swap_and_Reset(cmd);
         }
     }
 }
@@ -121,8 +117,8 @@ bool hitless_flag = false;
 hitless_t hitless_state __attribute__((section(".state_hitless")));
 
 bool trial_run_state_flag __attribute__((section(".state_trialrun"))) = false;
-bool trial_run_swap_flag __attribute__((section(".state_trialrun"))) = false;
-
+// bool trial_run_swap_flag __attribute__((section(".state_trialrun"))) = false;
+uint8_t trial_run_swap_flag __attribute__((section(".state_trialrun"))) = NO_SWAP;    //0:no swap ,1:to A, 2: to B
 }  // namespace a_cfp2
 
 extern "C" uint32_t __state_load_start__, __state_start__, __state_end__;

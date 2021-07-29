@@ -184,6 +184,7 @@ uint8_t FLASH::keys_init_first_downloaded(bool force) {
         (!a_cfp2::trial_run_state_flag)
         && (DEFAULT_U32VAL == k1b0Val || DEFAULT_U32VAL == k2b0Val)
         ) || force) {
+        page_erase(B0_KEYS_PAGE_ADDR); //Erase inactive keys
         write_64Bits(K1B0_ADDR, 1);  // k1b0 
         write_64Bits(K2B0_ADDR, 0);  // k2b0
         page_erase(B1_KEYS_PAGE_ADDR); //Erase inactive keys
@@ -439,19 +440,32 @@ bool FLASH::valid_flag(IMAGE_NO image_num){
     else  return STA_VALID_VALUE == *((uint32_t *)(INACTIVE_IMAGE_VALID_ADDRESS));    
 }
 
-void FLASH::trial_run_flash1() {
+void FLASH::trial_run_image() { //maybe no need?
     uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
     uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
     page_erase(B1_KEYS_PAGE_ADDR);
-    write_64Bits(K1B1_ADDR, k1b0Val + 2);
+    write_64Bits(K1B1_ADDR, k1b0Val + 1);  
     write_64Bits(K2B1_ADDR, DEFAULT_U64VAL);
 }
 
 bool FLASH::commit_image(IMAGE_NO image_num) {
+    int32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
+    uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
+    int32_t k1b1Val = *((uint32_t *)(K1B1_ADDR));
+    uint32_t k2b1Val = *((uint32_t *)(K2B1_ADDR));
     if (image_num == image_committed_at()) 
         return true;
     if(image_num == image_running_at()) {   // Only running_image can be committed
-        write_64Bits(K1B0_ADDR, *((uint32_t *)(K1B1_ADDR)) + 2); // k1b1Val may be -1
+        page_erase(B0_KEYS_PAGE_ADDR);
+        if(k1b0Val <= k1b1Val){
+            if (-1 == k1b1Val) {
+                write_64Bits(K1B0_ADDR, 1); 
+            } else {
+                write_64Bits(K1B0_ADDR, k1b1Val + 1); 
+            }             
+        } else {
+            write_64Bits(K1B0_ADDR, k1b0Val);
+        }
         write_64Bits(K2B0_ADDR, 0);
         commit_flag(image_num,true);
         return true;

@@ -2923,17 +2923,21 @@ void MSA::image_state_init(){
 #ifdef DEBUG
         utils::debug::printf("trial_run state init \n");
 #endif
-        internal_write(0xB051,0); //INIT 0xb051
+        // internal_write(0xB051,0); //INIT 0xb051
         mcu_flash.running_flag_set();
         mcu_flash.commit_flag_set();
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == active_img){ //RUN(A) from B
-            // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);
-            // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);
-            image_state(IMAGE_STATE::SB4);
+            if(mcu::flash::FLASH::IMAGE_NO::IMAGE_A ==commit_img){
+                image_state(IMAGE_STATE::SA3);
+            } else {
+                image_state(IMAGE_STATE::SB4);
+            }            
         }else { //RUN(B) from A
-            // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);
-            // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);
-            image_state(IMAGE_STATE::SA4);                          
+            if(mcu::flash::FLASH::IMAGE_NO::IMAGE_B ==commit_img){
+                image_state(IMAGE_STATE::SB3);
+            } else {
+                image_state(IMAGE_STATE::SA4);
+            }                       
         }
         a_cfp2::trial_run_state_flag=false;
         internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::COMPLETED << 14);
@@ -3333,7 +3337,8 @@ uint8_t MSA::run_image_A() {
         imc_upgrade.run_image_A();
         for (int i = 0; i < 10000; i++) { 
         }
-        a_cfp2::trial_run_swap_flag = true;
+        // mcu_flash.trial_run_image();
+        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
         a_cfp2::trial_run_state_flag = true;
   
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
@@ -3352,7 +3357,8 @@ uint8_t MSA::run_image_A() {
         imc_upgrade.run_image_A();
         for (int i = 0; i < 10000; i++) { 
         }
-        a_cfp2::trial_run_swap_flag = true;
+        // mcu_flash.trial_run_image();
+        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
         a_cfp2::trial_run_state_flag = true;
 
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
@@ -3397,7 +3403,8 @@ uint8_t MSA::run_image_B() {
         imc_upgrade.run_image_B();
         for (int i = 0; i < 10000; i++) { 
         }
-        a_cfp2::trial_run_swap_flag = true;
+        // mcu_flash.trial_run_image();
+        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
         a_cfp2::trial_run_state_flag = true;
       
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
@@ -3415,7 +3422,8 @@ uint8_t MSA::run_image_B() {
         imc_upgrade.run_image_B();
         for (int i = 0; i < 10000; i++) { 
         }
-        a_cfp2::trial_run_swap_flag = true;
+        // mcu_flash.trial_run_image();
+        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
         a_cfp2::trial_run_state_flag = true;
 
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;

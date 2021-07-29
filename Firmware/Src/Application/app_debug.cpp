@@ -1637,7 +1637,8 @@ int DDB::upgrade() {
 
     case 4: {                   // run image A
         // mcu_flash.trial_run_first_flag_set();
-        a_cfp2::trial_run_swap_flag = true;
+        // mcu_flash.trial_run_image();
+        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
         a_cfp2::trial_run_state_flag = true;
 
         mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: running
@@ -1646,7 +1647,8 @@ int DDB::upgrade() {
 
     case 5: {                   // run image B       
         // mcu_flash.trial_run_first_flag_set();
-        a_cfp2::trial_run_swap_flag = true;
+        // mcu_flash.trial_run_image();
+        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
         a_cfp2::trial_run_state_flag = true;
 
         mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image A: running
