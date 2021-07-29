@@ -73,9 +73,9 @@ private:
     mcu::spi::SPI_BasicMaster &_spi;
     mcu::gpio::Pin _cs;
 
-    int tx(const uint8_t *, size_t);
-    int rx(uint8_t *, size_t);
-    int xic(const uint8_t *, uint8_t *, size_t);
+    void tx(const uint8_t *, size_t);
+    void rx(uint8_t *, size_t);
+    void xic(const uint8_t *, uint8_t *, size_t);
 
     void otp(void);
     void trim(void);

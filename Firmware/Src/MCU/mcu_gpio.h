@@ -152,7 +152,8 @@ class Pin {
                 return State::HIGH;
             else
                 return State::LOW;
-        } else if (InOut::IN == _direction) {
+        } else {
+        //} else if (InOut::IN == _direction) {
             if (DioRd(_p_port) & (_i_pin))
                 return State::HIGH;
             else

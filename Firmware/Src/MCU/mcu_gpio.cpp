@@ -201,21 +201,21 @@ void EXT_INT_Initialize() {
     DioIenPin(pADI_GPIO1,PIN7,1);   //enable input 
     EiCfg(EXTINT1, INT_EN, INT_EDGES); //LINE_LOS,           // P1.7
     // NVIC_EnableIRQ(EINT1_IRQn);
-    NVIC_SetPriority(EINT1_IRQn, 5);
+    // NVIC_SetPriority(EINT1_IRQn, 5);   //move to  MDIO::Initialize()
 
     // EXTINT7: TX_DIS
     DioCfgPin(pADI_GPIO4,PIN7,P4_7_GPIO_IRQ7); //TX_DIS,             // P4.7
     DioIenPin(pADI_GPIO4,PIN7,1);   //enable input
     EiCfg(EXTINT7, INT_EN, INT_EDGES); 
     // NVIC_EnableIRQ(EINT7_IRQn);  //move to pins_initial()
-    NVIC_SetPriority(EINT7_IRQn, 5);
+    // NVIC_SetPriority(EINT7_IRQn, 5);    //move to  MDIO::Initialize()
 
     // EXTINT9: MOD_LOPWR
     DioCfgPin(pADI_GPIO3,PIN4,P3_4_GPIO_IRQ9);   //LOW_PWR_MAIN,       // P3.4
     DioIenPin(pADI_GPIO3,PIN4,1);   //enable input
     EiCfg(EXTINT9, INT_EN, INT_EDGES); 
     // NVIC_EnableIRQ(EINT9_IRQn);  //move to pins_initial()
-    NVIC_SetPriority(EINT9_IRQn, 5);
+    // NVIC_SetPriority(EINT9_IRQn, 5);    //move to  MDIO::Initialize()
 
     // PLA ,for LOF
 #if HAS_QUICK_LOF
@@ -263,7 +263,7 @@ void EXT_INT_Initialize() {
                 )
             );                                 
     PlaIntCfg(0, 1, 8);  // Index:IRQ0(0),IRQ1(1); en:enable(1),disable(0); src:element8
-    NVIC_SetPriority(PLA0_IRQn, 3); //move to  MDIO::Initialize()
+    // NVIC_SetPriority(PLA0_IRQn, 3); //move to  MDIO::Initialize()
     // NVIC_EnableIRQ(PLA0_IRQn); // move to dsp_bring_up()
 #endif
 }

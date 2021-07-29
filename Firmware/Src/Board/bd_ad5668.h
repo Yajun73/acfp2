@@ -80,8 +80,8 @@ class AD5668 {
     float _avals[8];
 
     void cmd_tx(uint32_t cmd);
-    int tx(const uint8_t *data, size_t len);
-    int rx(uint8_t *data, size_t len);
+    void tx(const uint8_t *data, size_t len);
+    void rx(uint8_t *data, size_t len);
 };
 
 } // namespace aio

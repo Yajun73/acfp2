@@ -78,6 +78,7 @@ DIO::State DIO::state(void) {
         return static_cast<State>(pin.state());
     }
 #endif
+    return static_cast<State>(0);
 }
 
 void DIO::state(DIO::State s) {

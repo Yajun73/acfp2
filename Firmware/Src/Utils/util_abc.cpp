@@ -91,8 +91,8 @@ Timer::Timer() {
     GptLd(pADI_GPT1, 50);//80M/4/200, 100kHZ
     GptCfg(pADI_GPT1,ENUM_TMR_CON_CLK_PCLK0, ENUM_TMR_CON_PRE_DIV16,BITM_TMR_CON_MOD|BITM_TMR_CON_ENABLE);
 
-    NVIC_SetPriority(GPT1_IRQn, 2);
-    NVIC_EnableIRQ(GPT1_IRQn);
+    // NVIC_SetPriority(GPT1_IRQn, 2);  //move to main()
+    // NVIC_EnableIRQ(GPT1_IRQn);       //move to main()
 }
 
 void Timer::isr(void) {
@@ -286,6 +286,8 @@ float Servo::iir_coeff_amp(int ph) {
     case 1: {
         return usChildAmp;
     } break;
+    default:
+        return 0;
     }
 }
 
@@ -297,6 +299,8 @@ float Servo::iir_coeff_gain_P(int ph) {
     case 1: {
         return iir_coeff_gain_c;
     } break;
+    default:
+        return 0;
     }
 }
 
@@ -308,6 +312,8 @@ float Servo::iir_coeff_den0_P(int ph) {
     case 1: {
         return iir_coeff_Den0_c;
     } break;
+    default:
+        return 0;
     }
 }
 
@@ -319,6 +325,8 @@ float Servo::iir_coeff_den1_P(int ph) {
     case 1: {
         return iir_coeff_Den1_c;
     } break;
+    default:
+        return 0;
     }
 }
 

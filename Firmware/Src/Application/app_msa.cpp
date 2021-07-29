@@ -2378,8 +2378,10 @@ bool cb_B410(uint16_t regval,
 
 bool cb_B420(uint16_t regval, uint16_t oldVal) {
     if (cb_B400(regval, oldVal)) {
-        sys_msa.internal_write(0xB400, regval); 
+        sys_msa.internal_write(0xB400, regval);
+        return true; 
     }
+    return false;
 }
 
 bool cb_B430(uint16_t regval, uint16_t oldVal) { // set Tx Fine Tune Frequency

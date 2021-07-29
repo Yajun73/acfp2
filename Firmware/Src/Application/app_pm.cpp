@@ -176,11 +176,11 @@ void PMTimer::isr(void) {
     count++;
 }
 
-void PMTimer::interval(uint8_t val) {
-}
+//void PMTimer::interval(uint8_t val) {
+//}
 
-uint8_t PMTimer::interval() {
-}
+//uint8_t PMTimer::interval() {
+//}
 
 } // namespace msa
 } // namespace app

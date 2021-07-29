@@ -950,6 +950,7 @@ uint16_t IMC_CDM_DRV::gain(uint16_t ch) {
         uint16_t regaddrs[4] = {0x0415, 0x0515, 0x615, 0x715};
         return regr(regaddrs[ch]) >> 8;
     }
+    return 0;
 }
 
 void IMC_CDM_DRV::peakctl(uint16_t ch, uint16_t p) {
@@ -979,6 +980,7 @@ uint16_t IMC_CDM_DRV::peakctl(uint16_t ch) {
         uint16_t regaddrs[4] = {0x0417, 0x0517, 0x617, 0x717};
         return regr(regaddrs[ch]) >> 12;
     }
+    return 0;
 }
 
 uint16_t IMC_CDM_DRV::peak_detector(uint16_t ch) {
@@ -1002,6 +1004,7 @@ uint16_t IMC_CDM_DRV::peak_detector(uint16_t ch) {
         uint16_t regv = regr(regaddrs[ch]);
         return regv >> 6;
     }
+    return 0;
 }
 
 bool IMC_CDM_DRV::squelch_all(void) {
@@ -1012,6 +1015,7 @@ bool IMC_CDM_DRV::squelch_all(void) {
     } else if (oc::cdm::CDM::NEOSEMI_DRV == oc_cdm.drvType) {
         return regr(0x040d) == 0xf;
     }
+    return 0;
 }
 
 void IMC_CDM_DRV::squelch_all(bool tf) {

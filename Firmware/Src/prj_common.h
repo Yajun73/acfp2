@@ -89,7 +89,7 @@
 
 #if defined(MCU_MAIN)
 #define HAS_LOGGER 0
-#else
+#elif defined(MCU_ABC)
 #define HAS_LOGGER 0
 #endif
 
@@ -114,17 +114,17 @@ constexpr uint8_t NO_SWAP = 0;
 constexpr uint8_t SWAP_TO_A = 1;
 constexpr uint8_t SWAP_TO_B = 2;
 
+extern uint16_t reset_state;
+
+#if defined(MCU_MAIN)
 extern utils::rtos::mutex eflash_mutex;
 extern utils::rtos::mutex efelog_mutex;
 extern utils::rtos::mutex elog_mutex;
-
-extern uint16_t reset_state;
-#ifdef MCU_MAIN
 extern utils::rtos::mutex main_i2c0_mutex;
 extern utils::rtos::mutex main_i2c2_mutex;
 extern utils::rtos::mutex main_spi0_mutex;
 extern utils::rtos::mutex main_spi2_mutex;
-#else // MCU_ABC
+#elif defined(MCU_ABC) // MCU_ABC
 extern utils::rtos::mutex abc_i2c0_mutex;
 extern utils::rtos::mutex abc_i2c2_mutex;
 #endif

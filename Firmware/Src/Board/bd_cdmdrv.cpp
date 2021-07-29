@@ -50,19 +50,19 @@ namespace cdm {
 
 Driver::Driver(mcu::spi::SPI_BasicMaster &spi, mcu::gpio::ID cs_id) : _spi{spi}, _cs{cs_id} {}
 
-int Driver::tx(const uint8_t *datap, size_t len) {
+void Driver::tx(const uint8_t *datap, size_t len) {
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                             BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=0
     _spi.tx(datap, len);
 }
 
-int Driver::rx(uint8_t *datap, size_t len) {
+void Driver::rx(uint8_t *datap, size_t len) {
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                             BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=0
     _spi.rx(datap, len);
 }
 
-int Driver::xic(const uint8_t *tx_datap, uint8_t *rx_datap, size_t len) {
+void Driver::xic(const uint8_t *tx_datap, uint8_t *rx_datap, size_t len) {
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                             BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=0
     _spi.xic(tx_datap, rx_datap, len);

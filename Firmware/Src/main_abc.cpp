@@ -85,27 +85,6 @@ mcu::adc::ADC_Sequencer mcu_adc;
 mcu::dac::VDAC mcu_vdac;
 mcu::flash::FLASH mcu_flash;
 
-
-//utils::imc::IMC_Slave imc_slave{i2cs0};
-static const osMutexAttr_t GLOBAL_I2C_ATTR = {
-   "I2C",                                 // human readable mutex name
-   osMutexRecursive | osMutexPrioInherit,  // attr_bits
-   NULL,                                   // memory for control block
-   0U                                      // size for control block
-};
-
-utils::rtos::mutex a_cfp2::abc_i2c0_mutex{&GLOBAL_I2C_ATTR};
-utils::rtos::mutex a_cfp2::abc_i2c2_mutex{&GLOBAL_I2C_ATTR};
-
-// static const osMutexAttr_t GLOBAL_SPI_ATTR = {
-//    "SPI",                                 // human readable mutex name
-//    osMutexRecursive | osMutexPrioInherit,  // attr_bits
-//    NULL,                                   // memory for control block
-//    0U                                      // size for control block
-// };
-// utils::rtos::mutex a_cfp2::abc_spi0_mutex{&GLOBAL_SPI_ATTR};
-// utils::rtos::mutex a_cfp2::abc_spi2_mutex{&GLOBAL_SPI_ATTR};
-
 utils::abc::Timer abc_tmr;
 utils::abc::Servo abc_servo;
 utils::abc::MZ_Controller_PID abc_mzms[6]{{0}, {1}, {2}, {3}, {4}, {5}};

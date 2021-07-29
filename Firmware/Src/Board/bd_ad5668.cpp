@@ -75,7 +75,7 @@ void AD5668::dval(int channel, uint16_t dacVal) { // set dac as dac value
     cmd_tx(dacSet);
 }
 
-int AD5668::tx(const uint8_t *data, size_t len) {
+void AD5668::tx(const uint8_t *data, size_t len) {
     _cs.state(mcu::gpio::State::LOW);
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                           BITM_SPI_CTL_CPHA | BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=1
@@ -83,7 +83,7 @@ int AD5668::tx(const uint8_t *data, size_t len) {
     _cs.state(mcu::gpio::State::HIGH);
 }
 
-int AD5668::rx(uint8_t *data, size_t len) {
+void AD5668::rx(uint8_t *data, size_t len) {
     _cs.state(mcu::gpio::State::LOW);
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                           BITM_SPI_CTL_CPHA | BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=1
