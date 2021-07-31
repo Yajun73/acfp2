@@ -91,6 +91,26 @@ utils::abc::MZ_Controller_PID abc_mzms[6]{{0}, {1}, {2}, {3}, {4}, {5}};
 utils::abc::MZ_Controller_ButterFly abc_mzms_bf[6]{{0}, {1}, {2}, {3}, {4}, {5}};
 utils::abc::ABC_Controller abc_control;
 utils::abc::ABC_polling abc_polling;
+
+static const osMutexAttr_t GLOBAL_I2C_ATTR = {
+   "I2C",                                 // human readable mutex name
+   osMutexRecursive | osMutexPrioInherit,  // attr_bits
+   NULL,                                   // memory for control block
+   0U                                      // size for control block
+};
+
+utils::rtos::mutex a_cfp2::abc_i2c0_mutex{&GLOBAL_I2C_ATTR};
+utils::rtos::mutex a_cfp2::abc_i2c2_mutex{&GLOBAL_I2C_ATTR};
+
+// static const osMutexAttr_t GLOBAL_SPI_ATTR = {
+//    "SPI",                                 // human readable mutex name
+//    osMutexRecursive | osMutexPrioInherit,  // attr_bits
+//    NULL,                                   // memory for control block
+//    0U                                      // size for control block
+// };
+// utils::rtos::mutex abc_spi0_mutex{&GLOBAL_SPI_ATTR};
+// utils::rtos::mutex abc_spi2_mutex{&GLOBAL_SPI_ATTR};
+
 bd::cdm::Driver cdm_driver{spim0, mcu::gpio::ID::MCU2_SPI0_CS};
 bd::aio::AD5668 ad5668{spim2, mcu::gpio::ID::MCU2_SPI2_CS};
 

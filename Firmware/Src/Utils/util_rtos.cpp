@@ -76,12 +76,6 @@ void thread::threadStartReleaseMutex(){
     if (a_cfp2::main_spi2_mutex.owner().id() == this_thread::id()) {
         a_cfp2::main_spi2_mutex.reCreate();
     }
-#if ITLA_MUTEX_EN
-    if (itla.mutex_.owner().id() == this_thread::id()) {
-        itla.mutex_.reCreate();
-        // utils::debug::printf("thread 0x%8x release itla mutex, sta %d.\n", this_thread::id(), mSta);
-    }
-#endif
     if (wrap_eflash_mutex_owner_id() == this_thread::id()) {
         wrap_eflash_mutex_reCreate();
     }
@@ -91,6 +85,13 @@ void thread::threadStartReleaseMutex(){
     if (wrap_elog_mutex_owner_id() == this_thread::id()) {
         wrap_elog_mutex_reCreate();
     }
+#if ITLA_MUTEX_EN
+    if (itla.mutex_.owner().id() == this_thread::id()) {
+        itla.mutex_.reCreate();
+        // utils::debug::printf("thread 0x%8x release itla mutex, sta %d.\n", this_thread::id(), mSta);
+    }
+#endif
+
 #elif defined(MCU_ABC)
     if (a_cfp2::abc_i2c2_mutex.owner().id() == this_thread::id()) {
         a_cfp2::abc_i2c2_mutex.reCreate();

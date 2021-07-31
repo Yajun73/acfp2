@@ -88,7 +88,9 @@
 #include "util_abc.h"
 #endif
 
-
+#ifdef DEBUG_RTOS
+#include <debugio.h>
+#endif
 
 using namespace ec::dsp; // in order to solve register.cpp include m200.h
 
@@ -1526,6 +1528,7 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
     }
 
     if (b010Val.bit.softPrgCtrl1_RW) {
+        MSA::print_RtosTask_status();
     }
     if (b010Val.bit.softPrgCtrl2_RW) {
     }
@@ -2130,6 +2133,19 @@ void MSA::wait_itla_is_ready(uint8_t seconds) {
             break;
         }
     }
+}
+#endif
+
+#if defined (DEBUG_RTOS)
+void MSA::print_RtosTask_status(){
+    char tasks_buf[512];
+    memset(tasks_buf, 0, 512);
+    strcat((char *)tasks_buf, "Task_name\tStatus\tPrio\tStack\tID\r\n" );
+    strcat((char *)tasks_buf, "---------------------------------------------\r\n");
+    vTaskList((char *)(tasks_buf + strlen(tasks_buf)));
+    strcat((char *)tasks_buf, "\r\n---------------------------------------------\r\n");
+    strcat((char *)tasks_buf, "X: RUNNING, B: Blocked, R: Ready, D: Deleted, S: Suspended\r\n");
+    debug_printf("%s",tasks_buf);
 }
 #endif
 
@@ -3339,9 +3355,9 @@ uint8_t MSA::run_image_A() {
         imc_upgrade.run_image_A();
         for (int i = 0; i < 10000; i++) { 
         }
-        // mcu_flash.trial_run_image();
-        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
-        a_cfp2::trial_run_state_flag = true;
+        mcu_flash.trial_run_image(mcu::flash::FLASH::IMAGE_A);
+        // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
+        // a_cfp2::trial_run_state_flag = true;
   
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?
@@ -3359,9 +3375,9 @@ uint8_t MSA::run_image_A() {
         imc_upgrade.run_image_A();
         for (int i = 0; i < 10000; i++) { 
         }
-        // mcu_flash.trial_run_image();
-        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
-        a_cfp2::trial_run_state_flag = true;
+        mcu_flash.trial_run_image(mcu::flash::FLASH::IMAGE_A);
+        // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
+        // a_cfp2::trial_run_state_flag = true;
 
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?
@@ -3405,9 +3421,9 @@ uint8_t MSA::run_image_B() {
         imc_upgrade.run_image_B();
         for (int i = 0; i < 10000; i++) { 
         }
-        // mcu_flash.trial_run_image();
-        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
-        a_cfp2::trial_run_state_flag = true;
+        mcu_flash.trial_run_image(mcu::flash::FLASH::IMAGE_B);
+        // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
+        // a_cfp2::trial_run_state_flag = true;
       
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?
@@ -3424,9 +3440,9 @@ uint8_t MSA::run_image_B() {
         imc_upgrade.run_image_B();
         for (int i = 0; i < 10000; i++) { 
         }
-        // mcu_flash.trial_run_image();
-        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
-        a_cfp2::trial_run_state_flag = true;
+        mcu_flash.trial_run_image(mcu::flash::FLASH::IMAGE_B);
+        // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
+        // a_cfp2::trial_run_state_flag = true;
 
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?

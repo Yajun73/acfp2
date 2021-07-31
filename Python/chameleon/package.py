@@ -1,3 +1,9 @@
+'''
+main_bin = 'C:\\Users\\xianqing.shao62\\workspace_qsfp\\qdd-2a\\Firmware\\Segger\\Output\\Main Release\\Exe\\ZircoNeo-m.bin'
+mainBin2Face = 'C:\\Users\\xianqing.shao62\\workspace_cfp\\gen2\\A-CFP2\\Release\\qdd_dimg.bin'
+package.package_mainfile(main_bin, mainBin2Face)
+'''
+
 import sys
 import time
 import struct
@@ -71,15 +77,19 @@ class Package:
             bytes = bin[0 : length]
             flash0_data = bytearray(bytes)
             # [0 : MAX_MAIN_CODE_SIZE] : padding 0
-            while length < (self.MAX_MAIN_CODE_SIZE - self.FW_BIN_TAIL_LEN):
-                flash0_data.append(0)
+            while length < self.MAX_MAIN_CODE_SIZE:
+                flash0_data.append(0xff)
                 length = length + 1
-            print('mainfile code length after append 0',hex(length))
+            print('mainfile code length after append ',hex(length))
+            # while length < (self.MAX_MAIN_CODE_SIZE - self.FW_BIN_TAIL_LEN):
+            #     flash0_data.append(0xff)
+            #     length = length + 1
+            # print('mainfile code length after append ',hex(length))
             # [0 : MAX_MAIN_CODE_SIZE] : tail
-            crc_mainfile = CRC32(DEFAULT_CRC32_INIT_VALUE,flash0_data,length)
-            print('mainfile CRC32',hex(crc_mainfile),hex(len(flash0_data)))
-            tail = b'\x00'*8 + bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4] + struct.pack('<I', crc_mainfile) #
-            flash0_data.extend(tail)
+            # crc_mainfile = CRC32(DEFAULT_CRC32_INIT_VALUE,flash0_data,length)
+            # print('mainfile CRC32',hex(crc_mainfile),hex(len(flash0_data)))
+            # tail = b'\x00'*8 + bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4] + struct.pack('<I', crc_mainfile) #
+            # flash0_data.extend(tail)
             length = len(flash0_data)
             print('mainfile code length after append CRC tail',hex(length))
             # [MAX_MAIN_CODE_SIZE:MAX_MAIN_BLOCK_SIZE] : padding 0xff + KEY1/2+ padding 0xff
@@ -90,6 +100,9 @@ class Package:
             flash0_data.extend(MAIN_K1B0) 
             MAIN_K2B0 = b'\x00'*4 + b'\x00'*4 #MAIN_K2B0 = 0x00000000
             flash0_data.extend(MAIN_K2B0)
+            flash0_data.extend(b'\xff'*8)
+            MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #MAIN_KERNEL_TIMEOUT = 0x000000c8
+            flash0_data.extend(MAIN_KERNEL_TIMEOUT)
             length = len(flash0_data)
             print('mainfile block length after append key',hex(length))
             #while length < (self.MAIN_TRIAL_RUN_FIRST_FLAG_ADDR):
@@ -107,10 +120,13 @@ class Package:
             flash0_data.extend(flash0_data[0:self.MAX_MAIN_KEY1_ADDR])
             length = len(flash0_data)
             print('copy mainfile block A to block B the length before key after append',hex(length))
-            MAIN_K1B1 = b'\x03' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B1 = 0x00000003
+            MAIN_K1B1 = b'\x05' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B1 = 0x00000005
             flash0_data.extend(MAIN_K1B1) 
             MAIN_K2B1 = b'\x00'*4 +  b'\x00'*4#MAIN_K2B1 = 0x00000000
             flash0_data.extend(MAIN_K2B1)
+            flash0_data.extend(b'\xff'*8)
+            MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #MAIN_KERNEL_TIMEOUT = 0x000000c8
+            flash0_data.extend(MAIN_KERNEL_TIMEOUT)
             length = len(flash0_data)
             print('mainfile block length after append key',hex(length))
             #while length < (self.MAIN_TRIAL_RUN_FIRST_FLAG_ADDR):
@@ -170,6 +186,9 @@ class Package:
             flash0_data.extend(ABC_K1B0) 
             ABC_K2B0 = b'\x00'*4 + b'\x00'*4#ABC_K2B0 = 0x00000000
             flash0_data.extend(ABC_K2B0)
+            flash0_data.extend(b'\xff'*8)
+            SLAVE_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #SLAVE_KERNEL_TIMEOUT = 0x000000c8
+            flash0_data.extend(SLAVE_KERNEL_TIMEOUT)
             length = len(flash0_data)
             print('ABC file block length after append key',hex(length))
             # append 0xff till MAX_MAIN_BLOCK_SIZE(0x80000,512k)
@@ -187,6 +206,9 @@ class Package:
             flash0_data.extend(ABC_K1B1) 
             ABC_K2B1 = b'\x00'*4 + b'\x00'*4#ABC_K2B1 = 0x00000000
             flash0_data.extend(ABC_K2B1)
+            flash0_data.extend(b'\xff'*8)
+            SLAVE_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #SLAVE_KERNEL_TIMEOUT = 0x000000c8
+            flash0_data.extend(SLAVE_KERNEL_TIMEOUT)
             length = len(flash0_data)
             print('ABC file block length after append key',hex(length))
             # append 0xff till 2*MAX_MAIN_BLOCK_SIZE(0x80000*2,512k*2)

@@ -699,7 +699,8 @@ class MSA {
     static void wait_itla_is_ready(uint8_t seconds);
     static void wait_abc_is_ready(uint8_t seconds);
     static void wait_itla_abc_is_ready(uint8_t seconds);  
-      
+    static void print_RtosTask_status();
+     
     void getHostRXStatusData(uint8_t lane);
     static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);

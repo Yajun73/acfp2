@@ -43,7 +43,7 @@
 
 namespace utils {
 namespace clock {
-
+#if 0
 void rtc::gettime(rtc::datetime *rtc) {
   uint32_t utc, n, i, d;
 
@@ -106,7 +106,7 @@ void utc_callback(void *) {
   sys_rtc.incutc();
 }
 
-//rtc sys_rtc;
+#endif
 
 void hrc_callback(void *) {
   sys_hrc.sync();

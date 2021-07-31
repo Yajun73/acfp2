@@ -58,16 +58,19 @@ class Upgrade:
         k2b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B0_ADDR, 2))
         k1b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K1B1_ADDR, 2))
         k2b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B1_ADDR, 2))
+        kernel_dld_b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.B0_KERNEL_DLD_TIMEOUT_ADDR, 2))
+        kernel_dld_b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.B1_KERNEL_DLD_TIMEOUT_ADDR, 2))
         active_image = 'Image_B' if feecon1&(1<<3) else 'Image_A'
         inactive_image = 'Image_A' if feecon1 & (1 << 3) else 'Image_B'
         # return {'FEECON1':hex(feecon1),
         #         "Active": "{},k1b0_m={} k2b0_m={}".format(image,k1b0_m,k2b0_m),
         #         "inActive": "{},k1b0_m={} k2b0_m={}".format(image,k1b0_m,k2b0_m)}
         print("FEECON1: {:#x}\n"
-              "Active: \t{},\tk1b0_m={:#08x} \tk2b0_m={:#08x}\n"
-              "inActive: \t{},\tk1b1_m={:#08x} \tk2b1_m={:#08x}".format(feecon1,
-                                                        active_image,k1b0_m,k2b0_m,
-                                                        inactive_image,k1b1_m,k2b1_m))
+              "Active: \t{},\tk1b0_m={:#010x} \tk2b0_m={:#010x}\tkernel_dld_b0_m={}\n"
+              "inActive: \t{},\tk1b1_m={:#010x} \tk2b1_m={:#010x}\tkernel_dld_b1_m={}".format(feecon1,
+                                                        active_image,k1b0_m,k2b0_m,kernel_dld_b0_m,
+                                                        inactive_image,k1b1_m,k2b1_m,kernel_dld_b1_m)
+              )
 
     def get_ustate_inmcuflash(self):
         image_state, = struct.unpack('<I', self._flash.mem_read(Flash.USTATE_ADDR, 2))
@@ -276,6 +279,9 @@ class Upgrade:
                     if (self._b.mdio_read(0xb051) & 0x7f) == self.UPGRADE_FAILURE_REASON_BAD_IMAGE_ERROR:
                         print('bad image error!')
                         return "Bad image erro error!"
+                    if (self._b.mdio_read(0xb051) & 0x7f) == self.UPGRADE_FAILURE_REASON_OTHER_ERROR:
+                        print('other error!')
+                        return "download error!"
                 retry_count = 0
 
                 sendindex += blockSize
@@ -442,16 +448,18 @@ class Upgrade:
 
     def activatex(self):
         flash = Flash(self._b)
-        imc = IMC(self._b)
+        # imc = IMC(self._b)
         print(hex(self._b.mdio_read(0xb051)))
         running_image = self.ReadCurrentImage()
         print('running is {}, before'.format(running_image))
 
-        k1b1, = struct.unpack('<I', flash.mem_read(0x1dfe0, 2))
-        flash.mem_erase(0x3dfe0)
-        flash.mem_write(0x3dfe0, struct.pack('<I', k1b1 + 1) + b'\x00' * 12)
+        k1b0_m, = struct.unpack('<I', flash.mem_read(Flash.K1B0_ADDR, 2))
+        K2B0_COMMIT = b'\x00' * 8
+        MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00' * 3 + b'\x00' * 4
+        flash.mem_erase(Flash.K1B1_ADDR)
+        flash.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_m + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
 
-        k1b1, = struct.unpack('<I', imc.mem_read(0x1dfe0, 2))
-        imc.mem_erase(0x3dfe0)
-        imc.mem_write(0x3dfe0, struct.pack('<I', k1b1 + 1) + b'\x00' * 12)
+        # k1b0_s, = struct.unpack('<I', imc.mem_read(Flash.K1B0_ADDR, 2))
+        # imc.mem_erase(Flash.K1B1_ADDR)
+        # imc.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_s + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
         print("Force to activate OK, Please restart module!")

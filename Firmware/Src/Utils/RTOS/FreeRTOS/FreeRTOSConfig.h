@@ -81,7 +81,10 @@ extern uint32_t SystemCoreClock;
 #define configUSE_APPLICATION_TASK_TAG        0
 #define configUSE_NEWLIB_REENTRANT            0
 #define configUSE_CO_ROUTINES                 0
-
+#define DEBUG_RTOS
+#if defined(DEBUG_RTOS)
+#define configUSE_STATS_FORMATTING_FUNCTIONS  1
+#endif
 /* Constants provided for debugging and optimisation assistance. */
 #define configCHECK_FOR_STACK_OVERFLOW        0
 #define configQUEUE_REGISTRY_SIZE             0

@@ -142,5 +142,5 @@ class hrc {
 } // namespace clock
 } // namespace utils
 
-extern utils::clock::rtc sys_rtc;
+// extern utils::clock::rtc sys_rtc;
 extern utils::clock::hrc sys_hrc;

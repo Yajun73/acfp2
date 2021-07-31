@@ -127,8 +127,8 @@ void State_Initialize::enter(void) {
     _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_Initialize;
     sys_msa.INIT_DONE = false;
-    sys_hrc.wait_us(50 * 1000); // wait ABC i2c ready
-
+    //sys_hrc.wait_us(50 * 1000); // wait ABC i2c ready
+    sys_hrc.wait_us(1000); // wait ABC i2c ready
     // NVIC_SetPriority(TIMER1_IRQn, 5); // internal PM source, one tick per second 
     // NVIC_SetPriority(EINT2_IRQn, 5); // external PM source
     // NVIC_SetPriority(EINT4_IRQn, 5);  // LINE_LOS
@@ -182,7 +182,7 @@ void State_LowPower::enter(void) {
 #endif
 
     sys_msa.msm_cur_state = ms_LowPower;
-    utils::rtos::delay(10);    
+    utils::rtos::delay(1);    
 
     sys_msa.internal_write(0xb016, 1 << 1);
     sys_msa.internal_write_bit(0xb022, 1, 1);

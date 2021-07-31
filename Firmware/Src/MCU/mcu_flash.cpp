@@ -100,12 +100,14 @@ void FLASH::erase_standby() {
         page_erase(INACTIVE_IMAGE_BASE + i * PAGE_SIZE);
     }
     page_erase(B1_KEYS_PAGE_ADDR);              // erase inactive image Keys,K1 K2
+    b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
     page_erase(INACTIVE_LAST_2nd_PAGE_ADDRESS);  // erase inactive image flag
     // page_erase(INACTIVE_LAST_3rd_PAGE_ADDRESS);  //erase the third page from end   
 }
 
 void FLASH::erase_standby_all() {
-    mass_erase(1);  // erase the whole inactive image, including code + last 4 pages  
+    mass_erase(1);  // erase the whole inactive image, including code + last 4 pages
+    b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out  
 }
 
 uint8_t FLASH::write_words_flow(unsigned long lAddr, uint16_t *src, uint16_t num) {
@@ -144,6 +146,28 @@ uint32_t FLASH::checksum_crc32(uint32_t addr, uint32_t len, uint16_t blockSize) 
         }
     }
     return crcAccum;
+}
+//SET B0 kernel time in b1, must erase before
+void FLASH::b0_Kernel_dld_timeout_write(uint32_t timeout){ 
+    uint16_t chipid = pADI_MISC->CHIPID;
+
+    if( chipid == 0x570){
+
+    }
+    else{
+        write_64Bits(B0_KERNEL_DLD_TIMEOUT_ADDR, timeout);
+    }
+}
+//SET B1 kernel time in b0, must erase before
+void FLASH::b1_Kernel_dld_timeout_write(uint32_t timeout){
+    uint16_t chipid = pADI_MISC->CHIPID;
+
+    if( chipid == 0x570){
+
+    }
+    else{
+        write_64Bits(B1_KERNEL_DLD_TIMEOUT_ADDR, timeout);
+    }
 }
 
 // //No used, erase and write k1 of inactive image
@@ -185,10 +209,14 @@ uint8_t FLASH::keys_init_first_downloaded(bool force) {
         && (DEFAULT_U32VAL == k1b0Val || DEFAULT_U32VAL == k2b0Val)
         ) || force) {
         page_erase(B0_KEYS_PAGE_ADDR); //Erase inactive keys
+        b1_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
         write_64Bits(K1B0_ADDR, 1);  // k1b0 
         write_64Bits(K2B0_ADDR, 0);  // k2b0
+
         page_erase(B1_KEYS_PAGE_ADDR); //Erase inactive keys
         mass_erase(1); //Erase flash 1, clear FLASH error
+        b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
+
         running_flag_set();
         commit_flag_set();
         valid_flag(image_running_at(), true);
@@ -201,7 +229,8 @@ uint8_t FLASH::keys_init_first_downloaded(bool force) {
 }
 // g1_cfp2 implement
 void FLASH::copy_image(void) {  
-    erase_standby(); //erace code
+    // erase_standby(); //erace code
+    erase_standby_all();    //erace all but kernel timeout
     uint64_t data;
     // uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
     for (uint32_t addr = 0; addr < FLASH::MAX_DOWNLOAD_CODE_SIZE; addr += 8) {
@@ -253,6 +282,12 @@ void FLASH::write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint
         if(item_id==i) write_64Bits(page_base_addr + i * 8, item_val);
         else write_64Bits(page_base_addr + i *8, *(item_arr + i));
     }
+    // if(B0_KEYS_PAGE_ADDR == page_base_addr){
+    //     b1_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
+    // }
+    // if(B1_KEYS_PAGE_ADDR == page_base_addr){
+    //     b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
+    // }
 }
 
 // bool FLASH::current_is_trial_run() {
@@ -440,12 +475,25 @@ bool FLASH::valid_flag(IMAGE_NO image_num){
     else  return STA_VALID_VALUE == *((uint32_t *)(INACTIVE_IMAGE_VALID_ADDRESS));    
 }
 
-void FLASH::trial_run_image() { //maybe no need?
-    uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
+void FLASH::trial_run_image(IMAGE_NO image_num) { 
+    int32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
     uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
-    page_erase(B1_KEYS_PAGE_ADDR);
-    write_64Bits(K1B1_ADDR, k1b0Val + 1);  
-    write_64Bits(K2B1_ADDR, DEFAULT_U64VAL);
+    int32_t k1b1Val = *((uint32_t *)(K1B1_ADDR));
+    uint32_t k2b1Val = *((uint32_t *)(K2B1_ADDR));
+    IMAGE_NO commit_img = image_committed_at();
+    IMAGE_NO active_img = image_running_at();
+    if (image_num == active_img){
+        return;
+    }
+    if (active_img == commit_img) { //needed or not?
+        page_erase(B1_KEYS_PAGE_ADDR);
+        b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
+        write_64Bits(K1B1_ADDR, k1b0Val + 1);  
+        write_64Bits(K2B1_ADDR, DEFAULT_U64VAL); 
+    }
+    a_cfp2::trial_run_swap_flag = IMAGE_NO::IMAGE_A == image_num? a_cfp2::SWAP_TO_A:a_cfp2::SWAP_TO_B;
+    a_cfp2::trial_run_state_flag = true;
+
 }
 
 bool FLASH::commit_image(IMAGE_NO image_num) {
@@ -457,6 +505,7 @@ bool FLASH::commit_image(IMAGE_NO image_num) {
         return true;
     if(image_num == image_running_at()) {   // Only running_image can be committed
         page_erase(B0_KEYS_PAGE_ADDR);
+        b1_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
         if(k1b0Val <= k1b1Val){
             if (-1 == k1b1Val) {
                 write_64Bits(K1B0_ADDR, 1); 

@@ -35,7 +35,7 @@ from chameleon.configurationOld import ConfigurationOld
 from chameleon.configuration import Configuration
 from chameleon.nvr import NVR
 from chameleon.canopus_enum import *
-
+from chameleon.i2c1 import I2C1
 SER_PORT = 'COM13'
 
 b = Broker()
@@ -74,10 +74,12 @@ b.port='COM13'
 flash = Flash(b)
 upgrade = Upgrade(b)
 
-bin = "../Release/0x01020101/MERGE_0x01020101_o_dsp.bin"
-bin = "../Release/0x01020102/MERGE_0x01020102_o_dsp.bin"
+bin1 = "../Release/0x01020101/MERGE_0x01020101_o_dsp.bin"
+bin2 = "../Release/0x01020102/MERGE_0x01020102_o_dsp.bin"
 
-
+tx_dis = DPin(b,'TX_DIS')
+lowpwr_n = DPin(b,'LOW_PWR_MAIN')
+b.mdio_write_bit(0xb010,10,1)
 b.mdio_write(0x9302,1)  #Open PID_StatusRefresh
 
 for i in range(6):

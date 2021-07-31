@@ -77,6 +77,23 @@ def get_trial_run_code_addr(filename):
     f.close()
     return addr
 
+def get_reset_code_addr(filename):
+    f = open(filename, 'r')
+    target = 'Reset_Handler'
+    addr = '0xDEADDEAD'
+    i = 0
+    while True:
+        line = f.readline()
+        if line == '':
+            break
+        if target in line.strip():
+            # next_line = f.readline()
+            addr = line.strip().split(' ')[0]
+            break
+    f.close()
+    return addr
+
+
 def package(mainfilepath, abcfilepath, merged_file):
     # print('release version:', hex(ver))                     
     if not os.path.exists(mainfilepath):
@@ -274,6 +291,7 @@ if __name__ == '__main__':
         else:
             dir_name = mainMap = '../../Release/' + arguments.release
                             
+        # main_bin = '../../Release/main_read.bin'
         main_bin = '../../Firmware/Segger/Output/Main Release/Exe/A_Cfp2-m.bin'
         main_map = '../../Firmware/Segger/Output/Main Release/Exe/A_Cfp2-m.map'
         # main_hex = '../../Firmware/CrossWorks/build for Main Release/CFP2DCO.hex'
@@ -290,14 +308,24 @@ if __name__ == '__main__':
         mainBin2Face = dir_name + '/chameleon-main-dimg-' + arguments.release + '.bin'
         slaveBin2Face = dir_name + '/chameleon-slave-dimg-' + arguments.release + '.bin'
         
-        trial_run_addr = get_trial_run_code_addr(main_map)
-        if (trial_run_addr != '0x000000000000280c'):  #280c 2814
-            print('invalid main_trial_run_addr=', trial_run_addr)
+        # trial_run_addr = get_trial_run_code_addr(main_map)
+        # if (trial_run_addr != '0x000000000000280c'):  #280c 2814
+        #     print('invalid main_trial_run_addr=', trial_run_addr)
+        #     sys.exit(0)
+        #
+        # trial_run_addr = get_trial_run_code_addr(slave_map)
+        # if (trial_run_addr != '0x000000000000245c'):  # 245c 2464
+        #     print('invalid slave trial_run_addr=', trial_run_addr)
+        #     sys.exit(0)
+
+        reset_addr = get_reset_code_addr(main_map)
+        if (reset_addr != '0x00000000000001ec'):
+            print('invalid main_reset_addr=', reset_addr)
             sys.exit(0)
 
-        trial_run_addr = get_trial_run_code_addr(slave_map)
-        if (trial_run_addr != '0x000000000000245c'):  # 245c 2464
-            print('invalid slave trial_run_addr=', trial_run_addr)
+        reset_addr = get_reset_code_addr(slave_map)
+        if (reset_addr != '0x00000000000001ec'):
+            print('invalid slave_reset_addr=', reset_addr)
             sys.exit(0)
 
         if not os.path.exists(dir_name):
@@ -310,8 +338,8 @@ if __name__ == '__main__':
         status = package(main_bin, slave_bin, mergeBin)  
         if status != 'Success!':
             print('merge failed:', status)
-            sys.exit(0)              
-            
+            sys.exit(0)
+
         package = Package()
         status = package.package_mainfile(main_bin, mainBin2Face)
         if status != 'Success!':

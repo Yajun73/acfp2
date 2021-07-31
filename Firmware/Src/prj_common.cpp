@@ -102,68 +102,7 @@ extern "C" void Trial_Run(void) {
 //     __NOP();
 // }
 namespace a_cfp2 {
-    
-#if defined(MCU_MAIN)
-static const osMutexAttr_t GLOBAL_I2C_ATTR = {
-   "I2C",                                 // human readable mutex name
-   osMutexRecursive | osMutexPrioInherit,  // attr_bits
-   NULL,                                   // memory for control block
-   0U                                      // size for control block
-};
 
-utils::rtos::mutex main_i2c0_mutex{&GLOBAL_I2C_ATTR};
-utils::rtos::mutex main_i2c2_mutex{&GLOBAL_I2C_ATTR};
-
-static const osMutexAttr_t GLOBAL_SPI_ATTR = {
-   "SPI",                                 // human readable mutex name
-   osMutexRecursive | osMutexPrioInherit,  // attr_bits
-   NULL,                                   // memory for control block
-   0U                                      // size for control block
-};
-utils::rtos::mutex main_spi0_mutex{&GLOBAL_SPI_ATTR};
-utils::rtos::mutex main_spi2_mutex{&GLOBAL_SPI_ATTR};
-
-static const osMutexAttr_t GLOBAL_EFLASH_ATTR = {
-   "EFLASH",                                 // human readable mutex name
-   osMutexRecursive | osMutexPrioInherit,  // attr_bits
-   NULL,                                   // memory for control block
-   0U                                      // size for control block
-};
-utils::rtos::mutex eflash_mutex{&GLOBAL_EFLASH_ATTR};
-static const osMutexAttr_t GLOBAL_EFELOG_ATTR = {
-   "EFELOG",                                 // human readable mutex name
-   osMutexRecursive | osMutexPrioInherit,  // attr_bits
-   NULL,                                   // memory for control block
-   0U                                      // size for control block
-};
-utils::rtos::mutex efelog_mutex{&GLOBAL_EFELOG_ATTR};
-static const osMutexAttr_t GLOBAL_ELOG_ATTR = {
-   "ELOG",                                 // human readable mutex name
-   osMutexRecursive | osMutexPrioInherit,  // attr_bits
-   NULL,                                   // memory for control block
-   0U                                      // size for control block
-};
-utils::rtos::mutex elog_mutex{&GLOBAL_ELOG_ATTR};
-#elif defined(MCU_ABC)// MCU_ABC
-static const osMutexAttr_t GLOBAL_I2C_ATTR = {
-   "I2C",                                 // human readable mutex name
-   osMutexRecursive | osMutexPrioInherit,  // attr_bits
-   NULL,                                   // memory for control block
-   0U                                      // size for control block
-};
-
-utils::rtos::mutex abc_i2c0_mutex{&GLOBAL_I2C_ATTR};
-utils::rtos::mutex abc_i2c2_mutex{&GLOBAL_I2C_ATTR};
-
-// static const osMutexAttr_t GLOBAL_SPI_ATTR = {
-//    "SPI",                                 // human readable mutex name
-//    osMutexRecursive | osMutexPrioInherit,  // attr_bits
-//    NULL,                                   // memory for control block
-//    0U                                      // size for control block
-// };
-// utils::rtos::mutex abc_spi0_mutex{&GLOBAL_SPI_ATTR};
-// utils::rtos::mutex abc_spi2_mutex{&GLOBAL_SPI_ATTR};
-#endif
 uint16_t reset_state;
 
 void Reset_State(void) {

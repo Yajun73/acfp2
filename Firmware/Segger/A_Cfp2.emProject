@@ -143,12 +143,6 @@
         <file file_name="../Src/Component/oc_cdm.cpp">
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
         </file>
         <file file_name="../Src/Component/oc_cdm.h">
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
@@ -189,12 +183,7 @@
         <file file_name="../Src/Utils/util_debug.cpp" />
         <file file_name="../Src/Utils/util_debug.h" />
         <file file_name="../Src/Utils/util_fsm.cpp">
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
+
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         </file>
@@ -205,12 +194,6 @@
         <file file_name="../Src/Utils/util_imc.cpp">
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
         </file>
         <file file_name="../Src/Utils/util_imc.h" />
         <file file_name="../Src/Utils/util_log.cpp">
@@ -238,65 +221,29 @@
       </folder>
       <folder Name="Application Layer">
         <file file_name="../Src/Application/app_ddm.cpp">
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Application/app_ddm.h" />
         <file file_name="../Src/Application/app_debug.cpp">
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
         </file>
         <file file_name="../Src/Application/app_debug.h" />
         <file file_name="../Src/Application/app_dip.cpp">
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Application/app_dip.h" />
         <file file_name="../Src/Application/app_msa.cpp">
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Application/app_msa.h" />
         <file file_name="../Src/Application/app_pm.cpp">
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Application/app_pm.h" />
         <file file_name="../Src/Application/app_polling.cpp">
-          <configuration
-            Name="Main-Release"
-            gcc_optimization_level="Optimize For Size" />
-          <configuration
-            Name="Main-Debug"
-            gcc_optimization_level="Optimize For Size" />
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         </file>

@@ -70,33 +70,7 @@ namespace debug {
 
 class DDB : public utils::ActiveObject {
   public:
-/*
-#if defined(MCU_ABC)
-    enum class AOUT_ID : uint8_t {
-        PH_XI_AC_DAC, // VDAC0
-        PH_XQ_AC_DAC, // VDAC0
-        PH_YI_AC_DAC, // VDAC2
-        PH_YQ_AC_DAC, // VDAC3
-        PH_XP_AC_DAC, // VDAC4
-        PH_YP_AC_DAC, // VDAC5
-        MOD_VBX_DAC,  // VDAC6
-        MOD_VBY_DAC,  // VDAC7
 
-        // AD5668, 
-        PH_XI_DAC,
-        PH_XQ_DAC,
-        PH_XP_DAC,
-        PH_YI_DAC,
-        PH_YQ_DAC,
-        PH_YP_DAC,
-        EQ_XP_DAC,
-        EQ_YP_DAC,
-
-        // AD5274
-        ABC_VGA_R,
-        ID_MAX};
-#endif
-*/
     enum class DDB_STATUS : uint8_t { IDLE,
                                       CMD_COMPLETED_SUCCEED,
                                       CMD_IN_PROGRESS,
@@ -207,7 +181,7 @@ class DDB : public utils::ActiveObject {
 } // namespace app
 
 #if defined(MCU_MAIN)
-extern app::debug::DDB sys_ddbg;
+extern app::debug::DDB sys_ddbg;  //sys_ddbg
 #else
 extern app::debug::DDB task_ddbg;
 #endif
