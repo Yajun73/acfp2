@@ -98,7 +98,7 @@ void TraceTone::spin(void) {
 }
 
 TraceTone::TraceTone()
-    : utils::ActiveObject{"TraceTone", osPriorityBelowNormal, 512},
+    : utils::ActiveObject{"TraceTone", osPriorityBelowNormal, TRACE_STACKSIZE},
       PID(),
       _ac_adc{app::vio::AIN::ID::TX_MPD_AC_ADC},
       _dc_adc{app::vio::AIN::ID::TX_MPD_DC_ADC},

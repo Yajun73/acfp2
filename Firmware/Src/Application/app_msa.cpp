@@ -1528,7 +1528,9 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
     }
 
     if (b010Val.bit.softPrgCtrl1_RW) {
+#if defined (DEBUG_RTOS)
         MSA::print_RtosTask_status();
+#endif
     }
     if (b010Val.bit.softPrgCtrl2_RW) {
     }

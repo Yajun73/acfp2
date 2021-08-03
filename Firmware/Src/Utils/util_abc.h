@@ -239,6 +239,7 @@ class ABC_Controller : public utils::ActiveObject {
     #endif
     
   private:
+    static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;
     virtual void spin(void);
     int _algo;
     void check_imc(void);
@@ -270,6 +271,7 @@ class ABC_polling : public utils::ActiveObject {
     // uint16_t _network_pm_vr2[app::msa::MSA::NETWORK_PM_VR2_SIZE];
     uint16_t _vendor_private[app::msa::MSA::VENDOR_PRIVATE_SIZE];
     uint16_t _ext_vendor_private[app::msa::MSA::EXT_VENDOR_PRIVATE_SIZE];
+    static constexpr int ABC_POLL_STACKSIZE = 4 * 256;
 };
 
 } // namespace abc

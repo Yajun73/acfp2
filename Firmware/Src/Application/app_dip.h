@@ -46,7 +46,7 @@ class DIP : public utils::ActiveObject {
     static constexpr int WRITE_ACTION = 0;
     static constexpr int READ_ACTION = 1;
     void spin(void);
-    static constexpr int DIP_STACKSIZE = 8 * 128;
+    static constexpr int DIP_STACKSIZE = 8 * 256;
 };
 
 class PIN_DIP : public utils::ActiveObject {
@@ -58,7 +58,7 @@ class PIN_DIP : public utils::ActiveObject {
 
   private:
     static constexpr int LPWR_INT_ACTION = 2;
-    static constexpr int PIN_DIP_STACKSIZE = 1024;
+    static constexpr int PIN_DIP_STACKSIZE = 4 * 256;
     void spin(void);
     utils::rtos::message_queue _mq;
 };

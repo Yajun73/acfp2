@@ -1139,7 +1139,8 @@ void POLLING::spin() {
     utils::rtos::thread::threadStartReleaseMutex();
     while (true) {
 
-        if (app::msa::MSA::DISABLE_POLLING()) {
+        // if (app::msa::MSA::DISABLE_POLLING()) {
+        if (1) {
             utils::rtos::delay(5);
             continue;
         }
@@ -1244,7 +1245,8 @@ void POLLING_SLOW::spin() {
 #endif
     utils::rtos::thread::threadStartReleaseMutex();
     while (true) {
-        if (app::msa::MSA::DISABLE_POLLING()) {
+        // if (app::msa::MSA::DISABLE_POLLING()) {
+        if (1) {
             utils::rtos::delay(5);
             continue;
         }

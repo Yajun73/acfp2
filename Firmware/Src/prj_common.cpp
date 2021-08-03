@@ -151,16 +151,16 @@ extern "C" void device_init(void) {
     CLK_SETUP_t gClkSetup = {
         //--------- configuration ---------
         .pllEn = 1,
-        .rootClkMux = ENUM_CLOCK_CLKCON0_CLKMUX_SPLL,
+        .rootClkMux = ENUM_CLOCK_CLKCON0_CLKMUX_SPLL,       //System PLL is Selected (160 MHz)
 //        .rootClkMux = ENUM_CLOCK_CLKCON0_CLKMUX_HFOSC,
         .analogClkMux = ENUM_CLOCK_CLKCON0_ANACLKMUX_HFOSC,
         // #ifdef ADUCM410_S1_SW_PK
         //   .analogRootClkMux = ENUM_CLOCK_CLKCON0_ANAROOTCLKMUX_OSC16,
         // #endif
         //-----------------Clock Divider -------------
-        .hclkDiv = ENUM_CLOCK_CLKCON1_CDHCLK_DIV1, //ENUM_CLOCK_CLKCON1_CDHCLK_DIV2,
-        .pclk0Div = ENUM_CLOCK_CLKCON1_CDPCLK0_DIV2,
-        .pclk1Div = ENUM_CLOCK_CLKCON1_CDPCLK1_DIV2,
+        .hclkDiv = ENUM_CLOCK_CLKCON1_CDHCLK_DIV1,      //HCLK 160MHz
+        .pclk0Div = ENUM_CLOCK_CLKCON1_CDPCLK0_DIV2,    //PCLK0  80MHz
+        .pclk1Div = ENUM_CLOCK_CLKCON1_CDPCLK1_DIV2,    //PCLK1  80MHz
         // #ifdef ADUCM410_S1_SW_PK
         //   .analogDiv = ENUM_CLOCK_CLKCON1_CDADCCLK_DIV1,
         // #endif

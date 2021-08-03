@@ -270,7 +270,7 @@ class ABC_Controller : public utils::ActiveObject {
   private:
     virtual void spin(void);
     int _algo;
-    static constexpr int ABC_STACKSIZE = 8192;//4096;
+    static constexpr int ABC_STACKSIZE = 32 * 256;//8192;
     uint16_t _loop_interval;
 
     bool _cip;

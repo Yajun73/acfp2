@@ -128,14 +128,7 @@ void State_Initialize::enter(void) {
     sys_msa.msm_cur_state = ms_Initialize;
     sys_msa.INIT_DONE = false;
     //sys_hrc.wait_us(50 * 1000); // wait ABC i2c ready
-    sys_hrc.wait_us(1000); // wait ABC i2c ready
-    // NVIC_SetPriority(TIMER1_IRQn, 5); // internal PM source, one tick per second 
-    // NVIC_SetPriority(EINT2_IRQn, 5); // external PM source
-    // NVIC_SetPriority(EINT4_IRQn, 5);  // LINE_LOS
-    // NVIC_SetPriority(EINT7_IRQn, 5);  // LOW PWR
-    // NVIC_SetPriority(EINT8_IRQn, 5);  // TX DIS
-    // NVIC_SetPriority(LVD1_IRQn, 3);  // ADC sample
-    // NVIC_SetPriority(TIMER2_IRQn, 2);  // HRC
+    sys_hrc.wait_us(1*1000); // wait ABC i2c ready
 
     app::vio::DIO dsp_rst_n(app::vio::DIO::ID::DSP_RST_N);
     dsp_rst_n.state(app::vio::DIO::State::LOW);
@@ -182,7 +175,7 @@ void State_LowPower::enter(void) {
 #endif
 
     sys_msa.msm_cur_state = ms_LowPower;
-    utils::rtos::delay(1);    
+    utils::rtos::delay(10);    
 
     sys_msa.internal_write(0xb016, 1 << 1);
     sys_msa.internal_write_bit(0xb022, 1, 1);
@@ -758,7 +751,7 @@ void FSM::process_events(uint32_t events) {
 }
 
 FSM::FSM()
-     : utils::ActiveObject{"FSM", osPriorityNormal, 15 * 128},
+     : utils::ActiveObject{"FSM", osPriorityNormal, FSM_STACKSIZE},
       //_mq{1, 4, nullptr} {
       _mq{4, 4, nullptr} {
     to_state(&utils::cfpmsa::fsm::state_Reset, false);

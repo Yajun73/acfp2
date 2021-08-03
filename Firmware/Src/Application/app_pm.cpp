@@ -148,7 +148,6 @@ void PM::spin() {
     }
 }
 
-// PM::PM() : utils::ActiveObject{"PM", osPriorityAboveNormal, PM_STACKSIZE}, _mq{1, 4, nullptr} {
 PM::PM() : utils::ActiveObject{"PM", osPriorityBelowNormal, PM_STACKSIZE}, _mq{1, 4, nullptr} {
 }
 

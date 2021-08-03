@@ -20,7 +20,7 @@ class PM : public utils::ActiveObject { //PM TICK
 
   private:
     void spin(void);
-    static constexpr int PM_STACKSIZE = 12 * 128;
+    static constexpr int PM_STACKSIZE = 6 * 256;
     utils::rtos::message_queue _mq;
 };
 

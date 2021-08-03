@@ -156,7 +156,7 @@ void DIP::spin() {
             }
 
         } else {
-            utils::rtos::delay(1);
+            utils::rtos::delay(10);
         }
     }
 }

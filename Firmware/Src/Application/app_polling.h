@@ -14,7 +14,7 @@ class POLLING : public utils::ActiveObject {
 
   private:
     void spin(void);
-    static constexpr int POLLING_STACKSIZE = 12 * 128;
+    static constexpr int POLLING_STACKSIZE = 6 * 256;
 };
 
 class POLLING_SLOW : public utils::ActiveObject {
@@ -23,7 +23,7 @@ class POLLING_SLOW : public utils::ActiveObject {
     bool en_abc_monitor = false;
   private:
     void spin(void);
-    static constexpr int POLLING_SLOW_STACKSIZE = 8 * 128;
+    static constexpr int POLLING_SLOW_STACKSIZE = 4 * 256;
 };
 
 void siop_check_VOA_flag(float siopDbm);

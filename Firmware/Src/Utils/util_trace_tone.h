@@ -78,7 +78,8 @@ class TraceTone : public utils::PID, public utils::ActiveObject {
     app::vio::AIN _dc_adc; // MPD_DC_ADC
     app::vio::AOUT _dac;
     float _value;
-    int _period;    
+    int _period;
+    static constexpr int TRACE_STACKSIZE = 2 * 256;    
 };
 
 }   // namespace ctrl

@@ -66,18 +66,18 @@ extern uint32_t SystemCoreClock;
 
 /* Software timer definitions. */
 #define configUSE_TIMERS                      1
-#define configTIMER_TASK_PRIORITY             2
+#define configTIMER_TASK_PRIORITY             2 //(2)
 #define configTIMER_QUEUE_LENGTH              10
-#define configTIMER_TASK_STACK_DEPTH          (configMINIMAL_STACK_SIZE * 2)
+#define configTIMER_TASK_STACK_DEPTH          (configMINIMAL_STACK_SIZE * 2)  //cfp2=1, qdd=2
 
 /* Constants that build features in or out. */
 #define configUSE_MUTEXES                     1
 #define configUSE_RECURSIVE_MUTEXES           1
 #define configUSE_COUNTING_SEMAPHORES         1
 #define configUSE_QUEUE_SETS                  1
-#define configUSE_TASK_NOTIFICATIONS          1
+#define configUSE_TASK_NOTIFICATIONS          1     //cfp2=0, qdd=1
 #define configUSE_TRACE_FACILITY              1
-#define configUSE_TICKLESS_IDLE               1
+#define configUSE_TICKLESS_IDLE               1     //cfp2=0, qdd=1
 #define configUSE_APPLICATION_TASK_TAG        0
 #define configUSE_NEWLIB_REENTRANT            0
 #define configUSE_CO_ROUTINES                 0
@@ -86,12 +86,12 @@ extern uint32_t SystemCoreClock;
 #define configUSE_STATS_FORMATTING_FUNCTIONS  1
 #endif
 /* Constants provided for debugging and optimisation assistance. */
-#define configCHECK_FOR_STACK_OVERFLOW        0
+#define configCHECK_FOR_STACK_OVERFLOW        0         //cfp2=1,qqd=0
 #define configQUEUE_REGISTRY_SIZE             0
 #define configASSERT( x )                     if( ( x ) == 0 ) { taskDISABLE_INTERRUPTS(); for( ;; ); }
 
 /* Constants that define which hook (callback) functions should be used. */
-#define configUSE_IDLE_HOOK                   0
+#define configUSE_IDLE_HOOK                   0      //cfp2=1,qqd=0
 #define configUSE_TICK_HOOK                   0
 #define configUSE_DAEMON_TASK_STARTUP_HOOK    0
 #define configUSE_MALLOC_FAILED_HOOK          0
@@ -100,7 +100,7 @@ extern uint32_t SystemCoreClock;
 #define configENABLE_MPU                      0
 #define configENABLE_FPU                      1
 #define configENABLE_TRUSTZONE                0
-#define configMINIMAL_SECURE_STACK_SIZE       ((uint32_t)1024)
+#define configMINIMAL_SECURE_STACK_SIZE       ((uint32_t)1024)    // none in cfp2
 #define configRUN_FREERTOS_SECURE_ONLY        0
 
 /* Cortex-M specific definitions. */
@@ -113,7 +113,7 @@ extern uint32_t SystemCoreClock;
 #endif
 
 /* The lowest interrupt priority that can be used in a call to a "set priority" function. */
-#define configLIBRARY_LOWEST_INTERRUPT_PRIORITY       0x07
+#define configLIBRARY_LOWEST_INTERRUPT_PRIORITY       0x07      //cfp2=0xff , qdd=0x07
 
 /* The highest interrupt priority that can be used by any interrupt service
  * routine that makes calls to interrupt safe FreeRTOS API functions.  DO NOT

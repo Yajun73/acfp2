@@ -92,8 +92,7 @@ F32 TEC::y(void) { return _voltage; }
 //  Here is the value I use: 0.7, 0.018, 0.05, -100, 100. The converging time is
 //  about 150ms. -- Wuchun 2019/01/17
 TEC::TEC()
-    // : utils::ActiveObject{"TEC", osPriorityNormal, 512},
-    : utils::ActiveObject{"TEC", osPriorityHigh, 512},
+    : utils::ActiveObject{"TEC", osPriorityHigh, TEC_STACKSIZE},
       PID(),
       _period{20}, // 20
       _therm{app::vio::AIN::MOD_THERM_ADC},

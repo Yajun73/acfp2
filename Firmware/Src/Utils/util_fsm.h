@@ -306,6 +306,7 @@ class FSM : public utils::ActiveObject, public IFSM {
     IState *last_state_;
     void spin(void);
     utils::rtos::message_queue _mq;
+    static constexpr int FSM_STACKSIZE = 48 * 256; //20*256
 };
 
 } // namespace fsm

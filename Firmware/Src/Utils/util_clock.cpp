@@ -155,7 +155,7 @@ uint64_t hrc::gettime_diff(uint64_t start) {
 
 extern "C" {
 void GP_Tmr2_Int_Handler() {
-  int sta = GptSta(pADI_GPT2);
+  int sta = GptSta(pADI_GPT2);  //Timeout Event Occurred
   if ((1 << 0) & sta) {
 //    utils::debug::printf("TMR2 interrupt: 0x%08x.\n", sta);
     GptClrInt(pADI_GPT2, BITM_TMR_CLRI_TMOUT);

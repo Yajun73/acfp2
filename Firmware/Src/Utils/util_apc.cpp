@@ -156,7 +156,7 @@ bool APC::isSteady() {
 }
 
 APC::APC()
-    : utils::ActiveObject{"APC", osPriorityHigh, 512},
+    : utils::ActiveObject{"APC", osPriorityHigh, APC_STACKSIZE},
       PID(),
       _period{COARSE_TUNE_PERIOD}, // 20
       _adc{app::vio::AIN::ID::TX_MPD_DC_ADC},

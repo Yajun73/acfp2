@@ -93,7 +93,7 @@ class APC : public utils::PID, public utils::ActiveObject {
     #ifdef DEBUG
     uint64_t _start_ticks;
     #endif
-
+    static constexpr int APC_STACKSIZE = 3 * 256;
 };
 
 }   // namespace ctrl

@@ -110,9 +110,14 @@ class rtc {
 };
 
 void hrc_callback(void *);
-/* High Resolution Clock, in units of 200 nanoseconds, 16 bits unsigned word
+/* High Resolution Clock, in units of 200 nanoseconds(80MHz/16), 16 bits unsigned word
  * 65536 / 5,000,000 = 13.1072 milliseconds, so we decide to start a timer
  * every 10 milliseconds.
+ * 
+ * free running mode
+ * frequency: 80MHz/16 = 5MHz
+ * full-scale:65536
+ * time-out interrupt: 65536/5MHz = 13.1ms
  */
 class hrc {
   public:

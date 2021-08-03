@@ -2056,7 +2056,7 @@ void DDB::spin() {
             global_ddb_put_flag = false;
             sys_ddbg.cmdDecode(val);
         } else {
-            utils::rtos::delay(1);
+            utils::rtos::delay(10);
         }
     }
 }

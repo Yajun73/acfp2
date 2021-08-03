@@ -990,7 +990,7 @@ void MZ_Controller_ButterFly::service(void) {
 }
 
 ABC_Controller::ABC_Controller()
-    : utils::ActiveObject{"ABC_control", osPriorityNormal, 1024},
+    : utils::ActiveObject{"ABC_control", osPriorityNormal, ABC_CTRL_STACKSIZE},
       _algo{ABC_Controller::PID} {}
 
 void ABC_Controller::spin(void) {
@@ -1007,7 +1007,7 @@ void ABC_Controller::spin(void) {
 
 
 ABC_polling::ABC_polling()
-    : utils::ActiveObject{"ABC_polling", osPriorityLow, 1024} {}
+    : utils::ActiveObject{"ABC_polling", osPriorityLow, ABC_POLL_STACKSIZE} {}
 
 void ABC_polling::spin(void) {
     utils::debug::printf("ABC_polling\n");
