@@ -49,25 +49,6 @@
 namespace app {
 namespace debug {
 
-// keep consistent with config.py
-// static const uint16_t idx_txK = 86;
-// static const uint16_t idx_txB = 90;
-// static const uint16_t idx_rxK = 94;
-// static const uint16_t idx_rxB = 98;
-// static const uint16_t idx_vccK = 102;
-// static const uint16_t idx_vccB = 106;
-// static const uint16_t idx_x6Param = 130; 
-// static const uint16_t idx_x5Param = 135; 
-// static const uint16_t idx_x4Param = 140; 
-// static const uint16_t idx_x3Param = 145; 
-// static const uint16_t idx_x2Param = 150;
-// static const uint16_t idx_x1Param = 155; 
-// static const uint16_t idx_x0Param = 160; 
-// static const uint16_t idx_rxLosSrc = 200;
-// static const uint16_t idx_dsp_use_channel_1 = 260;
-// static const uint16_t idx_dsp_use_channel_2 = 261;
-// static const uint16_t idx_dsp_mode = 262;
-
 class DDB : public utils::ActiveObject {
   public:
 

@@ -139,7 +139,8 @@ void TEC::spin(void) {
     int overtemp_times = 0;
     float temp;
     while (true) {
-        utils::rtos::delay_until(_period);
+        utils::rtos::delay(_period);
+        // utils::rtos::delay_until(_period);   //delay_until() cause Task switching error
         service();
         if (active()) {
             if (task_fsm.is_txOffOrAbove()) {

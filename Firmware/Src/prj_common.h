@@ -93,6 +93,7 @@
 #define HAS_LOGGER 0
 #endif
 
+#if defined(MCU_MAIN)
 #define HAS_DSP_DELAY 1
 #define DSP_DELAY_MS 10
 #define HAS_QUICK_LOF 1
@@ -106,7 +107,7 @@
 #define HAS_EQ_BALANCE 0
 
 #define HAS_OSNR_CALIBRATION 0
-
+#endif
 
 namespace a_cfp2 {
     

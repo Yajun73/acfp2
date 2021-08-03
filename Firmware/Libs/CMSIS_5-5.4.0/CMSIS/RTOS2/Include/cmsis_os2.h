@@ -151,12 +151,27 @@ typedef enum {
   osPriorityRealtime4     = 48+4,       ///< Priority: realtime + 4
   osPriorityRealtime5     = 48+5,       ///< Priority: realtime + 5
   osPriorityRealtime6     = 48+6,       ///< Priority: realtime + 6
-  osPriorityRealtime7     = 48+7,       ///< Priority: realtime + 7
-  osPriorityISR           = 56,         ///< Reserved for ISR deferred thread.
+  // osPriorityRealtime7     = 48+7,       ///< Priority: realtime + 7
+  osPriorityISR           = 55,         ///< Reserved for ISR deferred thread.
   osPriorityError         = -1,         ///< System cannot determine priority or illegal priority.
   osPriorityReserved      = 0x7FFFFFFF  ///< Prevents enum down-size compiler optimization.
 } osPriority_t;
- 
+
+// redefine priority to reduce the ram size by hbhe begin
+// typedef enum {
+//   osPriorityNone          =  0,         ///< No priority (not initialized).
+//   osPriorityIdle          =  1,         ///< Reserved for Idle thread.
+//   osPriorityLow           =  2,         ///< Priority: low
+//   osPriorityBelowNormal   = 3,         ///< Priority: below normal
+//   osPriorityNormal        = 4,         ///< Priority: normal
+//   osPriorityAboveNormal   = 5,         ///< Priority: above normal
+//   osPriorityHigh          = 6,         ///< Priority: high
+//   osPriorityRealtime      = 7,         ///< Priority: realtime
+//   osPriorityISR           = 8,         ///< Reserved for ISR deferred thread.
+//   osPriorityError         = -1,         ///< System cannot determine priority or illegal priority.
+//   osPriorityReserved      = 0x7FFFFFFF  ///< Prevents enum down-size compiler optimization.
+// } osPriority_t;
+// end
 /// Entry point of a thread.
 typedef void (*osThreadFunc_t) (void *argument);
  

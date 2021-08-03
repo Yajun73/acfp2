@@ -128,7 +128,7 @@ void State_Initialize::enter(void) {
     sys_msa.msm_cur_state = ms_Initialize;
     sys_msa.INIT_DONE = false;
     //sys_hrc.wait_us(50 * 1000); // wait ABC i2c ready
-    sys_hrc.wait_us(1*1000); // wait ABC i2c ready
+    sys_hrc.wait_us(50*1000); // wait ABC i2c ready
 
     app::vio::DIO dsp_rst_n(app::vio::DIO::ID::DSP_RST_N);
     dsp_rst_n.state(app::vio::DIO::State::LOW);

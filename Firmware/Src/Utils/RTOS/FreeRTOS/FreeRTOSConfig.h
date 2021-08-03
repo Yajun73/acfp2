@@ -50,14 +50,14 @@ extern uint32_t SystemCoreClock;
 /* Constants that describe the hardware and memory usage. */
 #define configCPU_CLOCK_HZ                    (SystemCoreClock)
 #define configTICK_RATE_HZ                    ((TickType_t)1000)
-#define configTOTAL_HEAP_SIZE                 ((size_t)(1024*56))
+#define configTOTAL_HEAP_SIZE                 ((size_t)(1024*56)) //1024*56
 #define configMINIMAL_STACK_SIZE              ((uint16_t)256)
-#define configSUPPORT_DYNAMIC_ALLOCATION      1
+#define configSUPPORT_DYNAMIC_ALLOCATION      1     //qdd=1
 #define configSUPPORT_STATIC_ALLOCATION       1
 #define configUSE_PORT_OPTIMISED_TASK_SELECTION 0
 
 /* Constants related to the behaviour or the scheduler. */
-#define configMAX_PRIORITIES                  56
+#define configMAX_PRIORITIES                  56 //56
 #define configUSE_PREEMPTION                  1
 #define configUSE_TIME_SLICING                1
 #define configIDLE_SHOULD_YIELD               1
@@ -86,7 +86,7 @@ extern uint32_t SystemCoreClock;
 #define configUSE_STATS_FORMATTING_FUNCTIONS  1
 #endif
 /* Constants provided for debugging and optimisation assistance. */
-#define configCHECK_FOR_STACK_OVERFLOW        0         //cfp2=1,qqd=0
+#define configCHECK_FOR_STACK_OVERFLOW        1         //cfp2=1,qqd=0
 #define configQUEUE_REGISTRY_SIZE             0
 #define configASSERT( x )                     if( ( x ) == 0 ) { taskDISABLE_INTERRUPTS(); for( ;; ); }
 

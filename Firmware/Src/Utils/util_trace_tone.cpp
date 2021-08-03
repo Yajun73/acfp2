@@ -92,7 +92,8 @@ float TraceTone::y(void) {
 
 void TraceTone::spin(void) {
     while (true) {
-        utils::rtos::delay_until(_period);
+        // utils::rtos::delay_until(_period); //delay_until() cause Task switching error
+        utils::rtos::delay(_period);
         service();
     }
 }

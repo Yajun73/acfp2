@@ -145,7 +145,8 @@ float APC::y(void) {
 void APC::spin(void) {
 
     while (true) {
-        utils::rtos::delay_until(_period);
+        utils::rtos::delay(_period);
+        // utils::rtos::delay_until(_period); //delay_until() cause Task switching error
         // service();
         service_incremental();
     }

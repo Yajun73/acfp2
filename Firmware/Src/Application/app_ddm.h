@@ -275,7 +275,8 @@ class DDM {
     float siopCal();
     float siopCalTotal();
 #if HAS_OSNR_CALIBRATION
-    float linear_n(float *x, float *y, float input, uint16_t len);
+    static constexpr uint16_t DDM_OSNR_CALIBRATE_MAX_NUM = 4;
+    float linear_n(float *x, float *y, float input, uint16_t len, uint16_t max_len);
     float get_min_osnr();
     float OSNR_calc();
 #endif

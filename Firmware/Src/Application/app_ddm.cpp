@@ -709,7 +709,8 @@ float DDM::siopCalTotal() {
 }
 
 #if HAS_OSNR_CALIBRATION
-float DDM::linear_n(float *x, float *y, float input, uint16_t len) {
+float DDM::linear_n(float *x, float *y, float input, uint16_t len, uint16_t max_len) {
+    if(len > max_len) return -1;
     float output;
     int i;
     if (input < x[len-1]) //min: x[len-1]
@@ -745,12 +746,10 @@ float DDM::get_min_osnr() {
 
 float DDM::OSNR_calc() {
     if (0xff != app::msa::MSA::read_sub(0x9007, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE)) {
-        // debug_printf("dsp unlocked\n");
         return 0;
     }
-    if (sys_ddm.ddm_OSNR_CalibNum() == -1) { // invalid config params
-        return -1;
-    }
+    int16_t ddm_osnr_calibnum = sys_ddm.ddm_OSNR_CalibNum();
+    if(ddm_osnr_calibnum > DDM_OSNR_CALIBRATE_MAX_NUM || ddm_osnr_calibnum <= 0) return -1;
     float siopValue, mseValue =0, osnr_Value;
     uint8_t times = 5; //Average times for mseValue
     IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
@@ -765,11 +764,9 @@ float DDM::OSNR_calc() {
         mseValue += ((mse_hi_dB + mse_hq_dB + mse_vi_dB + mse_vq_dB)/4);
     }
     mseValue = mseValue / times;
-//    debug_printf("mseValue: %.5f\n", mseValue);
-//    debug_printf("siopValue: %.5f\n", siopValue);
-    float osnr_arr[4];
-    float siop_arr[4];
-    for(uint8_t i = 0; i < sys_ddm.ddm_OSNR_CalibNum(); i++) {
+    float osnr_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
+    float siop_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
+    for(uint8_t i = 0; i < ddm_osnr_calibnum; i++) {
         siop_arr[i] =   sys_ddm.ddm_OSNR_SIOP(i);
         osnr_arr[i] =   sys_ddm.ddm_OSNR_xPARAM(i,4)* pow((double)mseValue, 4.0) +
                         sys_ddm.ddm_OSNR_xPARAM(i,3)* pow((double)mseValue, 3.0) +
@@ -778,7 +775,7 @@ float DDM::OSNR_calc() {
                         sys_ddm.ddm_OSNR_xPARAM(i,0);
     }
 
-    osnr_Value = linear_n(siop_arr, osnr_arr, siopValue, sys_ddm.ddm_OSNR_CalibNum());
+    osnr_Value = linear_n(siop_arr, osnr_arr, siopValue, ddm_osnr_calibnum, DDM_OSNR_CALIBRATE_MAX_NUM);
     //ADD osnr range(min and max) 
     if (osnr_Value < get_min_osnr()) osnr_Value = get_min_osnr();
     if (osnr_Value > 35) osnr_Value = 35;

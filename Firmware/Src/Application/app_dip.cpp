@@ -156,14 +156,15 @@ void DIP::spin() {
             }
 
         } else {
-            utils::rtos::delay(10);
+            utils::rtos::delay(1);
         }
     }
 }
 
+// DIP::DIP() {
+// }
 DIP::DIP() : utils::ActiveObject{"DIP", osPriorityRealtime, DIP_STACKSIZE} {
 }
-
 void PIN_DIP::lowpwr_int_ToHiPwrDown() {
     uint16_t data[4];
     data[0] = LPWR_INT_ACTION;
@@ -214,7 +215,7 @@ void PIN_DIP::spin() {
                 en_tec_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_TEC
 
                 imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
-                // TODO: shutdown the soa——current source?
+                // TODO: shutdown the soa with current source?
                 sys_msa.DISABLE_POLLING(true);
                 sys_msa.DISABLE_PM(true);
                 task_polling.restart();
@@ -245,8 +246,9 @@ void PIN_DIP::spin() {
     }
 }
 
+// PIN_DIP::PIN_DIP() : _mq{1, 8, nullptr} {
+// }
 PIN_DIP::PIN_DIP() : utils::ActiveObject{"PDIP", osPriorityISR, PIN_DIP_STACKSIZE}, _mq{1, 8, nullptr} {
 }
-
 } // namespace msa
 } // namespace app
