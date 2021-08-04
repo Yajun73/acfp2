@@ -78,8 +78,8 @@
 #define HAS_S25FL064    0
 
 #define HAS_PLA0_INT    0
-#define HAS_TXDIS_INT    0
-#define HAS_LOWPWR_INT    0
+#define HAS_TXDIS_INT    1
+#define HAS_LOWPWR_INT    1
 
 #define USING_DSP_CANOPUS 1
 #define USING_DSP_DENEB   0
@@ -106,7 +106,7 @@
 #define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 0
 #define HAS_EQ_BALANCE 0
 
-#define HAS_OSNR_CALIBRATION 0
+#define HAS_OSNR_CALIBRATION 1
 #endif
 
 namespace a_cfp2 {

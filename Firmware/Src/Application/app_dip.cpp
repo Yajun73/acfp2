@@ -228,14 +228,11 @@ void PIN_DIP::spin() {
                 sys_msa.internal_write_bit(0xB050, 15, 1); // avoid 0xb050.15 = 0 when cb_xxxx does not return
 
                 utils::rtos::delay(2);
-                if (0 == data[1]) { // lowpwr in hipwrup
+                if (0 == data[1]) { // lowpwr_int_ToHiPwrDown
                     task_fsm.to_state(&utils::cfpmsa::fsm::state_HighPowerDown, true);
-                    // task_fsm.suspend();
-                    // task_fsm.to_state(&utils::cfpmsa::fsm::state_HighPowerDown, true);
-                    // task_fsm.restart();
-                } else if (1 == data[1]) { // lowpwr in tx off above
+                } else if (1 == data[1]) { // lowpwr_int_ToTxTurnOff
                     task_fsm.to_state(&utils::cfpmsa::fsm::state_TxTurnOff, true);
-                } else if (2 == data[1]) {
+                } else if (2 == data[1]) {  //fault_int
                     task_fsm.to_state(&utils::cfpmsa::fsm::state_Fault, true);
                 }
 

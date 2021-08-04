@@ -64,7 +64,7 @@ class DIO {
         DSP_GPIO0,          // P1.5 1v8    
         DSP_GPIO1,          // P1.6 1v8
         LINE_LOS,           // P1.7
-        MCU_INT_MAIN,	    // P2.0
+        MCU_INT_MAIN,	      // P2.0
         MCU_INT2_MAIN,      // P2.2       
         PRG_CNTL2,          // P2.7    
         MCU1_SPI2_CS2,      // P3.3

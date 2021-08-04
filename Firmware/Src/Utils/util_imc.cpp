@@ -817,6 +817,9 @@ loop:
 #endif
 
 uint16_t IMC_ABC::stage_get_all(void) {
+#if !HAS_IMC
+    return 0x3f;
+#endif
     imc_master.mutex_acquire();
     uint16_t timout_count = 0;
 

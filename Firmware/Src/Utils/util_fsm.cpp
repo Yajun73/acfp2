@@ -151,7 +151,8 @@ void State_Initialize::enter(void) {
     app::vio::DIO prg_cntl2(app::vio::DIO::ID::PRG_CNTL2);
     app::vio::DIO prg_cntl3(app::vio::DIO::ID::PRG_CNTL3);
     uint8_t hostCoolingCapability = (prg_cntl3.state() << 1) | prg_cntl2.state();
-    sys_msa.HW_interlock = hostCoolingCapability < ((sys_msa.read(0x8001) >> 6) & 0x3) ? 1 : 0;
+    // sys_msa.HW_interlock = hostCoolingCapability < ((sys_msa.read(0x8001) >> 6) & 0x3) ? 1 : 0;
+    sys_msa.HW_interlock = false;//  for debug
     // utils::debug::printf("hostCoolingCapability=%d, powerClass=%d\n", hostCoolingCapability, r807e.bit.extendedPowerClass);
     app::msa::MSA::set_status_latch_bit(0xB01D, 13, 0xB023, 13, sys_msa.HW_interlock ? 1 : 0, false);
     sys_msa.internal_write_bit(0xb01d, 1, 0); // not HIPWR_ON

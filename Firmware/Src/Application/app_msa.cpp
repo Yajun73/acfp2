@@ -4844,7 +4844,9 @@ void MSA::fill_b800_b880_cd_report(void) {
     sys_msa.internal_write(0xB9F0, (int16_t)(rsp->cfo_max / 4));
 
 #if HAS_OSNR_CALIBRATION
-    if (sys_ddm.ddm_OSNR_CalibNum() == -1) {
+    int16_t ddm_osnr_calibnum = sys_ddm.ddm_OSNR_CalibNum();
+    if(ddm_osnr_calibnum > app::ddm::DDM::DDM_OSNR_CALIBRATE_MAX_NUM || ddm_osnr_calibnum <= 0) {
+    // if (sys_ddm.ddm_OSNR_CalibNum() == -1) {
         sys_msa.internal_write(0xBA00, (uint16_t)(rsp->osnr_average / 256.f * 10));
         sys_msa.internal_write(0xBA10, (uint16_t)(rsp->osnr_average / 256.f * 10));
         sys_msa.internal_write(0xBA20, (uint16_t)(rsp->osnr_min / 256.f * 10));
