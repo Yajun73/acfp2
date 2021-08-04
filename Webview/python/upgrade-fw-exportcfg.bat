@@ -15,6 +15,9 @@ REM pathfile
 echo %1
 REM comport
 echo %2
+REM mod_sn
+echo %3
+
 
 REM project 
 rem set root=../../../
@@ -24,6 +27,6 @@ cd ../../Python/utilities/
 
 REM Copy image from active to inactive
 REM python upgrade-fw.py -c -p COM19
-"../../../Python36/Python36/python.exe" -u upgrade-fw.py --exportcfg module-config-%fullstamp%.xlsx -p %2
+"../../../Python36/Python36/python.exe" -u upgrade-fw.py --exportcfg module-config-%3-%fullstamp%.xlsx -p %2
 
 echo Batch (upgrade-fw --exportcfg) is complete .....

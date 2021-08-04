@@ -36,8 +36,14 @@
 			echo $ret;
 			break;
 
+		case "btn_module_sn":
+			$ret = ppython("dlfiles::btn_module_sn");
+			echo $ret;
+			break;
+
 		case "btn_export_module_config_file":
-			$ret = ppython("dlfiles::btn_export_module_config_file");
+			$mod_sn 		 = $_GET['mod_sn'];
+			$ret = ppython("dlfiles::btn_export_module_config_file", $mod_sn);
 			echo $ret;
 			break;
 

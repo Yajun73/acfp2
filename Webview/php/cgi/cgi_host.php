@@ -148,6 +148,17 @@
 			echo $ret;
 		  	break;
 
+
+		case "btn_get_fan_rate":
+			$ret = ppython("host::btn_get_fan_rate");
+			echo $ret;
+		  	break;
+		case "btn_set_fan_rate":
+			$fan_rate_p1 	= $_GET['fan_rate_p1'];
+			$ret = ppython("host::btn_set_fan_rate", $fan_rate_p1);
+			echo $ret;
+		  	break;
+
 		//------------------------------------------------------------------------
 		case "get_gpio1":
 			$ret = ppython("host::get_gpio1");

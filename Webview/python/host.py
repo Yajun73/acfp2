@@ -580,6 +580,55 @@ def btn_set_bmset( bmset_set_p1, bmset_set_p2 ):
 
 
 
+def btn_get_fan_rate():
+      try:
+            ser = serial.Serial(SER_PORT, 115200, timeout=1)
+      except Exception as e:
+            print ('MYMSG-->>>' + str(e))
+            return("connect_error1")
+
+      tx1 = ("*FAN "+ "-g" + "\r\n").encode()
+      ser.write(tx1)
+
+      time.sleep(0.1)
+      buffer_string = ''
+      while True:
+            buffer_string = buffer_string + str(ser.read(ser.inWaiting()))
+            if str(ser.read(ser.inWaiting())) == 'b\'\'':
+                    break
+
+      ser.close()
+      s1 = str(buffer_string)
+      s2 = s1.split(">")
+      s3 = s2[1].split('\\')
+      buffer_string = s3[0]
+      print(buffer_string)
+      return buffer_string
+
+
+
+def btn_set_fan_rate( fan_rate_p1 ):
+      try:
+            ser = serial.Serial(SER_PORT, 115200, timeout=1)
+      except Exception as e:
+            print ('MYMSG-->>>' + str(e))
+            return("connect_error1")
+
+      tx1 = ("*FAN "+ "-s " + str(fan_rate_p1) + "\r\n").encode()
+      ser.write(tx1)
+
+      time.sleep(0.1)
+      buffer_string = ''
+      while True:
+            buffer_string = buffer_string + str(ser.read(ser.inWaiting()))
+            if str(ser.read(ser.inWaiting())) == 'b\'\'':
+                    break
+
+      ser.close()
+      return "OK"           
+
+
+
 def curr_state_txt_get():
       b = Broker()
       b.port = SER_PORT

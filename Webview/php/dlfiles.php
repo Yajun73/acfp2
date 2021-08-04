@@ -256,17 +256,26 @@
 	   	$('#btn_export_module_config_file').click(function() {
 	   		$("#cmd_btn_block_info").html("<font color=blue>Exporting ... </font>");
 
-	        url = "cgi/cgi_dlfiles.php?opt=btn_export_module_config_file";
+	        url = "cgi/cgi_dlfiles.php?opt=btn_module_sn";
+	        $.get(url, function(mod_sn, status) {
+	            console.log(mod_sn);
 
-	        $.get(url, function(data, status) {
-	            // $("#verify_data_loading").hide();
-	            console.log(data);
-
-	            if (data == "ok")
-	                $("#cmd_btn_block_info").html("<font color=green><b>Successfully exported ! The file is saved in :</b><br> \\CFP2-DCO-chameleon\\Python\\utilities\\module-config-[TIMESTAMP].xlsx </font>");
+	            if (mod_sn != "error")
+	 			{
+			        url = "cgi/cgi_dlfiles.php?opt=btn_export_module_config_file&mod_sn="+mod_sn;
+			        $.get(url, function(data, status) {
+			            // $("#verify_data_loading").hide();
+			            console.log(data);
+			            if (data == "ok")
+			                $("#cmd_btn_block_info").html("<font color=green><b>Successfully exported ! The file is saved in :</b><br> \\CFP2-DCO-chameleon\\Python\\utilities\\module-config-[SN]-[TIMESTAMP].xlsx </font>");
+			            else
+			                $("#cmd_btn_block_info").html("<font color=red>Error!</font>");
+			        });
+	 			}
 	            else
 	                $("#cmd_btn_block_info").html("<font color=red>Error!</font>");
 	        });
+
 	    })
 	    
 	   	$('#btn_export_nvr_file').click(function() {

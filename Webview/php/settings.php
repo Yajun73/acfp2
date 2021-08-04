@@ -92,6 +92,16 @@
 					<span id="gui_txt" style="color:#666;font-size: 12px">---</span>
 					</td>
 				</tr>
+
+				<tr>
+					<td  width="35%">
+					EVB Version
+					</td>
+					<td>
+					<span id="evb_txt" style="color:#666;font-size: 12px">---</span>
+					</td>
+				</tr>
+
 			</table>
 
 <!--
@@ -382,7 +392,7 @@
 		{
 			url = "cgi/cgi_settings.php?opt=btn_get_fw_version";
 			$.get(url, function(data, status){
-				console.log(data)
+				console.log(data);
 				$("#fw_txt").html(data);
 			});
 		}
@@ -391,10 +401,29 @@
 		{
 			url = "cgi/cgi_settings.php?opt=btn_get_gui_version";
 			$.get(url, function(data, status){
-				console.log(data)
+				console.log(data);
 				$("#gui_txt").html('VER'+data);
 			});
 		}
+
+
+		function btn_get_evb_version()
+		{
+			url = "cgi/cgi_settings.php?opt=btn_get_evb_version";
+			$.get(url, function(data, status){
+				console.log(data);
+				if( data == "47324732")
+				{
+					$("#evb_txt").html("G2");
+				}
+				else
+				{
+					$("#evb_txt").html("G1");
+				}
+			});
+		}
+
+
 		$(document).ready(function(){
 			check_connect_status();
 			$("#info_bar").hide();
@@ -405,6 +434,7 @@
 			btn_get_gui_version();
 			btn_get_device_settings();
 			btn_get_fw_version();
+			btn_get_evb_version();
 			
 			var p = localStorage.getItem('prod_name');
 			if(p)

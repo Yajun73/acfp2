@@ -13,10 +13,10 @@
 	<form>
 	<div class="row">
 	  <div class="col-md-6">
-	  	<h1>Package</h1>
+	  	<!-- <h3>Package</h3> -->
 	  	<div class="panel panel-primary">
 		  <!-- Default panel contents -->
-		  <div class="panel-heading">Options</div>
+		  <div class="panel-heading">Package Options</div>
 			<table class="table table-condensed">
 			<tr class="hide">
 			<td width="30%">Product Type</td>

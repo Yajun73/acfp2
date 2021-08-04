@@ -869,10 +869,26 @@ def btn_copy():
     os.system("upgrade-fw-copy.bat" + " " + "nofile" + " " + SER_PORT)
     return "ok"
 
-def btn_export_module_config_file():
+def btn_export_module_config_file(mod_sn):
     print('call batch: btn_export_module_config_file.............................')
-    os.system("upgrade-fw-exportcfg.bat" + " " + "nofile" + " " + SER_PORT)
+    print(mod_sn)
+    os.system("upgrade-fw-exportcfg.bat" + " " + "nofile" + " " + SER_PORT + " " + mod_sn )
     return "ok"
+
+def btn_module_sn():
+    print('call batch: btn_module_sn.............................')
+    # get module sn
+    b = Broker()
+    b.port = SER_PORT
+    b.baudrate = SER_BAUDRATE
+    try:
+        module_sn_str = ''
+        for reg in range(0x8044, 0x8044 + 16):
+            ret = b.mdio_read(reg)
+            module_sn_str = module_sn_str + chr(ret)
+        return module_sn_str
+    except:
+        return "error"
 
 
 def btn_export_nvr_file():
@@ -905,8 +921,24 @@ def btn_export_nvr_file():
                 row[2].value = hex(b.mdio_read( int('0x' + str(row[0].value), 16) ) )[2:].upper()
                 print(row[0].value, '--->', row[2].value)
 
-    wb.save(filename = str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx')
-    return '\\CFP2-DCO-chameleon\\Webview\\python\\' + str(module_sn_str).strip() + '-NVR-chameleon-' + dt_str + '.xlsx'
+    filename1 = str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx'
+    wb.save(filename = filename1)
+
+    print("win32com.client.Dispatch ....")
+    print(filename1)
+    # because openpyxl does not evalute the formula, so just use MS EXCEL to calculate the formula(open and save)
+    # https://groups.google.com/forum/#!topic/openpyxl-users/TWbBZjLj8Q0
+    import win32com.client
+    import pythoncom
+    pythoncom.CoInitialize()
+    xlApp = win32com.client.Dispatch('Excel.Application')
+    # xlBook = xlApp.Workbooks.Open(r'C:\hbhe\project\zte\Python\xxx.xlsx', ReadOnly = False)
+    xlBook = xlApp.Workbooks.Open(os.path.abspath(filename1), ReadOnly = False)
+    xlBook.Save()
+    xlApp.quit()
+
+    print("win32com.client.Dispatch end...")
+    return '\\CFP2-DCO-chameleon\\Webview\\python\\' + filename1
 
 
 def verify_data():
