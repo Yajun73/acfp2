@@ -93,6 +93,44 @@ def get_reset_code_addr(filename):
     f.close()
     return addr
 
+def get_ctors_load_end_addr(filename):
+    f = open(filename, 'r')
+    target = '__ctors_load_end__'
+    addr = '0xDEADDEAD'
+    i = 0
+    while True:
+        line = f.readline()
+        if line == '':
+            break
+        if target in line.strip():
+            # next_line = f.readline()
+            # print(next_line.strip().split(' '))
+            addr = line.strip().split(' ')[0]
+            break
+    f.close()
+    return addr
+
+def get_signature_addr(filename):
+    f = open(filename, 'r')
+    target = '.signature'
+    target2 = '__signature_end__'
+    addr_start = '0xDEADDEAD'
+    addr_end = '0xDEADDEAD'
+    i = 0
+    while True:
+        line = f.readline()
+        if line == '':
+            break
+        if target in line.strip():
+            next_line = f.readline()
+            # print(next_line.strip().split(' '))
+            addr_start = next_line.strip().split(' ')[0]
+            next_line = f.readline()
+            next_line = f.readline()
+            addr_end = next_line.strip().split(' ')[0]
+            break
+    f.close()
+    return (addr_start,addr_end)
 
 def package(mainfilepath, abcfilepath, merged_file):
     # print('release version:', hex(ver))                     
@@ -173,10 +211,7 @@ if __name__ == '__main__':
                         action='store',
                         default = False,
                         help='module firmware Binary filename.')
-    parser.add_argument('--oldformat',
-                        action='store',
-                        default = False,
-                        help='Use old format FW.')
+
     parser.add_argument('-d',
                         '--download',
                         action='store_true',
@@ -223,11 +258,11 @@ if __name__ == '__main__':
                         action='store',
                         default = False,
                         help='download NVR table')
-    parser.add_argument('-oldcfg',
-                        '--oldconfig',
-                        action='store',
-                        default = False,
-                        help='download the old config table')
+    # parser.add_argument('-oldcfg',
+    #                     '--oldconfig',
+    #                     action='store',
+    #                     default = False,
+    #                     help='download the old config table')
     parser.add_argument('-r',
                         '--release',
                         action='store',
@@ -328,6 +363,15 @@ if __name__ == '__main__':
             print('invalid slave_reset_addr=', reset_addr)
             sys.exit(0)
 
+        # ctors_end_addr = get_ctors_load_end_addr(main_map)
+        # print("ctors_end_addr= {}".format(ctors_end_addr))
+
+        signature_start_addr,signature_end_addr = get_signature_addr(main_map)
+        # print("signature_addr= {}:{}".format(signature_start_addr,signature_end_addr))
+        if (signature_start_addr !=Flash.SIGNATURE_ADDR_STR) or signature_end_addr!='0x0000000000002000':
+            print('invalid signature_addr = {}:{}'.format(signature_start_addr,signature_end_addr))
+            sys.exit(0)
+
         if not os.path.exists(dir_name):
             os.makedirs(dir_name)
         
@@ -420,36 +464,7 @@ if __name__ == '__main__':
         if crc_info['is_new_format'] == 0:
             print("invalid format.")
             sys.exit(0)
-        # if crc_info['is_new_format'] and run_ver.val['A_image'] < 0x20b00:
-        #    print("please old format FW to upgrade")
-        #    sys.exit(0)
-                      
-        # if crc_info['is_new_format'] == 0:
-        #     if not arguments.oldformat:
-        #         print("old format is invalid.")
-        #         sys.exit(0)
-        #     else:
-        #         broker.enter_vendor_password()
-        #         broker.mdio_write_bit(0x9016, 6, 1) # enable oldformat
-        #         print(arguments.oldformat)
-        #
-        #     file_size = os.path.getsize(arguments.binary)
-        #     print("FW file size = {}".format(file_size))
-        #     # if file_size < 120000 or file_size > 240000:
-        #     #     print("FW file size is invalid")
-        #     #     sys.exit(0)
-        #     #
-        #     if crc_info['version'] < 0x20000:
-        #         print(crc_info)
-        #         print("invalid FW version")
-        #         sys.exit(0)
 
-        # broker.mdio_write_bit(0x9016, 14, 1) #disable CRC
-        # status = upgrade.start()
-        # if status != 'Success!':
-        #     print('start failed:', status)
-        #     sys.exit(0)
-        # print('start Success')
         status = upgrade.start()
         if status != True: # failed or timeout
             print('start failed:', status)
@@ -518,130 +533,130 @@ if __name__ == '__main__':
         print('Upgrade done, time: {:.3f} s'.format(time.time() - epoch))        
         sys.exit(0)
 
-    if arguments.oldconfig:
-        from openpyxl import load_workbook     
-        print('------- clear dual config table -------')      
-        flash.erase_sector_16k(Flash.CFG_START_ADDR_COMMON)           
-        print('-------download old config table-------')
-        print(arguments.oldconfig)        
-        filename = arguments.oldconfig        
-        wb = load_workbook(filename, data_only=True)
-        # DSP sheet Start
-        sheet_name = wb['DSP']
-        dspSrcDatas = []
-        for i in sheet_name['E']:
-            if(None != i.value):
-                dspSrcDatas.append(i.value)
+    # if arguments.oldconfig:
+    #     from openpyxl import load_workbook     
+    #     print('------- clear dual config table -------')      
+    #     flash.erase_sector_16k(Flash.CFG_START_ADDR_COMMON)           
+    #     print('-------download old config table-------')
+    #     print(arguments.oldconfig)        
+    #     filename = arguments.oldconfig        
+    #     wb = load_workbook(filename, data_only=True)
+    #     # DSP sheet Start
+    #     sheet_name = wb['DSP']
+    #     dspSrcDatas = []
+    #     for i in sheet_name['E']:
+    #         if(None != i.value):
+    #             dspSrcDatas.append(i.value)
 
-        dspByteCounts = []
-        for i in sheet_name['C']:
-            if(None != i.value):
-                dspByteCounts.append(i.value)
+    #     dspByteCounts = []
+    #     for i in sheet_name['C']:
+    #         if(None != i.value):
+    #             dspByteCounts.append(i.value)
 
-        if len(dspSrcDatas) != len(dspByteCounts):
-            print("DSP byte length error!\r\n")
-            sys.exit(1)
+    #     if len(dspSrcDatas) != len(dspByteCounts):
+    #         print("DSP byte length error!\r\n")
+    #         sys.exit(1)
 
-        dspDataStream = []
-        i = 0
-        length = len(dspSrcDatas)
-        while i < length:
-            data = int(dspSrcDatas[i])
-            if data < 0:
-                data = 256**dspByteCounts[i] + data  # completment buma
+    #     dspDataStream = []
+    #     i = 0
+    #     length = len(dspSrcDatas)
+    #     while i < length:
+    #         data = int(dspSrcDatas[i])
+    #         if data < 0:
+    #             data = 256**dspByteCounts[i] + data  # completment buma
 
-            byteNum = 0
-            while byteNum < dspByteCounts[i]:
-                dspDataStream.append((data >> (byteNum*8))
-                                     & 0xFF)  # little endian
-                byteNum += 1
-            i += 1
-        print("dspDataStream: ", dspDataStream, )
-        print("dspDataStream len = ", len(dspDataStream))
-        i = 0
-        total = 0
-        while i < length:
-            total += dspByteCounts[i]
-            i += 1
-        #print("total len")
-        #print(total)
-        # DSP sheet End
+    #         byteNum = 0
+    #         while byteNum < dspByteCounts[i]:
+    #             dspDataStream.append((data >> (byteNum*8))
+    #                                  & 0xFF)  # little endian
+    #             byteNum += 1
+    #         i += 1
+    #     print("dspDataStream: ", dspDataStream, )
+    #     print("dspDataStream len = ", len(dspDataStream))
+    #     i = 0
+    #     total = 0
+    #     while i < length:
+    #         total += dspByteCounts[i]
+    #         i += 1
+    #     #print("total len")
+    #     #print(total)
+    #     # DSP sheet End
 
-        # DAC Sheet Start
-        sheet_name = wb['DAC']
-        dacArr = []
-        target_sheetRow = sheet_name['E']
-        for i in target_sheetRow:
-            if (None != i.value) and ('Translate Val' != i.value):
-                dacArr.append(int(i.value))
-        dacStream = []
-        length = len(dacArr)
-        j = 0
-        while j < length:
-            dacStream.append(dacArr[j] & 0xFF)  # little endian
-            dacStream.append((dacArr[j] >> 8) & 0xFF)
-            j += 1
-        print("dacStream", dacStream)
-        print("dacStream len=", len(dacStream))
+    #     # DAC Sheet Start
+    #     sheet_name = wb['DAC']
+    #     dacArr = []
+    #     target_sheetRow = sheet_name['E']
+    #     for i in target_sheetRow:
+    #         if (None != i.value) and ('Translate Val' != i.value):
+    #             dacArr.append(int(i.value))
+    #     dacStream = []
+    #     length = len(dacArr)
+    #     j = 0
+    #     while j < length:
+    #         dacStream.append(dacArr[j] & 0xFF)  # little endian
+    #         dacStream.append((dacArr[j] >> 8) & 0xFF)
+    #         j += 1
+    #     print("dacStream", dacStream)
+    #     print("dacStream len=", len(dacStream))
 
-        # DDM Sheet Start----------------------------------------------------------
-        pdata = pd.read_excel(filename, sheet_name="DDM", usecols=[1, 3])
-        pdata = pdata.dropna(how='any')
-        ddmStream = []
-        for index, row in pdata.iterrows():
-            # print('bytes=', row[0], 'value=', row[1])
-            bytes_count = int(row[0])
-            value = int(row[1])
-            if value < 0:
-                value = 256**bytes_count + value  # completment buma
+    #     # DDM Sheet Start----------------------------------------------------------
+    #     pdata = pd.read_excel(filename, sheet_name="DDM", usecols=[1, 3])
+    #     pdata = pdata.dropna(how='any')
+    #     ddmStream = []
+    #     for index, row in pdata.iterrows():
+    #         # print('bytes=', row[0], 'value=', row[1])
+    #         bytes_count = int(row[0])
+    #         value = int(row[1])
+    #         if value < 0:
+    #             value = 256**bytes_count + value  # completment buma
 
-            byteNum = 0
-            while byteNum < bytes_count:
-                ddmStream.append((value >> (byteNum*8))
-                                 & 0xFF)  # little endian
-                byteNum += 1
+    #         byteNum = 0
+    #         while byteNum < bytes_count:
+    #             ddmStream.append((value >> (byteNum*8))
+    #                              & 0xFF)  # little endian
+    #             byteNum += 1
 
-        print("ddmStream: ", ddmStream)
-        print("ddmStream len = ", len(ddmStream))
-        # DDM Sheet end-------------------------------------------------------------
+    #     print("ddmStream: ", ddmStream)
+    #     print("ddmStream len = ", len(ddmStream))
+    #     # DDM Sheet end-------------------------------------------------------------
         
-        #begin download
-        CFG_TABLE_START_ADDR = 0x300000
-        PAGE_SIZE = 256
-        stream = dspDataStream + dacStream + ddmStream
-        totalLen = len(stream)
-        flash = Flash(broker)
-        i = 0
-        while i < 4:
-            flash.erase_sector(
-                int(CFG_TABLE_START_ADDR / flash.SECTOR_SIZE) + i)
-            i += 1
+    #     #begin download
+    #     CFG_TABLE_START_ADDR = 0x300000
+    #     PAGE_SIZE = 256
+    #     stream = dspDataStream + dacStream + ddmStream
+    #     totalLen = len(stream)
+    #     flash = Flash(broker)
+    #     i = 0
+    #     while i < 4:
+    #         flash.erase_sector(
+    #             int(CFG_TABLE_START_ADDR / flash.SECTOR_SIZE) + i)
+    #         i += 1
 
-        addr = CFG_TABLE_START_ADDR
-        i = 0
-        while totalLen >= PAGE_SIZE:
-            sendStream = stream[i*PAGE_SIZE:(i+1)*PAGE_SIZE]
-            print("sendStream\r\n")
-            print(sendStream)
-            flash.program(addr, sendStream)
-            i += 1
-            totalLen -= PAGE_SIZE
-            addr += PAGE_SIZE
-            print("totalLen left %d\r\n" % totalLen)
+    #     addr = CFG_TABLE_START_ADDR
+    #     i = 0
+    #     while totalLen >= PAGE_SIZE:
+    #         sendStream = stream[i*PAGE_SIZE:(i+1)*PAGE_SIZE]
+    #         print("sendStream\r\n")
+    #         print(sendStream)
+    #         flash.program(addr, sendStream)
+    #         i += 1
+    #         totalLen -= PAGE_SIZE
+    #         addr += PAGE_SIZE
+    #         print("totalLen left %d\r\n" % totalLen)
 
-        if totalLen > 0:
-            sendStream = stream[i*PAGE_SIZE:(i*PAGE_SIZE + totalLen)]
-            print("sendStream\r\n")
-            print(sendStream)
-            flash.program(addr, sendStream)
-            print("final send %d\r\n" % totalLen)
+    #     if totalLen > 0:
+    #         sendStream = stream[i*PAGE_SIZE:(i*PAGE_SIZE + totalLen)]
+    #         print("sendStream\r\n")
+    #         print(sendStream)
+    #         flash.program(addr, sendStream)
+    #         print("final send %d\r\n" % totalLen)
 
-        print("write download flag to flash")
-        flash.cfg_table_crccal_flgaset()
+    #     print("write download flag to flash")
+    #     flash.cfg_table_crccal_flgaset()
 
-        print("Download config table completely.\r\n")
-        print('Programming Time: {:.3f} s'.format(time.time() - epoch))
-        sys.exit(0)
+    #     print("Download config table completely.\r\n")
+    #     print('Programming Time: {:.3f} s'.format(time.time() - epoch))
+    #     sys.exit(0)
         
     if arguments.cfg:        
         from chameleon.common import downloadConfigFile        

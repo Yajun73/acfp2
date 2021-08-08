@@ -326,8 +326,7 @@ static const float TEMP2THERM[][2] = {
     {125,	0.554206883}
 };
 #endif
-
-float AIN::aval(void) {
+float AIN::aval_raw(void) {
     float aval = 0.0f;
 #if defined(MCU_MAIN)
     if (_id < ID::GA_XI) {
@@ -343,11 +342,22 @@ float AIN::aval(void) {
         ain.val(aval, dval);
     }
 
+
+#elif defined(MCU_ABC)
+    if (_id < ID::ID_MAX) {
+        aval = mcu_adc.aval((int)_id);
+    } 
+#endif
+    return aval;
+}
+
+float AIN::aval(void) {
+    float aval = aval_raw(); 
+#if defined(MCU_MAIN)
     // if (_id == MZ_MPD_AC_ADC) { // TODO?
     //     auto r = 180000.0f * 51 * (100000.0f / 1000.0f + 1);
     //     return aval / r;
     // }
-
     if (_id == MOD_THERM_ADC) {
         float r = 10000.0f / (2.5f / aval - 1);
         return 1.0f / (log(r / 10000.0f) / 3892.0f + 1.0f / (25.0f + 273.15f)) - 273.15f; // change 3900 into 3892
@@ -355,29 +365,11 @@ float AIN::aval(void) {
     if (_id == CASE_THM_ADC) {
         float r = 10000.0f / (2.5f / aval - 1);
         return 1.0f / (log(r / 10000.0f) / 3434.0f + 1.0f / (25.0f + 273.15f)) - 273.15f;
-        // auto r = 10.0f / (2.5f / aval - 1);
-        // for (int i = 0; i < sizeof(TEMP2THERM) / (sizeof(float) * 2); i++) {
-        //     if (r < TEMP2THERM[i][1] && r > TEMP2THERM[i + 1][1]) {
-        //         return TEMP2THERM[i + 1][0] + (r - TEMP2THERM[i + 1][1]) / (TEMP2THERM[i][1] - TEMP2THERM[i + 1][1]) * (TEMP2THERM[i][0] - TEMP2THERM[i + 1][0]);
-        //     }
-        // }
-        // return 0.0f;
     }
     if (_id == PCB_TEMP_ADC) {
         float r = 10000.0f / (2.5f / aval - 1);
         return 1.0f / (log(r / 10000.0f) / 3434.0f + 1.0f / (25.0f + 273.15f)) - 273.15f;
-        // auto r = 10.0f / (2.5f / aval - 1);
-        // for (int i = 0; i < sizeof(TEMP2THERM) / (sizeof(float) * 2); i++) {
-        //     if (r < TEMP2THERM[i][1] && r > TEMP2THERM[i + 1][1]) {
-        //         return TEMP2THERM[i + 1][0] + (r - TEMP2THERM[i + 1][1]) / (TEMP2THERM[i][1] - TEMP2THERM[i + 1][1]) * (TEMP2THERM[i][0] - TEMP2THERM[i + 1][0]);
-        //     }
-        // }
-        // return 0.0f;
     }
-#elif defined(MCU_ABC)
-    if (_id < ID::ID_MAX) {
-        aval = mcu_adc.aval((int)_id);
-    } 
 #endif
     return C_AIN[(int)_id][0] + C_AIN[(int)_id][1] * aval;
 }
@@ -495,7 +487,7 @@ static float C_AOUT_DN[AOUT::ID::ID_MAX][2] = {         //C_AOUT_DN : GET dac by
         {0.0f, 1.0f},// ABC_VGA_R,
 };
 
-float AOUT::aval(void) {
+float AOUT::aval_raw(void) {
     float aval = 0.0f;
 #if defined(MCU_MAIN) 
     if (_id < ID::OA_XI) {
@@ -510,7 +502,8 @@ float AOUT::aval(void) {
     } else {
         utils::imc::IMC_AOUT aout((int)_id - (int)ID::RX_LOS_TH_DAC);
         uint16_t dval;
-        aout.val(aval, dval);
+        // aout.val(aval, dval);
+        aout.vals(dval, aval);
     }
 #elif defined(MCU_ABC)
     if (_id < ID::PH_XI_DAC) {
@@ -521,37 +514,45 @@ float AOUT::aval(void) {
         aval = ad5274.aval();
     }
 #endif
-    return C_AOUT_UP[(int)_id][0] + C_AOUT_UP[(int)_id][1] * aval;
+    return aval;
 }
 
-void AOUT::aval(float aval) {
-    aval = C_AOUT_DN[(int)_id][0] + C_AOUT_DN[(int)_id][1] * aval;
+float AOUT::aval(void) {
+    float aval = aval_raw();
+    return C_AOUT_UP[(int)_id][0] + C_AOUT_UP[(int)_id][1] * aval;
+}
+void AOUT::aval_raw(float aval_raw) {
 #if defined(MCU_MAIN) 
     if (_id < ID::OA_XI) {
-        mcu_vdac.aval((int)_id, aval);
+        mcu_vdac.aval((int)_id, aval_raw);
     } else if (_id < ID::SOA_DAC) {
-        ad5592_u28.aval_dac((int)_id - (int)ID::OA_XI, aval);
+        ad5592_u28.aval_dac((int)_id - (int)ID::OA_XI, aval_raw);
     } else if (_id < ID::TRACE_R) {
-        ad5592_u59.aval_dac((int)_id - (int)ID::SOA_DAC + 6, aval);
+        ad5592_u59.aval_dac((int)_id - (int)ID::SOA_DAC + 6, aval_raw);
     } else if (_id < ID::RX_LOS_TH_DAC) {
         // ad5272.aval((int)_id - (int)ID::TRACE_R, aval);
-        ad5272.aval(aval);
+        ad5272.aval(aval_raw);
     } else {
         utils::imc::IMC_AOUT aout((int)_id - (int)ID::RX_LOS_TH_DAC);
-        aout.aval(aval);
+        aout.aval(aval_raw);
     }
 #elif defined(MCU_ABC)
     if (_id < ID::PH_XI_DAC) {
-        mcu_vdac.aval((int)_id, aval);
+        mcu_vdac.aval((int)_id, aval_raw);
     } else if (_id < ID::ABC_VGA_R) {
-        ad5668.aval((int)_id - (int)ID::PH_XI_DAC,aval);
+        ad5668.aval((int)_id - (int)ID::PH_XI_DAC,aval_raw);
     } else {
-        ad5274.aval(aval);
+        ad5274.aval(aval_raw);
     }
 #endif
 }
 
-void AOUT::vals(uint16_t &r_dval, float &r_aval) {
+void AOUT::aval(float aval) {
+    float aval_raw_value = C_AOUT_DN[(int)_id][0] + C_AOUT_DN[(int)_id][1] * aval;
+    aval_raw(aval_raw_value);
+}
+
+void AOUT::vals_raw(uint16_t &r_dval_raw, float &r_aval_raw) {
     float aval = 0.0f;
     uint16_t dval;
 #if defined(MCU_MAIN) 
@@ -571,7 +572,8 @@ void AOUT::vals(uint16_t &r_dval, float &r_aval) {
         dval = ad5272.dval();
     } else {
         utils::imc::IMC_AOUT aout((int)_id - (int)ID::RX_LOS_TH_DAC);
-        aout.val(aval, dval);
+        // aout.val(aval, dval);
+        aout.vals(dval, aval);
     }
 #elif defined(MCU_ABC)
     if (_id < ID::PH_XI_DAC) {
@@ -585,8 +587,16 @@ void AOUT::vals(uint16_t &r_dval, float &r_aval) {
         dval = ad5274.dval();
     }
 #endif
-    aval = C_AOUT_UP[(int)_id][0] + C_AOUT_UP[(int)_id][1] * aval;
-    r_aval = aval;
+    // aval = C_AOUT_UP[(int)_id][0] + C_AOUT_UP[(int)_id][1] * aval;
+    r_aval_raw = aval;
+    r_dval_raw = dval;
+}
+
+void AOUT::vals(uint16_t &r_dval, float &r_aval) {
+    float aval = 0.0f;
+    uint16_t dval;
+    vals_raw(dval, aval);
+    r_aval = C_AOUT_UP[(int)_id][0] + C_AOUT_UP[(int)_id][1] * aval;
     r_dval = dval;
 }
 
@@ -606,7 +616,8 @@ uint16_t AOUT::dval(void) {
         utils::imc::IMC_AOUT aout((int)_id - (int)ID::RX_LOS_TH_DAC);
         float aval;
         // uint16_t dval;
-        aout.val(aval, dval);
+        // aout.val(aval, dval);
+        aout.vals(dval, aval);
     }
 #elif defined(MCU_ABC)
     if (_id < ID::PH_XI_DAC) {

@@ -196,6 +196,9 @@ class AIN {
 
     AIN(ID id) : _id{id} {}
 
+    float aval_raw(void);
+    uint16_t dval_raw(void);
+
     float aval(void);
     uint16_t dval(void);
 
@@ -253,6 +256,10 @@ class AOUT {
 
     AOUT(ID id) : _id{id} {}
     ~AOUT() = default;
+
+    float aval_raw(void);
+    void aval_raw(float);
+    void vals_raw(uint16_t &, float &);
 
     float aval(void);
     void aval(float);

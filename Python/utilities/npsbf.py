@@ -63,6 +63,7 @@ if __name__ == '__main__':
     npsbf_header[4:6] = struct.pack('<H', 0x0001)
     npsbf_valid_flags = 0
 
+
     bin_master = None
     bin_slave = None
     bin_dsp = None
@@ -72,13 +73,20 @@ if __name__ == '__main__':
             with open(arguments.master, 'rb') as fm:
                npsbf_valid_flags |=  1<<0
                bin = fm.read()
-               bin_master = bin
-               print("main revision = ", hex(struct.unpack('<I', bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]))
-               npsbf_header[8:12] = bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4]
-               bin_len = len(bin)
+            #    bin_master = bin
+               bin_master_tmp = bytearray()
+               # bin_master_tmp.extend(bin[0:0x494])
+               # bin_master_tmp.extend(b'\xff'*((0x2000-0x494)))
+               bin_master_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
+               bin_master_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
+               bin_master_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+               bin_master = bin_master_tmp
+               print("main revision = ", hex(struct.unpack('<I', bin_master[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]))
+               npsbf_header[8:12] = bin_master[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4]
+               bin_len = len(bin_master)
                print("main len = ", hex(bin_len))
                npsbf_header[12:16] = struct.pack('<I', bin_len)
-               bin_crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, bin, bin_len)
+               bin_crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, bin_master, bin_len)
                print("main crc32 = ", hex(bin_crc32))
                npsbf_header[16:20] = struct.pack('<I', bin_crc32)
         else:
@@ -90,21 +98,25 @@ if __name__ == '__main__':
             with open(arguments.slave, 'rb') as fs:
                npsbf_valid_flags |=  1<<1
                bin = fs.read()
-               bin_tmp = bytearray()
-               bin_tmp.extend(bin)
-               byte_left = (len(bin) + 0x10) % Flash.NPSBF_BLOCK_SIZE
+               # bin_tmp = bytearray()
+               # bin_tmp.extend(bin)
+               bin_slave_tmp = bytearray()
+               bin_slave_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
+               bin_slave_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
+               bin_slave_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+               byte_left = (len(bin) + Flash.SLAVE_FW_BIN_TAIL_LEN) % Flash.NPSBF_BLOCK_SIZE #0x10: tail_len
                if byte_left:
-                   bin_tmp.extend(b'\x00'*(Flash.NPSBF_BLOCK_SIZE - byte_left))
-               bin = bin_tmp
-               bin_slave = bin
+                   bin_slave_tmp.extend(b'\xff'*(Flash.NPSBF_BLOCK_SIZE - byte_left)) # padding 0xff ,old is 0
+               # bin = bin_tmp
+               bin_slave = bin_slave_tmp
                print("slave revision = ", hex(struct.unpack('<I', bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]))
                npsbf_header[20:24] = bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4]
                if npsbf_header[20:24] != npsbf_header[8:12]:
                    raise Exception("MAIN SLAVE bin revision inconsistent!")
-               bin_len = len(bin)
+               bin_len = len(bin_slave)   # bin_len without tail
                print("slave len = ", hex(bin_len))
-               npsbf_header[24:28] = struct.pack('<I', bin_len)
-               bin_crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, bin, bin_len)
+               npsbf_header[24:28] = struct.pack('<I', bin_len) # bin_len without tail
+               bin_crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, bin_slave, bin_len) # CRC without tail
                print("slave crc32 = ", hex(bin_crc32))
                npsbf_header[28:32] = struct.pack('<I', bin_crc32)
                # different with main_bin, slave_bin has tail
@@ -143,10 +155,10 @@ if __name__ == '__main__':
             with open(arguments.binary, 'wb') as f:
                 npsbf_header.extend(bin_master)
                 if len(bin_master) % Flash.NPSBF_BLOCK_SIZE:
-                    npsbf_header.extend(b'\x00'*(Flash.NPSBF_BLOCK_SIZE - (len(bin_master) % Flash.NPSBF_BLOCK_SIZE)))
+                    npsbf_header.extend(b'\xff'*(Flash.NPSBF_BLOCK_SIZE - (len(bin_master) % Flash.NPSBF_BLOCK_SIZE)))
                 npsbf_header.extend(bin_slave)
                 if len(bin_slave) % Flash.NPSBF_BLOCK_SIZE:
-                    npsbf_header.extend(b'\x00'*(Flash.NPSBF_BLOCK_SIZE - (len(bin_slave) % Flash.NPSBF_BLOCK_SIZE)))
+                    npsbf_header.extend(b'\xff'*(Flash.NPSBF_BLOCK_SIZE - (len(bin_slave) % Flash.NPSBF_BLOCK_SIZE)))
                 if bin_dsp:
                     npsbf_header.extend(bin_dsp)
                     if len(bin_dsp) % Flash.NPSBF_BLOCK_SIZE:

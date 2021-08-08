@@ -37,6 +37,7 @@ def getSheetDataStream(wb, sheetName):
     while i < length:
         data = int(dspSrcDatas[i])
         if data < 0:
+            print("data = {}".format(data))
             data = 256**dspByteArr[i] + data  # completment buma
 
         byteNum = 0

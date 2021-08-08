@@ -79,23 +79,39 @@ class S25FL064 {
     static constexpr U32 DSP_OHA_FW_START_ADDR = 0x400000;  // DSP OHA FW, 256k bytes , 64 setcotrs,from 0x400000 ~ 0x43ffff
     static constexpr U32 DSP_HEADER_LEN = 0x100;  // little-endian, dsp_len: 4  bytes, dsp_crc32:4 bytes, dsp_revision:4 bytes
     //MSA Upgrade flags,  4k bytes 0x440000 - 0x440fff
-    static constexpr U32 MSA_UPGRADE_FLAGS_ADDR = 0x440000; // 1 sector reserved    0x440000 - 0x440fff
-    static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 64;        // MSA_UPGRADE_FLAGS len: 64 bytes
-    static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;  // image_state, first byte, offset 0 from MSA_UPGRADE_FLAGS_ADDR
+    static constexpr U32 MSA_UPGRADE_FLAGS_ADDR = 0x440000;     // 1 sector reserved    0x440000 - 0x440fff
+    static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 2;             // MSA_UPGRADE_FLAGS len: 64 bytes
+    static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;      // image_state, addr_offset = 0, len =2
+    // cfg-flag
+    static constexpr U32 CFG_FLAGS_ADDR = 0x441000;     // cfg flags. 1 sector reserved, 0x441000 - 0x441fff
+    static constexpr U32 CFG_FLAG_NUM = 1;              // cfg flag nums, bytes
+    static constexpr U8  CFG_DLD_FLAG_VAL = 0x5a;
+    static constexpr U32 CFG_DLD_FLAG = 0;              // cfg downloaded flag offset = 0, len = 1
+    // NVR
+    static constexpr U32 NVR_DATA_ADDR = 0x442000;          // reserve 1 sector, from 0x8000, 4*128(0x200) nvr data
+    // NVR-flag
+    static constexpr U32 NVR_FLAGS_ADDR = 0x443000;        // NVR_DATA flags. 1 sector reserved, 0x442000 - 0x442fff
+    static constexpr U32 NVR_FLAG_NUM = 5;                 // NVR_DATA flags lens, bytes
+    static constexpr U8  NVR_DLD_FLAG_VAL = 0x5a;
+    static constexpr U32 NVR_DATA_CRC = 0;                      // NVR_DATA_CRC,    len = 4
+    static constexpr U32 NVR_DLD_FLAG = NVR_DATA_CRC + 4;       // NVR_DATA_downloaded FLAG,  len =1
+    // VENDOR NVR
+    static constexpr U32 VENDOR_NVR_ADDR = 0x444000;        // reserve 1 sector, from 0x8400, len = 2*128(0x100)
+    // USER NVR
+    static constexpr U32 USER_NVR_ADDR = 0x445000;          // reserve 1 sector, from 0x8800, len = 2*128(0x100)
+    // PASSWORD
+    static constexpr U32 USER_NVR_PASSWORD_ADDR = 0x446000;      // reserve 1 sector, 4 bytes
+    static constexpr U32 USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100;
+    static constexpr U32 VENDOR_NVR_PASSWORD_VALUE = 0x87654321;
     // cfg params
-    static constexpr U32 CFG_START_ADDR_100G_QPSK = 0x500000;
-    static constexpr U32 CFG_START_ADDR_400G_16QAM = 0x501000;
-    static constexpr U32 CFG_START_ADDR_400ZR = 0x502000;
-    static constexpr U32 CFG_START_ADDR_200G_16QAM = 0x503000;
-    static constexpr U32 CFG_START_ADDR_400G_16QAM_PS = 0x504000;
-    static constexpr U32 CFG_TABLE_START_ADDR = 0x600000;   // reserve 16k bytes for 200G-QPSK, 4 sectors
-    static constexpr U32 CFG_TABLE_DATA_FLAG = 0x604000 - 1;  // 1 flag
-    static constexpr U32 USER_NVR_PASSOWRD = 0x604000;      // reserve 1 sector, 4 bytes
-    static constexpr U32 USER_NVR_ADDR = 0x605000;          // reserve 1 sector, 4 bytes, from 0x8800, len = 2*128(0x100)
-    static constexpr U32 VENDOR_NVR_ADDR = 0x606000;        // reserve 1 sector, 4 bytes, from 0x8400, len = 2*128(0x100)
-    static constexpr U32 NVR_DATA_ADDR = 0x607000;          // 2 sectors reserved, from 0x8000, 4*128(0x200) nvr data
-    static constexpr U32 NVR_DATA_CRC = 0x607200;           // 4 crc32
-    static constexpr U32 NVR_DATA_FLAG = 0x607204;          // 1 flag
+    static constexpr U32 CFG_START_ADDR_COMMON = 0x500000;  // common parameters, 16k bytes, 1 sectors, from 0x400000 ~ 0x404000  
+    static constexpr U32 CFG_START_ADDR_200G_QPSK = 0x501000; // 200G_QPSK, 16k bytes, 1 sectors, from 0x404000 ~ 0x408000
+    static constexpr U32 CFG_START_ADDR_16QAM_PS = 0x502000;  // 16QAM-PS, 16k bytes, 1 sectors, from 0x408000 ~ 0x40c000
+    static constexpr U32 CFG_START_ADDR_100G_QPSK = 0x503000;
+    static constexpr U32 CFG_START_ADDR_400G_16QAM = 0x504000;
+    static constexpr U32 CFG_START_ADDR_400ZR = 0x505000;
+    static constexpr U32 CFG_START_ADDR_200G_16QAM = 0x506000;
+    static constexpr U32 CFG_START_ADDR_400G_16QAM_PS = 0x507000;
     
 #if HAS_DYNAMIC_CONFIG
     static constexpr U32 MSA_DYNAMIC_CONFIG_ADDR = 0x609000; // 1 sector, 4k bytes
@@ -103,10 +119,7 @@ class S25FL064 {
     static constexpr U32 MSA_DYNAMIC_CONFIG_ITEM_BCD_MODE_OFFSET = 0;   
     static constexpr U32 MSA_DYNAMIC_CONFIG_ITEM_BCD_MODE_LEN = 4;
 #endif
-    
-    static constexpr U32 CFG_START_ADDR_COMMON = 0x610000;  // common parameters, 16k bytes, 4 sectors, from 0x400000 ~ 0x404000  
-    static constexpr U32 CFG_START_ADDR_200G_QPSK = 0x614000; // 200G_QPSK, 16k bytes, 4 sectors, from 0x404000 ~ 0x408000
-    static constexpr U32 CFG_START_ADDR_16QAM_PS = 0x618000;  // 16QAM-PS, 16k bytes, 4 sectors, from 0x408000 ~ 0x40c000
+
     // log 
 #if HAS_LOGGER
     static constexpr U32 LOG_DATA_BASE = 0x00780000;
@@ -114,8 +127,6 @@ class S25FL064 {
     static constexpr U32 LOG_INDEX_BASE = 0x00788000; // save record_idx
     static constexpr U32 LOG_BOOT_COUNT = 0x00789000; // save boot count
 #endif
-
-    static constexpr U32 VENDOR_NVR_PASSWORD_VALUE = 0x87654321;
 
     // Common parameters
     static constexpr uint16_t crc32_common = 0;   //86; // 4bytes //154
@@ -179,7 +190,7 @@ class S25FL064 {
     static constexpr uint16_t mi_target_error = mi_target + 1;
 // #endif
 
-    // Other DSP mode parameters
+    // Other DSP mode parameters' flash offset
     static constexpr uint16_t crc32_other = 0;
     static constexpr uint16_t hrx_mapping_0 = crc32_other + 4;                   // 0
     static constexpr uint16_t hrx_mapping_1 = hrx_mapping_0 + 1;   // 1
@@ -390,7 +401,6 @@ class S25FL064 {
     U32 hsread(U32 address, U8 *data, U32 count);
 
     U32 cfg_table_read(U32 address, U8 *data, U32 count) {
-        // read(CFG_TABLE_START_ADDR + address, data, count);
         return read(address, data, count);
     }
 
@@ -410,7 +420,8 @@ class S25FL064 {
     uint32_t get_fw_stored_address();
     bool erase_stored_fw_image(uint32_t siz);
     bool check_nvr_crc();
-    void msa_upgrade_flags_write(uint8_t flag, uint8_t val);
+    void msa_upgrade_flags_write(uint8_t val);
+    void sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 sector_start_addr, U32 max_num);
 
     uint32_t crc32(uint32_t start_addr, size_t len);
 

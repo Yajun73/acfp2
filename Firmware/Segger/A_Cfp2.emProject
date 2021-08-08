@@ -183,7 +183,6 @@
         <file file_name="../Src/Utils/util_debug.cpp" />
         <file file_name="../Src/Utils/util_debug.h" />
         <file file_name="../Src/Utils/util_fsm.cpp">
-
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         </file>
@@ -225,8 +224,7 @@
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Application/app_ddm.h" />
-        <file file_name="../Src/Application/app_debug.cpp">
-        </file>
+        <file file_name="../Src/Application/app_debug.cpp" />
         <file file_name="../Src/Application/app_debug.h" />
         <file file_name="../Src/Application/app_dip.cpp">
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
@@ -388,6 +386,7 @@
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
       speed="2000" />
     <configuration
+      Connection="USB 59768857"
       Name="Main Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-m$(EXE)"
       speed="2000" />
@@ -441,6 +440,7 @@
     Name="ABC Debug"
     inherited_configurations="THUMB;ABC-Debug" />
   <configuration
+    Connection="USB 59768857"
     Name="ABC Release"
     arm_target_interface_type="SWD"
     inherited_configurations="ABC-Release;THUMB"

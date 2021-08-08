@@ -371,7 +371,8 @@ bool S25FL064::check_nvr_crc() {
         read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 64, buf, 64);
         crcAccum = Crc32(crcAccum, buf, 64);
     }
-    read(bd::flash::S25FL064::NVR_DATA_CRC, (uint8_t *)&crcRes, 4);
+    // read(bd::flash::S25FL064::NVR_DATA_CRC, (uint8_t *)&crcRes, 4);
+    read(NVR_FLAGS_ADDR + NVR_DATA_CRC, (uint8_t *)&crcRes, 4);
     return crcRes == crcAccum;
 }
 
@@ -394,18 +395,39 @@ uint32_t S25FL064::crc32(uint32_t start_addr, size_t len) {
     return crcAccum;
 }
 
-void S25FL064::msa_upgrade_flags_write(uint8_t flag, uint8_t val) {
+void S25FL064::msa_upgrade_flags_write(uint8_t val) {
 #if !HAS_S25FL064
     return;
 #endif
-    uint8_t buf[MSA_UPGRADE_FLAGS_NUM];
-    read(MSA_UPGRADE_FLAGS_ADDR, buf, MSA_UPGRADE_FLAGS_NUM);
-    buf[flag] = val;
-    erase_sector(bd::flash::S25FL064::MSA_UPGRADE_FLAGS_ADDR /
-                          bd::flash::S25FL064::SECTOR_SIZE);
-    program(bd::flash::S25FL064::MSA_UPGRADE_FLAGS_ADDR, buf,
-                     bd::flash::S25FL064::MSA_UPGRADE_FLAGS_NUM);
+    // uint8_t buf[MSA_UPGRADE_FLAGS_NUM];
+    // read(MSA_UPGRADE_FLAGS_ADDR, buf, MSA_UPGRADE_FLAGS_NUM);
+    // buf[flag_index] = val;
+    // erase_sector(bd::flash::S25FL064::MSA_UPGRADE_FLAGS_ADDR /
+    //                       bd::flash::S25FL064::SECTOR_SIZE);
+    // program(bd::flash::S25FL064::MSA_UPGRADE_FLAGS_ADDR, buf,
+    //                  bd::flash::S25FL064::MSA_UPGRADE_FLAGS_NUM);
+    sector_flags_write( MSA_UPGRADE_FLAG_IMAGE_STATE,
+                        &val,
+                        1,
+                        MSA_UPGRADE_FLAGS_ADDR,
+                        MSA_UPGRADE_FLAGS_NUM);
 }
+
+void S25FL064::sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 sector_start_addr, U32 max_num) {
+// #if !HAS_S25FL064
+//     return;
+// #endif
+    // uint8_t buf[max_num]; // 
+    uint8_t *buf = (uint8_t *)malloc(max_num * sizeof(uint8_t));
+    // uint8_t *buf = new uint8_t[max_num];  
+    read(sector_start_addr, buf, max_num);
+    memcpy((buf + flag_offset), &val, count);
+    erase_sector(sector_start_addr / SECTOR_SIZE);
+    program(sector_start_addr, buf, max_num );
+    // delete [] buf;
+    free(buf);
+}
+
 
 } // namespace flash
 } // namespace bd

@@ -150,7 +150,8 @@ class IMC_AOUT {
     IMC_AOUT(int id) : _id{id} {}
     ~IMC_AOUT() = default;
 
-    void val(float &, uint16_t &);
+    // void val(float &, uint16_t &);
+    void vals(uint16_t &, float &);
     void aval(float);
     void dval(uint16_t);
 

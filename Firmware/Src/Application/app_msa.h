@@ -95,6 +95,7 @@ bool cb_B410(uint16_t val, uint16_t oldVal);
 bool cb_B420(uint16_t val, uint16_t oldVal);
 bool cb_B430(uint16_t val, uint16_t oldVal);
 bool cb_B440(uint16_t val, uint16_t oldVal);
+
 bool cb_9000(uint16_t val, uint16_t oldVal);
 bool cb_9005(uint16_t val, uint16_t oldVal);
 bool cb_9006(uint16_t val, uint16_t oldVal);
@@ -108,6 +109,7 @@ bool cb_901D(uint16_t val, uint16_t oldVal);
 bool cb_901F(uint16_t val, uint16_t oldVal);
 bool cb_902E(uint16_t val, uint16_t oldVal);
 bool cb_902F(uint16_t val, uint16_t oldVal);
+bool cb_905F(uint16_t val, uint16_t oldVal);
 bool cb_9063(uint16_t val, uint16_t oldVal);
 bool cb_9068(uint16_t val, uint16_t oldVal);
 bool cb_9072(uint16_t val, uint16_t oldVal);
@@ -130,10 +132,11 @@ bool cb_90E6(uint16_t val, uint16_t oldVal);
 bool cb_9F02(uint16_t val, uint16_t oldVal);
 bool cb_9270(uint16_t val, uint16_t oldVal);
 bool cb_9271(uint16_t val, uint16_t oldVal);
-bool cb_905F(uint16_t val, uint16_t oldVal);
+
 
 bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal);
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
+bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
 
 void init_9000();
 void init_9005();
@@ -542,11 +545,7 @@ class MSA {
         OTHER_ERROR    // ext
     };
 
-    void image_state(IMAGE_STATE);
-    IMAGE_STATE image_state();
-    bool image_state_is_SA();
-    bool image_state_is_SB();
-    void image_state_init();
+
 
     static constexpr int CFP_NVR_BASEADDR = 0x8000;
     static constexpr int CFP_NVR_SIZE = 0x200;
@@ -602,10 +601,16 @@ class MSA {
     static constexpr uint8_t DIRECTION_INGRESS = 1;
     static constexpr uint8_t DIRECTION_EGRESS = 2;
 
-    void rxlos_config();
-    void rxlos_dis();
+    // void rxlos_config();
+    // void rxlos_dis();
 
     MSA();
+
+    void image_state(IMAGE_STATE);
+    IMAGE_STATE image_state();
+    bool image_state_is_SA();
+    bool image_state_is_SB();
+    void image_state_init();
 
     uint8_t fw_download_start();
     void fw_block_done();
@@ -617,42 +622,73 @@ class MSA {
     uint8_t copy_image_BA();
     uint8_t commit_image_A();
     uint8_t commit_image_B();
+    
+    //reg write
     static MSA::REG_TYPE within(uint16_t addr);
-
+    static void write_command_error(uint16_t addr, uint16_t val, uint16_t status, bool needAlarm);
+    //external_write
     static void write(uint16_t addr, uint16_t val);
+    //internal_write
     static void internal_write(uint16_t addr, uint16_t val);
     static void internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val);
     static inline void internal_write_bits(uint16_t addr, uint16_t bits, uint16_t val) { internal_bits_write(addr, bits, val); }
     static void internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val);
+    static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
+    static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);
+    static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
+
+    //reg read
+    // internal read
     static uint16_t read(uint16_t addr); //internal read, no cor
     static uint16_t read_sub(uint16_t addr, REG_TYPE regType); // internal read, no cor
+    static inline bool read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(read(addr) >> bit_idx & 1); }                      
+    static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
+    //external_read
     static uint16_t external_read(uint16_t addr);
     static uint16_t external_read_sub(uint16_t addr, REG_TYPE regType);
-    static uint16_t read_nvr_word(uint16_t addr);          // read word from NVR addr
+    void cor(uint16_t addr);
+    void cor_sub(uint16_t addr, REG_TYPE regType);    static uint16_t read_nvr_word(uint16_t addr);          // read word from NVR addr
     static uint16_t external_read_nvr_word(uint16_t addr); // external read word from two NVR addr
-    static inline bool read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(read(addr) >> bit_idx & 1); }                      
-    
-    static uint32_t getNvrMinLaserFrequency();
-    static uint32_t getNvrMaxLaserFrequency();
 
     uint32_t itlaStatusF = 0; //0x20 reg
     uint32_t itlaStatusW = 0; //0x21 reg
-    uint8_t msm_cur_state;
+    uint8_t msm_cur_state;  //fsm_state
     uint8_t networkCheckerEn = 0; // network checker 
     uint8_t hostUnframeCheckerEn = 0; // host unframe checker
-    
-    void reset_total_pm_ingress();
+    uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
+    uint8_t pmInterval = 0;    // 0:1s, 1:2s, 7:8s, ..., 63:64s
+    bool HW_interlock = 0;
+    bool INIT_DONE = false;
+    bool rxSquelchOnLOL = false;
+    bool rxSquelchOnLOLStatus = false;
+    bool rxLosStaus = false;
+    bool nvrDownloaded; // = false;
+    bool userNvrPasswordVerified = false;
+    bool vendorNvrPasswordVerified = false;
 
+    uint8_t prgAlarm1Src = MSA::PRGALRM_HIPWRON;
+    uint8_t prgAlarm2Src = MSA::PRGALRM_READY;
+    uint8_t prgAlarm3Src = MSA::PRGALRM_FAULT;
+
+    //  performance monitor  
+    void stat_pm_over_interval();  
+    void performance_monitoring();
+    void fec_stat(void);
+    void fill_b800_b880_cd_report(void); 
+    void otn_pm(void); 
+    // void refresh_b051();
+
+    void reset_total_pm_ingress();
     void reset_total_pm_egress(uint8_t i);
     void host_frame_tx_prbs_stat(void); 
     void host_frame_tx_prbs_clear(uint8_t i);
-    uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
-    void fec_stat(void);
     void network_rx_prbs_stat(void);
     void network_rx_prbs_clear(void);   
     void host_unframe_tx_prbs_stat(void); 
     void host_unframe_tx_prbs_clear(void);  
-    void fill_b800_b880_cd_report(void); 
+    
     static uint8_t detect_signal_type();
 #if HAS_ETHERNET    
     void ethernet_pm(void);
@@ -660,54 +696,31 @@ class MSA {
     void ethernet_stat_two_frame(uint8_t direction);
     void ethernet_stat_four_frame(uint8_t direction);  
 #endif      
-    void otn_pm(void); 
-    void refresh_b051();
-
-    uint8_t pmInterval = 0;    // 0:1s, 1:2s, 7:8s, ..., 63:64s
-    bool HW_interlock = 0;
-    bool INIT_DONE = false;
-
-    uint8_t prgAlarm1Src = MSA::PRGALRM_HIPWRON;
-    uint8_t prgAlarm2Src = MSA::PRGALRM_READY;
-    uint8_t prgAlarm3Src = MSA::PRGALRM_FAULT;
 
     bool is_TX_DISs();
     bool is_MOD_LOPWRs();
 
-    bool rxSquelchOnLOL = false;
-    bool rxSquelchOnLOLStatus = false;
-    void regs_init();
-    uint8_t get_grid_by_nvr();
-    void prgAlrm_process();
-    void prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t*, bool*);
-    uint16_t convert_to_AH_HOC_type(uint64_t decimalData);
-    void performance_monitoring();
-    void stat_pm_over_interval();    
-    void pins_initial(void);
-    bool rxLosStaus = false;
-    bool nvrDownloaded; // = false;
-    bool userNvrPasswordVerified = false;
-    bool vendorNvrPasswordVerified = false;
+    void regs_init();   
+    // void pins_initial(void);
     bool anyNvrPasswordIsVerified();
     void save_user_nvr();
     void restore_user_nvr();
     void init_vendor_nvr();
-    static void write_command_error(uint16_t addr, uint16_t val, uint16_t status, bool needAlarm);
-    static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
-
+    uint8_t get_grid_by_nvr();
     static uint8_t getNVRChecksum(uint16_t addr, uint16_t len);
+    static uint32_t getNvrMinLaserFrequency();
+    static uint32_t getNvrMaxLaserFrequency();
+    
+    void prgAlrm_process();
+    void prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t*, bool*);
+    void getHostRXStatusData(uint8_t lane);     //for cb_B64x()
+    uint16_t convert_to_AH_HOC_type(uint64_t decimalData);
+    static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);  
+
     static void wait_itla_is_ready(uint8_t seconds);
     static void wait_abc_is_ready(uint8_t seconds);
     static void wait_itla_abc_is_ready(uint8_t seconds);  
     static void print_RtosTask_status();
-     
-    void getHostRXStatusData(uint8_t lane);
-    static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
-    static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
-    static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
-    static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
-    static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);    
-    static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);    
 
     static inline bool DISABLE_CRC_EN() {
         return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 14);
@@ -799,8 +812,7 @@ class MSA {
     uint16_t theB014ValOld;
     uint16_t the9F02ValOld;
 
-    void cor(uint16_t addr);
-    void cor_sub(uint16_t addr, REG_TYPE regType);
+
 
 #if HAS_DYNAMIC_CONFIG
     void write_dynamic_config_item(uint8_t offset, uint8_t len, uint32_t val);

@@ -80,6 +80,12 @@ bin2 = "../Release/0x01020102/MERGE_0x01020102_o_dsp.bin"
 tx_dis = DPin(b,'TX_DIS')
 lowpwr_n = DPin(b,'LOW_PWR_MAIN')
 
+b.port='COM3'
+flash = Flash(b)
+upgrade = Upgrade(b)
+tx_dis = DPin(b,'TX_DIS')
+lowpwr_n = DPin(b,'LOW_PWR_MAIN')
+
 b.mdio_write_bit(0xb010,10,1)
 b.mdio_write(0x9302,1)  #Open PID_StatusRefresh
 

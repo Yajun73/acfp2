@@ -579,7 +579,9 @@ void DDM::getEthernetAlarms() {
     }
 
     uint8_t signal_type = app::msa::MSA::detect_signal_type();
-    if (signal_type == IPHI_SIGNAL_TYPE_ST_100GEBA ||  signal_type == IPHI_SIGNAL_TYPE_ST_100GEBJSR || signal_type == IPHI_SIGNAL_TYPE_ST_100GEBJLR) {
+    if (   signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBA 
+        || signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR 
+        || signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJLR) {
         for (int i = 0; i < 4; i++) {
             if ((ec::dsp::dsp_mode::DSP_MODE_200G_QPSK == sys_ddm.dsp_mode) || (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_16QAM_PS)) {
                 if (i != sys_ddm.dsp_use_channel_1 && i != sys_ddm.dsp_use_channel_2) {
@@ -605,8 +607,8 @@ void DDM::getEthernetAlarms() {
         }
     }
 
-    if (signal_type == IPHI_SIGNAL_TYPE_ST_400GE) {
-        ethernet_alarms_rsp = dsp_canopus.GetEthernetAlarms(IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 1, (IPHI_GetEthernetAlarms_rsp_t *)&_poll_slow_buf); // Ingress
+    if (signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_400GE) {
+        ethernet_alarms_rsp = dsp_canopus.GetEthernetAlarms(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 1, (IPHI_GetEthernetAlarms_rsp_t *)&_poll_slow_buf); // Ingress
         if (ethernet_alarms_rsp != NULL) {
             sys_msa.internal_write_bit(0x90BA, 0, ethernet_alarms_rsp->pcs_align_status_n ? 1 : 0);
             sys_msa.internal_write_bit(0x90BA, 1, ethernet_alarms_rsp->pcs_lf_detected ? 1 : 0);
@@ -614,7 +616,7 @@ void DDM::getEthernetAlarms() {
             sys_msa.internal_write_bit(0x90BA, 3, ethernet_alarms_rsp->pcs_hi_ber ? 1 : 0);
             sys_msa.internal_write_bit(0x90BA, 4, ethernet_alarms_rsp->pcs_hi_ser ? 1 : 0);
         }
-        ethernet_alarms_rsp = dsp_canopus.GetEthernetAlarms(IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 2, (IPHI_GetEthernetAlarms_rsp_t *)&_poll_slow_buf); // Engress
+        ethernet_alarms_rsp = dsp_canopus.GetEthernetAlarms(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 2, (IPHI_GetEthernetAlarms_rsp_t *)&_poll_slow_buf); // Engress
         if (ethernet_alarms_rsp != NULL) {
             sys_msa.internal_write_bit(0x90BA, 5, ethernet_alarms_rsp->pcs_align_status_n ? 1 : 0);
             sys_msa.internal_write_bit(0x90BA, 6, ethernet_alarms_rsp->pcs_lf_detected ? 1 : 0);
@@ -886,11 +888,15 @@ DDM::DDM() {
 #endif
 
     uint8_t flag;
-    s25fl064.read(bd::flash::S25FL064::NVR_DATA_FLAG, &flag, 1);
-    sys_msa.nvrDownloaded = 0x5a == flag;
+    s25fl064.read(  bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG, 
+                    &flag, 
+                    1);
+    sys_msa.nvrDownloaded = bd::flash::S25FL064::NVR_DLD_FLAG_VAL == flag;
 
-    s25fl064.read(bd::flash::S25FL064::CFG_TABLE_DATA_FLAG, &flag, 1);
-    sys_ddm.cfgTableDownloaded = 0x5a == flag;
+    s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, 
+                    &flag, 
+                    1);
+    sys_ddm.cfgTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
 
     if (is_hitless) {
         move_nvr_common_to_mcu_rom();
@@ -900,9 +906,6 @@ DDM::DDM() {
     rxLosEn = true;
     magic_version = DDM_MAGIC_VERSION;
 
-    // uint8_t flag;
-    // s25fl064.read(bd::flash::S25FL064::CFG_TABLE_DATA_FLAG, &flag, 1);
-    // cfgTableDownloaded = 0x5a == flag ? true : false;
 
     if (isSingleConfig()) {
         utils::debug::write_log("old config");                

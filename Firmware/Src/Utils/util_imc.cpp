@@ -286,7 +286,45 @@ loop:
     imc_master.mutex_release();
 }
 
-void IMC_AOUT::val(float &aval, uint16_t &dval) {
+// void IMC_AOUT::val(float &aval, uint16_t &dval) {
+//     imc_master.mutex_acquire();
+//     uint16_t timout_count = 0;
+// loop:
+//     if(IMC_RETURN_OK != wait_for_idle()){
+//         imc_master.mutex_release();
+//         return;
+//     }
+//     imc_master.regw(0x9c02, _id);
+//     imc_master.regw(0x9c01, 1);
+//     imc_master.regw(0x9c00, 0x0f05);
+
+//     // while (imc_master.cip())
+//     //     ;
+//     if (wait_for_cip() == -9) {
+//         // timout_count++;
+//         if (timout_count++ > IMC_TRY_COUNT) {
+//             imc_master.mutex_release();
+//             return;
+//         }
+//         goto loop;
+//     }
+
+//     if (imc_master.regr(0x9c01) == 4) {
+//         dval = imc_master.regr(0x9c03);
+//         float v;
+//         uint16_t b[2];
+//         b[0] = imc_master.regr(0x9c04);
+//         b[1] = imc_master.regr(0x9c05);
+//         memcpy(&v, b, sizeof(v));
+//         aval = v;
+//     } else {
+//         aval = 0.0f;
+//         dval = 0;
+//     }
+//     imc_master.mutex_release();
+// }
+
+void IMC_AOUT::vals(uint16_t &dval, float &aval) {
     imc_master.mutex_acquire();
     uint16_t timout_count = 0;
 loop:

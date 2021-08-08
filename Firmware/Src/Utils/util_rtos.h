@@ -88,6 +88,13 @@ inline __attribute__((always_inline)) osStatus_t delay(uint32_t ticks) { return 
 
 inline __attribute__((always_inline)) osStatus_t delay_until(uint32_t ticks) { return osDelayUntil(ticks); }
 
+inline __attribute__((always_inline)) osStatus_t delay_until_deta(uint32_t ticks) { 
+  uint32_t ticks_final = osKernelGetSysTimerCount();
+  ticks_final +=  ticks;
+  return osDelayUntil(ticks_final); 
+}
+
+
 class thread {
   public:
     inline __attribute__((always_inline))

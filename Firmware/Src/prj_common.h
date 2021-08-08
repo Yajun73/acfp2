@@ -64,7 +64,7 @@
 
 #define TRACE_TONE_EN 0
 
-#define MCUFLASH_STATE  1   // mcu_flash or ex-flash
+#define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash
 
 // #define STRESS_TEST 1
 #define HAS_IMC         0
@@ -98,13 +98,13 @@
 #define DSP_DELAY_MS 10
 #define HAS_QUICK_LOF 1
 #define HAS_UPLOAD 1 
-#define HAS_DYNAMIC_CONFIG 0
+#define HAS_DYNAMIC_CONFIG 1
 #define HAS_OTUC1 1 
 #define SIOP_CTRL_LOOP_EN 1
 
-#define HAS_ETHERNET 0
-#define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 0
-#define HAS_EQ_BALANCE 0
+#define HAS_ETHERNET 1
+#define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 1
+#define HAS_EQ_BALANCE 1
 
 #define HAS_OSNR_CALIBRATION 1
 #endif

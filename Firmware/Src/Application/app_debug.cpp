@@ -351,7 +351,7 @@ int DDB::ain() {
     if (id < (int)app::vio::AIN::ID::ID_MAX) {
         app::vio::AIN ain(static_cast<app::vio::AIN::ID>(id));
         _regs[3] = ain.dval();
-        float aval = ain.aval();
+        float aval = ain.aval_raw();
         memcpy(&_regs[4], &aval, sizeof(aval));
         _regs[1] = 4;
     } else {
@@ -399,7 +399,7 @@ int DDB::aout() {
     if (1 /* READ */ == _regs[1]) {
         uint16_t dval;
         float aval;
-        aout.vals(dval, aval);
+        aout.vals_raw(dval, aval);
         _regs[3] = dval;
         memcpy(&_regs[4], &aval, sizeof(aval));
         _regs[1] = 4;
@@ -410,7 +410,7 @@ int DDB::aout() {
     } else if (3 /* ANALOG WRITE */ == _regs[1]) {
         float v;
         memcpy(&v, &_regs[3], 4);
-        aout.aval(v);
+        aout.aval_raw(v);
         _regs[1] = 0;
     } else {
         _regs[1] = 0;
@@ -589,13 +589,24 @@ int DDB::flash() {
 
     case 0x0b /*nvr table crc cal, flag setting, nvr_crccal_flgaset */: {
         if (s25fl064.check_nvr_crc()) {
-            uint8_t success = 0x5a;
-            s25fl064.program(bd::flash::S25FL064::NVR_DATA_FLAG, &success, 1);
+            uint8_t success = bd::flash::S25FL064::NVR_DLD_FLAG_VAL;
+            // s25fl064.program(   bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG,
+            //                     &success, 1);
+            s25fl064.sector_flags_write(    bd::flash::S25FL064::NVR_DLD_FLAG,
+                                            &success,
+                                            1,
+                                            bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                            bd::flash::S25FL064::NVR_FLAG_NUM);
         }
     } break;
     case 0x0c /*cfg table crc cal, download flag setting*/: {
-        uint8_t success = 0x5a;
-        s25fl064.program(bd::flash::S25FL064::CFG_TABLE_DATA_FLAG, &success, 1);
+        uint8_t success = bd::flash::S25FL064::CFG_DLD_FLAG_VAL;
+        // s25fl064.program(bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, &success, 1);
+        s25fl064.sector_flags_write(    bd::flash::S25FL064::CFG_DLD_FLAG,
+                                        &success,
+                                        1,
+                                        bd::flash::S25FL064::CFG_FLAGS_ADDR,
+                                        bd::flash::S25FL064::CFG_FLAG_NUM);
     } break;
     case 0x0d /* check_dsp_crc */: {
         uint32_t len, crc_in_header, revision;

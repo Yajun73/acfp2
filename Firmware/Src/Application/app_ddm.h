@@ -93,24 +93,20 @@ typedef struct __attribute__((__packed__)) { // x100
 #define FLOAT_1e8(x) (((float)(x)) / 1e8)
 #define FLOAT_1e9(x) (((float)(x)) / 1e9)
 
-#define ddm_ATT_RAW(idx) (app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att)
-#define ddm_ATT(idx) FLOAT_100((app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att))
-#define ddm_ATT_VOL(idx) FLOAT_100((app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att_vol))
-// #define ddm_SIOP_TARGET FLOAT_100(app::ddm::ddm_mcu_flash_other_ptr->siop_att.SIOP_TARGET)
-#define ddm_SIOP_TARGET FLOAT_100((int16_t)sys_msa.read(0x9068))
-
 #define ddm_common_RAW(var) (app::ddm::ddm_mcu_flash_common_ptr->var)
 #define ddm_other_RAW(var) (app::ddm::ddm_mcu_flash_other_ptr->var)
+
+// #define sys_ddm.ddm_ATT_RAW(idx) (app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att)
+// #define ddm_ATT(idx) FLOAT_100((app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att))
+// #define ddm_ATT_VOL(idx) FLOAT_100((app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att_vol))
+// // #define ddm_SIOP_TARGET FLOAT_100(app::ddm::ddm_mcu_flash_other_ptr->siop_att.SIOP_TARGET)
+// #define ddm_SIOP_TARGET FLOAT_100((int16_t)sys_msa.read(0x9068))
 
 typedef struct __attribute__((__packed__)) {
     uint32_t frequency; // x1
     uint16_t y;         // x100
     uint16_t x;         // x100
 } DDM_EQ_BALANCE;
-
-// #define DDM_EQ_FREQUENCY(idx) (app::ddm::ddm_mcu_flash_common_ptr->eq_balance[idx].frequency)
-// #define DDM_EQ_Y(idx) (app::ddm::ddm_mcu_flash_common_ptr->eq_balance[idx].y)
-// #define DDM_EQ_X(idx) (app::ddm::ddm_mcu_flash_common_ptr->eq_balance[idx].x)
 
 typedef struct __attribute__((__packed__)) {
     uint32_t crc32_common;
@@ -266,7 +262,7 @@ class DDM {
   public:
     DDM();
     void load_from_cfg(const uint32_t, const uint32_t *, size_t);
-    void InitializeOld();
+    // void InitializeOld();
     void initializeCommon();
     void initializeOther(bool overwrite_all);
     void loadRegisterFromConfig(bool overwrite_all);
@@ -496,7 +492,12 @@ class DDM {
         }
         return (float)(app::ddm::ddm_mcu_flash_common_ptr->tx_voa_shutdown / 100.0f);
     }
-    
+    inline uint32_t ddm_ATT_RAW(uint8_t idx) {return app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att;}
+    inline uint32_t ddm_ATT(uint8_t idx) {return FLOAT_100(app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att);}
+    inline uint32_t ddm_ATT_VOL(uint8_t idx) {return FLOAT_100(app::ddm::ddm_mcu_flash_other_ptr->siop_att.param[idx].att_vol);}
+    // #define ddm_SIOP_TARGET FLOAT_100(app::ddm::ddm_mcu_flash_other_ptr->siop_att.SIOP_TARGET)
+    inline int16_t ddm_SIOP_TARGET() {return FLOAT_100((int16_t)sys_msa.read(0x9068));}
+
 #if HAS_OSNR_CALIBRATION
     inline int16_t ddm_OSNR_CalibNum() { return (int16_t)(app::ddm::ddm_mcu_flash_other_ptr->NUM_Valid_Data); }
     inline float ddm_OSNR_xPARAM(uint8_t siop_idx, uint8_t param_idx) {
@@ -520,4 +521,4 @@ class DDM {
 
 extern app::ddm::DDM sys_ddm;
 extern bool is_hitless;
-extern app::ddm::DDM_PARAM other_params_old[];
+// extern app::ddm::DDM_PARAM other_params_old[];

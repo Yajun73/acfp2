@@ -116,47 +116,47 @@ void siop_check_VOA_flag(float siopDbm) {
 }
 
 void siop_ctrl_loop() {
-    if (ddm_ATT_RAW(5) == 0xffffffff) { // if siop parameters does not exists in config table
+    if (sys_ddm.ddm_ATT_RAW(5) == 0xffffffff) { // if siop parameters does not exists in config table
         return;
     }
     static float ATT_NOW = 0, ATT_STEP, DDMSiop;
     app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
     if (GA_XI.aval() < 0.2f) {
         // DDMSiop = 0;
-        ATT_NOW = ddm_ATT(0);
+        ATT_NOW = sys_ddm.ddm_ATT(0);
     } else if (GA_XI.aval() > 1.6f) {
         // ATT_STEP = -5;
         // DDMSiop = -40;
-        ATT_NOW = ddm_ATT(6);
+        ATT_NOW = sys_ddm.ddm_ATT(6);
     } else {
         DDMSiop = sys_ddm.siopCal();
         int8_t sign;
-        sign = (ddm_SIOP_TARGET - DDMSiop) > 0 ? 1 : -1;
-        if (abs(ddm_SIOP_TARGET - DDMSiop) < 2) {
+        sign = (sys_ddm.ddm_SIOP_TARGET() - DDMSiop) > 0 ? 1 : -1;
+        if (abs(sys_ddm.ddm_SIOP_TARGET() - DDMSiop) < 2) {
             if (VOA_FINE_FLAG) {
-                ATT_STEP = DDMSiop - ddm_SIOP_TARGET;
+                ATT_STEP = DDMSiop - sys_ddm.ddm_SIOP_TARGET();
                 VOA_FINE_FLAG = false;
             } else {
                 ATT_STEP = 0;
             }
-        } else if (abs(ddm_SIOP_TARGET - DDMSiop) < 4) {
+        } else if (abs(sys_ddm.ddm_SIOP_TARGET() - DDMSiop) < 4) {
             ATT_STEP = -0.5 * sign;
-        } else if (abs(ddm_SIOP_TARGET - DDMSiop) > 8) {
+        } else if (abs(sys_ddm.ddm_SIOP_TARGET() - DDMSiop) > 8) {
             ATT_STEP = -5 * sign;
         } else {
             ATT_STEP = -2 * sign;
         }
         ATT_NOW = ATT_NOW + ATT_STEP;
-        if (ATT_NOW > ddm_ATT(0)) {
-            ATT_NOW = ddm_ATT(0);
-        } else if (ATT_NOW < ddm_ATT(6)) {
-            ATT_NOW = ddm_ATT(6);
+        if (ATT_NOW > sys_ddm.ddm_ATT(0)) {
+            ATT_NOW = sys_ddm.ddm_ATT(0);
+        } else if (ATT_NOW < sys_ddm.ddm_ATT(6)) {
+            ATT_NOW = sys_ddm.ddm_ATT(6);
         }
     }
 
     float rx_power = sys_ddm.getDDMRxPower();
-    if (rx_power < ddm_SIOP_TARGET) {
-        ATT_NOW = ddm_ATT(6);
+    if (rx_power < sys_ddm.ddm_SIOP_TARGET()) {
+        ATT_NOW = sys_ddm.ddm_ATT(6);
     }
 
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
@@ -166,13 +166,13 @@ void siop_ctrl_loop() {
 
 float att_fun(float Att) {
     float VolCalc;
-    float x[7] = {ddm_ATT(6), ddm_ATT(5), ddm_ATT(4), ddm_ATT(3), ddm_ATT(2), ddm_ATT(1), ddm_ATT(0)};
-    float y[7] = {ddm_ATT_VOL(6), ddm_ATT_VOL(5), ddm_ATT_VOL(4), ddm_ATT_VOL(3), ddm_ATT_VOL(2), ddm_ATT_VOL(1), ddm_ATT_VOL(0)};
+    float x[7] = {sys_ddm.ddm_ATT(6), sys_ddm.ddm_ATT(5), sys_ddm.ddm_ATT(4), sys_ddm.ddm_ATT(3), sys_ddm.ddm_ATT(2), sys_ddm.ddm_ATT(1), sys_ddm.ddm_ATT(0)};
+    float y[7] = {sys_ddm.ddm_ATT_VOL(6), sys_ddm.ddm_ATT_VOL(5), sys_ddm.ddm_ATT_VOL(4), sys_ddm.ddm_ATT_VOL(3), sys_ddm.ddm_ATT_VOL(2), sys_ddm.ddm_ATT_VOL(1), sys_ddm.ddm_ATT_VOL(0)};
     VolCalc = linear(x, y, Att);
-    if (VolCalc > ddm_ATT_VOL(6)) {
-        VolCalc = ddm_ATT_VOL(6);
-    } else if (VolCalc < ddm_ATT_VOL(0)) {
-        VolCalc = ddm_ATT_VOL(0);
+    if (VolCalc > sys_ddm.ddm_ATT_VOL(6)) {
+        VolCalc = sys_ddm.ddm_ATT_VOL(6);
+    } else if (VolCalc < sys_ddm.ddm_ATT_VOL(0)) {
+        VolCalc = sys_ddm.ddm_ATT_VOL(0);
     }
     return VolCalc;
 }

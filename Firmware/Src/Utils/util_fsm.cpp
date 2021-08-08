@@ -109,9 +109,18 @@ void State_Reset::enter(void) {
 #endif
     sys_msa.INIT_DONE = false;
     
-    // app::vio::DIO glb_alrm(app::vio::DIO::ID::GLB_ALRM_N);
-    // glb_alrm.state(app::vio::DIO::State::HIGH);
-    sys_msa.pins_initial();
+    // sys_msa.pins_initial();
+    task_fsm.post_event(utils::cfpmsa::fsm::FSM::MOD_RSTs_Deasserted);
+#if HAS_TXDIS_INT
+    NVIC_EnableIRQ(EINT7_IRQn); //tx_dis DEBUG_DISABLE
+#else
+    NVIC_DisableIRQ(EINT7_IRQn); //tx_dis DEBUG_DISABLE
+#endif
+#if HAS_LOWPWR_INT
+    NVIC_EnableIRQ(EINT9_IRQn); //low_pwr
+#else
+    NVIC_DisableIRQ(EINT9_IRQn); //low_pwr
+#endif
 }
 
 void State_Reset::exit(void) {
