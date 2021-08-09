@@ -994,6 +994,9 @@ ABC_Controller::ABC_Controller()
       _algo{ABC_Controller::PID} {}
 
 void ABC_Controller::spin(void) {
+#ifdef DEBUG
+    utils::debug::printf("ABC_Controller\n");
+#endif // DEBUG
     while (true) {
         for (int i = 0; i < 6; i++) {
             utils::rtos::delay(5);
@@ -1010,7 +1013,10 @@ ABC_polling::ABC_polling()
     : utils::ActiveObject{"ABC_polling", osPriorityLow, ABC_POLL_STACKSIZE} {}
 
 void ABC_polling::spin(void) {
+#ifdef DEBUG
     utils::debug::printf("ABC_polling\n");
+#endif // DEBUG
+    
     while (true) {
         abc_collect_modulator_bias();
         utils::rtos::delay(100);

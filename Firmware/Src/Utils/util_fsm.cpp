@@ -139,7 +139,7 @@ void State_Initialize::enter(void) {
     //sys_hrc.wait_us(50 * 1000); // wait ABC i2c ready
     sys_hrc.wait_us(50*1000); // wait ABC i2c ready
 
-    app::vio::DIO dsp_rst_n(app::vio::DIO::ID::DSP_RST_N);
+    app::vio::DIO dsp_rst_n(app::vio::DIO::ID::DSP_RST_N);  //IMC
     dsp_rst_n.state(app::vio::DIO::State::LOW);
 
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
@@ -203,8 +203,7 @@ void State_LowPower::enter(void) {
     app::vio::AOUT drb(app::vio::AOUT::DRV_4V_DAC);
     drb.aval(4.2f);
 
-    // utils::imc::IMC_UPGRADE imc_upgrade;
-    auto ver = imc_upgrade.version();
+    auto ver = imc_upgrade.version();   //For debug
     // app::msa::MSA::internal_write_uint64(0x9001, ver, pdLITTLE_ENDIAN); // 0x9001, 0x9002, 0x9003, 0x9004
     // app::msa::MSA::internal_write_uint64(0x9001, ~ver, pdLITTLE_ENDIAN); // refresh abc main mcu image AB version, 0x9001/0x9002(A), 0x9003/0x9004(B)
     app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  

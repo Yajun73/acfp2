@@ -67,15 +67,15 @@
 #define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash
 
 // #define STRESS_TEST 1
-#define HAS_IMC         0
+#define HAS_IMC         1
 #define HAS_DSP         0
 #define HAS_CDM         0
 #define HAS_ITLA        0
 #define HAS_527x        0
-#define HAS_5592        0
+#define HAS_5592        1
 #define HAS_5668        0
-#define HAS_LTC         0
-#define HAS_S25FL064    0
+#define HAS_LTC         1
+#define HAS_S25FL064    1
 
 #define HAS_PLA0_INT    0
 #define HAS_TXDIS_INT    1

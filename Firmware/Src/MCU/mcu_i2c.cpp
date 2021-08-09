@@ -282,7 +282,7 @@ void I2C_BasicMaster::isr(void) {
         else if (pmRead) {
             pmRead = false;
             I2cMRdCfg(_pi2c, slaveAddr, pmRLen, pmRLen > 256 ? 1 : 0);
-        } 
+        }
     }
     if (status & (1 << 3 /* MRXREQ */)) {
         if (_rxi >= _rxl) {
@@ -312,7 +312,7 @@ void I2C_BasicMaster::isr(void) {
         state |= 1 << 7;
     }
     if (status & (1 << 8 /* TCOMP */)) {
-        state |= 1 << 8;       
+        state |= 1 << 8;
     }
     if (status & (1 << 9 /* MRXOF */)) {
         if (nullptr != _rxp && _rxi < _rxl) _rxp[_rxi++] = I2cRx(_pi2c, MASTER);
@@ -329,100 +329,49 @@ void I2C_BasicMaster::isr(void) {
     }
     _state = state;
 }
-I2CS_SETUP_t gI2CSSetup;
+
+I2CS_SETUP_t gI2CSIsrSetup;
 
 /*I2C slave setup*/
 void i2cSSetupInit() {
-    gI2CSSetup.slaveEn = 1;
-    gI2CSSetup.earlyTxReq =
-        1;  // transmit request generated just after positive edge of SCL pulse
-            // for the direction bit
-    gI2CSSetup.rxDmaEn = 0;
-    gI2CSSetup.txDmaEn = 0;
-    gI2CSSetup.idFifoEn = 0;  // each slave device ID has seperate transmit FIFO
-    gI2CSSetup.slaveID[0] = 0xA0;
-    gI2CSSetup.slaveID[1] = 0xA1;
-    gI2CSSetup.slaveID[2] = 0xA2;
-    gI2CSSetup.slaveID[3] = 0xA3;
-    gI2CSSetup.address10BitEn = 0;  // 7 bit address
-    gI2CSSetup.slaveID10bit = 0;
+    gI2CSIsrSetup.slaveEn = 1;
+    gI2CSIsrSetup.earlyTxReq = 1; //transmit request generated just after positive edge of SCL pulse for the direction bit
+    gI2CSIsrSetup.rxDmaEn = 0;
+    gI2CSIsrSetup.txDmaEn = 0;
+    gI2CSIsrSetup.idFifoEn = 1;  //each slave device ID has seperate transmit FIFO
+    gI2CSIsrSetup.slaveID[0] = 0x80;
+    gI2CSIsrSetup.slaveID[1] = 55;
+    gI2CSIsrSetup.slaveID[2] = 66;
+    gI2CSIsrSetup.slaveID[3] = 77;
+    gI2CSIsrSetup.address10BitEn = 0;   //7 bit address
+    gI2CSIsrSetup.slaveID10bit = 0;
     //------------ Interrupt setup ----
-    gI2CSSetup.stopIntEn = 0;  // stop interrupt enabled
-    gI2CSSetup.rxIntEn = 1;    // slave receive request interrupt enable
-    gI2CSSetup.txIntEn = 1;    // slave transmit request interrupt enable
-    gI2CSSetup.reStartIntEn = 0;
-    gI2CSSetup.stretchIntEn = 0;
+    gI2CSIsrSetup.stopIntEn = 1; //stop interrupt enabled
+    gI2CSIsrSetup.rxIntEn = 1;   // slave receive request interrupt enable
+    gI2CSIsrSetup.txIntEn = 1;   //slave transmit request interrupt enable
+    gI2CSIsrSetup.reStartIntEn = 1;
+    gI2CSIsrSetup.stretchIntEn = 0; 
     //--------------------- Auto stretch time out --------
-    gI2CSSetup.autoStretchTime = 8;
-    // following 3 parameters define auto stretch time period
-    // Tstretch = Tuclk*(preDiv*256+highTime+lowTime)*2^autoStretchTime
-    // for instance, if uclk=160Mhz,
-    // preDiv=4,highTime=230,lowTime=246,autoStretchTime=5 then Tstretch = 300us
-    gI2CSSetup.highTime = 198;
-    gI2CSSetup.lowTime = 199;
-    gI2CSSetup.preDiv = 1;
+    gI2CSIsrSetup.autoStretchTime = 8;
+    //following 3 parameters define auto stretch time period
+    //Tstretch = Tuclk*(preDiv*256+highTime+lowTime)*2^autoStretchTime
+    //for instance, if uclk=160Mhz, preDiv=4,highTime=230,lowTime=246,autoStretchTime=5
+    //then Tstretch = 300us
+    gI2CSIsrSetup.highTime = 198;
+    gI2CSIsrSetup.lowTime = 199;
+    gI2CSIsrSetup.preDiv = 1;
     //------------high speed mode -------------
-    gI2CSSetup.sclDelay = 0;
-    gI2CSSetup.sdaDelay = 0;  // no delay between SDAOUT and SDAOEN
+    gI2CSIsrSetup.sclDelay = 0;
+    gI2CSIsrSetup.sdaDelay = 0;//no delay between SDAOUT and SDAOEN
     //------------ General call -------
-    gI2CSSetup.generalCallEn = 1;    // slave support general call
-    gI2CSSetup.HwGeenralCallEn = 1;  // enable hardware general call
-    gI2CSSetup.masterAddress = 0;  // 7 bit master address in general call, only
-                                   // used when general call enabled,
+    gI2CSIsrSetup.generalCallEn = 1;   //slave support general call
+    gI2CSIsrSetup.HwGeenralCallEn = 1;  //enable hardware general call
+    gI2CSIsrSetup.masterAddress = 0;  //7 bit master address in general call, only used when general call enabled,
     //----------- misc -----
-    gI2CSSetup.txFifoUpdate =
-        UPDATE_TXFIFO_STATUS_AT_BYTESTART;  // update Tx FIFO status at the
-                                            // start of tx byte transmission
-    gI2CSSetup.thdDat = 0x10;  // hold time for SDA into device, counted from
-                               // falling edge of SCL
-    gI2CSSetup.glitchFilter = 2;
+    gI2CSIsrSetup.txFifoUpdate = UPDATE_TXFIFO_STATUS_AT_BYTESTART; //update Tx FIFO status at the start of tx byte transmission
+    gI2CSIsrSetup.thdDat = 0x32;   //hold time for SDA into device, counted from falling edge of SCL
+    gI2CSIsrSetup.glitchFilter = 2;
 }
-
-// I2CS_SETUP_t gI2CSSetup = {
-//     gI2CSSetup.slaveEn = 1,
-//     gI2CSSetup.earlyTxReq = 1,  // transmit request generated just after positive edge of SCL pulse
-//                         // for the direction bit
-//     .rxDmaEn = 0,
-//     .txDmaEn = 0,
-//     .idFifoEn = 0,  // each slave device ID has seperate transmit FIFO
-//     .slaveID[0] = 0xA0,
-//     .slaveID[1] = 0xA1,
-//     .slaveID[2] = 0xA2,
-//     .slaveID[3] = 0xA3,
-//     .address10BitEn = 0,  // 7 bit address
-//     .slaveID10bit = 0,
-//     //------------ Interrupt setup ----
-//     .stopIntEn = 0,  // stop interrupt enabled
-//     .rxIntEn = 1,    // slave receive request interrupt enable
-//     .txIntEn = 1,    // slave transmit request interrupt enable
-//     .reStartIntEn = 0,
-//     .stretchIntEn = 0,
-//     //--------------------- Auto stretch time out --------
-//     .autoStretchTime = 8,
-//     // following 3 parameters define auto stretch time period
-//     // Tstretch = Tuclk*(preDiv*256+highTime+lowTime)*2^autoStretchTime
-//     // for instance, if uclk=160Mhz,
-//     // preDiv=4,highTime=230,lowTime=246,autoStretchTime=5 then Tstretch = 300us
-//     .highTime = 198,
-//     .lowTime = 199,
-//     .preDiv = 1,
-//     //------------high speed mode -------------
-//     .sclDelay = 0,
-//     .sdaDelay = 0,  // no delay between SDAOUT and SDAOEN
-//     //------------ General call -------
-//     .generalCallEn = 1,    // slave support general call
-//     .HwGeenralCallEn = 1,  // enable hardware general call
-//     .masterAddress = 0,  // 7 bit master address in general call, only
-//                                    // used when general call enabled,
-//     //----------- misc -----
-//     .txFifoUpdate =
-//         UPDATE_TXFIFO_STATUS_AT_BYTESTART,  // update Tx FIFO status at the
-//                                             // start of tx byte transmission
-//     .thdDat = 0x10,  // hold time for SDA into device, counted from
-//                                // falling edge of SCL
-//     .glitchFilter = 2,
-
-// };
 
 I2C_BasicSlave::I2C_BasicSlave(ADI_I2C_TypeDef *pi2c, uint16_t devaddr)
     : _pi2c{pi2c}, _rx_buf{0}, _tx_buf{0}, _rx_idx{0}, _tx_idx{0} {
@@ -442,19 +391,17 @@ I2C_BasicSlave::I2C_BasicSlave(ADI_I2C_TypeDef *pi2c, uint16_t devaddr)
         assert(false);
     }
 
-    I2cSFifoFlush(_pi2c, 0xF << 8);  // Flush Master FIFO
+    // I2cSFifoFlush(_pi2c, 0xF << 8);  // Flush Master FIFO
 
-    I2cSlaveSetup(_pi2c, &gI2CSSetup);
-    // setup I2C SCL frequency
-    // Uclk=160MHz, 160/(180+220) = 400KHz
-    I2cBaud(_pi2c, 0, 180, 220);
+    I2cSlaveSetup(_pi2c, &gI2CSIsrSetup);
+    I2cBaud(_pi2c, 1, 90, 110);//80M/1/200, 400K
 
     if (pADI_I2C0 == _pi2c) {
-        I2C0SIDCfg(devaddr, devaddr, devaddr, devaddr);
+        // I2C0SIDCfg(devaddr, devaddr, devaddr, devaddr);
         // NVIC_SetPriority(I2C0S_IRQn, 3);
         NVIC_EnableIRQ(I2C0S_IRQn);
     } else if (pADI_I2C2 == _pi2c) {
-        I2C2SIDCfg(devaddr, devaddr, devaddr, devaddr);
+        // I2C2SIDCfg(devaddr, devaddr, devaddr, devaddr);
         // NVIC_SetPriority(I2C2S_IRQn, 3);
         NVIC_EnableIRQ(I2C2S_IRQn);
     }
@@ -475,13 +422,10 @@ void I2C_BasicSlave::reset(void) {
     _pi2c->SCTL |= BITM_I2C_SCTL_SLVEN;
     sys_hrc.wait_us(10000);
     if (pADI_I2C0 == _pi2c) {
-        // NVIC_SetPriority(I2C0S_IRQn, 3);
         NVIC_EnableIRQ(I2C0S_IRQn);
     } else if (pADI_I2C1 == _pi2c) {
-        //        NVIC_SetPriority(I2C1S_IRQn, 3);
         NVIC_EnableIRQ(I2C1S_IRQn);
     } else if (pADI_I2C2 == _pi2c) {
-        //        NVIC_SetPriority(I2C2S_IRQn, 3);
         NVIC_EnableIRQ(I2C2S_IRQn);
     }
 }
@@ -489,6 +433,7 @@ void I2C_BasicSlave::reset(void) {
 void I2C_BasicSlave::isr(void) {
     int status =
         I2cSta(_pi2c, SLAVE);  // read I2C0 Slave status
+    // uint16_t status = _pi2c->SSTAT; //qdd
 
     if (status & (1 << 14 /* START Start and matching address. */)) {
     }
@@ -498,9 +443,11 @@ void I2C_BasicSlave::isr(void) {
     }
     if (status & (1 << 2 /* STXREQ Slave Transmit Request */)) {
         I2cTx(_pi2c, SLAVE, _tx_buf[_tx_idx++]);
+        // _pi2c->STX = _tx_buf[_tx_idx++]; //qdd
     }
     if (status & (1 << 3 /* SRXREQ Slave Receive Request */)) {
         _rx_buf[_rx_idx++] = I2cRx(_pi2c, SLAVE);
+        // _rx_buf[_rx_idx++] = (_pi2c->SRX & BITM_I2C_SRX_I2CSRX) >> BITP_I2C_SRX_I2CSRX; // qdd
         writeFlag = true;
     }
     if (status & (1 << 4 /* SRXOF Slave Receive FIFO Overflow */)) {
@@ -511,6 +458,7 @@ void I2C_BasicSlave::isr(void) {
     }
     if (status & (1 << 10 /* STOP Stop after start and matching address. */)) {
         if (4 == _rx_idx) {  // write
+        // if (4 <= _rx_idx) {  // write qdd?
             uint16_t regAddr = (_rx_buf[1] << 8) | _rx_buf[0];
             uint16_t val = (_rx_buf[3] << 8) | _rx_buf[2];
 

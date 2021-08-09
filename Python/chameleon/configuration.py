@@ -427,7 +427,7 @@ class Configuration:
             print('invalid dsp_mode')
             return False
         self.saveOne(row[0], row[1], DSP_CFG_PARAMETERS)
-        f.program(CFG_TABLE_VALID_FLAG, b'\x5a')
+        f.program(Flash.NVR_DATA_FLAG, b'\x5a')
         return True
     
     def loadDefault200G_16QAM(self):
@@ -481,7 +481,7 @@ class Configuration:
         self.saveCommon()   
         for row in Flash.availModes:
             self.saveOne(row[0], row[1], DSP_CFG_PARAMETERS)             
-        f.program(CFG_TABLE_VALID_FLAG, b'\x5a')
+        f.program(Flash.NVR_DATA_FLAG, b'\x5a')
 
     def loadOne(self, title, startAddr, entries):
         self.config[title] = {}
