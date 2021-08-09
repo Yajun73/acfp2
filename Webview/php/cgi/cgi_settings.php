@@ -27,6 +27,10 @@
 			$ret = ppython("settings::btn_get_gui_version");
 			echo $ret;
 			break;
+		case "btn_get_evb_version":
+			$ret = ppython("settings::btn_get_evb_version");
+			echo $ret;
+			break;
 		case "btn_get_mod_info":
 			$ret = ppython("settings::btn_get_mod_info");
 			echo $ret;

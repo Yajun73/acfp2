@@ -99,6 +99,33 @@ def btn_get_fw_version():
     return str(buffer_string)
 
 
+def btn_get_evb_version():
+    try:
+        ser = serial.Serial(SER_PORT, 115200, timeout=1)
+    except Exception as e:
+        print('MYMSG-->>>' + str(e))
+        #return("connect_error1")
+        return '---'
+
+    tx1 = ("*s25fl -r 0x7FF0000 4\r\n").encode()
+    ser.write(tx1)
+
+    time.sleep(0.1)
+    buffer_string = ''
+    while True:
+        buffer_string = buffer_string + str(ser.read(ser.inWaiting()))
+        if str(ser.read(ser.inWaiting())) == 'b\'\'':
+            break
+
+    ser.close()
+
+    s1 = str(buffer_string)
+    s2 = s1.split(">")
+    s3 = s2[1].split('\\')
+    buffer_string = s3[0]
+    return str(buffer_string)
+
+
 def btn_get_gui_version():
     # huabin
     print("mdio_write_set_ready ...")
@@ -229,16 +256,21 @@ def dot_split_style_version(version):
     v4 = int( '0x' + ver[6:8], 16)
     return "{}.{}.{}.{}".format(v1, v2, v3, v4)
 
+
 def dot_split_style_version1(version):
-    ver = version[2:]
-    ver = ver.rjust(8,'0')
-    # v1 = int( '0x' + ver[0:2], 16)
-    v1_1 = int( '0x' + ver[0:1], 16)
-    v1_2 = int( '0x' + ver[1:2], 16)
-    v2 = int( '0x' + ver[2:4], 16)
-    v3 = int( '0x' + ver[4:6], 16)
-    v4 = int( '0x' + ver[6:8], 16)
-    return "{}.{}.{}.{}.{}".format(v1_2, v2, v3, v4, v1_1)
+    try:
+        ver = version[2:]
+        ver = ver.rjust(8,'0')
+        # v1 = int( '0x' + ver[0:2], 16)
+        v1_1 = int( '0x' + ver[0:1], 16)
+        v1_2 = int( '0x' + ver[1:2], 16)
+        v2 = int( '0x' + ver[2:4], 16)
+        v3 = int( '0x' + ver[4:6], 16)
+        v4 = int( '0x' + ver[6:8], 16)
+        return "{}.{}.{}.{}.{}".format(v1_2, v2, v3, v4, v1_1)
+    except:
+        return "INVALID"
+
 
 def btn_get_mod_dsp_info1():
     ret_txt = ''

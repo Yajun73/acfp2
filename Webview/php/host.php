@@ -176,6 +176,28 @@
 							</td>
 						</tr>
 						</table>
+
+
+					<span class="pull-left" style="font-size:15px;color:#ccc;line-height:42px">> Set/get fan rate percent</span>
+						<table class="table table-hover .table-responsive table-condensed">
+						<tr>
+							<td width=20%>
+								Fan Rate (0~100)
+							</td>
+							<td width=20%>
+								<input type="number"  max="100" min="0" step="5" id="fan_rate_p1" style="width:160px; height:30px">
+							</td>
+
+							<td width="20%" class="display_resp">
+								<span  id="fan_rate_txt" style="line-height: 32px">---</span><br>
+							</td>
+							<td>
+								<button id="btn_get_fan_rate" class="btn btn-success">Get</button>
+								<button id="btn_set_fan_rate" class="btn btn-primary">Set</button>
+							</td>
+						</tr>
+					</table>
+
 				</div>
 				
 				<div class="col-md-4">
@@ -775,6 +797,29 @@
 			var bmset_set_p2 =  $("#bmset_set_p2").val();
 			console.log("btn_set_bmset...");
 			url = "cgi/cgi_host.php?opt=btn_set_bmset" + "&bmset_set_p1=" + bmset_set_p1 + "&bmset_set_p2=" + bmset_set_p2;
+			$.get(url, function(data, status){
+				console.log(data);
+			});
+		});
+
+
+
+		$("#btn_get_fan_rate").click(function(){
+
+			console.log("btn_get_fan_rate...");
+			url = "cgi/cgi_host.php?opt=btn_get_fan_rate";
+			$.get(url, function(data, status){
+				console.log(data);
+				$("#fan_rate_txt").html(data);
+
+			});
+		});
+
+
+		$("#btn_set_fan_rate").click(function(){
+			var fan_rate_p1 =  $("#fan_rate_p1").val();
+			console.log("btn_set_fan_rate...");
+			url = "cgi/cgi_host.php?opt=btn_set_fan_rate" + "&fan_rate_p1=" + fan_rate_p1;
 			$.get(url, function(data, status){
 				console.log(data);
 			});
