@@ -23,7 +23,7 @@
 			<span class="icon-bar"></span>
 			<span class="icon-bar"></span>
 		</button>
-		<a class="navbar-brand" href="#">CFP2-DCO-Chameleon</a>
+		<a class="navbar-brand" href="#">A-CFP2-DCO-Chameleon</a>
 		</div>
 		
 		<div class="collapse navbar-collapse" id="bs-example-navbar-collapse-1">
@@ -127,7 +127,7 @@
         		<img alt="Brand" src="./assets/imgs/logo-neophotonics02.png"> 
 				<h3>Webview</h3>
 				<br>
-				<p>CFP2-DCO-Chameleon</p>
+				<p>A-CFP2-DCO-Chameleon</p>
 				<br>
 				<span class="<?= ($Debug=="hide")?"show":"hide" ?>" style="color:#cccccc">Demo at NSV</span>
 				</center>
