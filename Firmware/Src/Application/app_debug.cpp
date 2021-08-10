@@ -288,25 +288,6 @@ int DDB::din() {
     return 0;
 }
 
-// #if defined(MCU_MAIN)
-// int DDB::din() {
-//     // utils::debug::printf("din.\n");
-//     int id = _regs[2];
-//     vio::DIO dio(static_cast<vio::DIO::ID>(id));
-//     _regs[3] = (uint16_t)dio.state();
-//     _regs[1] = 2;
-//     return 0;
-// }
-// #else
-// int DDB::din() {
-//     // utils::debug::printf("din, id=%d \n", _regs[2]);
-//     int id = _regs[2];
-//     mcu::gpio::Pin din(static_cast<mcu::gpio::ID>(id));
-//     _regs[3] = (uint16_t)din.state();
-//     _regs[1] = 2;
-//     return 0;
-// }
-// #endif
 int DDB::dout() {
     // utils::debug::printf("dout.\n");
     int id = _regs[2];
@@ -320,42 +301,18 @@ int DDB::dout() {
     _regs[1] = 0;
     return 0;
 }
-// #if defined(MCU_MAIN)
-// int DDB::dout() {
-//     // utils::debug::printf("dout.\n");
-//     int id = _regs[2];
-//     vio::DIO dio(static_cast<vio::DIO::ID>(id));
-//     app::vio::DIO::State sta;
-//     if (_regs[3])
-//         sta = app::vio::DIO::State::HIGH;
-//     else
-//         sta = app::vio::DIO::State::LOW;
-//     dio.state(sta);
-//     _regs[1] = 0;
-//     return 0;
-// }
-// #else
-// int DDB::dout() {
-//     // utils::debug::printf("dout, id=%d, state=%d\n", _regs[2], _regs[3]);
-//     int id = _regs[2];
-//     mcu::gpio::Pin din(static_cast<mcu::gpio::ID>(id));
-//     mcu::gpio::State sta;
-//     if (_regs[3])
-//         sta = mcu::gpio::State::HIGH;
-//     else
-//         sta = mcu::gpio::State::LOW;
-//     din.state(sta);
-//     _regs[1] = 0;
-//     return 0;
-// }
-// #endif
+
 int DDB::ain() {
     // utils::debug::printf("ain.\n");
     int id = _regs[2];
     if (id < (int)app::vio::AIN::ID::ID_MAX) {
         app::vio::AIN ain(static_cast<app::vio::AIN::ID>(id));
         _regs[3] = ain.dval();
+#if defined(MCU_MAIN)
+        float aval = ain.aval();
+#elif defined(MCU_ABC)
         float aval = ain.aval_raw();
+#endif
         memcpy(&_regs[4], &aval, sizeof(aval));
         _regs[1] = 4;
     } else {
@@ -363,35 +320,7 @@ int DDB::ain() {
     }
     return 0;
 }
-// #if defined(MCU_MAIN)
-// int DDB::ain() {
-//     // utils::debug::printf("ain.\n");
-//     int id = _regs[2];
-//     if (id < (int)app::vio::AIN::ID::ID_MAX) {
-//         app::vio::AIN ain(static_cast<app::vio::AIN::ID>(id));
-//         _regs[3] = ain.dval();
-//         float aval = ain.aval();
-//         memcpy(&_regs[4], &aval, sizeof(aval));
-//         _regs[1] = 4;
-//     } else {
-//         _regs[1] = 0;
-//     }
-//     return 0;
-// }
-// #else
-// int DDB::ain() {
-//     // utils::debug::printf("ain.\n");
-//     int id = _regs[2];
-//     if (id < (int)mcu::adc::ID::ID_MAX) {
-//         _regs[3] = mcu_adc.dval(id);
-//         float aval = mcu_adc.aval(id);
-//         memcpy(&_regs[4], &aval, sizeof(aval));
-//     } else {
-//     }
-//     _regs[1] = 4;
-//     return 0;
-// }
-// #endif
+
 int DDB::aout() {
     // utils::debug::printf("aout.\n");
     int id = _regs[2];
@@ -403,7 +332,11 @@ int DDB::aout() {
     if (1 /* READ */ == _regs[1]) {
         uint16_t dval;
         float aval;
+#if defined(MCU_MAIN)
+        aout.vals(dval, aval);
+#elif defined(MCU_ABC)
         aout.vals_raw(dval, aval);
+#endif
         _regs[3] = dval;
         memcpy(&_regs[4], &aval, sizeof(aval));
         _regs[1] = 4;
@@ -414,102 +347,18 @@ int DDB::aout() {
     } else if (3 /* ANALOG WRITE */ == _regs[1]) {
         float v;
         memcpy(&v, &_regs[3], 4);
+#if defined(MCU_MAIN)
+        aout.aval(v);
+#elif defined(MCU_ABC)
         aout.aval_raw(v);
+#endif
         _regs[1] = 0;
     } else {
         _regs[1] = 0;
     }
     return 0;
 }
-// #if defined(MCU_MAIN)
-// int DDB::aout() {
-//     // utils::debug::printf("aout.\n");
-//     int id = _regs[2];
-//     if (id >= (int)app::vio::AOUT::ID::ID_MAX) {
-//         _regs[1] = 0;
-//         return 0;
-//     }
-//     app::vio::AOUT aout(static_cast<app::vio::AOUT::ID>(id));
-//     if (1 /* READ */ == _regs[1]) {
-//         uint16_t dval;
-//         float aval;
-//         aout.vals(dval, aval);
-//         _regs[3] = dval;
-//         memcpy(&_regs[4], &aval, sizeof(aval));
-//         _regs[1] = 4;
-//     } else if (2 /* DIGITAL WRITE */ == _regs[1]) {
-//         uint16_t v = _regs[3];
-//         aout.dval(v);
-//         _regs[1] = 0;
-//     } else if (3 /* ANALOG WRITE */ == _regs[1]) {
-//         float v;
-//         memcpy(&v, &_regs[3], 4);
-//         aout.aval(v);
-//         _regs[1] = 0;
-//     } else {
-//         _regs[1] = 0;
-//     }
-//     return 0;
-// }
-// #else
-// int DDB::aout() {
-//     // utils::debug::printf("aout.\n");
-//     int id = _regs[2];
-//     int args = _regs[1];
-//     if (1 /* READ */ == _regs[1]) {
-//         if (id < (int)mcu::dac::ID::ID_MAX) {
-//             _regs[3] = mcu_vdac.dval(id);
-//             float aval = mcu_vdac.aval(id);
-//             memcpy(&_regs[4], &aval, sizeof(aval));
-//             _regs[1] = 4;
-//         } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
-//             _regs[3] = ad5668.dval(id - (int)mcu::dac::ID::ID_MAX);
-//             float aval = ad5668.aval(id - (int)mcu::dac::ID::ID_MAX);
-//             memcpy(&_regs[4], &aval, sizeof(aval));
-//             _regs[1] = 4;
-//         } else {
-//             _regs[3] = ad5274.dval();
-//             float aval = ad5274.aval();
-//             memcpy(&_regs[4], &aval, sizeof(aval));
-//             _regs[1] = 4;
-//         }
-//     } else if (2 /* DIGITAL WRITE */ == _regs[1]) {
-//         if (id < (int)mcu::dac::ID::ID_MAX) {
-//             uint16_t v = _regs[3];
-//             // utils::debug::printf("aout. v = %04x\n", v);
-//             mcu_vdac.dval(id, v);
-//         } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
-//             uint16_t v = _regs[3];
-//             // utils::debug::printf("aout. v = %04x\n", v);
-//             ad5668.dval(id - (int)mcu::dac::ID::ID_MAX, v);
-//         } else {
-//             uint16_t v = _regs[3];
-//             ad5274.dval(v);
-//         }
-//         _regs[1] = 0;
-//     } else if (3 /* ANALOG WRITE */ == _regs[1]) {
-//         if (id < (int)mcu::dac::ID::ID_MAX) {
-//             float v;
-//             memcpy(&v, &_regs[3], 4);
-//             // utils::debug::printf("aout. v = %f\n", v);
-//             mcu_vdac.aval(id, v);
-//         } else if (id < (int)DDB::AOUT_ID::ABC_VGA_R) {
-//             float v;
-//             memcpy(&v, &_regs[3], 4);
-//             // utils::debug::printf("aout. v = %f\n", v);
-//             ad5668.aval(id - (int)mcu::dac::ID::ID_MAX, v);
-//         } else {
-//             float v;
-//             memcpy(&v, &_regs[3], 4);
-//             ad5274.aval(v);
-//         }
-//         _regs[1] = 0;
-//     } else {
-//         _regs[1] = 0;
-//     }
-//     return 0;
-// }
-// #endif
+
 
 #if defined(MCU_MAIN)
 int DDB::flash() {

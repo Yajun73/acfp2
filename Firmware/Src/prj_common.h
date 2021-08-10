@@ -71,9 +71,9 @@
 #define HAS_DSP         0
 #define HAS_CDM         0
 #define HAS_ITLA        0
-#define HAS_527x        0
+#define HAS_527x        1
 #define HAS_5592        1
-#define HAS_5668        0
+#define HAS_5668        1
 #define HAS_LTC         1
 #define HAS_S25FL064    1
 

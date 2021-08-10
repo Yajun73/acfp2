@@ -163,32 +163,41 @@ void AD5592::initialize() {
     //config as internal ref
     uint16_t configPwrRef = (COMMAND_PWRREF << 11) | (1 << 9);
     cmd_tx(configPwrRef);
-
+    sys_hrc.wait_us(10);
     // PIN as ADC
-    uint16_t configAsAdc = (COMMAND_CFGADC << 11) | _cfgVal_ad;
-    cmd_tx(configAsAdc);
-    adcChannels = 0;
-    for(int i=0;i<8;i++){
-        if((_cfgVal_ad >> i) & 0x01){
-            adcChannels++;
+    if (0!=_cfgVal_ad){
+        uint16_t configAsAdc = (COMMAND_CFGADC << 11) | _cfgVal_ad;
+        cmd_tx(configAsAdc);
+        sys_hrc.wait_us(10);
+        adcChannels = 0;
+        for(int i=0;i<8;i++){
+            if((_cfgVal_ad >> i) & 0x01){
+                adcChannels++;
+            }
         }
+        // config ADC sequence, enable adc repeated
+        uint16_t configAdcSeq = (COMMAND_ADCSEQ << 11) | (COMMAND_ADCREP << 9) | _cfgVal_ad;
+        cmd_tx(configAdcSeq);
+        sys_hrc.wait_us(10);
     }
-    // config ADC sequence, enable adc repeated
-    uint16_t configAdcSeq = (COMMAND_ADCSEQ << 11) | (COMMAND_ADCREP << 9) | _cfgVal_ad;
-    cmd_tx(configAdcSeq);
-
     // PIN as DAC
-    uint16_t configAsDac = (COMMAND_CFGDAC << 11) | _cfgVal_da;
-    cmd_tx(configAsDac);
-
+    if (0!=_cfgVal_da){
+        uint16_t configAsDac = (COMMAND_CFGDAC << 11) | _cfgVal_da;
+        cmd_tx(configAsDac);
+        sys_hrc.wait_us(10);
+    }
     // PIN as GPI
-    uint16_t configAsGpi = (COMMAND_CFGGPI << 11) | _cfgVal_gpi;
-    cmd_tx(configAsGpi);
-
+    if (0!=_cfgVal_gpi){
+        uint16_t configAsGpi = (COMMAND_CFGGPI << 11) | _cfgVal_gpi;
+        cmd_tx(configAsGpi);
+        sys_hrc.wait_us(10);
+    }
     // PIN as GPO, default as PULL_PUSH
-    uint16_t configAsGpo = (COMMAND_CFGGPO << 11) | _cfgVal_gpo;
-    cmd_tx(configAsGpo);
-
+    if (0!=_cfgVal_gpo){
+        uint16_t configAsGpo = (COMMAND_CFGGPO << 11) | _cfgVal_gpo;
+        cmd_tx(configAsGpo);
+        sys_hrc.wait_us(10);
+    }
     _initialized = true;
     _mutex.release();
 }
@@ -221,13 +230,12 @@ AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::g
     _cfgVal_gpo{cfgVal_gpo},
     _initialized{false} 
 {
-    if (a_cfp2::hitless_flag) {
-        _cs.state(mcu::gpio::State::HIGH);
-        return;
-    }
+    // if (a_cfp2::hitless_flag) {
+    //     _cs.state(mcu::gpio::State::HIGH);
+    //     return;
+    // }
     initialize();
     memset(dacValShadow, 0, sizeof(uint16_t)*8);
-    adcChannels = 0;
     _gpio_shadow = 0;
 }
 

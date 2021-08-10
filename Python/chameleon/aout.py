@@ -15,7 +15,7 @@ class Aout:
         SOA_DAC
         RX_VOA_DAC
 
-        TRACE_R,
+        TRACE_R
 
         RX_LOS_TH_DAC
         MOD_VBX_DAC
