@@ -88,6 +88,10 @@
 #include "util_abc.h"
 #endif
 
+#ifdef DEBUG_RTOS
+#include <debugio.h>
+#endif
+
 namespace app {
 namespace debug {
 
@@ -1854,6 +1858,19 @@ int DDB::apc_x() { // uint16_t _9c00
 }
 #endif
 
+#if defined (DEBUG_RTOS)
+void DDB::print_RtosTask_status(){
+    char tasks_buf[512];
+    memset(tasks_buf, 0, 512);
+    strcat((char *)tasks_buf, "Task_name\tStatus\tPrio\tStack\tID\r\n" );
+    strcat((char *)tasks_buf, "---------------------------------------------\r\n");
+    vTaskList((char *)(tasks_buf + strlen(tasks_buf)));
+    strcat((char *)tasks_buf, "\r\n---------------------------------------------\r\n");
+    strcat((char *)tasks_buf, "X: RUNNING, B: Blocked, R: Ready, D: Deleted, S: Suspended\r\n");
+    debug_printf("%s",tasks_buf);
+}
+#endif
+
 #if defined(MCU_MAIN)
 #if TRACE_TONE_EN    
 int DDB::trace_tone_x() {
@@ -2083,7 +2100,12 @@ void DDB::spin() {
             global_ddb_put_flag = false;
             task_ddbg.cmdDecode(val);
         } else {
-            utils::rtos::delay(1);
+//#ifdef DEBUG_RTOS
+//            print_RtosTask_status();
+//            utils::rtos::delay(1000);
+//#endif
+             //utils::rtos::delay(1);
+             vTaskDelay(1);     // osDelay() return osErrorISR
         }
     }
 }
@@ -2158,7 +2180,7 @@ void DDB::cmdDecode(uint16_t val) {
 }
 
 DDB::DDB()
-    : utils::ActiveObject{"DDB", osPriorityISR, DDB_STACKSIZE}
+    : utils::ActiveObject{"DDB", osPriorityRealtime, DDB_STACKSIZE}
     //,_mq{1, 2, nullptr} 
 {
     initialize();

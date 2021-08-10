@@ -139,7 +139,7 @@ int main(int argc, char *argv[]) {
     NVIC_SetPriority(SEQ_IRQn, 3);      //adc               67
     //Polling                                                                                                                               
     NVIC_SetPriority(GPT1_IRQn, 4);     // ABC_mod_demod    13
-    NVIC_EnableIRQ(GPT1_IRQn);
+    NVIC_EnableIRQ(GPT1_IRQn); //DEBUG
 
     mcu::gpio::EXT_INT_Initialize();
 #ifdef DEBUG    

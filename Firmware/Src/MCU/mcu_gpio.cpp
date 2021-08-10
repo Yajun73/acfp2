@@ -411,9 +411,9 @@ void PLA0_Int_Handler(void) {
 #elif defined(MCU_ABC)
 //MCU_INT1
 void Ext_Int8_Handler(void) {
-    i2cs0.reset();
-    task_ddbg.initialize();
-    task_ddbg.restart();
+    // i2cs0.reset();
+    // task_ddbg.initialize();
+    // task_ddbg.restart();
 }
 
 //PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)

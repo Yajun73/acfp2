@@ -90,7 +90,7 @@ int8_t wait_for_idle(){
             retry_times ++;
             sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC,1); //flag
             imc_master.reset();  //main_mcu i2c-imc reset
-            imc_reset();    //notice slave_mcu to  i2c-imc reset    
+            // imc_reset();    //notice slave_mcu to  i2c-imc reset    
         }
     }
     return IMC_RETURN_OK;
@@ -129,7 +129,7 @@ loop:
         if (timout_count_tx > IMC_TRY_COUNT) {
             sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC,1); //flag
             _i2cm.reset();  //main_mcu i2c-imc reset
-            imc_reset();    //notify slave_mcu to  i2c-imc reset
+            // imc_reset();    //notify slave_mcu to  i2c-imc reset
         }
         sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RWTXIP,1); //regw_tx in process
         goto loop;
@@ -158,7 +158,7 @@ loop:
         if (timout_count_tx > IMC_TRY_COUNT) {
             sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC,1); //flag
             _i2cm.reset();
-            imc_reset();
+            // imc_reset();
         }
         sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RRTXIP,1); //regr_tx in process
         goto loop;
@@ -177,7 +177,7 @@ loop:
         if (timout_count_rx > IMC_TRY_COUNT) {
             sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC,1); //flag
             _i2cm.reset();
-            imc_reset();
+            // imc_reset();
             // xxxzzz += 1;
         }
         sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC_RRRXIP,1); //regr_rx in process

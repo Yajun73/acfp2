@@ -990,12 +990,12 @@ void MZ_Controller_ButterFly::service(void) {
 }
 
 ABC_Controller::ABC_Controller()
-    : utils::ActiveObject{"ABC_control", osPriorityNormal, ABC_CTRL_STACKSIZE},
+    : utils::ActiveObject{"ABC_CTRL", osPriorityNormal, ABC_CTRL_STACKSIZE},
       _algo{ABC_Controller::PID} {}
 
 void ABC_Controller::spin(void) {
 #ifdef DEBUG
-    utils::debug::printf("ABC_Controller\n");
+    utils::debug::printf("ABC_CTRL\n");
 #endif // DEBUG
     while (true) {
         for (int i = 0; i < 6; i++) {
@@ -1010,11 +1010,11 @@ void ABC_Controller::spin(void) {
 
 
 ABC_polling::ABC_polling()
-    : utils::ActiveObject{"ABC_polling", osPriorityLow, ABC_POLL_STACKSIZE} {}
+    : utils::ActiveObject{"ABC_POLL", osPriorityLow, ABC_POLL_STACKSIZE} {}
 
 void ABC_polling::spin(void) {
 #ifdef DEBUG
-    utils::debug::printf("ABC_polling\n");
+    utils::debug::printf("ABC_POLL\n");
 #endif // DEBUG
     
     while (true) {

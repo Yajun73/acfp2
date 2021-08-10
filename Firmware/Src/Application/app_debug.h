@@ -113,6 +113,9 @@ class DDB : public utils::ActiveObject {
     static void write(uint16_t addr, uint16_t val);
     static uint16_t read(uint16_t addr);
     static void swap_big_endian_to_little(uint16_t addr, uint16_t len);
+    #if defined (DEBUG_RTOS)
+    void print_RtosTask_status();
+    #endif
     void initialize();
     DDB();
     static uint16_t _regs[DDB_SIZE];
