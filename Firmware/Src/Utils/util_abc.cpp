@@ -341,7 +341,7 @@ static ADI_DACx_TypeDef *PHASE_VDACs[6] = { //dither
 
 void Servo::mod(void) {
     if (_dither_enable) {
-        if(0 == dither_en_now){
+        if(0 == dither_en_now){ //switch mode to single and set enable flag first-cycle
             // disable ADC sequence sample
             AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
             NVIC_DisableIRQ(SEQ_IRQn);//disable sequence interrupt
@@ -366,13 +366,9 @@ void Servo::mod(void) {
         // AdcPin(VREFN_NADC, AIN13);
         // AdcGo(ADCCON_C_TYPE_SINGLE);
     } else {
-        if(1 == dither_en_now){
+        if(1 == dither_en_now){     //switch mode to sequence and clear enable flag first-cycle
             for (int i = 0; i < 6; i++)
                 PHASE_VDACs[i]->DACDAT = DITHER_BASE << 16;
-            // static int tmp = 0;
-            // if (++tmp % 20 == 0) {
-                // AdcGo(ADCCON_C_TYPE_CONT);
-                // pADI_ADC->ADCSEQ |= 0xC0000000;
 
             // enable ADC sequence sample
             AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);

@@ -180,11 +180,13 @@ class ADC_Sequencer {
     #if defined(MCU_MAIN)
     void siop_rxLosCheck();
     void handle_rx_los(); 
-    #elif defined(MCU_ABC)
-    bool ADC_sequence = true;
-    bool ADC_single = false;      
+    // #elif defined(MCU_ABC)
+    // bool ADC_sequence = true;
+    // bool ADC_single = false;
     #endif
-
+    bool ADC_sequence = true;
+    bool ADC_single = false;
+    void adc_mode_switch(uint8_t mode); // 0:single 1:sequence 
     private:
     #if ADC_SAMPLE_AVERAGE
         uint16_t _AdcBuff[(int)ID::ID_MAX][SAMPLE_COUNT] = {0};

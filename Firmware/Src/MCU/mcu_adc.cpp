@@ -236,6 +236,28 @@ void ADC_Sequencer::sequence_isr(void)
     // pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);
 
 }
+void ADC_Sequencer::adc_mode_switch(uint8_t mode) { // 0:single 1:sequence
+    if(1 == mode){
+        // enable ADC sequence sample
+        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
+        ADC_sequence = true; 
+
+        pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));             
+        NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
+        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+    } else {
+        // disable ADC sequence sample
+        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
+        NVIC_DisableIRQ(SEQ_IRQn);//disable sequence interrupt
+        pADI_ADC->ADCSEQ &= ~(((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN))); 
+
+        // enable signal channel sample
+        AdcPinSingleExt(SING_END_CHAN_REFN_AIN2);
+        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+    }
+
+}
+
 #if defined(MCU_MAIN)
 uint8_t has_rx_los = 0;
 uint16_t rxLosAssertAdc, rxLosDeassertAdc;
