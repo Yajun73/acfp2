@@ -206,6 +206,7 @@ oc::itla::ITLA itla{uart1};
 #if HAS_LOGGER
 utils::log::Recorder logger;
 #endif
+const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xffffffff;
 
 int main(int argc, char *argv[]) {
     utils::debug::printf("CFP2-DCO MCU-Main\n");

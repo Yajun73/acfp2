@@ -32,24 +32,37 @@ class IMC:
     def regw_dld(self, addr, data):
         while not self._b.ddb_idle():
             pass
-        self._b.mdio_write(0x9c02, 0x01)
+        self._b.mdio_write(0x9c02, 0x03)
         self._b.mdio_write(0x9c03, addr)
-        self._b.mdio_write(0x9c04, data)
-        self._b.mdio_write(0x9c01, 3)
+        length = int(len(data) / 2)
+        for i in range(length):
+            self._b.mdio_write(0x9c04 + i, (data[2*i + 1] << 8) | data[2*i])
+        if len(data) % 2:
+            self._b.mdio_write(0x9c04 + length,  data[2*length])
+            length += 1
+        self._b.mdio_write(0x9c01, length + 2)
         self._b.mdio_write(0x9c00, 0x0e03)
         while self._b.ddb_cip():
             pass
 
-    def regr(self, addr):
+    def regr_dld(self, addr, len):
         while not self._b.ddb_idle():
             pass
-        self._b.mdio_write(0x9c02, 0x02)
+        self._b.mdio_write(0x9c02, 0x03)
         self._b.mdio_write(0x9c03, addr)
-        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c04, len)
+        self._b.mdio_write(0x9c01, 3)
         self._b.mdio_write(0x9c00, 0x0e03)
         while self._b.ddb_cip():
             pass
-        return self._b.mdio_read(0x9c02)
+        len = self._b.mdio_read(0x9c01)
+        data = bytearray()
+        for i in range(len):
+            r = self._b.mdio_read(0x9c02 + i)
+            data += struct.pack('<H', r)
+            # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
+        return data
+
 
     def idle(self):
         return 0x0001 == self.regr(0x9c00)
