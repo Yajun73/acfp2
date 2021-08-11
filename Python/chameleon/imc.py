@@ -29,6 +29,28 @@ class IMC:
             pass
         return self._b.mdio_read(0x9c02)
 
+    def regw_dld(self, addr, data):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x01)
+        self._b.mdio_write(0x9c03, addr)
+        self._b.mdio_write(0x9c04, data)
+        self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0e03)
+        while self._b.ddb_cip():
+            pass
+
+    def regr(self, addr):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x02)
+        self._b.mdio_write(0x9c03, addr)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0e03)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
     def idle(self):
         return 0x0001 == self.regr(0x9c00)
 

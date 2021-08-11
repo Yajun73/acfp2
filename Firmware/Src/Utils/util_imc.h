@@ -92,7 +92,10 @@ class IMC_Master {
 
     void regw(uint16_t addr, uint16_t val);
     uint16_t regr(uint16_t addr);
+    void regw_dld(uint16_t reg_addr, const uint8_t *datap, size_t len);
+    void regr_dld(uint16_t reg_addr, uint8_t *datap, size_t len);
     void reset(){_i2cm.reset();}
+
 
 #if IMC_MUTEX_EN
     utils::rtos::mutex &_mutex;

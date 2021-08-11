@@ -382,7 +382,7 @@
       linker_additional_files="" />
     <configuration Connection="USB 71000164" Name="Main Debug" speed="2000" />
     <configuration
-      Connection="USB 59768857"
+      Connection="USB 59768878"
       Name="ABC Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
       speed="2000" />
@@ -431,7 +431,7 @@
     arm_target_interface_type="SWD"
     inherited_configurations="THUMB;Main-Debug" />
   <configuration
-    Connection="USB 71000164"
+    Connection="USB 59768857"
     Name="Main Release"
     arm_target_interface_type="SWD"
     inherited_configurations="THUMB;Main-Release"

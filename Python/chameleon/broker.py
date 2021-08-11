@@ -714,3 +714,38 @@ class Broker(serial.Serial):
         time.sleep(1)
         self.mdio_write_bit(0x900a, 8, 0)
         time.sleep(1)
+
+    def mdio_set_phyaddr(self, addr):
+        self.open()
+        tx = ("*MDP -s %s \r\n" % hex(addr)).encode()
+        self.write(tx)
+        self.readline()
+        self.readline()
+        self.close()
+
+    def mdio_get_phyaddr(self):
+        self.open()
+        tx = ("*MDP -g \r\n").encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return int(str(rx).split('>')[1].split('\\')[0], 16)
+
+    def mdio_set_devaddr(self, addr):
+        self.open()
+        tx = ("*MDD -s %s \r\n" % hex(addr)).encode()
+        self.write(tx)
+        self.readline()
+        self.readline()
+        self.close()
+
+    def mdio_get_devaddr(self):
+        self.open()
+        tx = ("*MDD -g \r\n").encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return int(str(rx).split('>')[1].split('\\')[0], 16)
+

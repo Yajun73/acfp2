@@ -255,7 +255,16 @@ int DDB::imc() {
         assert(_regs[1] == 2);
         uint16_t addr = _regs[3];
         _regs[2] = imc_master.regr(addr);
-    } else {
+    } else if (0x03 /* REGW_DLD */ == subcode) {
+        uint16_t addr = _regs[3];
+        size_t len = _regs[1] - 2;
+        imc_master.regw_dld(addr, (uint8_t *)&_regs[4], len * 2);
+        _regs[1] = 0;
+    } else if (0x04 /* REGR_DLD */ == subcode) {
+        uint16_t addr = _regs[3];
+        size_t len = _regs[4];
+        imc_master.regr_dld(addr, (uint8_t *)&_regs[2], len);
+        _regs[1] = ((len + 1) / 2);
     }
     imc_master.mutex_release();
     return 0;

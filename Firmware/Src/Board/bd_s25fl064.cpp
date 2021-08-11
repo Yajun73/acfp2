@@ -421,7 +421,7 @@ void S25FL064::sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 secto
     uint8_t *buf = (uint8_t *)malloc(max_num * sizeof(uint8_t));
     // uint8_t *buf = new uint8_t[max_num];  
     read(sector_start_addr, buf, max_num);
-    memcpy((buf + flag_offset), &val, count);
+    memcpy((buf + flag_offset), val, count);
     erase_sector(sector_start_addr / SECTOR_SIZE);
     program(sector_start_addr, buf, max_num );
     // delete [] buf;
