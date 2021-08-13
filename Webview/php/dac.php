@@ -10,28 +10,63 @@
 
 <?php
 $dac_items = [
+	// ['TX_VOA_DAC', 'V'],
+	// ['UMOD_TEMP_DAC', 'V'],
+	// ['DRV_4V_DAC', 'V'],
+
+	// ['OA_XI', 'V'],
+	// ['OA_XQ', 'V'],
+	// ['OA_YI', 'V'],
+	// ['OA_YQ', 'V'],
+
+	// ['RX_VOA1_DAC', 'V'],
+	// ['RX_LOS_TH_DAC', 'V'],
+
+	// ['TRACE_R', 'V'],
+
+	// ['PH_XI_AC_DAC', 'V'],
+	// ['PH_XQ_AC_DAC', 'V'],
+	// ['PH_YI_AC_DAC', 'V'],
+	// ['PH_YQ_AC_DAC', 'V'],
+	// ['PH_XP_AC_DAC', 'V'],
+	// ['PH_YP_AC_DAC', 'V'],
+	// ['MOD_VBX_DAC', 'V'],
+	// ['MOD_VBY_DAC', 'V'],
+
+	// ['PH_XI_DAC', 'V'],
+	// ['PH_XQ_DAC', 'V'],
+	// ['PH_XP_DAC', 'V'],
+	// ['PH_YI_DAC', 'V'],
+	// ['PH_YQ_DAC', 'V'],
+	// ['PH_YP_DAC', 'V'],
+	// ['EQ_XP_DAC', 'V'],
+	// ['EQ_YP_DAC', 'V'],
+
+	// ['ABC_VGA_R', 'V']
+
 	['TX_VOA_DAC', 'V'],
-	['UMOD_TEMP_DAC', 'V'],
 	['DRV_4V_DAC', 'V'],
+	['TEC_DAC', 'V'],
 
 	['OA_XI', 'V'],
 	['OA_XQ', 'V'],
 	['OA_YI', 'V'],
 	['OA_YQ', 'V'],
 
-	['RX_VOA1_DAC', 'V'],
-	['RX_LOS_TH_DAC', 'V'],
+	['SOA_DAC', 'V'],
+	['RX_VOA_DAC', 'V'],
 
 	['TRACE_R', 'V'],
 
+	['RX_LOS_TH_DAC', 'V'],
+	['MOD_VBX_DAC', 'V'],
+	['MOD_VBY_DAC', 'V'],
 	['PH_XI_AC_DAC', 'V'],
 	['PH_XQ_AC_DAC', 'V'],
 	['PH_YI_AC_DAC', 'V'],
 	['PH_YQ_AC_DAC', 'V'],
 	['PH_XP_AC_DAC', 'V'],
 	['PH_YP_AC_DAC', 'V'],
-	['MOD_VBX_DAC', 'V'],
-	['MOD_VBY_DAC', 'V'],
 
 	['PH_XI_DAC', 'V'],
 	['PH_XQ_DAC', 'V'],
@@ -43,6 +78,7 @@ $dac_items = [
 	['EQ_YP_DAC', 'V'],
 
 	['ABC_VGA_R', 'V']
+
 ];
 
 ?>
