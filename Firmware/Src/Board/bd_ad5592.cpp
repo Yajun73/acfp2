@@ -43,7 +43,30 @@
 
 #include "util_clock.h"
 #include "prj_common.h"
+/*
+    // ad5592_u28
+    OA_XI,      // I/O0     DAC
+    OA_XQ,      // I/O1     DAC
+    OA_YI,      // I/O2     DAC
+    OA_YQ,      // I/O3     DAC
 
+    GA_XI,      // I/O4     ADC
+    GA_XQ,      // I/O5     ADC
+    GA_YI,      // I/O6     ADC
+    GA_YQ,      // I/O7     ADC
+
+    // ad5592_u59 
+    PRG_ALRM1,  // I/O0     GPO  
+    PRG_ALRM2,  // I/O1     GPO
+    PRG_ALRM3,  // I/O2     GPO
+    
+    ITEC,       // I/O3     ADC     TEC current,
+    VTEC,       // I/O4     ADC     TEC voltage,
+    IN_3V3_ADC, // I/O5     ADC     3V3_IN voltage monitor
+
+    SOA_DAC,    // I/O6     DAC     SOA current control
+    RX_VOA_DAC, // I/O7     DAC     RX_VOA control
+*/
 namespace bd {
 namespace aio {
 
@@ -159,11 +182,14 @@ void AD5592::initialize() {
 
     _mutex.acquire(osWaitForever);
 
-    reset();
-    //config as internal ref
-    uint16_t configPwrRef = (COMMAND_PWRREF << 11) | (1 << 9);
-    cmd_tx(configPwrRef);
+    // reset();
     sys_hrc.wait_us(10);
+    //pwr reference
+    if(1 == _ref_source){ //config as internal ref
+        uint16_t configPwrRef = (COMMAND_PWRREF << 11) | (1 << 9);
+        cmd_tx(configPwrRef);
+        sys_hrc.wait_us(10);
+    } 
     // PIN as ADC
     if (0!=_cfgVal_ad){
         uint16_t configAsAdc = (COMMAND_CFGADC << 11) | _cfgVal_ad;
@@ -220,10 +246,11 @@ int AD5592::rx(uint8_t *data, size_t len) {
     return ret;
 }
 
-AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::ID cs_id, uint8_t cfgVal_ad, uint8_t cfgVal_da, uint8_t cfgVal_gpi, uint8_t cfgVal_gpo) 
+AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::ID cs_id, uint8_t ref_src, uint8_t cfgVal_ad, uint8_t cfgVal_da, uint8_t cfgVal_gpi, uint8_t cfgVal_gpo) 
 :   _spi{spi},
     _mutex{mutex},
-    _cs{cs_id}, 
+    _cs{cs_id},
+    _ref_source{ref_src}, 
     _cfgVal_ad{cfgVal_ad}, 
     _cfgVal_da{cfgVal_da}, 
     _cfgVal_gpi{cfgVal_gpi}, 
@@ -237,6 +264,7 @@ AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::g
     initialize();
     memset(dacValShadow, 0, sizeof(uint16_t)*8);
     _gpio_shadow = 0;
+    AD5592VREF = 1==_ref_source? 2.5f : 3.0f;
 }
 
 } // namespace aio

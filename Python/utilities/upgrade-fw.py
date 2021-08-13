@@ -110,27 +110,27 @@ def get_ctors_load_end_addr(filename):
     f.close()
     return addr
 
-def get_signature_addr(filename):
-    f = open(filename, 'r')
-    target = '.signature'
-    target2 = '__signature_end__'
-    addr_start = '0xDEADDEAD'
-    addr_end = '0xDEADDEAD'
-    i = 0
-    while True:
-        line = f.readline()
-        if line == '':
-            break
-        if target in line.strip():
-            next_line = f.readline()
-            # print(next_line.strip().split(' '))
-            addr_start = next_line.strip().split(' ')[0]
-            next_line = f.readline()
-            next_line = f.readline()
-            addr_end = next_line.strip().split(' ')[0]
-            break
-    f.close()
-    return (addr_start,addr_end)
+# def get_signature_addr(filename):
+#     f = open(filename, 'r')
+#     target = '.signature'
+#     target2 = '__signature_end__'
+#     addr_start = '0xDEADDEAD'
+#     addr_end = '0xDEADDEAD'
+#     i = 0
+#     while True:
+#         line = f.readline()
+#         if line == '':
+#             break
+#         if target in line.strip():
+#             next_line = f.readline()
+#             # print(next_line.strip().split(' '))
+#             addr_start = next_line.strip().split(' ')[0]
+#             next_line = f.readline()
+#             next_line = f.readline()
+#             addr_end = next_line.strip().split(' ')[0]
+#             break
+#     f.close()
+#     return (addr_start,addr_end)
 
 def package(mainfilepath, abcfilepath, merged_file):
     # print('release version:', hex(ver))                     
@@ -366,11 +366,11 @@ if __name__ == '__main__':
         # ctors_end_addr = get_ctors_load_end_addr(main_map)
         # print("ctors_end_addr= {}".format(ctors_end_addr))
 
-        signature_start_addr,signature_end_addr = get_signature_addr(main_map)
-        # print("signature_addr= {}:{}".format(signature_start_addr,signature_end_addr))
-        if (signature_start_addr !=Flash.SIGNATURE_ADDR_STR) or signature_end_addr!='0x0000000000002000':
-            print('invalid signature_addr = {}:{}'.format(signature_start_addr,signature_end_addr))
-            sys.exit(0)
+        # signature_start_addr,signature_end_addr = get_signature_addr(main_map)
+        # # print("signature_addr= {}:{}".format(signature_start_addr,signature_end_addr))
+        # if (signature_start_addr !=Flash.SIGNATURE_ADDR_STR) or signature_end_addr!='0x0000000000002000':
+        #     print('invalid signature_addr = {}:{}'.format(signature_start_addr,signature_end_addr))
+        #     sys.exit(0)
 
         if not os.path.exists(dir_name):
             os.makedirs(dir_name)

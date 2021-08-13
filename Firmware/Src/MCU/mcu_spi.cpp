@@ -136,10 +136,10 @@ SPI_BasicMaster::SPI_BasicMaster(ADI_SPI_TypeDef *spi)
     } else if (pADI_SPI2 == _spi) {
         DioPulPin(pADI_GPIO2, PIN4, 0); // P2.4 MOSI2
         DioCfgPin(pADI_GPIO2, PIN4, P2_4_SPI2_MOSI);
-
+#ifdef MCU_MAIN
         DioPulPin(pADI_GPIO2, PIN5, 0); // P2.5 MISO2
         DioCfgPin(pADI_GPIO2, PIN5, P2_5_SPI2_MISO);
-
+#endif
         DioPulPin(pADI_GPIO2, PIN6, 0); // P2.6 SCLK2
         DioCfgPin(pADI_GPIO2, PIN6, P2_6_SPI2_SCLK);
 
@@ -147,7 +147,7 @@ SPI_BasicMaster::SPI_BasicMaster(ADI_SPI_TypeDef *spi)
         
 #ifdef MCU_MAIN
         NVIC_SetPriority(SPI2_IRQn, 1);//s25fl064, ad5592
-        SpiBaud(_spi,3);   //20MHz = 160MHz/2/(1+3)
+        SpiBaud(_spi,3);   //20MHz = 160MHz/2/(1+3) 10MHz = 160MHz/2/(1+7)
 #else
         NVIC_SetPriority(SPI2_IRQn, 1);//ad5668,bias vol control
         SpiBaud(_spi,3);   //20MHz = 160MHz/2/(1+3) ad5668_max:50MHz

@@ -45,7 +45,7 @@ class Ain:
         DSP_VDDA_ADC
         RX_5V_ADC
         TX_5V_ADC
-        MCU_1V8_ADC
+        REF_A_3V_ADC
         MCU2INTERNAL_TEMP_SNS
         MCU2INTERNAL_AVDD
         MCU2INTERNAL_IOVDD0

@@ -100,13 +100,13 @@ class AD5592 {
     void initialize();
     void reset();
 
-    AD5592(mcu::spi::SPI_BasicMaster &, utils::rtos::mutex &, mcu::gpio::ID, uint8_t, uint8_t, uint8_t, uint8_t );
+    AD5592(mcu::spi::SPI_BasicMaster &, utils::rtos::mutex &, mcu::gpio::ID, uint8_t, uint8_t, uint8_t, uint8_t, uint8_t );
     ~AD5592() = default;
 
 
   protected:
 
-    static constexpr F32 AD5592VREF = 2.5f;
+    // static constexpr F32 AD5592VREF = 2.5f;
     static constexpr U32 FULLSCALE = 0xFFF;
     static constexpr U32 COMMAND_WRITEDAC = 0b1;
     static constexpr U32 COMMAND_READDAC = 0b0001;
@@ -136,6 +136,8 @@ class AD5592 {
     mcu::spi::SPI_BasicMaster &_spi;
     utils::rtos::mutex &_mutex;
     mcu::gpio::Pin _cs;
+    uint8_t _ref_source; //0: outside-reference, 1:internal-reference 
+    F32 AD5592VREF;
 
     void cmd_tx(uint16_t cmd);
     uint8_t cmdBuf[2] = {0};

@@ -227,6 +227,8 @@ int DDB::spi() {
     } else if (0x05 /* Status */ == subcode) {
         _regs[2] = spi->status();
         _regs[1] = 1;
+    // } else if (0x06 /* ad5592 regr */ == subcode) {
+
     } else {
     }
     _regs[1] = 0;

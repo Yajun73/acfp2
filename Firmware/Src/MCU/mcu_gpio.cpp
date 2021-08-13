@@ -185,6 +185,9 @@ void GPIO_Initialize() {
                 DioPulPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin, 1);
             DioIenPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin, 1);
         } else {    //InOut::OUT
+            // if (gpio_cfgs[i].p_port == pADI_GPIO4 ||gpio_cfgs[i].p_port == pADI_GPIO5) {
+            //     DioDsPin(gpio_cfgs[i].p_port,gpio_cfgs[i].i_pin,3); //DAC-GPIO set Drive Strength highest 
+            // }
             if (gpio_cfgs[i].init == State::HIGH)
                 DioSetPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin);
             else

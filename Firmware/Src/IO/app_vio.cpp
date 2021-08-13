@@ -118,8 +118,8 @@ static const float C_AIN[(int)AIN::ID::ID_MAX][2] = {
         {0.0f, 1.0f},// PCB_TEMP_ADC,           // AIN14    PCB temperature monitor
         {0.0f, 1.0f},// MOD_THERM_ADC,          // AIN15    CDM TEC RTD ADC
         {0.0f, 1.0f},// MCU1INTERNAL_TEMP_SNS,  // AIN20    Temperature Sensor Channel Data
-        {0.0f, 1.0f},// MCU1INTERNAL_AVDD,      // AIN21    AVDD/2 Channel Data.
-        {0.0f, 1.0f},// MCU1INTERNAL_IOVDD0,    // AIN22    IOVDD0/2 Channel Data
+        {0.0f, 2.0f},// MCU1INTERNAL_AVDD,      // AIN21    AVDD/2 Channel Data.
+        {0.0f, 2.0f},// MCU1INTERNAL_IOVDD0,    // AIN22    IOVDD0/2 Channel Data
         {0.0f, 1.0f},// MCU1INTERNAL_IOVDD1,    // AIN23    IOVDD1 Channel Data
 
         // // AD5592-U28        
@@ -139,19 +139,19 @@ static const float C_AIN[(int)AIN::ID::ID_MAX][2] = {
         {0.0f, 1.0f},// MZ_MPD_AC_ADC,          // AIN2     ABC AC IN, Vadc=20K*Iin*51*(Rset/1K+1)
         {0.0f, 1.0f},// DSP_VDDM_ADC,           // AIN3     DSP VDDM power monitor, Vadc = V
         {0.0f, 2.0f},// MCU_3V3_ADC,            // AIN4     3V3_MCU power monitor, Vadc = V/2
-        {0.0f, 11.0f},// PWR_15V_ADC,            // AIN5     15V power monitor, Vadc = V/11
+        {0.0f, 11.0f},// PWR_15V_ADC,           // AIN5     15V power monitor, Vadc = V/11
         {0.0f, 1.0f},// DSP_VDD_ADC,            // AIN6     DSP VDD power monitor, Vadc = V
-        {0.0f, 2.0f},// TEC_3V3_ADC,            // AIN7     3V3_TEC voltage monitor, Vadc = V/2
+        {0.0f, 3.0f},// TEC_3V3_ADC,            // AIN7     3V3_TEC voltage monitor, Vadc = V/2
         {0.0f, 1.0f},// DSP_VDDA12_ADC,         // AIN8     DSP VDDA12 power monitor, Vadc = V
         {0.0f, 2.0f},// DRV_3V3_ADC,            // AIN9     DRV_3V3 power monitor, Vadc = V/2
-        {-25.0f, 11.0f},// N2V5_ADC,               // AIN10    N2V5 power monitor, Vadc=(25 + V)/11
+        {-25.0f, 11.0f},// N2V5_ADC,            // AIN10    N2V5 power monitor, Vadc=(25 + V)/11
         {0.0f, 1.0f},// DSP_VDDA_ADC,           // AIN12    DSP VDDA power monitor, Vadc = V
         {0.0f, 3.0f},// RX_5V_ADC,              // AIN13    5V_RX power monitor, Vadc=V/3
         {0.0f, 3.0f},// TX_5V_ADC,              // AIN14    5V_TX power monitor, Vadc=V/3
-        {0.0f, 1.0f},// MCU_1V8_ADC,            // AIN15    1V8_MCU power monitor
+        {0.0f, 2.0f},// REF_A_3V_ADC,           // AIN15    3V reference
         {0.0f, 1.0f},// MCU2INTERNAL_TEMP_SNS,  // AIN20    Temperature Sensor Channel Data
-        {0.0f, 1.0f},// MCU2INTERNAL_AVDD,      // AIN21    AVDD/2 Channel Data
-        {0.0f, 1.0f},// MCU2INTERNAL_IOVDD0,    // AIN22    IOVDD0/2 Channel Data
+        {0.0f, 2.0f},// MCU2INTERNAL_AVDD,      // AIN21    AVDD/2 Channel Data
+        {0.0f, 2.0f},// MCU2INTERNAL_IOVDD0,    // AIN22    IOVDD0/2 Channel Data
         {0.0f, 1.0f},// MCU2INTERNAL_IOVDD1,    // AIN23    IOVDD1 Channel Data
 };
 

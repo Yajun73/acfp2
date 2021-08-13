@@ -73,11 +73,12 @@ class Package:
             if length > self.MAX_MAIN_CODE_SIZE:
                 print('mainfile code size is too large, file size ={},limit is{}\n'.format(length,self.MAX_MAIN_CODE_SIZE))
                 sys.exit(0)
-            # modify signature
+            # modify signature,move to Firmware
             bin_master_tmp = bytearray()
-            bin_master_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
-            bin_master_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
-            bin_master_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+            # bin_master_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
+            # bin_master_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
+            # bin_master_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+            bin_master_tmp.extend(bin)
             flash0_data = bin_master_tmp
             length = len(flash0_data)
             # # padding till MAX_MAIN_CODE_SIZE(0x78000)
@@ -128,84 +129,6 @@ class Package:
             packagedfile.write(flash0_data)
         print("{} package done".format(os.path.basename(packaged_file)))
         return "Success!"
-    # abc_dimg.bin
-    # block_A: Length = 512k
-    # origin_bin[:len/256 * 256]
-    # last_block(256): bin[len - len%256 :] + padding 0 + tail(0x10:padding_0+version+CRC)(Tail located at end of last valid data block(256bytes))
-    # padding 0xff till MAX_MAIN_BLOCK_SIZE(except KEY1/2)
-    # block_B: copy from A except KEY1/KEY2, Length = 512k
-
-    # def package_abcfile(self, abcfilepath,packaged_file):
-    #     if not os.path.exists(abcfilepath):
-    #         print(abcfilepath,'does not exists!')
-    #         return "abc file does not exists"
-    #     name_abcfile = abcfilepath.split('.')
-    #     if (name_abcfile[len(name_abcfile) - 1] != 'bin'):
-    #         return "abc file type error!"
-    #     with open(abcfilepath, 'rb') as abcfile:
-    #         bin = abcfile.read()
-    #         length = len(bin)
-    #         bytes = bin[0 : length]
-    #         # padding to 256*N ()
-    #         flash0_data = bytearray(bytes)
-    #         rest = (length + self.FW_BIN_TAIL_LEN) % Flash.NPSBF_BLOCK_SIZE
-    #         if rest > 0: #padding to 256*N
-    #             for i in range(0,Flash.NPSBF_BLOCK_SIZE - rest):
-    #                 flash0_data.append(0)
-    #                 length = length + 1
-    #         print('slave length after append',hex(length))
-    #         # add tail
-    #         crc_slavefile = CRC32(DEFAULT_CRC32_INIT_VALUE,flash0_data,length)
-    #         print('slave CRC32',hex(crc_slavefile))
-    #         tail = b'\x00'*8 + flash0_data[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4] + struct.pack('<I',crc_slavefile)
-    #         flash0_data.extend(tail)
-    #         length = len(flash0_data)
-    #         print('ABC file code length after append CRC tail',hex(length))
-    #         # append 0xff till KEY1/2
-    #         while length < self.MAX_MAIN_KEY1_ADDR:
-    #             flash0_data.append(0xFF)
-    #             length = length + 1
-    #         # flash0_data_crc = bytearray()
-    #         # flash0_data_crc[:] = flash0_data
-    #         ABC_K1B0 = b'\x04' + b'\x00'*3 + b'\x00'*4 #ABC_K1B0 = 0x00000004
-    #         flash0_data.extend(ABC_K1B0) 
-    #         ABC_K2B0 = b'\x00'*4 + b'\x00'*4#ABC_K2B0 = 0x00000000
-    #         flash0_data.extend(ABC_K2B0)
-    #         flash0_data.extend(b'\xff'*8)
-    #         SLAVE_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #SLAVE_KERNEL_TIMEOUT = 0x000000c8
-    #         flash0_data.extend(SLAVE_KERNEL_TIMEOUT)
-    #         length = len(flash0_data)
-    #         print('ABC file block length after append key',hex(length))
-    #         # append 0xff till MAX_MAIN_BLOCK_SIZE(0x80000,512k)
-    #         while length < self.MAX_MAIN_BLOCK_SIZE:
-    #             flash0_data.append(0xFF)
-    #             length = length + 1 
-    #         length = len(flash0_data)
-    #         print('ABC file block length after append 0',hex(length))
-    #         # BLOCK_B, COPY A_bin except KEY1/2
-    #         flash0_data.extend(flash0_data[0:self.MAX_MAIN_KEY1_ADDR])
-    #         length = len(flash0_data)
-    #         print('copy ABC file block A to block B the length before key after append',hex(length))
-    #         # add key1/2
-    #         ABC_K1B1 = b'\x03' + b'\x00'*3 + b'\x00'*4 #ABC_K1B1 = 0x00000003
-    #         flash0_data.extend(ABC_K1B1) 
-    #         ABC_K2B1 = b'\x00'*4 + b'\x00'*4#ABC_K2B1 = 0x00000000
-    #         flash0_data.extend(ABC_K2B1)
-    #         flash0_data.extend(b'\xff'*8)
-    #         SLAVE_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #SLAVE_KERNEL_TIMEOUT = 0x000000c8
-    #         flash0_data.extend(SLAVE_KERNEL_TIMEOUT)
-    #         length = len(flash0_data)
-    #         print('ABC file block length after append key',hex(length))
-    #         # append 0xff till 2*MAX_MAIN_BLOCK_SIZE(0x80000*2,512k*2)
-    #         while length < (self.MAX_MAIN_BLOCK_SIZE*2):
-    #             flash0_data.append(0xFF)
-    #             length = length + 1 
-    #         length = len(flash0_data)
-    #         print('the whole length after copy',hex(length))
-    #     with open(packaged_file, 'wb') as packagedfile:
-    #         packagedfile.write(flash0_data)
-    #     print("package done")
-    #     return "Success!"
 
     # abc_dimg.bin
     # block_A: Length = 512k
@@ -229,9 +152,11 @@ class Package:
                 print('abcfile code size is too large, file size ={},limit is{}\n'.format(length,self.MAX_MAIN_CODE_SIZE))
                 sys.exit(0)
             bin_slave_tmp = bytearray()
-            bin_slave_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
-            bin_slave_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
-            bin_slave_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+            # modify signature, move to Firmware
+            # bin_slave_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
+            # bin_slave_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
+            # bin_slave_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+            bin_slave_tmp.extend(bin)
             flash0_data = bin_slave_tmp
             length = len(flash0_data)
             # no need tail in double-img.bin

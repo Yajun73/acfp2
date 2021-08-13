@@ -156,8 +156,8 @@ bd::dsp::LTC3884 ltc3884{i2cm2, a_cfp2::main_i2c2_mutex, 0x60};
 bd::aio::AD527X ad5272{i2cm2, a_cfp2::main_i2c2_mutex, 0x5e, false, 20000.0f};
 
 bd::flash::S25FL064 s25fl064(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS2);
-bd::aio::AD5592 ad5592_u28(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS1, 0xf0, 0x0f, 0, 0);
-bd::aio::AD5592 ad5592_u59(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS3, 0b111<<3, 0b11<<6 , 0, 0b111);
+bd::aio::AD5592 ad5592_u28(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS1, 0, 0xf0, 0x0f, 0, 0);
+bd::aio::AD5592 ad5592_u59(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS3, 1, 0b111<<3, 0b11<<6 , 0, 0b111);
 
 utils::imc::IMC_Master imc_master{i2cm0, a_cfp2::main_i2c0_mutex};
 utils::imc::IMC_ABC imc_abc;

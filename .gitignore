@@ -2,6 +2,7 @@
 ./.vscode
 Release/*/
 Webview/*.bin
+Webview/*.zip
 Webview/php/*.bin
 Firmware/Release
 Firmware/Segger/Output

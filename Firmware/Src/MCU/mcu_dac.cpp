@@ -57,26 +57,29 @@ static ADI_DACx_TypeDef *VDAC_CHANNELS[] = {
 
 VDAC::VDAC() {
     if (a_cfp2::hitless_flag) return;
+    
 #if defined(MCU_MAIN)
+    uint8_t powerDownlist[12] = {0,0,1,1,0,1,1,1,1,1,1,1}; //0: powerup 1:powerdown
     for(int i=0;i<12;i++){
         gDACSetup.dacChan[i].driveAblityEn = ENUM_DAC_DACCON_N__DRV_NORMAL; // drive ability normal
-        gDACSetup.dacChan[i].powerDown = 0; // DAC Top enable
+        gDACSetup.dacChan[i].powerDown = powerDownlist[i]; // DAC Top enable
         gDACSetup.dacChan[i].fullScale = ENUM_DAC_DACCON_N__FSLVL_OUT2P5; // DAC fullscale is 2.5V
         gDACSetup.dacChan[i].dataClear = ENUM_DAC_DACCON_N__EN_CLEAROFF; // DAC data normal input
         // data[27:16] -- 0x800(12-bit DAC data), data[15:12] -- 0x00(4-bit DAC data),
         gDACSetup.dacChan[i].data = 0;//0x08000000;
     }
 #elif defined(MCU_ABC)
-    DioCfgPin(pADI_GPIO4,PIN0,1);   // DAC3/P4.0, Refer to Table 204. GPIO Multiplex Table
-    DioCfgPin(pADI_GPIO4,PIN1,1);   // DAC6/P4.1
-    DioCfgPin(pADI_GPIO4,PIN2,1);   // DAC7/P4.2 
-    DioCfgPin(pADI_GPIO4,PIN4,1);   // DAC5/P4.4
-    DioCfgPin(pADI_GPIO5,PIN0,2);   // DAC8/P5.0
-    DioCfgPin(pADI_GPIO5,PIN1,2);   // DAC9/P5.1
-    DioCfgPin(pADI_GPIO5,PIN2,2);   // DAC10/P5.2
+    DioCfgPin(pADI_GPIO4,PIN0,P4_0_VDAC3);   // DAC3/P4.0, Refer to Table 204. GPIO Multiplex Table
+    DioCfgPin(pADI_GPIO4,PIN1,P4_1_VDAC6);   // DAC6/P4.1
+    DioCfgPin(pADI_GPIO4,PIN2,P4_2_VDAC7);   // DAC7/P4.2 
+    DioCfgPin(pADI_GPIO4,PIN4,P4_4_VDAC5);   // DAC5/P4.4
+    DioCfgPin(pADI_GPIO5,PIN0,P5_0_VDAC8);   // DAC8/P5.0
+    DioCfgPin(pADI_GPIO5,PIN1,P5_1_VDAC9);   // DAC9/P5.1
+    DioCfgPin(pADI_GPIO5,PIN2,P5_2_VDAC10);  // DAC10/P5.2
+    uint8_t powerDownlist[12] = {1,0,1,0,0,0,0,0,0,0,0,1}; //0: powerup 1:powerdown
     for(int i=0;i<12;i++){
         gDACSetup.dacChan[i].driveAblityEn = ENUM_DAC_DACCON_N__DRV_NORMAL; // drive ability normal
-        gDACSetup.dacChan[i].powerDown = 0; // DAC Top enable
+        gDACSetup.dacChan[i].powerDown = powerDownlist[i]; // DAC Top enable
         gDACSetup.dacChan[i].fullScale = ENUM_DAC_DACCON_N__FSLVL_OUT2P5; // DAC fullscale is 2.5V
         gDACSetup.dacChan[i].dataClear = ENUM_DAC_DACCON_N__EN_CLEAROFF; // DAC data normal input
         // data[27:16] -- 0x800(12-bit DAC data), data[15:12] -- 0x00(4-bit DAC data),

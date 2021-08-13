@@ -73,13 +73,12 @@ if __name__ == '__main__':
             with open(arguments.master, 'rb') as fm:
                npsbf_valid_flags |=  1<<0
                bin = fm.read()
-            #    bin_master = bin
                bin_master_tmp = bytearray()
-               # bin_master_tmp.extend(bin[0:0x494])
-               # bin_master_tmp.extend(b'\xff'*((0x2000-0x494)))
-               bin_master_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
-               bin_master_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
-               bin_master_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+               # move to Firmware
+               # bin_master_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
+               # bin_master_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
+               # bin_master_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+               bin_master_tmp.extend(bin)
                bin_master = bin_master_tmp
                print("main revision = ", hex(struct.unpack('<I', bin_master[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]))
                npsbf_header[8:12] = bin_master[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4]
@@ -98,16 +97,15 @@ if __name__ == '__main__':
             with open(arguments.slave, 'rb') as fs:
                npsbf_valid_flags |=  1<<1
                bin = fs.read()
-               # bin_tmp = bytearray()
-               # bin_tmp.extend(bin)
                bin_slave_tmp = bytearray()
-               bin_slave_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
-               bin_slave_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
-               bin_slave_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+               # move to Firmware
+               # bin_slave_tmp.extend(bin[0:Flash.SIGNATURE_START_ADDR])
+               # bin_slave_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
+               # bin_slave_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
+               bin_slave_tmp.extend(bin)
                byte_left = (len(bin) + Flash.SLAVE_FW_BIN_TAIL_LEN) % Flash.NPSBF_BLOCK_SIZE #0x10: tail_len
                if byte_left:
                    bin_slave_tmp.extend(b'\xff'*(Flash.NPSBF_BLOCK_SIZE - byte_left)) # padding 0xff ,old is 0
-               # bin = bin_tmp
                bin_slave = bin_slave_tmp
                print("slave revision = ", hex(struct.unpack('<I', bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4])[0]))
                npsbf_header[20:24] = bin[Flash.VERSION_BASE_ADDR:Flash.VERSION_BASE_ADDR+4]

@@ -135,7 +135,7 @@ enum class ID : uint8_t {
     DSP_VDDA_ADC,           // AIN12    DSP VDDA power monitor, Vadc = V
     RX_5V_ADC,              // AIN13    5V_RX power monitor, Vadc=V/3
     TX_5V_ADC,              // AIN14    5V_TX power monitor, Vadc=V/3
-    MCU_1V8_ADC,            // AIN15    1V8_MCU power monitor
+    REF_A_3V_ADC,           // AIN15    REF_A_3V_ADC
     MCU2INTERNAL_TEMP_SNS,  // AIN20    Temperature Sensor Channel Data
     MCU2INTERNAL_AVDD,      // AIN21    AVDD/2 Channel Data
     MCU2INTERNAL_IOVDD0,    // AIN22    IOVDD0/2 Channel Data
