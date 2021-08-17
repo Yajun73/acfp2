@@ -21,8 +21,6 @@ from .configurationOld import ConfigurationOld
 import struct
 from chameleon.crc32 import insertCrc32Ahead
 
-CFG_TABLE_DATA_FLAG_ADDR = 0x304000 - 256
-CFG_TABLE_VALID_FLAG = 0x304000 - 1
 
 IS_FLOAT = 1
 IS_INT = 0
@@ -378,9 +376,9 @@ class Configuration:
 
     def load(self):
         f = self.flash
-        flags = f.rb(CFG_TABLE_DATA_FLAG_ADDR, 256)
-        self.download = flags[255]
-        self.config = {}  
+        stream = f.rb(Flash.CFG_FLAGS_ADDR, 1)
+        self.download = struct.unpack('B', stream[0x0:0x1])[0]
+        self.config = {}
         self.loadCommon()
         found = False    
         for row in Flash.availModes:
@@ -395,8 +393,8 @@ class Configuration:
 
     def loadAll(self):
         f = self.flash
-        flags = f.rb(CFG_TABLE_DATA_FLAG_ADDR, 256)
-        self.download = flags[255]
+        stream = f.rb(Flash.CFG_FLAGS_ADDR, 1)
+        self.download = struct.unpack('B', stream[0x0:0x1])[0]
         self.config = {}  
         self.loadCommon()   
         # self.loadOne('200G-QPSK', f.CFG_START_ADDR_200G_QPSK, DSP_CFG_PARAMETERS)

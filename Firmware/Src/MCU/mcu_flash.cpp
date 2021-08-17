@@ -485,12 +485,14 @@ void FLASH::trial_run_image(IMAGE_NO image_num) {
     if (image_num == active_img){
         return;
     }
+#if 0
     if (active_img == commit_img) { //needed or not?
         page_erase(B1_KEYS_PAGE_ADDR);
         b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
         write_64Bits(K1B1_ADDR, k1b0Val + 1);  
         write_64Bits(K2B1_ADDR, DEFAULT_U64VAL); 
     }
+#endif
     a_cfp2::trial_run_swap_flag = IMAGE_NO::IMAGE_A == image_num? a_cfp2::SWAP_TO_A:a_cfp2::SWAP_TO_B;
     a_cfp2::trial_run_state_flag = true;
 
@@ -586,11 +588,18 @@ void FLASH::image_state_init(){
         running_flag_set();
         commit_flag_set();
 #ifdef MCU_MAIN
-        if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == active_img){ //RUN(A) from B
-
-            sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB4);
+        if (IMAGE_A == active_img){ //RUN(A) from B
+            if(IMAGE_A ==commit_img){
+                sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA3);
+            } else {
+                sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB4);
+            }            
         }else { //RUN(B) from A
-            sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA4);                          
+            if(IMAGE_B ==commit_img){
+                sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB3);
+            } else {
+                sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA4);
+            }                       
         }
         sys_msa.internal_bits_write(0xb051, 0b11 << 14, (uint16_t)app::msa::MSA::UPGRADE_COMMAND_STATUS::COMPLETED << 14);
 #endif

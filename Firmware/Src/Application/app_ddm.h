@@ -261,8 +261,9 @@ typedef struct
 class DDM {
   public:
     DDM();
+
     void load_from_cfg(const uint32_t, const uint32_t *, size_t);
-    // void InitializeOld();
+    void initializeAll();
     void initializeCommon();
     void initializeOther(bool overwrite_all);
     void loadRegisterFromConfig(bool overwrite_all);

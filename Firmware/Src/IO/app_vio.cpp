@@ -639,11 +639,11 @@ void AOUT::dval(uint16_t dval) {
         ad5592_u28.dval_dac((int)_id - (int)ID::OA_XI, dval);
     } else if (_id < ID::TRACE_R) {
         ad5592_u59.dval_dac((int)_id - (int)ID::SOA_DAC + 6, dval);
-    } else if (_id < ID::PH_XI_AC_DAC) {
+    } else if (_id < ID::RX_LOS_TH_DAC) {
         // ad5272.dval((int)_id - (int)ID::TRACE_R, dval);
         ad5272.dval(dval);
     } else {
-        utils::imc::IMC_AOUT aout((int)_id - (int)ID::PH_XI_AC_DAC);
+        utils::imc::IMC_AOUT aout((int)_id - (int)ID::RX_LOS_TH_DAC);
         aout.dval(dval);
     }
 #elif defined(MCU_ABC)

@@ -81,24 +81,24 @@ class S25FL064 {
     //MSA Upgrade flags,  4k bytes 0x440000 - 0x440fff
     static constexpr U32 MSA_UPGRADE_FLAGS_ADDR = 0x440000;     // 1 sector reserved    0x440000 - 0x440fff
     static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 2;             // MSA_UPGRADE_FLAGS len: 64 bytes
-    static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;      // image_state, addr_offset = 0, len =2
+    static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;      // image_state, addr_offset = 0, len =1
     // cfg-flag
     static constexpr U32 CFG_FLAGS_ADDR = 0x441000;     // cfg flags. 1 sector reserved, 0x441000 - 0x441fff
     static constexpr U32 CFG_FLAG_NUM = 1;              // cfg flag nums, bytes
     static constexpr U8  CFG_DLD_FLAG_VAL = 0x5a;
     static constexpr U32 CFG_DLD_FLAG = 0;              // cfg downloaded flag offset = 0, len = 1
     // NVR
-    static constexpr U32 NVR_DATA_ADDR = 0x442000;          // reserve 1 sector, from 0x8000, 4*128(0x200) nvr data
+    static constexpr U32 NVR_DATA_ADDR = 0x442000;          // reserve 1 sector, from 0x442000, 4*128(0x200) nvr data
     // NVR-flag
-    static constexpr U32 NVR_FLAGS_ADDR = 0x443000;        // NVR_DATA flags. 1 sector reserved, 0x442000 - 0x442fff
+    static constexpr U32 NVR_FLAGS_ADDR = 0x443000;        // NVR_DATA flags. 1 sector reserved, 0x443000 - 0x443fff
     static constexpr U32 NVR_FLAG_NUM = 5;                 // NVR_DATA flags lens, bytes
     static constexpr U8  NVR_DLD_FLAG_VAL = 0x5a;
-    static constexpr U32 NVR_DATA_CRC = 0;                      // NVR_DATA_CRC,    len = 4
-    static constexpr U32 NVR_DLD_FLAG = NVR_DATA_CRC + 4;       // NVR_DATA_downloaded FLAG,  len =1
+    static constexpr U32 NVR_DATA_CRC = 0;                      // NVR_DATA_CRC,    0x443000, offset = 0 len = 4 
+    static constexpr U32 NVR_DLD_FLAG = NVR_DATA_CRC + 4;       // NVR_DATA_downloaded FLAG offset,  0x443004, offset = 4 len =1
     // VENDOR NVR
-    static constexpr U32 VENDOR_NVR_ADDR = 0x444000;        // reserve 1 sector, from 0x8400, len = 2*128(0x100)
+    static constexpr U32 VENDOR_NVR_ADDR = 0x444000;        // reserve 1 sector, from 0x444000, len = 2*128(0x100)
     // USER NVR
-    static constexpr U32 USER_NVR_ADDR = 0x445000;          // reserve 1 sector, from 0x8800, len = 2*128(0x100)
+    static constexpr U32 USER_NVR_ADDR = 0x445000;          // reserve 1 sector, from 0x445000, len = 2*128(0x100)
     // PASSWORD
     static constexpr U32 USER_NVR_PASSWORD_ADDR = 0x446000;      // reserve 1 sector, 4 bytes
     static constexpr U32 USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100;

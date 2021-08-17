@@ -59,6 +59,7 @@ class Flash:
     NVR_FLAGS_ADDR = 0x443000
     NVR_DATA_CRC = NVR_FLAGS_ADDR + 0   # old is 0x307200
     NVR_DATA_FLAG = NVR_DATA_CRC + 4    # old is 0x307204
+    NVR_DLD_FLAG_VAL = 0x5a
 
     VENDOR_NVR_ADDR = 0x444000
     USER_NVR_ADDR = 0x445000
@@ -436,9 +437,15 @@ class Flash:
         
     def writeConfigStreamToFlash(self, startAddr, stream):
         totalLen = len(stream)
-        # self.erase_sector_16k(startAddr)
-        self.erase_sector_4k(startAddr)
-        
+        # erase config data sector
+        # self.erase_sector_4k(startAddr)
+        cfgdataSector = int(startAddr/ self.SECTOR_SIZE)
+        self.erase_sector(cfgdataSector)
+        print("erased CfgData_sector:{:#x}".format(cfgdataSector))
+        # erase config data flag sector
+        cfgflagSector = int(self.CFG_FLAGS_ADDR / self.SECTOR_SIZE)
+        self.erase_sector(cfgflagSector)
+        print("erased CfgFlag_sector:{:#x}".format(cfgflagSector))
         addr = startAddr
         i = 0
         while totalLen >= self.PAGE_SIZE:

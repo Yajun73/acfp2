@@ -1,18 +1,30 @@
 '''
 Move DSP fireware code from host to module
 usage:
-python dsp_move.py --merge ../../Release/flash_image_normal_v0_14_9_0_N.bin -p COM3
-python dsp_move.py --merge ../../Release/flash_image_normal_v0_14_9_0_N.bin -dr 0x000e0900 -p COM3
-python dsp_move.py --merge ../../Release/canopus_image_normal_v0_18_2_0.bin -dr 0x00120200 -p COM3
-python dsp_move.py --merge ../../Release/canopus_v0_13_4_5.bin -p COM3
+Step1: merge dsp bin in local directory
+python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -p COM3
+python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin -dr 0x01050000 -p COM3
+python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 -p COM3
+
+
+Step2: move merged dsp_bin to host
 python dsp_move.py --tohost -p COM3
+
+Step3: move host img to flash(s25fl014) in module
 python dsp_move.py -d -v -p COM3
 python dsp_move.py -d -v --image b -p COM3
 
+other utilities:
 python dsp_move.py --erase a -p COM3
 python dsp_move.py --erase b -p COM3
-python dsp_move.py --info -p COM3
+python dsp_move.py --info -p COM3          #Length Crc Revision
 python dsp_move.py --export dsp_exported.bin -p COM3
+
+ref：
+struct.pack('<I', xx)       pack，   <: little-endian,   I: unsigned int,    >: big-endian,
+struct.pack('<H', xx)       pack，   <: little-endian,   H: unsigned short,  >: big-endian,
+struct.unpack('<I', xx)     unpack， <: little-endian,   I: unsigned int,    >: big-endian,
+struct.unpack('<H', xx)     unpack， <: little-endian,   H: unsigned short,  >: big-endian,
 '''
 import sys
 sys.path.append("..")
@@ -173,7 +185,7 @@ if __name__ == '__main__':
                     print('dcpy_v CRC retry times exceed limit, please download again!')
                     sys.exit(0)
 
-            flash.program_from_host(mcu_f_addr, count)                                    
+            flash.program_from_host(mcu_f_addr, count)  #program ex-flash by DDB::flash()->program                                  
             
             while broker.ddb_cip():
                 pass
@@ -233,7 +245,8 @@ if __name__ == '__main__':
                 
         # generate DSP merged file, include 256 bytes header: len(exclude header) + crc32(exclude header) +  248 * 0 
         print(' \n' + arguments.merge + '\n')
-        epoch = time.time()        
+        epoch = time.time()
+        # dsp binary: N*256bytes, padding 0        
         with open(arguments.merge, 'rb') as f:
             dsp_str = f.read()
             print('origin Size={} bytes \n'.format(len(dsp_str)))
@@ -244,13 +257,10 @@ if __name__ == '__main__':
             tail_padding = b'\x00' * (256 - tail_len)
             dsp_str = dsp_str + tail_padding
             print('Can not div 256 and adjust its len,', dsp_len, 256 - tail_len, len(dsp_str), '\n')            
-                
+        # dsp-bin Header: 256bytes, padding 0        
         crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, dsp_str, len(dsp_str))   
         print('len=0x{:x}, crc32=0x{:x}'.format(len(dsp_str), crc32))     
         stream = bytearray()
-        # stream.extend(struct.pack('>I', len(dsp_str)))  
-        # stream.extend(struct.pack('>I', crc32))
-        # stream.extend(b'\x00' * (256 - 8))
         
         stream.extend(struct.pack('<I', len(dsp_str)))  
         stream.extend(struct.pack('<I', crc32))

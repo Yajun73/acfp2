@@ -2869,6 +2869,17 @@ void MSA::image_state_init(){
 #ifdef DEBUG
         utils::debug::printf("trial_run state init \n");
 #endif
+        //version check
+        // uint64_t s_ver = imc_upgrade.version();
+        // uint32_t s_ver_active = s_ver & 0xffffffff;
+        // uint32_t s_ver_inactive = s_ver >> 32;
+        // uint32_t m_ver_active = utils::version::Active_version(); 
+        // uint32_t m_ver_inactive = utils::version::Inactive_version();
+        // if (s_ver_active != m_ver_active) {
+        //     a_cfp2::trial_run_state_flag = false;
+        //     internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
+        //     return; 
+        // }       
         // internal_write(0xB051,0); //INIT 0xb051
         mcu_flash.running_flag_set();
         mcu_flash.commit_flag_set();

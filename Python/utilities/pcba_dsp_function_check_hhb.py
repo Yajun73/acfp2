@@ -159,7 +159,7 @@ if __name__ == '__main__':
     parser.add_argument('-p',
                         '--port',
                         action='store',
-                        default='COM19',
+                        default='COM13',
                         help='COM Port Name of Host-EVB.')
     arguments = parser.parse_args()
 
@@ -167,7 +167,7 @@ if __name__ == '__main__':
     broker.port = arguments.port
     dsp = Canopus(broker)
     ca = CanopusApi(dsp)
-    psen = DPin(broker, 'PS_EN')
+    psen = DPin(broker, 'EN_PS')
     en5vtx = DPin(broker, 'EN_5V_TX')
     rstn = DPin(broker, 'DSP_RST_N')
     psen.state = 1
@@ -176,6 +176,7 @@ if __name__ == '__main__':
 
     dsp_power(broker, dsp, rstn)        
     time.sleep(0.1)
+    sys.exit(0)
     dsp_power_on(broker, dsp)
     
     ret = dsp_configure(broker)

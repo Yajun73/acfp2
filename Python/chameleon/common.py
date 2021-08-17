@@ -103,11 +103,14 @@ def downloadNVRFile(flash, filename):
     crcBuf = bytearray()
     crcBuf.extend(struct.pack('<I', crcAccum))  
     
-    startSector = int(Flash.NVR1_2_TABLE_START_ADDR / Flash.SECTOR_SIZE)
-    print("startSector:", startSector)
-    s = 0
-    flash.erase_sector(startSector + s)
-    print("erased secotr %d\r\n" % (startSector + s))
+    nvrdataSector = int(Flash.NVR1_2_TABLE_START_ADDR / Flash.SECTOR_SIZE)
+    print("nvrdataSector:{:#x}".format(nvrdataSector))
+    nvrflagSector = int(Flash.NVR_FLAGS_ADDR / Flash.SECTOR_SIZE)
+    print("nvrflagSector:{:#x}".format(nvrflagSector))
+    flash.erase_sector(nvrdataSector)
+    print("erased sector:{:#x}".format(nvrdataSector))
+    flash.erase_sector(nvrflagSector)
+    print("erased sector:{:#x}".format(nvrflagSector))
 
     flash.program(Flash.NVR1_2_TABLE_START_ADDR, bytearray(NVR1 + NVR2))
     print("programed page1 at flash address: ", hex(Flash.NVR1_2_TABLE_START_ADDR))
@@ -121,8 +124,8 @@ def downloadNVRFile(flash, filename):
     rsp = {}
     rsp['crcAccum'] = struct.unpack('<I', stream[0x0:0x4])[0]
     rsp['flag'] = struct.unpack('B', stream[0x4:0x5])[0]
-    print(hex(rsp['crcAccum']), hex(rsp['flag']))    
-    if (rsp['crcAccum'] == crcAccum and rsp['flag'] == 0x5a):
+    print("exflash: crcAccum = {:#x}, nvrFlag = {:#x}".format(rsp['crcAccum'], rsp['flag']))    
+    if (rsp['crcAccum'] == crcAccum and rsp['flag'] == Flash.NVR_DLD_FLAG_VAL):
         print("NVR CRC OK")
     else:
         print("NVR CRC failed, please download again.")          

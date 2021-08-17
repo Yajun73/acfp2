@@ -284,9 +284,9 @@ void LTC3884::Initialize() {
 #endif
     uint16_t res = 0;
 
-    write_byte_withcheck(0x00,0xff);
-    // write_byte(0x00, 0xff);
-    // res = read_byte(0x00);
+    // write_byte_withcheck(0x00,0xff);
+    write_byte(0x00, 0xff);
+    res = read_byte(0x00);
 #ifdef DEBUG
     if (0xff != res) {
         utils::debug::printf("ltc3884 reg 0 failed\n");
@@ -296,65 +296,65 @@ void LTC3884::Initialize() {
     // sys_hrc.wait_us(1000);
     utils::rtos::delay(1);
 
-    write_byte(bd::dsp::LTC3884::IOUT_OC_FAULT_RESPONSE, 0x00);
+    write_byte(bd::dsp::LTC3884::IOUT_OC_FAULT_RESPONSE, 0x00);//0x47
 #ifdef DEBUG      
     res = read_byte(bd::dsp::LTC3884::IOUT_OC_FAULT_RESPONSE);
     if (0x00 != res) {
-        // utils::debug::printf("ltc3884 reg 0x47 failed\n");
+        utils::debug::printf("ltc3884 reg 0x47 failed\n");
     }
 #endif
 
-    write_byte(bd::dsp::LTC3884::OT_FAULT_RESPONSE, 0x38);
+    write_byte(bd::dsp::LTC3884::OT_FAULT_RESPONSE, 0x38); //0x50
 #ifdef DEBUG      
     res = read_byte(bd::dsp::LTC3884::OT_FAULT_RESPONSE);
     if (0x38 != res) {
-        // utils::debug::printf("ltc3884 reg 0x50 failed\n");
+        utils::debug::printf("ltc3884 reg 0x50 failed\n");
     }
 #endif
 
-    write_byte(bd::dsp::LTC3884::UT_FAULT_RESPONSE, 0x38);
+    write_byte(bd::dsp::LTC3884::UT_FAULT_RESPONSE, 0x38); //0x54
 #ifdef DEBUG      
     res = read_byte(bd::dsp::LTC3884::UT_FAULT_RESPONSE);
     if (0x38 != res) {
-        // utils::debug::printf("ltc3884 reg 0x54 failed\n");
+        utils::debug::printf("ltc3884 reg 0x54 failed\n");
     }
 #endif
 
-    write_word(bd::dsp::LTC3884::VIN_UV_WARN_LIMIT, 0xca66);
+    write_word(bd::dsp::LTC3884::VIN_UV_WARN_LIMIT, 0xca66); //0x58
 #ifdef DEBUG      
     res = read_word(bd::dsp::LTC3884::VIN_UV_WARN_LIMIT);
     if (0xca66 != res) {
-        // utils::debug::printf("ltc3884 reg 0x58 failed\n");
+        utils::debug::printf("ltc3884 reg 0x58 failed\n");
     } else {
-        // utils::debug::printf("ltc3884 reg 0x58 suceess\n");
+        utils::debug::printf("ltc3884 reg 0x58 suceess\n");
     }
 #endif
 
-    write_word(bd::dsp::LTC3884::VIN_ON, 0xca5a);
+    write_word(bd::dsp::LTC3884::VIN_ON, 0xca5a); //0x35
 #ifdef DEBUG      
     res = read_word(bd::dsp::LTC3884::VIN_ON);
     if (0xca5a != res) {
-        // utils::debug::printf("ltc3884 reg 0x35 failed\n");
+        utils::debug::printf("ltc3884 reg 0x35 failed\n");
     }
 #endif
 
-    write_word(bd::dsp::LTC3884::VIN_OFF, 0xca40);
+    write_word(bd::dsp::LTC3884::VIN_OFF, 0xca40); //0x36
 #ifdef DEBUG      
     res = read_word(bd::dsp::LTC3884::VIN_OFF);
     if (0xca40 != res) {
-        // utils::debug::printf("ltc3884 reg 0x36 failed\n");
+        utils::debug::printf("ltc3884 reg 0x36 failed\n");
     }
 #endif
 
-    write_word(bd::dsp::LTC3884::VOUT_MAX, 0x1000);
+    write_word(bd::dsp::LTC3884::VOUT_MAX, 0x1000); //0x24
 #ifdef DEBUG      
     res = read_word(bd::dsp::LTC3884::VOUT_MAX);
     if (0x1000 != res) {
-        // utils::debug::printf("ltc3884 reg 0x24 failed\n");
+        utils::debug::printf("ltc3884 reg 0x24 failed\n");
     }
 #endif
 
-    write_word(bd::dsp::LTC3884::VOUT_COMMAND, 0xA66); // 0xb32 = 0.7, 0xA66 = 0.65v, 2300 = 0.56v, old:0xb85
+    write_word(bd::dsp::LTC3884::VOUT_COMMAND, 0xA66); // 0x21, 0xb32 = 0.7, 0xA66 = 0.65v, 2300 = 0.56v, old:0xb85
 #ifdef DEBUG    
     res = read_word(bd::dsp::LTC3884::VOUT_COMMAND);
     if (0xA66 != res) {
@@ -362,31 +362,31 @@ void LTC3884::Initialize() {
     }
 #endif
 
-    write_byte(bd::dsp::LTC3884::VOUT_UV_FAULT_RESPONSE, 0x00);
+    write_byte(bd::dsp::LTC3884::VOUT_UV_FAULT_RESPONSE, 0x00); //0x45
 #ifdef DEBUG    
     res = read_byte(bd::dsp::LTC3884::VOUT_UV_FAULT_RESPONSE);
     if (0x00 != res) {
-        // utils::debug::printf("ltc3884 reg 0x45 failed\n");
+        utils::debug::printf("ltc3884 reg 0x45 failed\n");
     }
 #endif
 
-    write_word(bd::dsp::LTC3884::VOUT_OV_FAULT_LIMIT, 0x119a);
+    write_word(bd::dsp::LTC3884::VOUT_OV_FAULT_LIMIT, 0x119a); //0x40
 #ifdef DEBUG    
     res = read_word(bd::dsp::LTC3884::VOUT_OV_FAULT_LIMIT);
     if (0x119a != res) {
-        // utils::debug::printf("ltc3884 reg 0x40 failed\n");
+        utils::debug::printf("ltc3884 reg 0x40 failed\n");
     }
 #endif
 
-    write_byte(bd::dsp::LTC3884::MFR_FAULT_RESPONSE, 0x00);
+    write_byte(bd::dsp::LTC3884::MFR_FAULT_RESPONSE, 0x00); //0xd5
 #ifdef DEBUG    
     res = read_byte(bd::dsp::LTC3884::MFR_FAULT_RESPONSE);
     if (0x00 != res) {
-        // utils::debug::printf("ltc3884 reg 0xd5 failed\n");
+        utils::debug::printf("ltc3884 reg 0xd5 failed\n");
     }
 #endif
 
-    write_word(bd::dsp::LTC3884::FREQUENCY_SWITCH, 0xfbe8); //  0xfabc = 350k, 0xfbe8 = 500k, 0x28a = 650k
+    write_word(bd::dsp::LTC3884::FREQUENCY_SWITCH, 0xfbe8); //  0x33, 0xfabc = 350k, 0xfbe8 = 500k, 0x28a = 650k
 #ifdef DEBUG    
     res = read_word(bd::dsp::LTC3884::FREQUENCY_SWITCH);
     if (0xfbe8 != res) {
@@ -396,11 +396,11 @@ void LTC3884::Initialize() {
     }
 #endif
 
-    write_word(bd::dsp::LTC3884::IOUT_CAL_GAIN, 0xc9c0); // 3.5mou, old: 0xca80
+    write_word(bd::dsp::LTC3884::IOUT_CAL_GAIN, 0xc9c0); // 0x38  3.5mou, old: 0xca80
 #ifdef DEBUG    
     res = read_word(bd::dsp::LTC3884::IOUT_CAL_GAIN);
     if (0xc9c0 != res) {
-        // utils::debug::printf("ltc3884 reg IOUT_CAL_GAIN failed\n");
+        utils::debug::printf("ltc3884 reg IOUT_CAL_GAIN failed\n");
     }
 #endif
 
@@ -413,8 +413,19 @@ void LTC3884::Initialize() {
     // }
 
     write_word(UT_FAULT_LIMIT, 0xFDDA);
+#ifdef DEBUG    
+    res = read_word(bd::dsp::LTC3884::UT_FAULT_LIMIT);
+    if (0xFDDA != res) {
+        utils::debug::printf("ltc3884 reg UT_FAULT_LIMIT failed\n");
+    }
+#endif
     write_byte(MFR_PWM_MODE, 0xC3);
-
+#ifdef DEBUG    
+    res = read_byte(bd::dsp::LTC3884::MFR_PWM_MODE);
+    if (0xC3 != res) {
+        utils::debug::printf("ltc3884 reg MFR_PWM_MODE failed\n");
+    }
+#endif
     // write_byte(bd::dsp::LTC3884::MFR_PWM_COMP, 0x01);
     // res = read_byte(bd::dsp::LTC3884::MFR_PWM_COMP);
     // if (0x01 != res) {

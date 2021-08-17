@@ -630,7 +630,7 @@ class Broker(serial.Serial):
             big = self.mdio_read(0x807b) << 8 | self.mdio_read(0x807c)
         # small = self.mdio_read(0x9014) >> 8
         small = self.mdio_read(0x905e) >> 8    
-        ver = ver << 8 | small
+        ver = big << 8 | small
         print(hex(ver))
 
     # def disp_fw_running_ver(self):

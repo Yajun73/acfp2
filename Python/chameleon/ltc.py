@@ -16,7 +16,41 @@ class LTC:
 
         return self._b.mdio_read(0x9c02)
 
-    def reset_i2c(self):
+    def read_word(self, regAddr):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c03, regAddr)
+        self._b.mdio_write(0x9c02, 0x02)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f0b)
+        while self._b.ddb_cip():
+            pass
+
+        return self._b.mdio_read(0x9c02)
+
+    def write_byte(self, regAddr, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c04, val)
+        self._b.mdio_write(0x9c03, regAddr)
+        self._b.mdio_write(0x9c02, 0x03)
+        self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0f0b)
+
+    def write_word(self, regAddr, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c04, val)
+        self._b.mdio_write(0x9c03, regAddr)
+        self._b.mdio_write(0x9c02, 0x04)
+        self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0f0b)
+        
+    def vout_set(self, val):
+        val_set = int((val / 1.0) * 4096)
+        self.write_word(0x21, val_set)        
+
+    def initialize(self):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x05)
@@ -82,37 +116,3 @@ class LTC:
         self._b.mdio_write(0x9c00, 0x0f0b)
         while self._b.ddb_cip():
             pass
-
-    def read_word(self, regAddr):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c03, regAddr)
-        self._b.mdio_write(0x9c02, 0x02)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f0b)
-        while self._b.ddb_cip():
-            pass
-
-        return self._b.mdio_read(0x9c02)
-
-    def write_byte(self, regAddr, val):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c04, val)
-        self._b.mdio_write(0x9c03, regAddr)
-        self._b.mdio_write(0x9c02, 0x03)
-        self._b.mdio_write(0x9c01, 3)
-        self._b.mdio_write(0x9c00, 0x0f0b)
-
-    def write_word(self, regAddr, val):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c04, val)
-        self._b.mdio_write(0x9c03, regAddr)
-        self._b.mdio_write(0x9c02, 0x04)
-        self._b.mdio_write(0x9c01, 3)
-        self._b.mdio_write(0x9c00, 0x0f0b)
-        
-    def vout_set(self, val):
-        val_set = int((val / 1.0) * 4096)
-        self.write_word(0x21, val_set)        

@@ -209,24 +209,24 @@ utils::log::Recorder logger;
 const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xffffffff;
 
 int main(int argc, char *argv[]) {
-    utils::debug::printf("CFP2-DCO MCU-Main\n");
-    uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
-    // if (firstDownload) {
-    //     sys_msa.image_state((uint8_t)app::msa::MSA::IMAGE_STATE::SA1);
-    // }
-    sys_msa.image_state_init();
-    sys_msa.regs_init();
+   utils::debug::printf("CFP2-DCO MCU-Main\n");
+   uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
+   // if (firstDownload) {
+   //     sys_msa.image_state((uint8_t)app::msa::MSA::IMAGE_STATE::SA1);
+   // }
+   sys_msa.image_state_init();
+   sys_msa.regs_init();
+   sys_ddm.initializeAll();
+   sys_hrc.wait_us(1000);
 
-    sys_hrc.wait_us(1000);
+   UrtIntSta(pADI_UART1);
+   UrtFifoClr(pADI_UART1, BITM_UART_FCR_RFCLR|BITM_UART_FCR_TFCLR);
+   UrtRx(pADI_UART1);
 
-    UrtIntSta(pADI_UART1);
-    UrtFifoClr(pADI_UART1, BITM_UART_FCR_RFCLR|BITM_UART_FCR_TFCLR);
-    UrtRx(pADI_UART1);
+   mcu::gpio::EXT_INT_Initialize();
+   mcu::mdio::MDIO::Initialize();
 
-    mcu::gpio::EXT_INT_Initialize();
-    mcu::mdio::MDIO::Initialize();
+   app::msa::MSA::internal_write(0xb050, 1 << 15); // placed at the end after MDIO is ready
 
-    app::msa::MSA::internal_write(0xb050, 1 << 15); // placed at the end after MDIO is ready
-
-    utils::rtos::kernel::start();
+   utils::rtos::kernel::start();
 }

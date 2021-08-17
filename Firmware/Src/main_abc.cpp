@@ -123,7 +123,7 @@ const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xfffffff
 
 int main(int argc, char *argv[]) {
     uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
-
+    mcu_flash.image_state_init();
     // set all ISRs priority
     //Timebase, used by interface, highest
     NVIC_SetPriority(GPT2_IRQn, 2);     // HRC,             14

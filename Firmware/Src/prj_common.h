@@ -68,7 +68,7 @@
 
 // #define STRESS_TEST 1
 #define HAS_IMC         1
-#define HAS_DSP         0
+#define HAS_DSP         1
 #define HAS_CDM         0
 #define HAS_ITLA        0
 #define HAS_527x        1

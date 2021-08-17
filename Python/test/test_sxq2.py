@@ -65,6 +65,9 @@ import time
 from chameleon.broker import Broker
 from chameleon.flash import Flash
 from chameleon.version import Version
+from chameleon.canopus_api import CanopusApi
+from chameleon.configuration import Configuration
+from chameleon.canopus import Canopus
 from chameleon.aout import Aout
 from chameleon.ain import Ain
 from chameleon.dpin import DPin
@@ -81,21 +84,29 @@ upgrade = Upgrade(b)
 i2c1 = I2C1(b)
 ltc = LTC(b)
 imc=IMC(b)
+dsp = Canopus(b)
 
 bin1 = "../Release/0x01020101/MERGE_0x01020101_o_dsp.bin"
 bin2 = "../Release/0x01020102/MERGE_0x01020102_o_dsp.bin"
 
 tx_dis = DPin(b,'TX_DIS')
 lowpwr_n = DPin(b,'LOW_PWR_MAIN')
+en_ps = DPin(b, 'EN_PS')
+en_5v_tx = DPin(b, 'EN_5V_TX')
+en_n4v = DPin(b,'EN_N4V')
+en_15v = DPin(b,'EN_15V')
+en_5v_rx = DPin(b, 'EN_5V_RX')
+en_vdd = DPin(b,'EN_DSP_VDD')
+
+b.mdio_write_bit(0xb010,10,1)
+tx_5v_adc = Ain(b, 'TX_5V_ADC')
 
 b.port='COM3'
 flash = Flash(b)
 upgrade = Upgrade(b)
 tx_dis = DPin(b,'TX_DIS')
 lowpwr_n = DPin(b,'LOW_PWR_MAIN')
-en_ps = DPin(b, 'EN_PS')
-en_5v_tx = DPin(b, 'EN_5V_TX')
-tx_5v_adc = Ain(b, 'TX_5V_ADC')
+
 
 b.mdio_write_bit(0xb010,10,1)
 b.mdio_write(0x9302,1)  #Open PID_StatusRefresh

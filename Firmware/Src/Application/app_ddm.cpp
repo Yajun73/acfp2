@@ -880,6 +880,44 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
 
 DDM::DDM() {
 
+// #if HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION  
+//     ddm_global.temp_protect_enable = 1;
+//     ddm_global.max_dsp_junction_temp = 100;            
+//     ddm_global.max_laser_case_temp = 82;            
+//     ddm_global.max_module_case_temp = 77;            
+// #endif
+
+//     uint8_t flag;
+//     s25fl064.read(  bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG, 
+//                     &flag, 
+//                     1);
+//     sys_msa.nvrDownloaded = bd::flash::S25FL064::NVR_DLD_FLAG_VAL == flag;
+
+//     s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, 
+//                     &flag, 
+//                     1);
+//     sys_ddm.cfgTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
+
+//     if (is_hitless) {
+//         move_nvr_common_to_mcu_rom();
+//         move_other_to_mcu_rom();
+//         return;
+//     }
+//     rxLosEn = true;
+//     magic_version = DDM_MAGIC_VERSION;
+
+
+//     if (isSingleConfig()) {
+//         utils::debug::write_log("old config");                
+
+//     } else {
+//         initializeCommon();
+//         initializeOther(true);
+//         initializeGlobal();        
+//     }
+//     // module_hardware_is_modified();
+}
+void DDM::initializeAll() {
 #if HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION  
     ddm_global.temp_protect_enable = 1;
     ddm_global.max_dsp_junction_temp = 100;            
@@ -915,9 +953,8 @@ DDM::DDM() {
         initializeOther(true);
         initializeGlobal();        
     }
-    // module_hardware_is_modified();
+    // module_hardware_is_modified();    
 }
-
 void DDM::initializeGlobal() {
     memset((void *)&ddm_global, 0, sizeof(ddm_global));
 
@@ -965,7 +1002,7 @@ constexpr size_t offsetOf(U T::*member) {
 }
 
 const DDM_PARAM common_params[] = {
-    {DDM_FLD(bd::flash::S25FL064::crc32_common, &DDM::crc32_common, 0, 4, IS_INT, 0), 0},
+    {DDM_FLD(bd::flash::S25FL064::crc32_common, &DDM::crc32_common, 0, 4, IS_INT, 0), 1},
     {DDM_FLD(bd::flash::S25FL064::cfg_version, &DDM::cfg_version, 0, 4, IS_INT, 0), 0},
     {DDM_FLD(bd::flash::S25FL064::txK, &DDM::txK, 0, 4, IS_FLOAT, 7), 0.0f},
     {DDM_FLD(bd::flash::S25FL064::txB, &DDM::txB, 0, 4, IS_FLOAT, 7), 0.0f},

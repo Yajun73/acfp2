@@ -21,7 +21,7 @@ class Canopus:
     def __init__(self, broker):
         self._b = broker
         self._vdd18_en = DPin(broker, 'EN_DSP_VDD18')
-        self._vdd18 = Ain(broker, 'DSP_VDDIO18_ADC')
+        self._vdd18 = Ain(broker, 'DSP_VDD18_ADC')
         self._vdd_en = DPin(broker, 'EN_DSP_VDD')
         self._vdd = Ain(broker, 'DSP_VDD_ADC')
         self._vddm_en = DPin(broker, 'EN_DSP_VDDM')

@@ -3,13 +3,17 @@ usage:
 python upgrade-fw.py -h
 python upgrade-fw.py -m chameleon-merged-fw-v247.bin
 python upgrade-fw.py -r 20d34 -p COM3
-python upgrade-fw.py -r 20d34 --tag lijun -p COM3
+python upgrade-fw.py -r 0x01020101 -p COM13
 
 python upgrade-fw.py -b ../../Release/20d14/chameleon-merged-fw-20d14.bin -p COM3
 python upgrade-fw.py -b ../../Release/20d14/MERGE_20d14_o_dsp.bin -p COM3
+python upgrade-fw.py -b ../../Release/0x01020101/MERGE_0x01020101_o_dsp.bin -p COM13
+python upgrade-fw.py -b ../../Release/0x01020102/MERGE_0x01020102_o_dsp.bin -p COM13
 python upgrade-fw.py --copy -p COM3
 python upgrade-fw.py --nvr NVR-chameleon.xlsx -p COM3
+python upgrade-fw.py -nvr ../../Release/NVR/A1219610055-NVR-template.xlsx -p COM13
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
+python upgrade-fw.py --cfg ../../Release/CFG/module-config-template.xlsx -p COM13
 python upgrade-fw.py --oldconfig config-template-single-16qam-33.xlsx -p COM3
 python upgrade-fw.py --oldconfig config-template-single-qpsk-33.xlsx -p COM3
 python upgrade-fw.py --clearcfg -p COM3
@@ -464,6 +468,10 @@ if __name__ == '__main__':
         if crc_info['is_new_format'] == 0:
             print("invalid format.")
             sys.exit(0)
+        ustate = upgrade.get_ustate_inmcuflash()
+        print("Curent State: {}".format(ustate))
+        if ("SA4" == ustate or "SB4" == ustate):
+            print("upgrade start from SA4/SB4 is forbidden, set the BM-Pin state to low and reboot")
 
         status = upgrade.start()
         if status != True: # failed or timeout

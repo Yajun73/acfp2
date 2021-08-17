@@ -417,6 +417,9 @@ void S25FL064::sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 secto
 // #if !HAS_S25FL064
 //     return;
 // #endif
+    if(count > max_num){
+        return;
+    }
     // uint8_t buf[max_num]; // 
     uint8_t *buf = (uint8_t *)malloc(max_num * sizeof(uint8_t));
     // uint8_t *buf = new uint8_t[max_num];  

@@ -1419,6 +1419,10 @@ int DDB::ltc() {
         val = _regs[4];
         ltc3884.write_word(regAddr, val);
     } break;
+    case 5: { // ltc initialize
+        ltc3884.Initialize();
+        _regs[1] = 0;
+    } break;
     default:
         _regs[1] = 0;
         break;

@@ -260,8 +260,9 @@ class Upgrade:
                 self._b.mdio_write_nowait(0xbc00, sendlen)  # length
 
                 self._b.mdio_write(0xb04c, self._b.mdio_read(0xb04c) | (1 << 15))  # trigger moudle to read
-                # print("0xb050:{:#x}".format(self._b.mdio_read(0xb050)))
-                self._b.mdio_write_wait_ready(timeout=120)
+                # print("0xb04c:{:#x}".format(self._b.mdio_read(0xb04c)))
+                # sys.exit(0)
+                # self._b.mdio_write_wait_ready(timeout=120)
                 # print("0xb050:{:#x}".format(self._b.mdio_read(0xb050)))
                 self.wait_upgrade_data_block_is_ready()  # check block_done() is completed
 
