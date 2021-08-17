@@ -23,7 +23,7 @@ def dsp_power_on(b, dsp):
     sys.stdout.flush()
     dsp.bringup_host_spi()
     print('{:.3f} s'.format(time.time() - epoch))
-
+    # return
     #Phase 3: Load and Boot Firmware
     epoch = time.time()
     sys.stdout.write('Phase 3: Load and Boot Firmware ... ')
@@ -42,6 +42,8 @@ def dsp_power_on(b, dsp):
     sys.stdout.flush()
     data = secrets.token_bytes(504)
     response = dsp.Echo(data)
+    print("send:",data)
+    print("response",response)
     print('{:.3f} s'.format(time.time() - epoch))
 
     print(dsp.read_firmware_information())
@@ -176,9 +178,9 @@ if __name__ == '__main__':
 
     dsp_power(broker, dsp, rstn)        
     time.sleep(0.1)
-    sys.exit(0)
+
     dsp_power_on(broker, dsp)
-    
+    # sys.exit(0)
     ret = dsp_configure(broker)
     if ret == 0:
         sys.exit(0)

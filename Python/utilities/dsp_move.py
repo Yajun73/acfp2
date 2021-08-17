@@ -3,15 +3,15 @@ Move DSP fireware code from host to module
 usage:
 Step1: merge dsp bin in local directory
 python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -p COM3
-python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin -dr 0x01050000 -p COM3
+python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin -dr 0x01050000 -p COM13
 python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 -p COM3
 
 
 Step2: move merged dsp_bin to host
-python dsp_move.py --tohost -p COM3
+python dsp_move.py --tohost -p COM13
 
 Step3: move host img to flash(s25fl014) in module
-python dsp_move.py -d -v -p COM3
+python dsp_move.py -d -v -p COM13
 python dsp_move.py -d -v --image b -p COM3
 
 other utilities:
