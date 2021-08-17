@@ -7,8 +7,7 @@ class Ain:
         TX_MPD_AC_ADC
         DRV_4V_ADC
         ICR_3V3_ADC
-        SOA_ADC1
-        SOA_ADC2
+        SOA_CURR_ADC
         HW_VER_ADC
         RX_MPD_ADC
         PI_XI
@@ -38,7 +37,7 @@ class Ain:
         MCU_3V3_ADC
         PWR_15V_ADC
         DSP_VDD_ADC
-        TEC_3V3_ADC
+        PVIN_TEC_ADC
         DSP_VDDA12_ADC
         DRV_3V3_ADC
         N2V5_ADC

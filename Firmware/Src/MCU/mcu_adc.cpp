@@ -92,7 +92,7 @@ static int ADC_CHANNEL[] = {
     AIN2,
     AIN3,
     AIN5,
-    AIN6,
+    // AIN6,
     AIN7,
     AIN8,
     AIN9,
@@ -134,7 +134,7 @@ static int ADC_CHANNEL[] = {
 ADC_Sequencer::ADC_Sequencer() {
     AdcSetup(&gAdcSetup);
 #if defined(MCU_MAIN)
-    pADI_ADC->ADCSEQCH = AIN0_Seq | AIN1_Seq | AIN2_Seq | AIN3_Seq | AIN5_Seq | AIN6_Seq | AIN7_Seq | AIN8_Seq | 
+    pADI_ADC->ADCSEQCH = AIN0_Seq | AIN1_Seq | AIN2_Seq | AIN3_Seq | AIN5_Seq | AIN7_Seq | AIN8_Seq | 
                          AIN9_Seq | AIN10_Seq | AIN11_Seq | AIN12_Seq | AIN13_Seq | AIN14_Seq | AIN15_Seq | 
                          AIN20_Seq | AIN21_Seq | AIN22_Seq | AIN23_Seq;
     pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat
