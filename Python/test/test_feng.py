@@ -10,7 +10,6 @@ import ctypes
 import argparse
 import csv
 from chameleon.configuration import Configuration
-from chameleon.configurationOld import ConfigurationOld
 from chameleon.config import Config
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus
@@ -2439,11 +2438,4 @@ if __name__ == '__main__':
     config2 = Config(b2)
     cfg2 = Configuration(b2)
     
-    # cfg.load()
-    # if cfg.config['Common']['crc32_common'] == 0xffffffff:
-    #     print('use old config table')        
-    #     cfg = ConfigurationOld(b)
-    #     cfg.load()
-    # else:
-    #     print('use new config table')
     unittest.main()

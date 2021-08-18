@@ -31,7 +31,6 @@ from chameleon.flash import Flash
 from chameleon.version import Version
 from chameleon.imc import IMC
 from chameleon.config import Config
-from chameleon.configurationOld import ConfigurationOld
 from chameleon.configuration import Configuration
 from chameleon.nvr import NVR
 from chameleon.canopus_enum import *

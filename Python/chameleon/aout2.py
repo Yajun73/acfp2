@@ -4,27 +4,28 @@ import struct
 class Aout2:
     IDS = '''
         TX_VOA_DAC
-        UMOD_TEMP_DAC
         DRV_4V_DAC
+        TEC_DAC
 
         OA_XI
         OA_XQ
         OA_YI
         OA_YQ
 
-        RX_VOA1_DAC
-        RX_LOS_TH_DAC
+        SOA_DAC
+        RX_VOA_DAC
 
         TRACE_R
 
+        RX_LOS_TH_DAC
+        MOD_VBX_DAC
+        MOD_VBY_DAC
         PH_XI_AC_DAC
         PH_XQ_AC_DAC
         PH_YI_AC_DAC
         PH_YQ_AC_DAC
         PH_XP_AC_DAC
         PH_YP_AC_DAC
-        MOD_VBX_DAC
-        MOD_VBY_DAC
 
         PH_XI_DAC
         PH_XQ_DAC

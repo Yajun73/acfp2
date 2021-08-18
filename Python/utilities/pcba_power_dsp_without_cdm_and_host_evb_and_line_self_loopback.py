@@ -23,7 +23,7 @@ if __name__ == '__main__':
     sys.stdout.write('Enable PS_EN and EN_5V_TX ... ')
     sys.stdout.flush()
 
-    ps_en = DPin(b, 'PS_EN')
+    ps_en = DPin(b, 'EN_PS')
     en5vtx = DPin(b, 'EN_5V_TX')
 
     ps_en.state = 1

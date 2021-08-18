@@ -1,4 +1,3 @@
-#cd chameleon; python mod.py
 import sys
 sys.path.append('..')
 

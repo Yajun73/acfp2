@@ -16,8 +16,6 @@ from .flash import Flash
 from .version import Version
 from .canopus import Canopus
 
-from .configurationOld import ConfigurationOld
-
 import struct
 from chameleon.crc32 import insertCrc32Ahead
 

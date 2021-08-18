@@ -178,18 +178,18 @@ if __name__ == '__main__':
 
     dsp_power(broker, dsp, rstn)        
     time.sleep(0.1)
-
+    # sys.exit(0)
     dsp_power_on(broker, dsp)
     # sys.exit(0)
     ret = dsp_configure(broker)
     if ret == 0:
         sys.exit(0)
 
-    sys.exit(0)
+    # sys.exit(0)
     dsp.SetOtuClientTestPatternGeneratorConfig(0,1,7,0,1)
     dsp.SetOtuClientTestPatternGeneratorConfig(1,1,7,0,1)
     dsp.SetOtuClientTestPatternCheckerConfig(0,2,7,1)
     dsp.SetOtuClientTestPatternCheckerConfig(1,2,7,1)
     print("PRBS Seting Pass!!")
-
+    sys.exit(0)
     dsp_power_down(broker, dsp, rstn)

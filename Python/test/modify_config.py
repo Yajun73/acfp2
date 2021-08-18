@@ -30,7 +30,6 @@ from chameleon.canopus import Canopus
 from chameleon.broker import Broker
 from chameleon.flash import Flash
 from chameleon.config import Config
-from chameleon.configurationOld import ConfigurationOld
 from chameleon.configuration import Configuration
 # from chameleon.nvr import NVR
 
@@ -398,10 +397,5 @@ if __name__ == '__main__':
     cfg = Configuration(b)
     # nvr = NVR(b)
     cfg.load()
-    if cfg.config['Common']['crc32_common'] == 0xffffffff:
-        print('use old config table')
-        cfg = ConfigurationOld(b)
-        cfg.load()
-    else:
-        print('use new config table')
+
     unittest.main()
