@@ -305,63 +305,63 @@ class ABC:
 
         return (min, max)
 
-    def step_set(self, ph, val):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x06)
-        self._b.mdio_write(0x9c03, ph)
+    # def step_set(self, ph, val):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x06)
+    #     self._b.mdio_write(0x9c03, ph)
 
-        vs = struct.pack('<1f', val)
-        self._b.mdio_write(0x9c04, (vs[1] << 8) | vs[0])
-        self._b.mdio_write(0x9c05, (vs[3] << 8) | vs[2])
+    #     vs = struct.pack('<1f', val)
+    #     self._b.mdio_write(0x9c04, (vs[1] << 8) | vs[0])
+    #     self._b.mdio_write(0x9c05, (vs[3] << 8) | vs[2])
 
-        self._b.mdio_write(0x9c01, 4)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+    #     self._b.mdio_write(0x9c01, 4)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
 
-    def step_get(self, ph):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x06)
-        self._b.mdio_write(0x9c03, ph)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+    # def step_get(self, ph):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x06)
+    #     self._b.mdio_write(0x9c03, ph)
+    #     self._b.mdio_write(0x9c01, 2)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
 
-        val1 = self._b.mdio_read(0x9c02)
-        val2 = self._b.mdio_read(0x9c03)
-        b = bytearray()
-        b.append(val1 & 0xff)
-        b.append(val1 >> 8)
-        b.append(val2 & 0xff)
-        b.append(val2 >> 8)
-        step = struct.unpack('<1f', b)[0] 
+    #     val1 = self._b.mdio_read(0x9c02)
+    #     val2 = self._b.mdio_read(0x9c03)
+    #     b = bytearray()
+    #     b.append(val1 & 0xff)
+    #     b.append(val1 >> 8)
+    #     b.append(val2 & 0xff)
+    #     b.append(val2 >> 8)
+    #     step = struct.unpack('<1f', b)[0] 
 
-        return step
+    #     return step
 
-    @property
-    def algo(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x07)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
-        return self._b.mdio_read(0x9c02)
+    # @property
+    # def algo(self):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x07)
+    #     self._b.mdio_write(0x9c01, 1)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
+    #     return self._b.mdio_read(0x9c02)
 
-    @algo.setter
-    def algo(self, val):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x07)
-        self._b.mdio_write(0x9c03, val)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+    # @algo.setter
+    # def algo(self, val):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x07)
+    #     self._b.mdio_write(0x9c03, val)
+    #     self._b.mdio_write(0x9c01, 2)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
 
     def dither_set(self, ch, ph, freq, ampl):
         while not self._b.ddb_idle():

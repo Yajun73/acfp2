@@ -330,10 +330,7 @@ void ABC_Process_Lowpwr(void){
     mod_vby.dval(0);
     //turn-off abc_control.service
     for (int i = 0; i < 6; i++) {
-        if (utils::abc::ABC_Controller::PID == abc_control.algo()) 
-            abc_mzms[i].active(false);
-        else
-            abc_mzms_bf[i].active(false);
+        abc_mzms[i].active(false);
     }
     //clear ad5668 all output
     for(uint8_t i =0;i<8; i++){

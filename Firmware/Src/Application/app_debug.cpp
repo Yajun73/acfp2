@@ -889,31 +889,17 @@ int DDB::abc(uint16_t _9c00) {
             utils::debug::printf("abc start...");
 #endif
             for (int i = 0; i < 6; i++) {
-                if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
-                    if (sta & (1 << i)) {
-                        abc_mzms[i].active(true);
-                    } else {
-                        abc_mzms[i].active(false);
-                    }
+                if (sta & (1 << i)) {
+                    abc_mzms[i].active(true);
                 } else {
-                    if (sta & (1 << i)) {
-                        abc_mzms_bf[i].active(true);
-                    } else {
-                        abc_mzms_bf[i].active(false);
-                    }
+                    abc_mzms[i].active(false);
                 }
             }
         } else if (_regs[1] == 1) {
             uint16_t sta = 0x0;
             for (int i = 0; i < 6; i++) {
-                if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
-                    if (abc_mzms[i].active()) {
-                        sta |= 1 << i;
-                    }
-                } else {
-                    if (abc_mzms_bf[i].active()) {
-                        sta |= 1 << i;
-                    }
+                if (abc_mzms[i].active()) {
+                    sta |= 1 << i;
                 }
             }
             _regs[2] = sta;
@@ -944,18 +930,18 @@ int DDB::abc(uint16_t _9c00) {
             b[1] = _regs[7];
             memcpy(&v, b, 4);
             float out_max = v;
-            if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
-                abc_mzms[ph].range(out_min, out_max);
-            } else {
-                abc_mzms_bf[ph].range(out_min, out_max);
-            }
+            // if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
+            abc_mzms[ph].range(out_min, out_max);
+            // } else {
+            //     abc_mzms_bf[ph].range(out_min, out_max);
+            // }
         } else if (_regs[1] == 2) {
             float out_min, out_max;
-            if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
-                abc_mzms[ph].range(&out_min, &out_max);
-            } else {
-                abc_mzms_bf[ph].range(&out_min, &out_max);
-            }
+            // if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
+            abc_mzms[ph].range(&out_min, &out_max);
+            // } else {
+            //     abc_mzms_bf[ph].range(&out_min, &out_max);
+            // }
             uint16_t b[2];
             memcpy(b, &out_min, 4);
             _regs[2] = b[0];
@@ -966,35 +952,35 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 4;
         }
     } break;
-    case 0x06: /* Step */ {
-        int ph = _regs[3];
-        if (_regs[1] == 4) {
-            float v;
-            uint16_t b[2];
-            b[0] = _regs[4];
-            b[1] = _regs[5];
-            memcpy(&v, b, 4);
-            float step = v;
-            abc_mzms_bf[ph].step(step);
-        } else if (_regs[1] == 2) {
-            float step;
-            step = abc_mzms_bf[ph].step();
-            uint16_t b[2];
-            memcpy(b, &step, 4);
-            _regs[2] = b[0];
-            _regs[3] = b[1];
-            _regs[1] = 2;
-        }
-    } break;
-    case 0x07: /* Algorithm */ {
-        if (_regs[1] == 2) {
-            int algo = _regs[3];
-            abc_control.algo(algo);
-        } else if (_regs[1] == 1) {
-            _regs[2] = abc_control.algo();
-            _regs[1] = 1;
-        }
-    } break;
+    // case 0x06: /* Step */ {
+    //     int ph = _regs[3];
+    //     if (_regs[1] == 4) {
+    //         float v;
+    //         uint16_t b[2];
+    //         b[0] = _regs[4];
+    //         b[1] = _regs[5];
+    //         memcpy(&v, b, 4);
+    //         float step = v;
+    //         abc_mzms_bf[ph].step(step);
+    //     } else if (_regs[1] == 2) {
+    //         float step;
+    //         step = abc_mzms_bf[ph].step();
+    //         uint16_t b[2];
+    //         memcpy(b, &step, 4);
+    //         _regs[2] = b[0];
+    //         _regs[3] = b[1];
+    //         _regs[1] = 2;
+    //     }
+    // } break;
+    // case 0x07: /* Algorithm */ {
+    //     if (_regs[1] == 2) {
+    //         int algo = _regs[3];
+    //         abc_control.algo(algo);
+    //     } else if (_regs[1] == 1) {
+    //         _regs[2] = abc_control.algo();
+    //         _regs[1] = 1;
+    //     }
+    // } break;
     case 0x08: /* Dither Phases */ {
         if (_regs[1] == 5) {
             int ch = _regs[3];
@@ -1040,11 +1026,11 @@ int DDB::abc(uint16_t _9c00) {
     case 0x0b: /* current demod per phase */ {
         int ph = _regs[3];
         float curr_demod;
-        if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
-            curr_demod = abc_mzms[ph].curr_demod();
-        } else {
-            curr_demod = abc_mzms_bf[ph].curr_demod();
-        }
+        // if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
+        curr_demod = abc_mzms[ph].curr_demod();
+        // } else {
+        //     curr_demod = abc_mzms_bf[ph].curr_demod();
+        // }
         uint16_t b[2];
         memcpy(b, &curr_demod, 4);
         _regs[2] = b[0];
@@ -1125,13 +1111,13 @@ int DDB::abc(uint16_t _9c00) {
         } else if (_regs[1] == 1) { /* stage_get_all */
             uint16_t sta = 0x0;
             for (int i = 0; i < 6; i++) {
-                if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
-                    if (abc_mzms[i].stage()) {
-                        sta |= 1 << i;
-                    }
-                } else {
-                    sta |= 1 << i; // abc_mzms_bf[i].stage();
+                // if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
+                if (abc_mzms[i].stage()) {
+                    sta |= 1 << i;
                 }
+                // } else {
+                //     sta |= 1 << i; // abc_mzms_bf[i].stage();
+                // }
             }
             _regs[2] = sta;
             _regs[1] = 1;

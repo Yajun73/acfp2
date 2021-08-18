@@ -63,7 +63,7 @@ namespace utils {
 namespace abc {
 
 constexpr int MAXLENGTH = 70;   //prevalue 256
-constexpr int IIRMAXLENGTH = 700;
+constexpr int IIRMAXLENGTH = 70;
 
 class Timer {
   public:
@@ -190,48 +190,11 @@ class MZ_Controller_PID : public utils::PID {
     int _stage_cnt;
 };
 
-class MZ_Controller_ButterFly {
-  public:
-    MZ_Controller_ButterFly(int ph) : _ph{ph}, _active{false}, _curr_step{1.0f}, _out_min{0.0f}, _out_max{4.0f} {
-        _ch = PH2DCCH_5668[_ph];
-    }
-    ~MZ_Controller_ButterFly() = default;
-
-    static constexpr float MINIMUM_STEP = 5.0f / 65535;
-
-    bool active(void) { return _active; }
-    void active(bool act) { _active = act; };
-
-    float step(void) { return _curr_step; }
-    void step(float _step) { _curr_step = _step; }
-
-    void range(float min, float max) { _out_min = min, _out_max = max; }
-    void range(float *min, float *max) { *min = _out_min, *max = _out_max; }
-
-    float curr_demod(void) { return _curr_demod; }
-
-    void service(void);
-    
-    int get_ph() { return _ph; }
-  private:
-    int _ph;
-    int _ch;
-    bool _active;
-    float _curr_step;
-    float _out_min, _out_max;
-    float _curr_demod;
-
-    void output(float);
-};
-
 class ABC_Controller : public utils::ActiveObject {
   public:
     enum { PID, BUTTERFLY };
     ABC_Controller();
     ~ABC_Controller() = default;
-
-    int algo(void) { return _algo; }
-    void algo(int a) { _algo = a; }
 
     #ifdef DEBUG
     uint64_t _start_ticks;
@@ -241,7 +204,6 @@ class ABC_Controller : public utils::ActiveObject {
   private:
     static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;
     virtual void spin(void);
-    int _algo;
     void check_imc(void);
 };
 
@@ -280,6 +242,6 @@ class ABC_polling : public utils::ActiveObject {
 extern utils::abc::Timer abc_tmr;
 extern utils::abc::Servo abc_servo;
 extern utils::abc::MZ_Controller_PID abc_mzms[];
-extern utils::abc::MZ_Controller_ButterFly abc_mzms_bf[];
+// extern utils::abc::MZ_Controller_ButterFly abc_mzms_bf[];
 extern utils::abc::ABC_Controller abc_control;
 extern utils::abc::ABC_polling abc_polling;

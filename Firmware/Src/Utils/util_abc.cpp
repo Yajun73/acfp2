@@ -903,91 +903,10 @@ void MZ_Controller_PID::y(F32 out) {
 
 F32 MZ_Controller_PID::y(void) { return ad5668.aval(_ch) * 2.0f; }
 
-void MZ_Controller_ButterFly::output(float v) {
-    if (v > _out_max) {
-        v = _out_min + (v - _out_max);
-    } else if (v < _out_min) {
-        v = _out_max - (_out_min - v);
-    }
-    ad5668.aval(_ch, v / 2.0f);
-    // debug_printf("PH #%d => demod %f, output %f v., step = %f.\n", _ph, _curr_demod, v, _curr_step);
-}
-
-void MZ_Controller_ButterFly::service(void) {
-    if (_active) {
-        int d1, d2;
-        switch (_ph) {
-        case 0:
-            d1 = 1, d2 = 2;
-            break;
-        case 1:
-            d1 = 0, d2 = 2;
-            break;
-        case 2:
-            d1 = 0, d2 = 1;
-            break;
-        case 3:
-            d1 = 4, d2 = 5;
-            break;
-        case 4:
-            d1 = 3, d2 = 5;
-            break;
-        case 5:
-            d1 = 3, d2 = 4;
-            break;
-        }
-
-        float amps[3];
-        auto pre_out = 2.0f * ad5668.aval(_ch);
-
-        for (int i = 0; i < 3; i++) {
-            if (i == 1)
-                output(pre_out + _curr_step);
-            else if (i == 2)
-                output(pre_out - _curr_step);
-
-            abc_servo.dither1(d1);
-            abc_servo.dither2(d2);
-            abc_servo.enable_dither(true);
-
-            utils::rtos::delay(BLACKOUT_TIME_IN_MS);
-
-            abc_servo.demod_state(1);
-            while (abc_servo.demod_state())
-                ;
-
-            abc_servo.enable_dither(false);
-
-            F32 sin, cos;
-            if (abc_servo.enable_iir())
-                abc_servo.demod_calc_iir(0, sin, cos);
-            else
-                abc_servo.demod_calc(0, sin, cos);
-            auto amp = sqrt(sin * sin + cos * cos);
-            // // utils::debug::printf("amp = %f, sin = %f, cos = %f\n", amp, sin,
-            //                      cos);
-            amps[i] = amp;
-        }
-
-        if (amps[1] < amps[0] && amps[1] < amps[2]) {
-            output(pre_out + _curr_step);
-            _curr_demod = amps[1];
-        } else if (amps[2] < amps[0] && amps[2] < amps[1]) {
-            output(pre_out - _curr_step);
-            _curr_demod = amps[2];
-        } else {
-            output(pre_out);
-            _curr_demod = amps[0];
-            _curr_step /= 2.0f;
-            if (_curr_step < MINIMUM_STEP)
-                _curr_step = MINIMUM_STEP;
-        }
-    }
-}
 
 ABC_Controller::ABC_Controller()
-    : utils::ActiveObject{"ABC_CTRL", osPriorityNormal, ABC_CTRL_STACKSIZE},
-      _algo{ABC_Controller::PID} {}
+    : utils::ActiveObject{"ABC_CTRL", osPriorityNormal, ABC_CTRL_STACKSIZE}
+    {}
 
 void ABC_Controller::spin(void) {
 #ifdef DEBUG
@@ -996,10 +915,7 @@ void ABC_Controller::spin(void) {
     while (true) {
         for (int i = 0; i < 6; i++) {
             utils::rtos::delay(5);
-            if (_algo == PID)
-                abc_mzms[i].service();
-            else if (_algo == BUTTERFLY)
-                abc_mzms_bf[i].service();
+            abc_mzms[i].service();
         }
     }
 }
@@ -1032,12 +948,8 @@ void ABC_polling::abc_demod_get_all() {
 uint16_t ABC_polling::abc_stage_get_all() {
     uint16_t sta = 0x0;
     for (int i = 0; i < 6; i++) {
-        if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
-            if (abc_mzms[i].stage()) {
-                sta |= 1 << i;
-            }
-        } else {
-            sta |= 1 << i; // abc_mzms_bf[i].stage();
+        if (abc_mzms[i].stage()) {
+            sta |= 1 << i;
         }
     }
     return sta;
