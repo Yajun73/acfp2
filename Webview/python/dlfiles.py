@@ -462,7 +462,9 @@ def set_dlfiles(file_type, dlfilespath, write_mode, dwld_start_address):
  
         # get dsp version from dsp filename ----------------------------
         try:
-            v = dlfilespath_1.lower().replace('flash_image_normal_v', '').replace('_n.bin', '').split('_')
+            # canopus_image_normal_v1_4_0_0_N.bin, deneb_image_normal_v1_4_0_0_N.bin
+            # v = dlfilespath_1.lower().replace('flash_image_normal_v', '').replace('_n.bin', '').split('_')
+            v = dlfilespath_1.lower().split('normal_v')[1].split('_n.')[0].split('_')
             ver = ''
             for i in v:
                 v_tmp = '{:02X}'.format(int(i))

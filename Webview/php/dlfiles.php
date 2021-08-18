@@ -25,7 +25,7 @@
 					<!--<option value="mcu">mcu</option>-->
 					<!--<option value="fpga">fpga</option-->
 					<!-- <option value="dsp">dsp</option> -->
-					<option value="old_config_table" class="<?= $Debug?>">old config table</option>
+				<!-- 	<option value="old_config_table" class="<//?= $Debug?>">old config table</option> -->
 					<option value="config_table" class="<?= $Debug?>">config table</option>
 					<option value="nvr" class="<?= $Debug?>">nvr</option>
 					<option value="dwld">download DSP image to host flash</option>
