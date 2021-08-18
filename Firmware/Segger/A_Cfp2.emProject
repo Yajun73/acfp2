@@ -19,7 +19,7 @@
       arm_target_interface_type="SWD"
       arm_v8M_has_cmse="Yes"
       c_preprocessor_definitions="ARM_MATH_ARMV8MML;INITIALIZE_USER_SECTIONS;LFS_NO_ERROR"
-      c_user_include_directories=".;../Libs/ADuCM410/common;../Libs/CMSIS_5-5.4.0/CMSIS/Core/Include;../Libs/CMSIS_5-5.4.0/CMSIS/Driver/Include;../Libs/CMSIS_5-5.4.0/CMSIS/RTOS2/Include;../Libs/CMSIS_5-5.4.0/CMSIS/DSP/Include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure;../Libs/CMSIS-FreeRTOS-10.3.1/CMSIS/RTOS2/FreeRTOS/include;../Libs/littlefs-2.2.1;../Libs/EasyLogger-2.2.0/easylogger/inc;../Libs/EasyLogger-2.2.0/easylogger/plugins/file;../Libs/EasyLogger-2.2.0/easylogger/plugins/flash;../Libs/EasyFlash-4.1.0/easyflash/inc;../Libs/EasyFlash-4.1.0/easyflash/plugins/types;../Libs/EasyFlash-4.1.0/easyflash/plugins/types/struct2json/inc;../Libs/dsp_libs/lib_canopus;../Libs/dsp_libs/lib_deneb;../Libs/dsp_libs;../Src/Utils/RTOS;../Src/Utils/RTOS/FreeRTOS;../Src/Utils;../Src/MCU;../Src/Board;../Src/IO;../Src/Component;../Src/Application;../Src"
+      c_user_include_directories=".;../Libs/ADuCM410/common;../Libs/CMSIS_5-5.4.0/CMSIS/Core/Include;../Libs/CMSIS_5-5.4.0/CMSIS/Driver/Include;../Libs/CMSIS_5-5.4.0/CMSIS/RTOS2/Include;../Libs/CMSIS_5-5.4.0/CMSIS/DSP/Include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/include;../Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/ARM_CM33_NTZ/non_secure;../Libs/CMSIS-FreeRTOS-10.3.1/CMSIS/RTOS2/FreeRTOS/include;../Libs/littlefs-2.2.1;../Libs/EasyLogger-2.2.0/easylogger/inc;../Libs/EasyLogger-2.2.0/easylogger/plugins/file;../Libs/EasyLogger-2.2.0/easylogger/plugins/flash;../Libs/EasyFlash-4.1.0/easyflash/inc;../Libs/EasyFlash-4.1.0/easyflash/plugins/types;../Libs/EasyFlash-4.1.0/easyflash/plugins/types/struct2json/inc;../Libs/dsp_libs/lib_canopus;../Libs/dsp_libs/lib_deneb;../Libs/dsp_libs;../Src/Utils/ABC;../Src/Utils/RTOS;../Src/Utils/RTOS/FreeRTOS;../Src/Utils;../Src/MCU;../Src/Board;../Src/IO;../Src/Component;../Src/Application;../Src"
       debug_register_definition_file="$(ProjectDir)/ADuCM410/ADuCM410.svd"
       debug_target_connection="J-Link"
       gcc_c_language_standard="c11"
@@ -158,6 +158,23 @@
         </file>
       </folder>
       <folder Name="Utils">
+        <file file_name="../Src/Utils/ABC/util_abc_common.c">
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/ABC/util_abc_common.h">
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/ABC/util_abc_dma.c">
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Utils/ABC/util_abc_gpt.c">
+          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+          <configuration Name="Main Release" build_exclude_from_build="Yes" />
+        </file>
+
         <file file_name="../Src/Utils/util_abc.cpp">
           <configuration Name="Main Debug" build_exclude_from_build="Yes" />
           <configuration Name="Main Release" build_exclude_from_build="Yes" />

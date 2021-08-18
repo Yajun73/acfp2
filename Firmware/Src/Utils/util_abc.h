@@ -112,6 +112,10 @@ class Servo {
     float iir_coeff_gain_P(int);
     float iir_coeff_den0_P(int);
     float iir_coeff_den1_P(int);
+    
+    void AbcType(uint8_t ucType);
+    uint8_t AbcType(void);
+
   private:
     uint16_t _dithers[2][MAXLENGTH];
     int _d1_phase, _d1_idx, _d1_freq;
@@ -138,6 +142,7 @@ class Servo {
     uint16_t usChildAmp;
     uint16_t usParentAmp;
     uint8_t dither_en_now = 0;
+    uint8_t ucAbcFunctionType = 0;
 };
 
 static constexpr int PH2DCCH_5668[6] = {2, 0, 1, 5, 3, 4};
@@ -190,11 +195,48 @@ class MZ_Controller_PID : public utils::PID {
     int _stage_cnt;
 };
 
+// class MZ_Controller_ButterFly {
+//   public:
+//     MZ_Controller_ButterFly(int ph) : _ph{ph}, _active{false}, _curr_step{1.0f}, _out_min{0.0f}, _out_max{4.0f} {
+//         _ch = PH2DCCH_5668[_ph];
+//     }
+//     ~MZ_Controller_ButterFly() = default;
+
+//     static constexpr float MINIMUM_STEP = 5.0f / 65535;
+
+//     bool active(void) { return _active; }
+//     void active(bool act) { _active = act; };
+
+//     float step(void) { return _curr_step; }
+//     void step(float _step) { _curr_step = _step; }
+
+//     void range(float min, float max) { _out_min = min, _out_max = max; }
+//     void range(float *min, float *max) { *min = _out_min, *max = _out_max; }
+
+//     float curr_demod(void) { return _curr_demod; }
+
+//     void service(void);
+    
+//     int get_ph() { return _ph; }
+//   private:
+//     int _ph;
+//     int _ch;
+//     bool _active;
+//     float _curr_step;
+//     float _out_min, _out_max;
+//     float _curr_demod;
+
+//     void output(float);
+// };
+
 class ABC_Controller : public utils::ActiveObject {
   public:
-    enum { PID, BUTTERFLY };
+    // enum { PID, BUTTERFLY };
     ABC_Controller();
     ~ABC_Controller() = default;
+
+    // int algo(void) { return _algo; }
+    // void algo(int a) { _algo = a; }
 
     #ifdef DEBUG
     uint64_t _start_ticks;
@@ -204,6 +246,7 @@ class ABC_Controller : public utils::ActiveObject {
   private:
     static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;
     virtual void spin(void);
+    // int _algo;
     void check_imc(void);
 };
 

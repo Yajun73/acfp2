@@ -77,7 +77,7 @@ from chameleon.imc import IMC
 
 
 b = Broker()
-b.port='COM13'
+b.port='COM22'
 flash = Flash(b)
 upgrade = Upgrade(b)
 i2c1 = I2C1(b)
