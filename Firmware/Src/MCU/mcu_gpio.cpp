@@ -282,22 +282,22 @@ void EXT_INT_Initialize() {
     NVIC_EnableIRQ(EINT8_IRQn);
     // NVIC_SetPriority(EINT8_IRQn, 1);    //move to main-abc
 
-    //PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)
-    DioCfgPin(pADI_GPIO2, PIN0, P2_0_PLA8_IN);
+    // //PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)
+    // DioCfgPin(pADI_GPIO2, PIN0, P2_0_PLA8_IN);
 
-    PlaClkCfg(ENUM_PLA_PLA_CLK_BLOCK1_PCLK0, ENUM_PLA_PLA_CLK_BLOCK1_PCLK0);
-    PlaConfig(  8,                                                                  // element 8 config
-                ((ENUM_PLA_PLA_ELEM_N__MUX0_ELEM0 << BITP_PLA_PLA_ELEM_N__MUX0) |   // element 0(no used)           Mux for Even Element Feedback
-                (ENUM_PLA_PLA_ELEM_N__MUX1_ELEM1 << BITP_PLA_PLA_ELEM_N__MUX1) |    // element 1(no used)           Mux for Odd Element Feedback 
-                (ENUM_PLA_PLA_ELEM_N__MUX2_MMR << BITP_PLA_PLA_ELEM_N__MUX2) |      // PLA_DINx Input. ---> A       Mux Between PLA_DINx Register or Even Feedback.
-                (ENUM_PLA_PLA_ELEM_N__MUX3_GPIO << BITP_PLA_PLA_ELEM_N__MUX3) |     // GPIO Input. ---> B           Mux Between GPIO Bus Input or Odd Feedback Input.
-                (ENUM_PLA_PLA_ELEM_N__TBL_FUN_AND << BITP_PLA_PLA_ELEM_N__TBL) |    // A AND B,                     Lookup Table Configuration
-                ENUM_PLA_PLA_ELEM_N__MUX4_BYPASS));                                 // Bypass Output.               Flip Flop Output 
+    // PlaClkCfg(ENUM_PLA_PLA_CLK_BLOCK1_PCLK0, ENUM_PLA_PLA_CLK_BLOCK1_PCLK0);
+    // PlaConfig(  8,                                                                  // element 8 config
+    //             ((ENUM_PLA_PLA_ELEM_N__MUX0_ELEM0 << BITP_PLA_PLA_ELEM_N__MUX0) |   // element 0(no used)           Mux for Even Element Feedback
+    //             (ENUM_PLA_PLA_ELEM_N__MUX1_ELEM1 << BITP_PLA_PLA_ELEM_N__MUX1) |    // element 1(no used)           Mux for Odd Element Feedback 
+    //             (ENUM_PLA_PLA_ELEM_N__MUX2_MMR << BITP_PLA_PLA_ELEM_N__MUX2) |      // PLA_DINx Input. ---> A       Mux Between PLA_DINx Register or Even Feedback.
+    //             (ENUM_PLA_PLA_ELEM_N__MUX3_GPIO << BITP_PLA_PLA_ELEM_N__MUX3) |     // GPIO Input. ---> B           Mux Between GPIO Bus Input or Odd Feedback Input.
+    //             (ENUM_PLA_PLA_ELEM_N__TBL_FUN_AND << BITP_PLA_PLA_ELEM_N__TBL) |    // A AND B,                     Lookup Table Configuration
+    //             ENUM_PLA_PLA_ELEM_N__MUX4_BYPASS));                                 // Bypass Output.               Flip Flop Output 
 
-    PlaIntCfg(0, 1, 8);  // Index:IRQ(0-3); en:enable(1),disable(0); src:element8
-    // NVIC_SetPriority(PLA0_IRQn, 3); //PLA0-->IRQ0-1,PLA1-->IRQ2-3 //move to main-abc
-    NVIC_EnableIRQ(PLA0_IRQn);
-    pADI_PLA->PLA_DIN0 |= (1<<8);    //enable E8_INT by PLA_DINx Input High
+    // PlaIntCfg(0, 1, 8);  // Index:IRQ(0-3); en:enable(1),disable(0); src:element8
+    // // NVIC_SetPriority(PLA0_IRQn, 3); //PLA0-->IRQ0-1,PLA1-->IRQ2-3 //move to main-abc
+    // NVIC_EnableIRQ(PLA0_IRQn);
+    // pADI_PLA->PLA_DIN0 |= (1<<8);    //enable E8_INT by PLA_DINx Input High
 }
 
 void ABC_Process_Lowpwr(void){
@@ -417,11 +417,11 @@ void Ext_Int8_Handler(void) {
 }
 
 //PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)
-void PLA0_Int_Handler(void) {  
-    pADI_PLA->PLA_DIN0 &= ~(1<<8);      //disable E8_INT by PLA_DINx Input Low
-    // pADI_PLA->PLA_DIN0 |= (1<<8);    //enable E8_INT by PLA_DINx Input High
-    //TODO
-}
+// void PLA0_Int_Handler(void) {  
+//     pADI_PLA->PLA_DIN0 &= ~(1<<8);      //disable E8_INT by PLA_DINx Input Low
+//     // pADI_PLA->PLA_DIN0 |= (1<<8);    //enable E8_INT by PLA_DINx Input High
+//     //TODO
+// }
 #endif
 }  //end of extern C
 

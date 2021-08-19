@@ -1014,13 +1014,9 @@ void ABC_polling::abc_demod_get_all() {
 uint16_t ABC_polling::abc_stage_get_all() {
     uint16_t sta = 0x0;
     for (int i = 0; i < 6; i++) {
-        // if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
         if (abc_mzms[i].stage()) {
             sta |= 1 << i;
         }
-        // } else {
-        //     sta |= 1 << i; // abc_mzms_bf[i].stage();
-        // }
     }
     return sta;
 }

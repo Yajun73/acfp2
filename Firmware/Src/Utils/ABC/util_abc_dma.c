@@ -107,7 +107,7 @@ void AbcDma_DacSingleInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,u
     NVIC_EnableIRQ(DMA_TRIG0_IRQn);
     NVIC_SetPriority(DMA_TRIG0_IRQn,4);
 
-    DioCfgPin(pADI_GPIO0,PIN5,P0_5_PLA3_OUT);
+    // DioCfgPin(pADI_GPIO0,PIN5,P0_5_PLA3_OUT);
     pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN0;//channel 0 eanbled
 
     //element 3 setup

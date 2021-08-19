@@ -136,7 +136,7 @@ int main(int argc, char *argv[]) {
     NVIC_SetPriority(I2C2M_IRQn, 2);    //ad5274(vga)       29
     //EXint 
     NVIC_SetPriority(EINT8_IRQn, 2);    //MCU_INT1          9
-    NVIC_SetPriority(PLA0_IRQn, 2);     // LOWpwr           30
+    // NVIC_SetPriority(PLA0_IRQn, 2);     // LOWpwr           30
     //Polling-ADC
     NVIC_SetPriority(SEQ_IRQn, 3);      //adc               67
     //Polling                                                                                                                               
