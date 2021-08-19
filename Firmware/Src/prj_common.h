@@ -87,11 +87,15 @@
 #error "Error dsp type"
 #endif
 
+
+
 #if defined(MCU_MAIN)
 #define HAS_LOGGER 0
 #elif defined(MCU_ABC)
 #define HAS_LOGGER 0
 #endif
+
+#define HAS_IMC_PIN 1
 
 #if defined(MCU_MAIN)
 #define HAS_DSP_DELAY 1

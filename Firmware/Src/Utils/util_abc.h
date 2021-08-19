@@ -247,7 +247,7 @@ class ABC_Controller : public utils::ActiveObject {
     static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;
     virtual void spin(void);
     // int _algo;
-    void check_imc(void);
+    // void check_imc(void);
 };
 
 class ABC_polling : public utils::ActiveObject {

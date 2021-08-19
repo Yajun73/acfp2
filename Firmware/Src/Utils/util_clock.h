@@ -132,6 +132,7 @@ class hrc {
     void wait_us(int);
     void sync(void);
     uint64_t gettime_diff(uint64_t start);
+    void delay(uint32_t ms);
     static constexpr int US_IN_TICKS = 5;
     static constexpr int MS_TICKS =  5000;
     static constexpr int SEC_TICKS =  5000000;

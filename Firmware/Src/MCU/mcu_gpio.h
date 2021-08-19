@@ -169,8 +169,11 @@ class Pin {
 
 void GPIO_Initialize(void);
 void EXT_INT_Initialize();
+void set_imc_idle();
+bool imc_is_busy();
 #if defined(MCU_ABC)
 void ABC_Process_Lowpwr(void);
+void set_imc_busy();
 #endif
 }  // namespace gpio
 }  // namespace mcu

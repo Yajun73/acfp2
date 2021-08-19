@@ -49,6 +49,26 @@
 namespace app {
 namespace debug {
 
+#define DDB_STATUS_IDLE 0x00
+#define DDB_STATUS_CMD_COMPLETED_SUCCEED 0x01
+#define DDB_STATUS_CMD_IN_PROGRESS 0x02
+#define DDB_STATUS_CMD_FAILED 0x03 // bit 15-8: status, bit 7-0: fail reason
+
+#define DDB_IDLE_MESSAGE_READY_FOR_HOST_CMD 0x01
+#define DDB_CCS_MESSAGE_NO_SPECIFIC_MSG 0x01
+#define DDB_CIP_MESSAGE_CMD_EXEC 0x03
+
+#define DDB_CF_MESSAGE_DDB_LENGTH_ERR 1
+#define DDB_CF_MESSAGE_UNKNOWN_CMD 2
+#define DDB_CF_MESSAGE_CMD_CHECKING_ERR 3
+#define DDB_CF_MESSAGE_CMD_CHECKING_TIMEOUT 4
+#define DDB_CF_MESSAGE_CRC_ERR 5
+#define DDB_CF_MESSAGE_PASSWORD_ERR 6
+#define DDB_CF_MESSAGE_CMD_EXEC_ERR 0b10000 // 0x10
+
+#define DDB_CMD_DECODE_OK 0
+#define DDB_CMD_DECODE_ERR 1
+
 class DDB : public utils::ActiveObject {
   public:
 
@@ -156,16 +176,14 @@ class DDB : public utils::ActiveObject {
 
     // utils::rtos::message_queue _mq;
 
-    DDB_STATUS _ddb_status;
-    uint8_t _ddb_msg;
+    // DDB_STATUS _ddb_status;
+    // uint8_t _ddb_msg;
     bool crcConsist = true;
 };
 
 } // namespace debug
 } // namespace app
 
-#if defined(MCU_MAIN)
+
 extern app::debug::DDB sys_ddbg;  //sys_ddbg
-#else
-extern app::debug::DDB task_ddbg;
-#endif
+

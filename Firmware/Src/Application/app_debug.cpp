@@ -100,6 +100,43 @@ static uint16_t global_ddb_put_val = 0;
 
 uint16_t DDB::_regs[DDB::DDB_SIZE];
 
+DDB::DDB()
+    : utils::ActiveObject{"DDB", osPriorityRealtime, DDB_STACKSIZE} {
+    initialize();
+}
+
+void DDB::initialize() {
+    _regs[0] = DDB_STATUS_IDLE << 8 | DDB_IDLE_MESSAGE_READY_FOR_HOST_CMD;
+}
+
+void DDB::spin() {
+    uint64_t epoch = epoch = ::sys_hrc.current();
+    uint64_t span;
+    uint16_t val;
+    while (true) {
+        if (global_ddb_put_flag) {
+            val = global_ddb_put_val;
+            global_ddb_put_flag = false;
+            sys_ddbg.cmdDecode(val);
+#if HAS_IMC_PIN && defined(MCU_ABC)
+            mcu::gpio::set_imc_idle();
+#endif
+        } else {
+#if defined(MCU_MAIN)
+            utils::rtos::delay(1);
+#elif defined(MCU_ABC)
+//#ifdef DEBUG_RTOS
+//            print_RtosTask_status();
+//            utils::rtos::delay(1000);
+//#endif
+             //utils::rtos::delay(1);
+             vTaskDelay(1);     // osDelay() return osErrorISR
+#endif
+        
+        }
+    }
+}
+
 bool DDB::within(uint16_t addr) {
     return (addr >= DDB_BASEADDR) && (addr < DDB_BASEADDR + DDB_SIZE);
 };
@@ -108,7 +145,13 @@ void DDB::write(uint16_t addr, uint16_t val) {
     if (DDB_BASEADDR != addr) {
         _regs[addr - DDB_BASEADDR] = val;
     } else {
-        _regs[0] = DDB_INPROCESS;
+        if ((val >> 8) <= 3) { // command id should not equal ddb status, DDB_CMD_CODE: 0x0exx 0x0fxx
+            return;
+        }
+#if HAS_IMC_PIN && defined(MCU_ABC)
+        mcu::gpio::set_imc_busy();
+#endif
+        _regs[0] = DDB_STATUS_CMD_IN_PROGRESS << 8 | DDB_CIP_MESSAGE_CMD_EXEC; //  0x0203;
         global_ddb_put_val = val;
         global_ddb_put_flag = true; 
     }
@@ -116,13 +159,16 @@ void DDB::write(uint16_t addr, uint16_t val) {
 
 uint16_t DDB::read(uint16_t addr) {
     uint16_t val = _regs[addr - DDB_BASEADDR];
+#if HAS_IMC_PIN && defined(MCU_ABC)
+    //imc-abc don't change 0x9c00 val
+#else
     if (DDB_BASEADDR == addr) {
-        DDB_STATUS status = static_cast<DDB_STATUS>(_regs[0] >> 8);
-        if (DDB_STATUS::CMD_COMPLETED_SUCCEED == status ||
-            DDB_STATUS::CMD_FAILED == status) {
-            _regs[0] = DDB_IDLE;
+        uint8_t ddb_status = _regs[0] >> 8;
+        if (ddb_status == DDB_STATUS_CMD_COMPLETED_SUCCEED || ddb_status == DDB_STATUS_CMD_FAILED) {
+            _regs[0] = DDB_STATUS_IDLE << 8 | DDB_IDLE_MESSAGE_READY_FOR_HOST_CMD; // 0x0001
         }
     }
+#endif 
     return val;
 }
 
@@ -131,12 +177,108 @@ void DDB::swap_big_endian_to_little(uint16_t addr, uint16_t len) {
         _regs[addr + i] = ((_regs[addr + i] & 0xff) << 8) | (_regs[addr + i] >> 8);
     }
 }
-void DDB::initialize(){
-    _ddb_status = DDB_STATUS::IDLE;
-    _ddb_msg = (uint8_t)DDB_IDLE_MESSAGE::READY_FOR_HOST_CMD;
-    _regs[0] = DDB_IDLE; // DDB Status: bit9-8=0b00 Idle, DDB Message:
-                        // bit7-0=0b01 Ready for host command
+
+void DDB::cmdDecode(uint16_t val) {
+    // if (CRC_EN) {
+    //     uint16_t len = _regs[1] + 2;
+    //     uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
+    //     for (int i = 0; i < len; i++) {
+    //         crc_accum = Crc32_16bit(crc_accum, _regs, len);
+    //     }
+    //     if (((crc_accum & 0xFFFF) == _regs[len - 1]) && ((crc_accum >> 16) == _regs[len - 2])) { // CRC consistence
+    //         crcConsist = true;
+    //     } else {
+    //         crcConsist = false;
+    //     }
+    // }
+#if defined(MCU_MAIN)
+    if (val >> 15 & 1) { // bit15: FORWARD_FLAG, forward ddb command to slave
+        if (imc_master.forward_to_slave(val & 0x7fff)) {
+            _regs[0] = DDB_STATUS_CMD_COMPLETED_SUCCEED << 8 | DDB_CCS_MESSAGE_NO_SPECIFIC_MSG;
+        } else {
+            _regs[0] = DDB_STATUS_CMD_FAILED << 8 | DDB_CF_MESSAGE_CMD_EXEC_ERR;
+        }
+        return;
+    }
+#endif
+    // if (crcConsist) {
+    // _regs[0] = ((uint8_t)DDB_STATUS::CMD_IN_PROGRESS << 8) | ((uint8_t)DDB_CIP_MESSAGE::CMD_EXEC);
+    int ret = 0;
+    switch ((DDB_CMD_CODE)val) {
+    case DDB_CMD_CODE::I2C2:
+        ret = i2c2();
+        break;
+    case DDB_CMD_CODE::SPI:
+        ret = spi();
+        break;
+    case DDB_CMD_CODE::IMC:
+        ret = imc();
+        break;
+    case DDB_CMD_CODE::VERSION:
+        ret = ver();
+        break;
+    case DDB_CMD_CODE::DIN:
+        ret = din();
+        break;
+    case DDB_CMD_CODE::DOUT:
+        ret = dout();
+        break;
+    case DDB_CMD_CODE::AIN:
+        ret = ain();
+        break;
+    case DDB_CMD_CODE::AOUT:
+        ret = aout();
+        break;
+    case DDB_CMD_CODE::FLASH:
+        ret = flash();
+        break;
+    case DDB_CMD_CODE::DSP:
+        ret = dsp();
+        break;
+    case DDB_CMD_CODE::ABC:
+        ret = abc(val);
+        break;
+    case DDB_CMD_CODE::LASER:
+        ret = laser();
+        break;
+    case DDB_CMD_CODE::APC:
+        ret = apc_x();
+        break;
+#if defined(MCU_MAIN) && TRACE_TONE_EN
+    case DDB_CMD_CODE::TRACE_TONE:
+        ret = trace_tone_x();
+        break;
+#endif
+    case DDB_CMD_CODE::CDM:
+        ret = cdm(val);
+        break;
+    case DDB_CMD_CODE::LTC:
+        ret = ltc();
+        break;
+#if defined(MCU_ABC)
+    case DDB_CMD_CODE::UPGRADE:
+        ret = upgrade();
+        break;
+    case DDB_CMD_CODE::ABC_MCU:
+        ret = abc_mcu();
+        break;
+#endif
+    default:    //CMD_CODE_ERR
+        ret = -1;
+        break;
+    }
+    if (ret > 0) { // CMD_EXEC_ERR
+        _regs[0] = DDB_STATUS_CMD_FAILED << 8 | DDB_CF_MESSAGE_CMD_EXEC_ERR;
+    } else if (ret < 0) {   //CMD_CODE_ERR
+        _regs[0] = DDB_STATUS_CMD_FAILED << 8 | DDB_CF_MESSAGE_UNKNOWN_CMD;
+    } else { // DDB_CMD_DECODE_OK
+        _regs[0] = DDB_STATUS_CMD_COMPLETED_SUCCEED << 8 | DDB_CCS_MESSAGE_NO_SPECIFIC_MSG;
+    }
+    // } else {
+    //     _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) | ((uint8_t)DDB_CF_MESSAGE::CRC_ERR);
+    // }
 }
+
 #if defined(MCU_MAIN)
 int DDB::i2c2() {
     utils::debug::printf("i2c2.\n");
@@ -785,24 +927,7 @@ int DDB::dsp() {
 #if defined(MCU_MAIN)
 int DDB::abc(uint16_t _9c00) {
     // utils::debug::printf("ABC.\n");
-    imc_master.mutex_acquire();
-    while (!imc_master.idle())
-        ;
-    for (int i = 0; i < _regs[1]; i++) {
-        imc_master.regw(0x9c02 + i, _regs[2 + i]);
-    }
-    imc_master.regw(0x9c01, _regs[1]);
-    imc_master.regw(0x9c00, _9c00);
-    //    utils::rtos::delay(1000);
-    while (imc_master.cip())
-        ;
-    int len = imc_master.regr(0x9c01);
-    for (int i = 0; i < len; i++) {
-        _regs[2 + i] = imc_master.regr(0x9c02 + i);
-        // utils::debug::printf("regs[%04x] = %04x\n", 2 + i, _regs[2 + i]);
-    }
-    _regs[1] = len;
-    imc_master.mutex_release();
+    imc_master.forward_to_slave(_9c00);
     return 0;
 }
 #elif defined(MCU_ABC)
@@ -1295,22 +1420,19 @@ int DDB::cdm(uint16_t _9c00) {
     //     _regs[7] = b[1];
     //     _regs[1] = 6;
     // } break;
+    case 0x08: { //IMC_CDM_DRV register
+        utils::imc::IMC_CDM_DRV imc_cdm_drv;
+        if (0x02 /* READ */ == _regs[1]) {
+            _regs[2] = imc_cdm_drv.regr(_regs[3]);
+            _regs[1] = 1;
+        } else if (0x03 /* WRITE */ == _regs[1]) {
+            uint32_t regv = _regs[3] << 16 | _regs[4];
+            imc_cdm_drv.regw(regv);
+            _regs[1] = 0;
+        }
+    } break;
     default: {
-        imc_master.mutex_acquire();
-        while (!imc_master.idle())
-            ;
-        for (int i = 0; i < _regs[1]; i++) {
-            imc_master.regw(0x9c02 + i, _regs[2 + i]);
-        }
-        imc_master.regw(0x9c01, _regs[1]);
-        imc_master.regw(0x9c00, _9c00);
-        while (imc_master.cip())
-            ;
-        for (int i = 0; i < imc_master.regr(0x9c01); i++) {
-            _regs[2 + i] = imc_master.regr(0x9c02 + i);
-        }
-        _regs[1] = imc_master.regr(0x9c01);
-        imc_master.mutex_release();
+        imc_master.forward_to_slave(_9c00);
     } break;
     }
     return 0;
@@ -1409,29 +1531,30 @@ int DDB::ltc() {
         ltc3884.Initialize();
         _regs[1] = 0;
     } break;
+#if 1
+    case 6: { // clear MDIO.ReadyFlag  0xb050.bit15
+        sys_msa.internal_write_bit(0xB050, 15, 1);
+        _regs[1] = 0;
+    } break;
+
+#endif
     default:
         _regs[1] = 0;
         break;
     }
 #endif
-    return 0;
+    return DDB_CMD_DECODE_OK;
 }
 #elif defined(MCU_ABC)
 int DDB::ltc() {
     // utils::debug::printf("Ltc3884.\n");
     _regs[1] = 0;
-    return 0;
+    return DDB_CMD_DECODE_OK;
 }
 #endif
 
 
-#if defined(MCU_MAIN)
-int DDB::upgrade() {
-    // utils::debug::printf("Upgrade.\n");
-    _regs[1] = 0;
-    return 0;
-}
-#elif defined(MCU_ABC)
+#if defined(MCU_ABC)
 int DDB::upgrade() {
     // utils::debug::printf("Upgrade.\n");
     uint16_t regAddr;
@@ -1708,19 +1831,6 @@ int DDB::apc_x() { // uint16_t _9c00
 }
 #endif
 
-#if defined (DEBUG_RTOS)
-void DDB::print_RtosTask_status(){
-    char tasks_buf[512];
-    memset(tasks_buf, 0, 512);
-    strcat((char *)tasks_buf, "Task_name\tStatus\tPrio\tStack\tID\r\n" );
-    strcat((char *)tasks_buf, "---------------------------------------------\r\n");
-    vTaskList((char *)(tasks_buf + strlen(tasks_buf)));
-    strcat((char *)tasks_buf, "\r\n---------------------------------------------\r\n");
-    strcat((char *)tasks_buf, "X: RUNNING, B: Blocked, R: Ready, D: Deleted, S: Suspended\r\n");
-    debug_printf("%s",tasks_buf);
-}
-#endif
-
 #if defined(MCU_MAIN)
 #if TRACE_TONE_EN    
 int DDB::trace_tone_x() {
@@ -1821,220 +1931,22 @@ int DDB::trace_tone_x() {
     return 0;
 }
 #endif //TRACE_TONE_EN
+
+#if defined (DEBUG_RTOS)
+void DDB::print_RtosTask_status(){
+    char tasks_buf[512];
+    memset(tasks_buf, 0, 512);
+    strcat((char *)tasks_buf, "Task_name\tStatus\tPrio\tStack\tID\r\n" );
+    strcat((char *)tasks_buf, "---------------------------------------------\r\n");
+    vTaskList((char *)(tasks_buf + strlen(tasks_buf)));
+    strcat((char *)tasks_buf, "\r\n---------------------------------------------\r\n");
+    strcat((char *)tasks_buf, "X: RUNNING, B: Blocked, R: Ready, D: Deleted, S: Suspended\r\n");
+    debug_printf("%s",tasks_buf);
+}
+#endif  //DEBUG_RTOS
+
 #endif //MCU_MAIN
 
 
-#if defined(MCU_MAIN)
-void DDB::cmdDecode(uint16_t val) {
-    if (CRC_EN) {
-        uint16_t len = _regs[1] + 2;
-        uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
-        for (int i = 0; i < len; i++) {
-            crc_accum = Crc32_16bit(crc_accum, _regs, len);
-        }
-        if (((crc_accum & 0xFFFF) == _regs[len - 1]) && ((crc_accum >> 16) == _regs[len - 2])) { // CRC consistence
-            crcConsist = true;
-        } else {
-            crcConsist = false;
-        }
-    }
-    if (crcConsist) {
-        _regs[0] = ((uint8_t)DDB_STATUS::CMD_IN_PROGRESS << 8) | ((uint8_t)DDB_CIP_MESSAGE::CMD_EXEC);
-        int ret = 0;
-        switch ((DDB_CMD_CODE)val) {
-        case DDB_CMD_CODE::I2C2:
-            ret = i2c2();
-            break;
-        case DDB_CMD_CODE::SPI:
-            ret = spi();
-            break;
-        case DDB_CMD_CODE::IMC:
-            ret = imc();
-            break;
-        case DDB_CMD_CODE::VERSION:
-            ret = ver();
-            break;
-        case DDB_CMD_CODE::DIN:
-            ret = din();
-            break;
-        case DDB_CMD_CODE::DOUT:
-            ret = dout();
-            break;
-        case DDB_CMD_CODE::AIN:
-            ret = ain();
-            break;
-        case DDB_CMD_CODE::AOUT:
-            ret = aout();
-            break;
-        case DDB_CMD_CODE::FLASH:
-            ret = flash();
-            break;
-        case DDB_CMD_CODE::DSP:
-            ret = dsp();
-            break;
-        case DDB_CMD_CODE::ABC:
-            ret = abc(val);
-            break;
-        case DDB_CMD_CODE::LASER:
-            ret = laser();
-            break;
-        case DDB_CMD_CODE::APC:
-            ret = apc_x();
-            break;
-#if TRACE_TONE_EN
-        case DDB_CMD_CODE::TRACE_TONE:
-            ret = trace_tone_x();
-            break;
-#endif
-        // case DDB_CMD_CODE::CFG:
-        //     ret = cfg_x();
-        //     break;
-        // case DDB_CMD_CODE::LOG:
-        //     ret = log_x();
-        //     break;
-        case DDB_CMD_CODE::CDM:
-            ret = cdm(val);
-            break;
-        case DDB_CMD_CODE::LTC:
-            ret = ltc();
-            break;
-        default:
-            ret = -1;
-        }
-        if (ret > 0) {
-            _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) |
-                       ((uint8_t)DDB_CF_MESSAGE::CMD_EXEC_ERR);
-        } else if (ret < 0) {
-            _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) |
-                       ((uint8_t)DDB_CF_MESSAGE::UNKNOWN_CMD);
-        } else {
-            _regs[0] = ((uint8_t)DDB_STATUS::CMD_COMPLETED_SUCCEED << 8) |
-                       ((uint8_t)DDB_CCS_MESSAGE::NO_SPECIFIC_MSG);
-        }
-    } else {
-        _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) | ((uint8_t)DDB_CF_MESSAGE::CRC_ERR);
-    }
-}
-
-DDB::DDB()
-    : utils::ActiveObject{"DDB", osPriorityRealtime, DDB_STACKSIZE}
-    //,_mq{1, 2, nullptr} 
-{
-    initialize();
-}
-
-void DDB::spin() {
-
-    uint64_t epoch = epoch = ::sys_hrc.current();
-    uint64_t span;
-    uint16_t val;
-    while (true) {
-        if (global_ddb_put_flag) {
-            val = global_ddb_put_val;
-            global_ddb_put_flag = false;
-            sys_ddbg.cmdDecode(val);
-        } else {
-            utils::rtos::delay(1);
-        }
-    }
-}
-#elif defined(MCU_ABC)
-void DDB::spin() {
-
-    uint64_t epoch = epoch = ::sys_hrc.current();
-    uint64_t span;
-    uint16_t val;
-    while (true) {
-        if (global_ddb_put_flag) {
-            val = global_ddb_put_val;
-            global_ddb_put_flag = false;
-            task_ddbg.cmdDecode(val);
-        } else {
-//#ifdef DEBUG_RTOS
-//            print_RtosTask_status();
-//            utils::rtos::delay(1000);
-//#endif
-             //utils::rtos::delay(1);
-             vTaskDelay(1);     // osDelay() return osErrorISR
-        }
-    }
-}
-
-void DDB::cmdDecode(uint16_t val) {
-    int ret = 0;
-    switch ((DDB_CMD_CODE)val) {
-    case DDB_CMD_CODE::I2C2:
-        ret = i2c2();
-        break;
-    case DDB_CMD_CODE::SPI:
-        ret = spi();
-        break;
-    case DDB_CMD_CODE::IMC:
-        ret = imc();
-        break;
-    case DDB_CMD_CODE::VERSION:
-        ret = ver();
-        break;
-    case DDB_CMD_CODE::DIN:
-        ret = din();
-        break;
-    case DDB_CMD_CODE::DOUT:
-        ret = dout();
-        break;
-    case DDB_CMD_CODE::AIN:
-        ret = ain();
-        break;
-    case DDB_CMD_CODE::AOUT:
-        ret = aout();
-        break;
-    case DDB_CMD_CODE::FLASH:
-        ret = flash();
-        break;
-    case DDB_CMD_CODE::DSP:
-        ret = dsp();
-        break;
-    case DDB_CMD_CODE::ABC:
-        ret = abc(val);
-        break;
-    case DDB_CMD_CODE::LASER:
-        ret = laser();
-        break;
-    // case DDB_CMD_CODE::LOG:
-    //     ret = log_x();
-    //     break;
-    case DDB_CMD_CODE::CDM:
-        ret = cdm(val);
-        break;
-    case DDB_CMD_CODE::LTC:
-        ret = ltc();
-        break;
-    case DDB_CMD_CODE::UPGRADE:
-        ret = upgrade();
-        break;
-    case DDB_CMD_CODE::ABC_MCU:
-        ret = abc_mcu();
-        break;
-    default:
-        ret = -1;
-    }
-    if (ret > 0) {
-        _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) |
-                    ((uint8_t)DDB_CF_MESSAGE::CMD_EXEC_ERR);
-    } else if (ret < 0) {
-        _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) |
-                    ((uint8_t)DDB_CF_MESSAGE::UNKNOWN_CMD);
-    } else {
-        _regs[0] = ((uint8_t)DDB_STATUS::CMD_COMPLETED_SUCCEED << 8) |
-                    ((uint8_t)DDB_CCS_MESSAGE::NO_SPECIFIC_MSG);
-    }
-}
-
-DDB::DDB()
-    : utils::ActiveObject{"DDB", osPriorityRealtime, DDB_STACKSIZE}
-    //,_mq{1, 2, nullptr} 
-{
-    initialize();
-}
-#endif
 } // namespace debug
 } // namespace app

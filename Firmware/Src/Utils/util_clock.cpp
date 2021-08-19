@@ -148,6 +148,16 @@ uint64_t hrc::gettime_diff(uint64_t start) {
     return diff;
 }
 
+void hrc::delay(uint32_t ms) {
+    if (ms != 0) {
+        if (utils::rtos::kernel::state() == osKernelRunning) {
+            utils::rtos::delay(ms);
+        } else {
+            wait_us(ms * 1000);
+        }
+    }
+}
+
 //hrc sys_hrc(pADI_TMR2);
 
 } // namespace clock

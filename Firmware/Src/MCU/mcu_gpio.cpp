@@ -73,7 +73,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO1, PIN7, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},        // LINE_LOS,        // P1.7 1v8
     
     {pADI_GPIO2, PIN0, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // MCU_INT_MAIN,    // P2.0     connected to MCU_INT_SLAVE
-    {pADI_GPIO2, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},           // MCU_INT2_MAIN,   // P2.2
+    {pADI_GPIO2, PIN2, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},        // MCU_INT2_MAIN,   // P2.2     imc_busy  high:busy  low: idle
     {pADI_GPIO2, PIN7, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL2,       // P2.7
 
     {pADI_GPIO3, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // MCU1_SPI2_CS2,   // P3.3
@@ -97,29 +97,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO5, PIN6, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // INNER_RST2,      // P5.6
 
 };
-// EXINT_SETUP_Type gExIntSetup = 
-// {
-//    .exIntChan[0] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq0
-//    .exIntChan[1] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq1
-//    .exIntChan[2] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 1}, //Enable irq2
-//    .exIntChan[3] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq3 
-//    .exIntChan[4] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq4
-//    .exIntChan[5] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq5
-//    .exIntChan[6] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq6
-//    .exIntChan[7] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq7 
-//    .exIntChan[8] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq8
-//    .exIntChan[9] = {.irqMode = ENUM_ALWAYS_ON_EI0CFG_IRQ0MDE_RISEORFALL, 
-//                     .irqEn = 0}, //disable irq9 
-// };
+
 #elif defined(MCU_ABC)
 
 static gpio_cfg_t gpio_cfgs[] = {
@@ -133,7 +111,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO1, PIN5, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // EN_TEC           // P1.5    1=en,0=dis
     
     {pADI_GPIO2, PIN0, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // LOW_PWR_SLAVE,   // P2.0    0:Lowpwr 1:pwr on
-    {pADI_GPIO2, PIN2, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // MCU_INT2_SLAVE,           // P2.2
+    {pADI_GPIO2, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // MCU_INT2_SLAVE,  // P2.2    imc_busy  high:busy  low: idle
     {pADI_GPIO2, PIN5, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},           // AD5274_RST_N,    // P2.5    1 = not reset,  0 = reset
     {pADI_GPIO2, PIN7, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // MCU2_SPI2_CS,    // P2.7
 
@@ -298,6 +276,10 @@ void EXT_INT_Initialize() {
     // // NVIC_SetPriority(PLA0_IRQn, 3); //PLA0-->IRQ0-1,PLA1-->IRQ2-3 //move to main-abc
     // NVIC_EnableIRQ(PLA0_IRQn);
     // pADI_PLA->PLA_DIN0 |= (1<<8);    //enable E8_INT by PLA_DINx Input High
+
+#if HAS_IMC_PIN
+    set_imc_idle();
+#endif  
 }
 
 void ABC_Process_Lowpwr(void){
@@ -338,7 +320,37 @@ void ABC_Process_Lowpwr(void){
     }
 }
 #endif
-	
+
+#if HAS_IMC_PIN
+#if defined(MCU_MAIN)
+bool imc_is_busy() {
+    mcu::gpio::Pin mcu_int2_main(mcu::gpio::ID::MCU_INT2_MAIN);
+    return mcu_int2_main.state() == mcu::gpio::State::HIGH;
+}
+void set_imc_idle() {
+    mcu::gpio::Pin mcu_int2_main(mcu::gpio::ID::MCU_INT2_MAIN);
+    mcu_int2_main.state(mcu::gpio::State::LOW);
+}
+
+#elif defined(MCU_ABC)
+bool imc_is_busy() {
+    mcu::gpio::Pin mcu_int2_abc(mcu::gpio::ID::MCU_INT2_SLAVE);
+    return mcu_int2_abc.state() == mcu::gpio::State::HIGH;
+}
+
+void set_imc_busy() {
+    mcu::gpio::Pin mcu_int2_abc(mcu::gpio::ID::MCU_INT2_SLAVE);
+    mcu_int2_abc.state(mcu::gpio::State::HIGH);
+}
+
+void set_imc_idle() {
+    mcu::gpio::Pin mcu_int2_abc(mcu::gpio::ID::MCU_INT2_SLAVE);
+    mcu_int2_abc.state(mcu::gpio::State::LOW);
+}
+#endif
+
+#endif //end of HAS_IMC_PIN
+
 }  // namespace gpio
 }  // namespace mcu
 
@@ -412,8 +424,8 @@ void PLA0_Int_Handler(void) {
 //MCU_INT1
 void Ext_Int8_Handler(void) {
     // i2cs0.reset();
-    // task_ddbg.initialize();
-    // task_ddbg.restart();
+    // sys_ddbg.initialize();
+    // sys_ddbg.restart();
 }
 
 //PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)

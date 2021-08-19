@@ -61,68 +61,64 @@ constexpr uint16_t IMC_SLAVE_ADDR = 0x80;
 
 constexpr uint8_t IMC_TRY_COUNT = 3;
 constexpr uint8_t IMC_RETURN_OK = 0;
-constexpr uint8_t IMC_RETURN_ERROR = -9;
-constexpr uint8_t IMC_TIMEOUT_IN_SECONDS = 6;
+constexpr uint8_t IMC_RETURN_TIMEOUT = -9;
+constexpr uint8_t IMC_TIMEOUT_IN_SECONDS = 3;
 
 
-int8_t wait_for_cip();
-void imc_reset();
+// int8_t wait_for_cip();
+// void imc_reset();
 
 class IMC_Master {
   public:
     IMC_Master(mcu::i2c::I2C_BasicMaster &,utils::rtos::mutex &);
     ~IMC_Master() = default;
 
-    bool idle(void) {
-        auto r = (app::debug::DDB::DDB_IDLE == regr(app::debug::DDB::DDB_BASEADDR));
-        if (!r) {
-            utils::rtos::delay(1);
-        }
-        return r;
-    }
+    // bool idle(void) {
+    //     auto r = (app::debug::DDB::DDB_IDLE == regr(app::debug::DDB::DDB_BASEADDR));
+    //     if (!r) {
+    //         utils::rtos::delay(1);
+    //     }
+    //     return r;
+    // }
 
-    bool cip(void) {
-        uint16_t val = regr(app::debug::DDB::DDB_BASEADDR);
-        bool r = (val == app::debug::DDB::DDB_IDLE || val == app::debug::DDB::DDB_INPROCESS);
-        if (r) {
-            utils::rtos::delay(1);
-        }
-        return r;
-    }
+    // bool cip(void) {
+    //     uint16_t val = regr(app::debug::DDB::DDB_BASEADDR);
+    //     bool r = (val == app::debug::DDB::DDB_IDLE || val == app::debug::DDB::DDB_INPROCESS);
+    //     if (r) {
+    //         utils::rtos::delay(1);
+    //     }
+    //     return r;
+    // }
 
-    void regw(uint16_t addr, uint16_t val);
+    int regw(uint16_t addr, uint16_t val);
     uint16_t regr(uint16_t addr);
     void regw_dld(uint16_t reg_addr, const uint8_t *datap, size_t len);
     void regr_dld(uint16_t reg_addr, uint8_t *datap, size_t len);
-    void reset(){_i2cm.reset();}
 
+    bool wait_for_idle();
+    // uint8_t wait_for_cip();
+    void imc_reset(); // notify abc to reset i2c
+    bool forward_to_slave(uint16_t _9c00);
 
-#if IMC_MUTEX_EN
     utils::rtos::mutex &_mutex;
-#endif
 
     void mutex_acquire() {
-#if IMC_MUTEX_EN
-        osStatus_t ret = _mutex.acquire(osWaitForever);
-#endif
+      osStatus_t ret = _mutex.acquire(osWaitForever);
     }
-
     void mutex_release() {
-#if IMC_MUTEX_EN
-        osStatus_t ret = _mutex.release();
-#endif
+      osStatus_t ret = _mutex.release();
     }
-
     inline __attribute__((always_inline)) const osThreadId_t mutex_owner_id() {
       return _mutex.owner().id();
     }
-
     void mutex_reCreate() {
       _mutex.reCreate();
     }
   private:
     mcu::i2c::I2C_BasicMaster &_i2cm;
-};
+    bool idle();
+    bool cip();
+}; // namespace imc
 
 
 class IMC_DIO {
@@ -215,15 +211,16 @@ class IMC_UPGRADE {
     void upgrade_start();
     bool block_done(uint16_t length, uint16_t *data);
     bool download_complete();
-    void run_image_A();
-    void run_image_B();
+    bool run_image_A();
+    bool run_image_B();
     void copy_image();
-    void commit_image_A();
-    void commit_image_B();
+    bool commit_image_A();
+    bool commit_image_B();
     uint64_t version();
 
   private:
-    void commit_image(uint16_t image);
+    bool run_image(uint8_t id);
+    bool commit_image(uint16_t image);
 };
 
 class IMC_ABC_MCU {
