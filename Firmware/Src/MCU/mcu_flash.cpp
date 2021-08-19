@@ -89,6 +89,8 @@ void FLASH::write_64Bits_with_check(unsigned long lAddr, uint64_t udData) {
     do {
         write_64Bits(lAddr, udData);
         read_data = *(uint64_t *)(lAddr);
+        uint8_t ret = sys_msa._cfp_nvr_ptr[lAddr-0x78000];
+        utils::debug::printf("write:%d\n",ret);
         if (read_data != udData) {
             // utils::debug::printf("write_64Bits failed, write=%016x, read=%016x, status=%x \n", udData, read_data, FeeSta());
         }

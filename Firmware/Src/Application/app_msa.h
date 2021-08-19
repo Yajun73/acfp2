@@ -820,13 +820,13 @@ class MSA {
     void clear_dynamic_config_item(uint8_t offset, uint8_t len);
     uint32_t read_dynamic_config_item(uint8_t offset, uint8_t len);
 #endif
-
+    uint8_t *_cfp_nvr_ptr;
   private:
     void writeProcess(uint16_t addr, uint16_t val);
     static void word_write(uint16_t addr, uint16_t val);
     static void word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType);
 
-    uint8_t *_cfp_nvr_ptr;
+    // uint8_t *_cfp_nvr_ptr;
     static uint8_t _user_nvr[CFP_USER_NVR_SIZE];
     static uint8_t _vendor_nvr[CFP_VEDNOR_NVR_SIZE];
     static uint16_t _module_vr1[MODULE_VR1_SIZE];

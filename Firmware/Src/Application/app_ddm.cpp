@@ -785,7 +785,7 @@ float DDM::OSNR_calc() {
 }
 #endif //end of #if HAS_OSNR_CALIBRATION
 
-void DDM::erase_mcu_rom(bool clear_common) { //true:nvr+common, false：other
+void DDM::erase_mcu_rom(bool clear_common) { //true:nvr+common,false:other
     uint32_t addr = clear_common ? mcu::flash::FLASH::NVR_ADDR_ON_MCU : mcu::flash::FLASH::CONFIG_TABLE_OTHER_ADDR_ON_MCU;
     mcu_flash.page_erase(addr);   
 }
@@ -796,7 +796,7 @@ void DDM::move_nvr_common_to_mcu_rom() {
     if (sys_msa.nvrDownloaded) {
         for (int i = 0; i < (mcu::flash::FLASH::NVR_LEN_ON_MCU/8); i++) { // params_size= 8 bytes
             s25fl064.read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 8, (uint8_t *)&temp, 8);
-            mcu_flash.write_64Bits(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
+            mcu_flash.write_64Bits_with_check(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
             // FeeWr(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
             // while (FeeSta() & 0x01);
         }
@@ -817,7 +817,7 @@ void DDM::move_nvr_common_to_mcu_rom() {
 }
 
 void DDM::move_other_to_mcu_rom() {
-    erase_mcu_rom(false); // clear other param
+    // erase_mcu_rom(false); // clear other param
     uint64_t temp;
     uint32_t startAddr = getStartAddr();
     if (sys_ddm.cfgTableDownloaded) {
@@ -944,15 +944,9 @@ void DDM::initializeAll() {
     rxLosEn = true;
     magic_version = DDM_MAGIC_VERSION;
 
-
-    if (isSingleConfig()) {
-        utils::debug::write_log("old config");                
-
-    } else {
-        initializeCommon();
-        initializeOther(true);
-        initializeGlobal();        
-    }
+    initializeCommon();
+    initializeOther(true);
+    initializeGlobal();        
     // module_hardware_is_modified();    
 }
 void DDM::initializeGlobal() {

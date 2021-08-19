@@ -125,7 +125,7 @@ class FLASH{
     static constexpr uint32_t B1_KERNEL_DLD_TIMEOUT_ADDR = 0x0007FFD8;      //Block 1 kernel time located at L1st page of Block0
     static constexpr uint32_t KERNEL_DLD_TIMEOUT = 200;
     static constexpr uint32_t DEFAULT_U32VAL = 0xFFFFFFFF;
-    static constexpr uint64_t DEFAULT_U64VAL = 0xFFFFFFFFFFFFFFFF;
+    static constexpr uint64_t DEFAULT_U64VAL = 0xFFFFFFFFFFFFFFFFLL;
 
     static constexpr uint32_t CRC32_ERROR = 0xeeeeeeee;
     static constexpr uint32_t RUNNING_VALUE = 0x1234abcd;
@@ -134,18 +134,18 @@ class FLASH{
     static constexpr uint32_t TRIAL_RUN_FLAG_VALUE = 0x5a5a5a5a;
     static constexpr uint32_t NO_HITLESS_FLAG_VALUE = 0x5b5b5b5b;
 
-    static constexpr uint64_t MAX_DOWNLOAD_CODE_SIZE = FW_CODE_PAGE_NUM * PAGE_SIZE;                //0x78000, MAX_MAIN_CODE_SIZE,60*8k
-    static constexpr uint64_t MAX_DOWNLOAD_CODE_ADR = MAX_DOWNLOAD_CODE_SIZE + INACTIVE_IMAGE_BASE; //0xF8000, MAX_MAIN_CODE_ADDR
+    static constexpr uint32_t MAX_DOWNLOAD_CODE_SIZE = FW_CODE_PAGE_NUM * PAGE_SIZE;                //0x78000, MAX_MAIN_CODE_SIZE,60*8k
+    static constexpr uint32_t MAX_DOWNLOAD_CODE_ADR = MAX_DOWNLOAD_CODE_SIZE + INACTIVE_IMAGE_BASE; //0xF8000, MAX_MAIN_CODE_ADDR
     static constexpr uint8_t FW_BIN_TAIL_LEN = 0x10; //old format? for slave-mcu crc check 
     // uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
     // uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
     // uint32_t k1b1Val = *((uint32_t *)(K1B1_ADDR));
     // uint32_t k2b1Val = *((uint32_t *)(K2B1_ADDR));
-    static constexpr uint64_t NVR_ADDR_ON_MCU = ACTIVE_LAST_4th_PAGE_ADDRESS; //0x78000
-    static constexpr uint64_t NVR_LEN_ON_MCU = 0x200;
-    static constexpr uint64_t COMMON_LEN_ON_MCU = 0x1000;
-    static constexpr uint64_t CONFIG_TABLE_COMMON_ADDR_ON_MCU = ACTIVE_LAST_4th_PAGE_ADDRESS + NVR_LEN_ON_MCU; // 0x78200
-    static constexpr uint64_t CONFIG_TABLE_OTHER_ADDR_ON_MCU = ACTIVE_LAST_4th_PAGE_ADDRESS + COMMON_LEN_ON_MCU;  // 0x79000
+    static constexpr uint32_t NVR_ADDR_ON_MCU = ACTIVE_LAST_4th_PAGE_ADDRESS; //0x78000  ACTIVE_LAST_4th_PAGE_ADDRESS
+    static constexpr uint32_t NVR_LEN_ON_MCU = 0x200;
+    static constexpr uint32_t COMMON_LEN_ON_MCU = 0x1000;
+    static constexpr uint32_t CONFIG_TABLE_COMMON_ADDR_ON_MCU = ACTIVE_LAST_4th_PAGE_ADDRESS + NVR_LEN_ON_MCU; // 0x78200
+    static constexpr uint32_t CONFIG_TABLE_OTHER_ADDR_ON_MCU = ACTIVE_LAST_4th_PAGE_ADDRESS + COMMON_LEN_ON_MCU;  // 0x79000
 
     void page_erase(unsigned long lAddr); 
     void mass_erase(uint8_t bank);

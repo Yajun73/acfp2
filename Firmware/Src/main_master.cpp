@@ -210,13 +210,13 @@ const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xfffffff
 
 int main(int argc, char *argv[]) {
    utils::debug::printf("CFP2-DCO MCU-Main\n");
+   sys_ddm.initializeAll();
    uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
    // if (firstDownload) {
    //     sys_msa.image_state((uint8_t)app::msa::MSA::IMAGE_STATE::SA1);
    // }
    sys_msa.image_state_init();
    sys_msa.regs_init();
-   sys_ddm.initializeAll();
    sys_hrc.wait_us(1000);
 
    UrtIntSta(pADI_UART1);
