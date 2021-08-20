@@ -237,4 +237,13 @@ class ITLA:
 
     def get_channel_no_by_frequency(self, frequency_thz, grid_mhz = 6250):
         channel_no = (frequency_thz * 1000000 - self.min_frequency) / grid_mhz + 1
-        return int(channel_no)        
+        return int(channel_no) 
+
+    def initialize(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 5) # sub cmd
+        self._b.mdio_write(0x9c01, 1) # payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass               

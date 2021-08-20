@@ -1277,15 +1277,6 @@ int DDB::laser() {
         _regs[2] = ret >> 16;    // paload
         _regs[3] = ret & 0xFFFF; // paload
     } break;
-    case 4: { // ITLA OIF RST
-        app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-        if (1 == _regs[3]) {
-            itla_rst_n.state(app::vio::DIO::State::HIGH);
-        } else if (0 == _regs[3]) {
-            itla_rst_n.state(app::vio::DIO::State::LOW);
-        }
-        _regs[1] = 0;
-    } break;
     case 3: { // ITLA DIS
         app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
         if (1 == _regs[3]) {
@@ -1296,7 +1287,24 @@ int DDB::laser() {
             itla_dis_n.state(app::vio::DIO::State::LOW);
         }
         _regs[1] = 0;
-    } break;    
+    } break;
+    case 4: { // ITLA OIF RST
+        app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+        if (1 == _regs[3]) {
+            itla_rst_n.state(app::vio::DIO::State::HIGH);
+        } else if (0 == _regs[3]) {
+            itla_rst_n.state(app::vio::DIO::State::LOW);
+        }
+        _regs[1] = 0;
+    } break;
+    case 5: { // ITLA initialize
+        itla.Initialize();
+        utils::rtos::delay(1000);
+        itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x08); // set itla en register after dis pin pull high several seconds, then itla output open
+        utils::rtos::delay(10);
+        itla.wait_wip(30);
+        _regs[1] = 0;
+    } break;     
     default: {
         _regs[1] = 0;
     } break;
@@ -1316,110 +1324,110 @@ int DDB::laser() {
 int DDB::cdm(uint16_t _9c00) {
     // utils::debug::printf("CDM.\n");
     switch (_regs[2]) {
-    // case 0x01 /* TEC Service */: {
-    //     if (_regs[1] == 1 /* READ */) {
-    //         _regs[2] = oc_cdm.tec.active();
-    //         _regs[1] = 1;
-    //     } else if (_regs[1] == 2 /* WRITE */) {
-    //         oc_cdm.tec.active((bool)_regs[3]);
-    //         _regs[1] = 0;
-    //     }
-    // } break;
-    // case 0x02 /* TEC Target */: {
-    //     if (_regs[1] == 1 /* READ */) {
-    //         float v = oc_cdm.tec.target();
-    //         uint16_t b[2];
-    //         memcpy(b, &v, 4);
-    //         _regs[2] = b[0];
-    //         _regs[3] = b[1];
-    //         _regs[1] = 2;
-    //     } else if (_regs[1] == 3 /* WRITE */) {
-    //         float v;
-    //         uint16_t b[2];
-    //         b[0] = _regs[3];
-    //         b[1] = _regs[4];
-    //         memcpy(&v, b, 4);
-    //         oc_cdm.tec.target(v);
-    //         _regs[1] = 0;
-    //     }
-    // } break;
-    // case 0x03 /* TEC PID */: {
-    //     if (_regs[1] == 1 /* READ */) {
-    //         float p = oc_cdm.tec.gain_P();
-    //         uint16_t b[2];
-    //         memcpy(b, &p, 4);
-    //         _regs[2] = b[0];
-    //         _regs[3] = b[1];
-    //         float i = oc_cdm.tec.gain_I();
-    //         memcpy(b, &i, 4);
-    //         _regs[4] = b[0];
-    //         _regs[5] = b[1];
-    //         float d = oc_cdm.tec.gain_D();
-    //         memcpy(b, &d, 4);
-    //         _regs[6] = b[0];
-    //         _regs[7] = b[1];
-    //         float i_min = oc_cdm.tec.integral_MIN();
-    //         memcpy(b, &i_min, 4);
-    //         _regs[8] = b[0];
-    //         _regs[9] = b[1];
-    //         float i_max = oc_cdm.tec.integral_MAX();
-    //         memcpy(b, &i_max, 4);
-    //         _regs[0xa] = b[0];
-    //         _regs[0xb] = b[1];
-    //         _regs[1] = 10;
-    //     } else if (_regs[1] == 11 /* WRITE */) {
-    //         float v;
-    //         uint16_t b[2];
-    //         b[0] = _regs[3];
-    //         b[1] = _regs[4];
-    //         memcpy(&v, b, 4);
-    //         float p = v;
-    //         b[0] = _regs[5];
-    //         b[1] = _regs[6];
-    //         memcpy(&v, b, 4);
-    //         float i = v;
-    //         b[0] = _regs[7];
-    //         b[1] = _regs[8];
-    //         memcpy(&v, b, 4);
-    //         float d = v;
-    //         b[0] = _regs[9];
-    //         b[1] = _regs[0xa];
-    //         memcpy(&v, b, 4);
-    //         float i_min = v;
-    //         b[0] = _regs[0xb];
-    //         b[1] = _regs[0xc];
-    //         memcpy(&v, b, 4);
-    //         float i_max = v;
-    //         oc_cdm.tec.gain(p, i, d);
-    //         oc_cdm.tec.integral_range(i_min, i_max);
-    //         _regs[1] = 0;
-    //     }
-    // } break;
-    // case 0x06 /* TEC Period */: {
-    //     if (_regs[1] == 1 /* READ */) {
-    //         _regs[2] = oc_cdm.tec.period();
-    //         _regs[1] = 1;
-    //     } else if (_regs[1] == 2 /* WRITE */) {
-    //         oc_cdm.tec.period(_regs[3]);
-    //         _regs[1] = 0;
-    //     }
-    // } break;
-    // case 0x07 /* TEC current PID outputs */: {
-    //     float p = oc_cdm.tec.current_P();
-    //     uint16_t b[2];
-    //     memcpy(b, &p, 4);
-    //     _regs[2] = b[0];
-    //     _regs[3] = b[1];
-    //     float i = oc_cdm.tec.current_I();
-    //     memcpy(b, &i, 4);
-    //     _regs[4] = b[0];
-    //     _regs[5] = b[1];
-    //     float d = oc_cdm.tec.current_D();
-    //     memcpy(b, &d, 4);
-    //     _regs[6] = b[0];
-    //     _regs[7] = b[1];
-    //     _regs[1] = 6;
-    // } break;
+    case 0x01 /* TEC Service */: {
+        if (_regs[1] == 1 /* READ */) {
+            _regs[2] = oc_cdm.tec.active();
+            _regs[1] = 1;
+        } else if (_regs[1] == 2 /* WRITE */) {
+            oc_cdm.tec.active((bool)_regs[3]);
+            _regs[1] = 0;
+        }
+    } break;
+    case 0x02 /* TEC Target */: {
+        if (_regs[1] == 1 /* READ */) {
+            float v = oc_cdm.tec.target();
+            uint16_t b[2];
+            memcpy(b, &v, 4);
+            _regs[2] = b[0];
+            _regs[3] = b[1];
+            _regs[1] = 2;
+        } else if (_regs[1] == 3 /* WRITE */) {
+            float v;
+            uint16_t b[2];
+            b[0] = _regs[3];
+            b[1] = _regs[4];
+            memcpy(&v, b, 4);
+            oc_cdm.tec.target(v);
+            _regs[1] = 0;
+        }
+    } break;
+    case 0x03 /* TEC PID */: {
+        if (_regs[1] == 1 /* READ */) {
+            float p = oc_cdm.tec.gain_P();
+            uint16_t b[2];
+            memcpy(b, &p, 4);
+            _regs[2] = b[0];
+            _regs[3] = b[1];
+            float i = oc_cdm.tec.gain_I();
+            memcpy(b, &i, 4);
+            _regs[4] = b[0];
+            _regs[5] = b[1];
+            float d = oc_cdm.tec.gain_D();
+            memcpy(b, &d, 4);
+            _regs[6] = b[0];
+            _regs[7] = b[1];
+            float i_min = oc_cdm.tec.integral_MIN();
+            memcpy(b, &i_min, 4);
+            _regs[8] = b[0];
+            _regs[9] = b[1];
+            float i_max = oc_cdm.tec.integral_MAX();
+            memcpy(b, &i_max, 4);
+            _regs[0xa] = b[0];
+            _regs[0xb] = b[1];
+            _regs[1] = 10;
+        } else if (_regs[1] == 11 /* WRITE */) {
+            float v;
+            uint16_t b[2];
+            b[0] = _regs[3];
+            b[1] = _regs[4];
+            memcpy(&v, b, 4);
+            float p = v;
+            b[0] = _regs[5];
+            b[1] = _regs[6];
+            memcpy(&v, b, 4);
+            float i = v;
+            b[0] = _regs[7];
+            b[1] = _regs[8];
+            memcpy(&v, b, 4);
+            float d = v;
+            b[0] = _regs[9];
+            b[1] = _regs[0xa];
+            memcpy(&v, b, 4);
+            float i_min = v;
+            b[0] = _regs[0xb];
+            b[1] = _regs[0xc];
+            memcpy(&v, b, 4);
+            float i_max = v;
+            oc_cdm.tec.gain(p, i, d);
+            oc_cdm.tec.integral_range(i_min, i_max);
+            _regs[1] = 0;
+        }
+    } break;
+    case 0x06 /* TEC Period */: {
+        if (_regs[1] == 1 /* READ */) {
+            _regs[2] = oc_cdm.tec.period();
+            _regs[1] = 1;
+        } else if (_regs[1] == 2 /* WRITE */) {
+            oc_cdm.tec.period(_regs[3]);
+            _regs[1] = 0;
+        }
+    } break;
+    case 0x07 /* TEC current PID outputs */: {
+        float p = oc_cdm.tec.current_P();
+        uint16_t b[2];
+        memcpy(b, &p, 4);
+        _regs[2] = b[0];
+        _regs[3] = b[1];
+        float i = oc_cdm.tec.current_I();
+        memcpy(b, &i, 4);
+        _regs[4] = b[0];
+        _regs[5] = b[1];
+        float d = oc_cdm.tec.current_D();
+        memcpy(b, &d, 4);
+        _regs[6] = b[0];
+        _regs[7] = b[1];
+        _regs[1] = 6;
+    } break;
     case 0x08: { //IMC_CDM_DRV register
         utils::imc::IMC_CDM_DRV imc_cdm_drv;
         if (0x02 /* READ */ == _regs[1]) {

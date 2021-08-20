@@ -492,8 +492,8 @@ class CDM:
         self._en_drv_4v = DPin(broker, 'EN_4V_DRV')
         #self._mon_12v_x = Ain(broker, 'X_12V_ADC')
         #self._mon_12v_y = Ain(broker, 'Y_12V_ADC')
-        self._mon_12v_x = Ain(broker, 'N15V_ADC')
-        self._mon_12v_y = Ain(broker, 'N15V_ADC')
+        self._mon_12v_x = Ain(broker, 'PWR_15V_ADC')
+        self._mon_12v_y = Ain(broker, 'PWR_15V_ADC')
 
         self._mon_drv_3v3 = Ain(broker, 'DRV_3V3_ADC')
         self._mon_drv_4v = Ain(broker, 'DRV_4V_ADC')

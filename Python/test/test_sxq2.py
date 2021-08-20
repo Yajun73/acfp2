@@ -74,16 +74,19 @@ from chameleon.upgrade import Upgrade
 from chameleon.i2c1 import I2C1
 from chameleon.ltc import LTC
 from chameleon.imc import IMC
-
+from chameleon.cdm import CDM
+from chameleon.itla import ITLA
 
 b = Broker()
-b.port='COM22'
+b.port='COM13'
 flash = Flash(b)
 upgrade = Upgrade(b)
 i2c1 = I2C1(b)
 ltc = LTC(b)
 imc=IMC(b)
 dsp = Canopus(b)
+cdm = CDM(b)
+itla = ITLA(b)
 
 bin1 = "../Release/0x01020101/MERGE_0x01020101_o_dsp.bin"
 bin2 = "../Release/0x01020102/MERGE_0x01020102_o_dsp.bin"
@@ -100,7 +103,7 @@ en_vdd = DPin(b,'EN_DSP_VDD')
 b.mdio_write_bit(0xb010,10,1)
 tx_5v_adc = Ain(b, 'TX_5V_ADC')
 
-b.port='COM3'
+b.port='COM13'
 flash = Flash(b)
 upgrade = Upgrade(b)
 tx_dis = DPin(b,'TX_DIS')
