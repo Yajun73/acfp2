@@ -114,9 +114,12 @@ void AbcCommnon_ParamsInit(void)
     gGpt1Setup.loadValue = 150;
     gGpt1Setup.prescaler = ENUM_TMR_CON_PRE_DIV32768;
     AbcCommon_Gpt1Ini();  
-    GptStop(pADI_GPT1);    
+    GptStop(pADI_GPT1);
+    //GPT0 for ABC sampling frequency, GPT1 trigger ABC task start for one arm
 }
 
+
+// compare the next arm dither data and calculate current arm ABC demod data
 void AbcCommon_DitherConfig(void)
 {
     uint16_t usDataCnt = 0;
@@ -158,6 +161,7 @@ void AbcCommon_DitherConfig(void)
 void AbcCommon_GptTrigger(void)
 {    
     AbcCommon_DitherConfig();
+    AbcCommon_AbcDoneFlagClr();
 }
 
 void AbcCommon_DmaTrigger(void)
@@ -192,8 +196,7 @@ void AbcCommon_AbcTrigger(void)
         }
         else if (ABC_TYPE_GPT == AbcCommon_AbcTypeGet())
         {
-            AbcCommon_GptTrigger();
-            AbcCommon_AbcDoneFlagClr();
+            AbcCommon_GptTrigger();            
         }
     }
 }
@@ -224,12 +227,6 @@ void AbcCommon_AbcDoneFlagClr(void)
 
 uint8_t AbcCommon_AbcDoneFlagGet(void)
 {
-    // uint8_t ucAbcDone = 0; 
-    // if (gAbcGptCtrlPara.ucGptAdcDone||gAbcDmaCtrlPara.ucDmaAdcDone)
-    // {
-    //     ucAbcDone = 1;
-    //     AbcCommon_AbcDoneFlagClr();
-    // }
     return (gAbcGptCtrlPara.ucGptAdcDone||gAbcDmaCtrlPara.ucDmaAdcDone);
 }
 
@@ -243,7 +240,7 @@ uint8_t AbcCommon_AbcTypeGet(void)
     return gAbcCtrlPara.ucAbcFunctionType;
 }
 
-
+//genarator sine wave
 void AbcCommon_SinWaveData(int16_t *pssDataTab, uint16_t usDatalen, float fDivlen, uint16_t usDitherAmp_aval,uint16_t usTheta)
 {
     uint16_t i = 0;
@@ -254,6 +251,7 @@ void AbcCommon_SinWaveData(int16_t *pssDataTab, uint16_t usDatalen, float fDivle
     }
 }
 
+//genarator cosine wave
 void AbcCommon_CosineWaveData(int16_t *pssDataTab, uint16_t usDatalen, float fDivlen, uint16_t usDitherAmp_aval,uint16_t usTheta)
 {
     uint16_t i = 0;
@@ -264,7 +262,7 @@ void AbcCommon_CosineWaveData(int16_t *pssDataTab, uint16_t usDatalen, float fDi
     }
 }
 
-
+//calculate demod data
 void AbcCommon_DemodCalc(void)
 {
     uint32_t i = 0;
@@ -326,7 +324,7 @@ void AbcCommon_DemodCalc(void)
 }
 
 
-
+//2nd order IIR bandpass filter
 void AbcCommon_Filter(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,volatile float *pDst,uint16_t usLen)
 {
     uint16_t i = 0;

@@ -950,34 +950,38 @@ void ABC_Controller::spin(void) {
     utils::debug::printf("ABC_CTRL\n");
 #endif // DEBUG
 
-    abc_servo.AbcType(ABC_TYPE_GPT);  //ABC_TYPE_GPT ABC_TYPE_DMA
+    abc_servo.AbcType(ABC_TYPE_DMA);                            //switch ABC type: ABC_TYPE_GPT ,ABC_TYPE_DMA
     AbcCommon_AbcTypeSet(abc_servo.AbcType());
     AbcCommnon_ParamsInit();
     GptGo(pADI_GPT1);
     while (true)
     {
-        AbcCommon_AbcTrigger();
+        if(AbcCommon_AbcCtrlSwitchGet())
+        {
+            if (ABC_TYPE_DMA == AbcCommon_AbcTypeGet())
+            {
+                mcu_adc.adc_mode_switch(0);                     //// wait ADC handling finished in sequence ISR  when disable sequence
+            }
+            AbcCommon_AbcTrigger();                             //ABC dither trigger from GPT1
+        }
+        
         if (ABC_TYPE_DMA == AbcCommon_AbcTypeGet())
         {            
-            if(AbcCommon_AbcDoneFlagGet())
+            if(AbcCommon_AbcDoneFlagGet())                      //DMA done and change adc to sequence mode             
             {
-                mcu_adc.adc_mode_switch(1);                 
-            }
-            else
-            {
-                                         
+                mcu_adc.adc_mode_switch(1);                     
             }
         }
         else
         {
             if(!AbcCommon_AbcDoneFlagGet())
             {
-                if (!abc_servo.enable_dither())
+                if (!abc_servo.enable_dither())                 // dither disable to enable, change adc to single mode
                 {
                     abc_servo.enable_dither(true);
                 }     
             }
-            else
+            else                                                ////DMA done and change adc to sequence mode    
             {
                 abc_servo.enable_dither(false);
             }

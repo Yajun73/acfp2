@@ -174,7 +174,6 @@
           <configuration Name="Main Debug" build_exclude_from_build="Yes" />
           <configuration Name="Main Release" build_exclude_from_build="Yes" />
         </file>
-
         <file file_name="../Src/Utils/util_abc.cpp">
           <configuration Name="Main Debug" build_exclude_from_build="Yes" />
           <configuration Name="Main Release" build_exclude_from_build="Yes" />
@@ -399,12 +398,12 @@
       linker_additional_files="" />
     <configuration Connection="USB 59768857" Name="Main Debug" speed="2000" />
     <configuration
-      Connection="USB 59768857"
+      Connection="USB 71000839"
       Name="ABC Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
       speed="2000" />
     <configuration
-      Connection="USB 59768857"
+      Connection="USB 71000839"
       Name="Main Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-m$(EXE)"
       speed="2000" />

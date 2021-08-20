@@ -41,9 +41,9 @@ ADC_SETUP_t gDmaAdcSetup =
 
 void AbcDma_Init()
 {
-    gAbcDmaCtrlPara.usDmaTxPingpongCnts = (uint16_t)(ABC_DATA_LEN/ABC_LCM_LEN);  
-    gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_LEN;
-    gAbcDmaCtrlPara.ucDmaAdcChan = 2;               //AIN2
+    gAbcDmaCtrlPara.usDmaTxPingpongCnts = (uint16_t)(ABC_DATA_LEN/ABC_LCM_LEN);         //dma abc ping-pong counts
+    gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_LEN;                                    
+    gAbcDmaCtrlPara.ucDmaAdcChan = 2;                                                   //AIN2
 
     gGpt0Setup.loadValue = 283;
     AbcCommon_Gpt0Ini();  
@@ -240,7 +240,7 @@ void AbcDma_AdcInit(uint8_t ucAdcChl, uint32_t *pAdcDataBuff, uint16_t usAdcData
     // AdcGo(ENUM_ADC_ADCCON_CONVTYPE_PLA);					//ADC conversion triggered by Timer
 }
 
-// pla timer
+// dma done for a cycle
 void DMA_TRIG0_Int_Handler(void)
 {    
     if ((gAbcCtrlPara.ucCtrlChan == PH_XP) || (gAbcCtrlPara.ucCtrlChan == PH_YP))
