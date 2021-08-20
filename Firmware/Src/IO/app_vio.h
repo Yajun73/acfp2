@@ -222,7 +222,7 @@ class AOUT {
         OA_YQ,      // I/O3 Output Amplitude Adjustment voltage, V = Vdac
 
         // AD5592-U59, 2 pins out
-        SOA_DAC,    // I/O6, SOA  current control, I =  0.032128*Vdac
+        SOA_DAC,    // I/O6, SOA  current control, I =  0.3033*Vdac
         RX_VOA_DAC, // I/O7, RX_VOA control, V = 2*Vdac
 
         // AD5272

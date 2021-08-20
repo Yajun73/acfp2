@@ -401,40 +401,9 @@ void State_HighPowerUp::enter(void) {
     }
 
     uint64_t lastTime = sys_hrc.current();
-    app::msa::MSA::wait_abc_is_ready(60);
+    // app::msa::MSA::wait_abc_is_ready(60);
     task_fsm.point(230);
 
-    // imc_cdm_drv.squelch_all(false);
-    // make sure the CH0~CH3_Peak detector are not 0,if 0 soft reset and repeat init
-    if (oc::cdm::CDM::MACOM_DRV == oc_cdm.drvType) {
-        for(int i = 0; (i < 10) && 
-        ((imc_cdm_drv.regr((0x0202<<1) + 1) == 0) || (imc_cdm_drv.regr((0x0203<<1) + 1) == 0) || 
-            (imc_cdm_drv.regr((0x0282<<1) + 1) == 0) || (imc_cdm_drv.regr((0x0283<<1) + 1) == 0));
-            i++) {
-            imc_cdm_drv.regw(0x05220001);
-            imc_cdm_drv.regw(0x05260001);
-            imc_cdm_drv.regw(0x04263fff);
-            imc_cdm_drv.regw(0x04243fff);
-            imc_cdm_drv.regw(0x040e0028);
-            imc_cdm_drv.regw(0x04100028);
-            imc_cdm_drv.regw(0x050e0028);
-            imc_cdm_drv.regw(0x05100028);
-            imc_cdm_drv.regw(0x060e0028);
-            imc_cdm_drv.regw(0x06100028);
-            imc_cdm_drv.regw(0x070e0028);
-            imc_cdm_drv.regw(0x07100028);
-            for (int idx = 0; idx < 4; idx++) {
-                imc_cdm_drv.gain(idx, sys_ddm.vGain[idx]);
-                // sys_hrc.wait_us(1000 * 50);
-                utils::rtos::delay(50);
-            }
-            for (int idx = 0; idx < 4; idx++) {
-                imc_cdm_drv.peakctl(idx, sys_ddm.vPeak[idx]);
-                // sys_hrc.wait_us(1000 * 50);
-                utils::rtos::delay(50);
-            }
-        }
-    }
     sys_msa.internal_write(0x9007, 0);
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
     task_fsm.point(250);

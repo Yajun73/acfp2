@@ -78,6 +78,7 @@ class TEC : public utils::PID, public utils::ActiveObject {
     app::vio::AIN _therm;
     app::vio::AOUT _dac;
     app::vio::DIO _tec_enable;
+    app::vio::DIO _tec_3v3_enable;
     F32 _voltage;
 
     int _period;

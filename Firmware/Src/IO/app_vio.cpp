@@ -410,7 +410,7 @@ static float C_AOUT_UP[AOUT::ID::ID_MAX][2] = { // C_AOUT_UP : GET VAL by dac
         {0.0f, 1.0f},   // OA_YQ,      // I/O3 Output Amplitude Adjustment voltage, V = Vdac
 
         // // AD5592-U59, 2 pins out
-        {0.0f, 1.0f},   // SOA_DAC,    // I/O6, SOA  current control, I =  0.032128*Vdac
+        {0.0f, 0.3033f},   // SOA_DAC,    // I/O6, SOA  current control, I =  0.3033*Vdac
         {0.0f, 2.0f},   // RX_VOA_DAC, // I/O7, RX_VOA control, V = 2*Vdac
 
         // // AD5272
@@ -455,7 +455,7 @@ static float C_AOUT_DN[AOUT::ID::ID_MAX][2] = {         //C_AOUT_DN : GET dac by
         {0.0f, 1.0f},// OA_YQ,      // I/O3 Output Amplitude Adjustment voltage, V = Vdac
 
         // // AD5592-U59, 2 pins out
-        {0.0f, 1.0f},// SOA_DAC,    // I/O6, SOA  current control, I =  0.032128*Vdac
+        {0.0f, 3.297f},// SOA_DAC,    // I/O6, SOA  current control, I =  0.3033*Vdac, Vdac = I*3.297
         {0.0f, 1.0f / 2.0f},// RX_VOA_DAC, // I/O7, RX_VOA control, V = 2*Vdac
 
         // // AD5272

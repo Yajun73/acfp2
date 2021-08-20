@@ -58,9 +58,12 @@ namespace cdm {
 
 void TEC::active(bool state) {
     if (state == false) {
+        _tec_3v3_enable.state(app::vio::DIO::LOW);
         y(0.0f);
         _tec_enable.state(app::vio::DIO::LOW);
     } else {
+        _tec_3v3_enable.state(app::vio::DIO::HIGH);
+        sys_hrc.delay(10);
         _tec_enable.state(app::vio::DIO::HIGH);
     }
 
@@ -97,7 +100,8 @@ TEC::TEC()
       _period{20}, // 20
       _therm{app::vio::AIN::MOD_THERM_ADC},
       _dac{app::vio::AOUT::TEC_DAC},
-      _tec_enable(app::vio::DIO::EN_TEC) {
+      _tec_enable(app::vio::DIO::EN_TEC),
+      _tec_3v3_enable(app::vio::DIO::EN_3V3_TEC) {
     y(0.0f);
     // gain(0.3, 0.04, 0.01);
     // gain(1.2, 0.018, 0.05);
@@ -341,24 +345,24 @@ void CDM::power(bool state) {
         utils::imc::IMC_CDM_DRV imc_cmd_drv;
         drvType = imc_cmd_drv.regr(0x0401);
         if (MACOM_DRV == drvType) { // MACOM-6408
-            imc_cmd_drv.regw(0x05260001);
-            imc_cmd_drv.regw(0x04263fff);
-            imc_cmd_drv.regw(0x04243fff);
-            imc_cmd_drv.regw(0x040e0028);
-            imc_cmd_drv.regw(0x04100028);
-            imc_cmd_drv.regw(0x050e0028);
-            imc_cmd_drv.regw(0x05100028);
-            imc_cmd_drv.regw(0x060e0028);
-            imc_cmd_drv.regw(0x06100028);
-            imc_cmd_drv.regw(0x070e0028);
-            imc_cmd_drv.regw(0x07100028);
-        } else if (INPHI_DRV == drvType) { // INPHI-6426
-            imc_cmd_drv.regw(0x040a0001);
-            imc_cmd_drv.regw(0x04340000);
-            imc_cmd_drv.regw(0x040eff02);
-        } else if (NEOSEMI_DRV == drvType) { // NeoSemi Mercury
-            imc_cmd_drv.regw(0x040a0001);    // Step 1: Reset
-            imc_cmd_drv.regw(0x040e0001);    // Step 2: SPI
+            imc_cmd_drv.regw(0x05260001);           //Enable SPI mode (default Analog)
+            imc_cmd_drv.regw(0x04263fff);           //Enable autoupdate ADC (default no autoupdate)
+            imc_cmd_drv.regw(0x04243fff);           //Enable ADC (default disables)
+            imc_cmd_drv.regw(0x040e0028);           //out_bias_CH0
+            imc_cmd_drv.regw(0x04100028);           //vga_bias_CH0
+            imc_cmd_drv.regw(0x050e0028);           //out_bias_CH1
+            imc_cmd_drv.regw(0x05100028);           //vga_bias_CH1
+            imc_cmd_drv.regw(0x060e0028);           //out_bias_CH2
+            imc_cmd_drv.regw(0x06100028);           //vga_bias_CH2
+            imc_cmd_drv.regw(0x070e0028);           //out_bias_CH3
+            imc_cmd_drv.regw(0x07100028);           //vga_bias_CH3
+        } else if (INPHI_DRV == drvType) {          // INPHI-6426
+            imc_cmd_drv.regw_noread(0x040a0001);    //reset
+            imc_cmd_drv.regw(0x04340000);           //Release memory from OTP
+            imc_cmd_drv.regw(0x040eff02);           //Set digital mode
+        } else if (NEOSEMI_DRV == drvType) {        // NeoSemi Mercury
+            imc_cmd_drv.regw_noread(0x040a0001);    // Step 1: Reset
+            imc_cmd_drv.regw_noread(0x040e0001);    // Step 2: SPI
         }
     } else /* Power Down */ {
         ph_xi_dac.aval(0);
