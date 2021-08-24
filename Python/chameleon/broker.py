@@ -4,14 +4,14 @@ import sys
 import struct
 import ctypes
 
-class Broker(serial.Serial):
 
+class Broker(serial.Serial):
     DDB_BASEADDR = 0x9C00
     DDB_SIZE = 0x200
     BULK_DATA_VR_BASEADDR = 0xBC00
-    BULK_DATA_SIZE = 0x200    
+    BULK_DATA_SIZE = 0x200
     BULK1_DATA_VR_BASEADDR = 0xBE00
-    BULK1_DATA_SIZE = 0x200    
+    BULK1_DATA_SIZE = 0x200
 
     LITTLE_ENDIAN = 0
     BIG_ENDIAN = 1
@@ -33,7 +33,7 @@ class Broker(serial.Serial):
 
     def is_bulk_data(self, addr):
         return (addr >= self.BULK_DATA_VR_BASEADDR) and (addr < self.BULK_DATA_VR_BASEADDR + self.BULK_DATA_SIZE)
-    
+
     def __init__(self):
         super(Broker, self).__init__()
         self.baudrate = 115200
@@ -47,15 +47,15 @@ class Broker(serial.Serial):
         b = bytearray()
         slen = len(string) // 2
         for i in range(slen):
-            b.append(int(string[i*2:i*2+2], 16))
+            b.append(int(string[i * 2:i * 2 + 2], 16))
         return b
 
     def b2le(self, data):
         b = bytearray()
         blen = len(data) // 2
         for i in range(blen):
-            b.append(data[i*2+1])
-            b.append(data[i*2])
+            b.append(data[i * 2 + 1])
+            b.append(data[i * 2])
         return b
 
     def timeout_set(self, time):
@@ -98,7 +98,7 @@ class Broker(serial.Serial):
         self.write(tx)
         self.readline()
         self.readline()
-        self.close()    
+        self.close()
 
     @property
     def current(self):
@@ -136,6 +136,7 @@ class Broker(serial.Serial):
         rx = self.readline()
         self.close()
         return bin(int(str(rx).split('>')[1].split('\\')[0], 16))
+
     # def mdio_sr(self, addr, len):
     #     self.open()
     #     tx = ("*MDIR -g %s %d\r\n" % (hex(addr), len)).encode()
@@ -167,10 +168,10 @@ class Broker(serial.Serial):
         self.readline()
         self.close()
 
-    def mdio_write(self, addr, val, timeout = 120):
+    def mdio_write(self, addr, val, timeout=120):
         # print("mdio_write:addr={:#x} val={:#x}".format(addr,val))
         epoch = time.time()
-        epoch1 = time.time()                             
+        epoch1 = time.time()
         while not self.mdio_write_is_ready():
             if time.time() - epoch > 3:
                 print('mdio_write({}, {}), waiting...'.format(hex(addr), hex(val)))
@@ -179,7 +180,7 @@ class Broker(serial.Serial):
                 print('mdio_write({}, {}), timeout...'.format(hex(addr), hex(val)))
                 # return False
                 sys.exit(0)
-            pass    
+            pass
         self.mdio_write_nowait(addr, val)
 
     # def mdio_write_bitx(self, addr, start, len, val):
@@ -196,17 +197,18 @@ class Broker(serial.Serial):
         self.mdio_write(addr, read)
 
     def mdio_write_bits(self, addr, bits, val):
-        self.mdio_write(addr, ((self.mdio_read(addr) & ~bits) | val))      
+        self.mdio_write(addr, ((self.mdio_read(addr) & ~bits) | val))
 
-    # b.mdio_write(0xbd50, (b.mdio_read(0xbd50) & ~(1 << 4)) | 1 << 4)
-    def mdio_write_bit(self, addr, idx, bool):  # idx: 0~15, bool: 0~1 
-        self.mdio_write_bits(addr, 1 << idx, bool << idx)      
-    
+        # b.mdio_write(0xbd50, (b.mdio_read(0xbd50) & ~(1 << 4)) | 1 << 4)
+
+    def mdio_write_bit(self, addr, idx, bool):  # idx: 0~15, bool: 0~1
+        self.mdio_write_bits(addr, 1 << idx, bool << idx)
+
     def mdio_write_is_ready(self):
         return (self.mdio_read(0xb050) & (1 << 15)) != 0
 
     def mdio_write_set_ready(self):
-        return self.mdio_write_nowait(0x9010, self.mdio_read(0x9010)) # for FW version < v0.2.6.2
+        return self.mdio_write_nowait(0x9010, self.mdio_read(0x9010))  # for FW version < v0.2.6.2
 
     def mdio_write_wait_ready(self, timeout):
         epoch = time.time()
@@ -225,7 +227,7 @@ class Broker(serial.Serial):
     def ddb_cip_old(self):
         time.sleep(0.001)
         val = self.mdio_read(0x9c00)
-        return val & 0xff00 == 0x0200 or val == 0x0001 
+        return val & 0xff00 == 0x0200 or val == 0x0001
 
     def HAS_IMC_PIN(self):
         return self.mdio_read(0x90B7) >> 3 & 1
@@ -243,9 +245,10 @@ class Broker(serial.Serial):
         if self.HAS_IMC_PIN():
             time.sleep(0.001)
             val = self.mdio_read(0x9c00)
-            return val == (self.DDB_STATUS_CMD_IN_PROGRESS << 8 | self.DDB_CIP_MESSAGE_CMD_EXEC) # 0x0203
+            return val == (self.DDB_STATUS_CMD_IN_PROGRESS << 8 | self.DDB_CIP_MESSAGE_CMD_EXEC)  # 0x0203
         else:
             return self.ddb_cip_old()
+
     def ddb_success(self):
         val = self.mdio_read(0x9c00)
         print('ddb success val %04x\n' % val)
@@ -376,19 +379,19 @@ class Broker(serial.Serial):
         self.open()
         tx = ("*dcpy -b %d %d %d\r\n" % (src, dst, len)).encode()
         self.write(tx)
-        while(1):    
+        while (1):
             rx = self.readline()
             print(rx)
             if self.parse_cmdstr(rx) == '$0000':
                 self.close()
                 return 1
             elif self.parse_cmdstr(rx) == '$0008':
-                self.close() 
+                self.close()
                 return 0
-        self.close()        
+        self.close()
         return 0
-                    
-    def get_dsp_len(self): # get dsp len from host
+
+    def get_dsp_len(self):  # get dsp len from host
         self.open()
         tx = "*s25fl -r 0x10000 4\r\n".encode()
         self.write(tx)
@@ -407,7 +410,7 @@ class Broker(serial.Serial):
         rx = self.readline()
         self.close()
         # print(rx)
-        ret =  int(str(rx).split('>')[1].split('\\')[0], 16)
+        ret = int(str(rx).split('>')[1].split('\\')[0], 16)
         return struct.unpack('<I', struct.pack('>I', ret))[0]
 
     def get_dsp_revision(self):
@@ -418,7 +421,7 @@ class Broker(serial.Serial):
         rx = self.readline()
         self.close()
         # print(rx)
-        ret =  int(str(rx).split('>')[1].split('\\')[0], 16)
+        ret = int(str(rx).split('>')[1].split('\\')[0], 16)
         return struct.unpack('<I', struct.pack('>I', ret))[0]
 
     def get_dsp_crc_header(self):
@@ -443,7 +446,7 @@ class Broker(serial.Serial):
 
     def get_FW_len(self):
         self.open()
-        tx = ("*param -g\r\n" ).encode()
+        tx = ("*param -g\r\n").encode()
         self.write(tx)
         self.readline()
         rx = self.readline()
@@ -455,44 +458,44 @@ class Broker(serial.Serial):
         tx = ("*dcpy -fb %d %d %d\r\n" % (src, dst, len)).encode()
         self.write(tx)
         self.readline()
-        while(1):    
+        while (1):
             rx = self.readline()
             print(rx)
             if self.parse_cmdstr(rx) == '$0000':
                 self.close()
                 return 1
             elif self.parse_cmdstr(rx) == '$0008':
-                self.close() 
+                self.close()
                 return 0
-        self.close()        
+        self.close()
         return 0
 
     def btn_set_cfpwroff(self, cfpwroff_set_p1):
         self.open()
-        tx1 = ("*CFPWROFF "+ "-s " + str(cfpwroff_set_p1) + "\r\n").encode()
+        tx1 = ("*CFPWROFF " + "-s " + str(cfpwroff_set_p1) + "\r\n").encode()
         self.write(tx1)
         time.sleep(0.1)
         buffer_string = ''
         while True:
             buffer_string = buffer_string + str(self.read(self.inWaiting()))
             if str(self.read(self.inWaiting())) == 'b\'\'':
-                    break
+                break
 
         self.close()
-        return "OK" 
-    
+        return "OK"
+
     def btn_get_cfppwr(self):
         self.open()
         tx1 = ("*CFPPWR -g" + "\r\n").encode()
         self.write(tx1)
         self.readline()
         rx = self.readline()
-        rx = str(rx).split(';')[1][:-5].replace("<","").replace(">"," ")
+        rx = str(rx).split(';')[1][:-5].replace("<", "").replace(">", " ")
         rxlist = str(rx).split(' ')
         # return rx
         mdcur = float(rxlist[2])
         self.close()
-        return mdcur        
+        return mdcur
 
     def btn_get_cfpv(self):
         self.open()
@@ -500,7 +503,7 @@ class Broker(serial.Serial):
         self.write(tx1)
         self.readline()
         rx = self.readline()
-        rx = str(rx).split(';')[1][:-5].replace("<","").replace(">"," ")
+        rx = str(rx).split(';')[1][:-5].replace("<", "").replace(">", " ")
         rxlist = str(rx).split(' ')
         # return rx
         mdvol = float(rxlist[2])
@@ -513,13 +516,13 @@ class Broker(serial.Serial):
         self.write(tx1)
         self.readline()
         rx = self.readline()
-        rx = str(rx).split(';')[1][:-5].replace("<","").replace(">"," ")
+        rx = str(rx).split(';')[1][:-5].replace("<", "").replace(">", " ")
         rxlist = str(rx).split(' ')
         # return rx
         mdcur = float(rxlist[2])
         self.close()
-        return mdcur        
-    
+        return mdcur
+
     def get_host_fw_version(self):
         self.open()
         tx1 = ("*fw_version -g\r\n").encode()
@@ -548,7 +551,7 @@ class Broker(serial.Serial):
         self.readline()
         rx = self.readline()
         self.close()
-        return str(rx).split('>')[1].split('\\')[0] # pass, error; 42 !=41
+        return str(rx).split('>')[1].split('\\')[0]  # pass, error; 42 !=41
 
     def mdioy_stress_test(self, addr, count, start_value):
         self.open()
@@ -557,7 +560,7 @@ class Broker(serial.Serial):
         self.readline()
         rx = self.readline()
         self.close()
-        return str(rx).split('>')[1].split('\\')[0] # pass, error; 42 !=41
+        return str(rx).split('>')[1].split('\\')[0]  # pass, error; 42 !=41
 
     def mdio_read_nvr_uint16(self, start_addr):
         return self.mdio_read(start_addr) << 8 | self.mdio_read(start_addr + 1)
@@ -578,42 +581,129 @@ class Broker(serial.Serial):
         bs = bytearray()
         bs.extend(struct.pack('<H', v1))
         bs.extend(struct.pack('<H', v2))
-        return struct.unpack('<f', bs)[0]    
-    def mdio_hex(self, start_addr, len = 1, step = 1, width = 0x10):
-        arr = []        
+        return struct.unpack('<f', bs)[0]
+
+    def mdio_read_double_cfg(self, start_addr):  # read double in cfg, little_endian
+        bs = bytearray()
+        for i in range(4):
+            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+        return struct.unpack('<d', bs)[0]
+
+    def mdio_write_double_cfg(self, start_addr, val):  # write double in cfg, little_endian
+        bs = bytearray()
+        bs = struct.pack('<d', val)
+        for i in range(4):
+            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
+            self.mdio_write(start_addr + i, reg_val)
+
+    def mdio_read_float_cfg(self, start_addr):  # read float32 in cfg, little_endian
+        bs = bytearray()
+        for i in range(2):
+            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+        return struct.unpack('<f', bs)[0]
+
+    def mdio_write_float_cfg(self, start_addr, val):  # write float32 in cfg, little_endian
+        bs = bytearray()
+        bs = struct.pack('<f', val)
+        for i in range(2):
+            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
+            self.mdio_write(start_addr + i, reg_val)
+
+    def mdio_read_int16_cfg(self, start_addr):  # read int16 in cfg, little_endian
+        bs = bytearray()
+        for i in range(1):
+            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+        return struct.unpack('<h', bs)[0]
+
+    def mdio_write_int16_cfg(self, start_addr, val):  # write int16 in cfg, little_endian
+        bs = bytearray()
+        bs = struct.pack('<h', val)
+        for i in range(1):
+            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
+            self.mdio_write(start_addr + i, reg_val)
+
+    def mdio_read_int32_cfg(self, start_addr):  # read int32 in cfg, little_endian
+        bs = bytearray()
+        for i in range(2):
+            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+        return struct.unpack('<i', bs)[0]
+
+    def mdio_write_int32_cfg(self, start_addr, val):  # write int32 in cfg, little_endian
+        bs = bytearray()
+        bs = struct.pack('<i', val)
+        for i in range(2):
+            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
+            self.mdio_write(start_addr + i, reg_val)
+
+    def mdio_read_uint32_cfg(self, start_addr):  # read uint32 in cfg, little_endian
+        bs = bytearray()
+        for i in range(2):
+            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+        return struct.unpack('<I', bs)[0]
+
+    def mdio_write_uint32_cfg(self, start_addr, val):  # write uint32 in cfg, little_endian
+        bs = bytearray()
+        bs = struct.pack('<I', val)
+        for i in range(2):
+            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
+            self.mdio_write(start_addr + i, reg_val)
+
+    def reload_common_cfg_regs_from_exflash(self):
+        self.enter_vendor_password()
+        self.mdio_write_bit(0x900a, 8, 1)
+
+    def store_common_cfg_regs_to_exflash(self):
+        self.enter_vendor_password()
+        self.mdio_write_bit(0x900a, 9, 1)
+
+    def reload_other_cfg_regs_from_exflash(self):
+        self.enter_vendor_password()
+        self.mdio_write_bit(0x900a, 10, 1)
+
+    def store_other_cfg_regs_to_exflash(self):
+        self.enter_vendor_password()
+        self.mdio_write_bit(0x900a, 11, 1)
+
+    def mdio_hex(self, start_addr, len=1, step=1, width=0x10):
+        arr = []
         for i in range(len):
-            arr.append(self.mdio_read(start_addr + i * step))        
+            arr.append(self.mdio_read(start_addr + i * step))
         row = len // width
         rest = len % width
         for i in range(row):
-            print(' '.join(format(num, '04x') for num in arr[i * width : (i + 1) * width]))
+            print(' '.join(format(num, '04x') for num in arr[i * width: (i + 1) * width]))
         if rest != 0:
-            print(' '.join(format(b, '04x') for b in arr[row * width : row * width + rest]))
+            print(' '.join(format(b, '04x') for b in arr[row * width: row * width + rest]))
+
     def mdio_read_int16(self, start_addr):
         return ctypes.c_int16(self.mdio_read(start_addr)).value
 
-    def mdio_read_int32(self, start_addr, endian, step = 1):
+    def mdio_read_int32(self, start_addr, endian, step=1):
         return ctypes.c_int32(self.mdio_read_uint32(start_addr, endian, step)).value
 
-    def mdio_read_uint32(self, start_addr, endian, step = 1):
+    def mdio_read_uint32(self, start_addr, endian, step=1):
         if endian == self.LITTLE_ENDIAN:
             return self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr)
         else:
             return self.mdio_read(start_addr) << 16 | self.mdio_read(start_addr + step * 1)
 
-    def mdio_read_uint48(self, start_addr, endian, step = 1):
+    def mdio_read_uint48(self, start_addr, endian, step=1):
         if endian == self.LITTLE_ENDIAN:
-            return self.mdio_read(start_addr + step * 2) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr) 
+            return self.mdio_read(start_addr + step * 2) << 32 | self.mdio_read(
+                start_addr + step * 1) << 16 | self.mdio_read(start_addr)
         else:
-            return self.mdio_read(start_addr) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr + step * 2)
+            return self.mdio_read(start_addr) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(
+                start_addr + step * 2)
 
-    def mdio_read_uint64(self, start_addr, endian, step = 1):
+    def mdio_read_uint64(self, start_addr, endian, step=1):
         if endian == self.LITTLE_ENDIAN:
-            return self.mdio_read(start_addr + step * 3) << 48 | self.mdio_read(start_addr + step * 2) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr) 
+            return self.mdio_read(start_addr + step * 3) << 48 | self.mdio_read(
+                start_addr + step * 2) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr)
         else:
-            return self.mdio_read(start_addr) << 48 | self.mdio_read(start_addr + step * 1) << 32 | self.mdio_read(start_addr + step * 2) << 16 | self.mdio_read(start_addr + step * 3)
+            return self.mdio_read(start_addr) << 48 | self.mdio_read(start_addr + step * 1) << 32 | self.mdio_read(
+                start_addr + step * 2) << 16 | self.mdio_read(start_addr + step * 3)
 
-    def mdio_write_uint32(self, start_addr, value, endian, step = 1):
+    def mdio_write_uint32(self, start_addr, value, endian, step=1):
         if endian == self.LITTLE_ENDIAN:
             self.mdio_write(start_addr, value & 0xffff)
             self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
@@ -621,7 +711,7 @@ class Broker(serial.Serial):
             self.mdio_write(start_addr, value >> 16 & 0xffff)
             self.mdio_write(start_addr + step * 1, value & 0xffff)
 
-    def mdio_write_uint48(self, start_addr, value, endian, step = 1):
+    def mdio_write_uint48(self, start_addr, value, endian, step=1):
         if endian == self.LITTLE_ENDIAN:
             self.mdio_write(start_addr + step * 0, value & 0xffff)
             self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
@@ -631,7 +721,7 @@ class Broker(serial.Serial):
             self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
             self.mdio_write(start_addr + step * 2, value & 0xffff)
 
-    def mdio_write_uint64(self, start_addr, value, endian, step = 1):
+    def mdio_write_uint64(self, start_addr, value, endian, step=1):
         if endian == self.LITTLE_ENDIAN:
             self.mdio_write(start_addr + step * 0, value & 0xffff)
             self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
@@ -643,9 +733,9 @@ class Broker(serial.Serial):
             self.mdio_write(start_addr + step * 2, value >> 16 & 0xffff)
             self.mdio_write(start_addr + step * 3, value & 0xffff)
 
-    def mdio_read_exponent_mantissa(self, addr, exponent_base = 2):
+    def mdio_read_exponent_mantissa(self, addr, exponent_base=2):
         val = self.mdio_read(addr)
-        exponent = val >> 10 & 0x3f # bit 15-10
+        exponent = val >> 10 & 0x3f  # bit 15-10
         mantissa = val & 0x3ff  # bit 9-0
         # import math
         # float_val = math.ldexp(m, e)
@@ -677,9 +767,9 @@ class Broker(serial.Serial):
     def disp_fw_running_ver(self):
         # print(hex(self.mdio_read_uint32(0x9001, 0)))
         # print(hex(~self.mdio_read_uint32(0x9001, 0) & 0xffffffff))
-        print(hex(~self.mdio_read_uint32(0x90FE, 1) & 0xffffffff)) 
+        print(hex(~self.mdio_read_uint32(0x90FE, 1) & 0xffffffff))
         running_image = self.mdio_read(0xb051) >> 12 & 1
-        if running_image == 0: # image A
+        if running_image == 0:  # image A
             big = self.mdio_read(0x806c) << 8 | self.mdio_read(0x806d)
             small = self.mdio_read(0x905e) & 0xff
         else:
@@ -690,11 +780,11 @@ class Broker(serial.Serial):
         if self.mdio_read(0xB016) == 0x20:
             print('dsp version=', hex(self.mdio_read_uint32(0x900C, 1)))
 
-
     def mdio_read_swap(self, addr):
         tmp = self.mdio_read(addr)
         return ((tmp & 0xff) << 8) | ((tmp >> 8) & 0xff)
-    def wait_register_withoutprint(self, addr, value, timeout, sleep_time = 1):
+
+    def wait_register_withoutprint(self, addr, value, timeout, sleep_time=1):
         epoch = time.time()
         while self.mdio_read(addr) != value:
             if time.time() - epoch > timeout:
@@ -703,7 +793,7 @@ class Broker(serial.Serial):
         # print('wait register OK, addr=', hex(addr), 'value=', hex(value), 'time=', time.time() - epoch)
         return time.time() - epoch
 
-    def wait_register(self, addr, value, timeout, sleep_time = 1):
+    def wait_register(self, addr, value, timeout, sleep_time=1):
         epoch = time.time()
         while self.mdio_read(addr) != value:
             if time.time() - epoch > timeout:
@@ -712,7 +802,7 @@ class Broker(serial.Serial):
         print('wait register OK, addr=', hex(addr), 'value=', hex(value), 'time=', time.time() - epoch)
         return time.time() - epoch
 
-    def wait_register_over(self, addr, value, timeout, sleep_time = 1):
+    def wait_register_over(self, addr, value, timeout, sleep_time=1):
         epoch = time.time()
         reg_value = self.mdio_read(addr)
         while reg_value <= value or reg_value == 0xffff:
@@ -723,17 +813,18 @@ class Broker(serial.Serial):
         print('wait register OK, addr=', hex(addr), 'value=', reg_value, 'time=', time.time() - epoch)
         return time.time() - epoch
 
-    def wait_register_bits(self, addr, bit_index_end, bit_index_start, value, timeout, sleep_time = 1):
+    def wait_register_bits(self, addr, bit_index_end, bit_index_start, value, timeout, sleep_time=1):
         mask = self.get_mask(bit_index_end, bit_index_start)
         epoch = time.time()
         while ((self.mdio_read(addr) & mask) >> bit_index_start) != value:
             if time.time() - epoch > timeout:
                 return self.WAIT_REGISTER_TIMEOUT
             time.sleep(sleep_time)
-        print('wait register bits OK, addr=', hex(addr), 'bit_index_end=', bit_index_end, 'bit_index_start=', bit_index_start, 'value=', hex(value), 'time=', time.time() - epoch)
+        print('wait register bits OK, addr=', hex(addr), 'bit_index_end=', bit_index_end, 'bit_index_start=',
+              bit_index_start, 'value=', hex(value), 'time=', time.time() - epoch)
         return time.time() - epoch
 
-    def wait_register_bit(self, addr, bit_index, value, timeout, sleep_time = 1):
+    def wait_register_bit(self, addr, bit_index, value, timeout, sleep_time=1):
         return self.wait_register_bits(addr, bit_index, bit_index, value, timeout, sleep_time)
 
     def get_mask(self, bit_end, bit_start):
@@ -794,4 +885,3 @@ class Broker(serial.Serial):
         rx = self.readline()
         self.close()
         return int(str(rx).split('>')[1].split('\\')[0], 16)
-

@@ -8,6 +8,7 @@ from .config import Config
 # from .common import dumpHex
 
 class Canopus:
+#old format
     DSP_MODE_200G_QPSK = 0
     DSP_MODE_400ZR = 1
     DSP_MODE_16QAM_PS = 2
@@ -15,6 +16,25 @@ class Canopus:
     DSP_MODE_400G_16QAM = 4
     DSP_MODE_200G_16QAM = 5
     DSP_MODE_400G_16QAM_PS = 6
+#new format
+    CANOPUS_MODE_200G_QPSK = 0
+    CANOPUS_MODE_16QAM_PS = 1
+    CANOPUS_MODE_400G_16QAM_SDFEC = 2
+    CANOPUS_MODE_400G_16QAMps_67Gbd = 3
+    CANOPUS_MODE_400G_16QAMps_69Gbd = 4
+    CANOPUS_MODE_400G_16QAM_ZR = 5
+    CANOPUS_MODE_400G_16QAM_ZR_Plus = 6
+
+    DENEB_MODE_400G_16QAM_ZR = 16
+    DENEB_MODE_100G_QPSK_OpenZR_Plus = 17
+    DENEB_MODE_200G_QPSK_OpenZR_Plus = 18
+    DENEB_MODE_300G_8QAM_OpenZR_Plus = 19
+    DENEB_MODE_400G_16QAM_OpenZR_Plus = 20
+    DENEB_MODE_100G_QPSK_OpenRoadm = 21
+    DENEB_MODE_200G_16QAM_OpenRoadm = 22
+    DENEB_MODE_200G_QPSK_OpenRoadm = 23
+    DENEB_MODE_300G_8QAM_OpenRoadm = 24
+    DENEB_MODE_400G_16QAM_OpenRoadm = 25
         
     IPHI_HOST_MODULATION_HM_NRZ = 1
     

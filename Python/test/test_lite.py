@@ -120,10 +120,10 @@ class testLite(unittest.TestCase):
         ch1 = dsp.get_ch1_id()
         ch2 = dsp.get_ch2_id()
         print('ch1=', ch1, 'ch2=', ch2)
-        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
             sheet_name = '200G-QPSK'
             self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QPSK) # 4:LM_QPSK
-        elif cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:
+        elif cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_16QAM_PS:
             sheet_name = '16QAM-PS'
             self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QAM16) # 8:LM_QAM16
         else:

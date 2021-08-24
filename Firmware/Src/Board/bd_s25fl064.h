@@ -52,6 +52,7 @@
 #include "mcu_spi.h"
 #include "util_rtos.h"
 #include "app_vio.h"
+#include "ec_dsp.h"
 
 namespace bd {
 namespace flash {
@@ -84,9 +85,10 @@ class S25FL064 {
     static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;      // image_state, addr_offset = 0, len =1
     // cfg-flag
     static constexpr U32 CFG_FLAGS_ADDR = 0x441000;     // cfg flags. 1 sector reserved, 0x441000 - 0x441fff
-    static constexpr U32 CFG_FLAG_NUM = 1;              // cfg flag nums, bytes
+    static constexpr U32 CFG_FLAG_NUM = 2;              // cfg flag total lens, bytes
     static constexpr U8  CFG_DLD_FLAG_VAL = 0x5a;
     static constexpr U32 CFG_DLD_FLAG = 0;              // cfg downloaded flag offset = 0, len = 1
+    static constexpr U32 CFG_NEW_DLD_FLAG = 1;              // cfg downloaded flag offset = 0, len = 1
     // NVR
     static constexpr U32 NVR_DATA_ADDR = 0x442000;          // reserve 1 sector, from 0x442000, 4*128(0x200) nvr data
     // NVR-flag
@@ -103,16 +105,82 @@ class S25FL064 {
     static constexpr U32 USER_NVR_PASSWORD_ADDR = 0x446000;      // reserve 1 sector, 4 bytes
     static constexpr U32 USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100;
     static constexpr U32 VENDOR_NVR_PASSWORD_VALUE = 0x87654321;
-    // cfg params
+   // cfg params
     static constexpr U32 CFG_START_ADDR_COMMON = 0x500000;  // common parameters, 16k bytes, 1 sectors, from 0x400000 ~ 0x404000  
     static constexpr U32 CFG_START_ADDR_200G_QPSK = 0x501000; // 200G_QPSK, 16k bytes, 1 sectors, from 0x404000 ~ 0x408000
     static constexpr U32 CFG_START_ADDR_16QAM_PS = 0x502000;  // 16QAM-PS, 16k bytes, 1 sectors, from 0x408000 ~ 0x40c000
-    static constexpr U32 CFG_START_ADDR_100G_QPSK = 0x503000;
-    static constexpr U32 CFG_START_ADDR_400G_16QAM = 0x504000;
-    static constexpr U32 CFG_START_ADDR_400ZR = 0x505000;
-    static constexpr U32 CFG_START_ADDR_200G_16QAM = 0x506000;
-    static constexpr U32 CFG_START_ADDR_400G_16QAM_PS = 0x507000;
-    
+    // static constexpr U32 CFG_START_ADDR_100G_QPSK = 0x503000;
+    // static constexpr U32 CFG_START_ADDR_400G_16QAM = 0x504000;
+    // static constexpr U32 CFG_START_ADDR_400ZR = 0x505000;
+    // static constexpr U32 CFG_START_ADDR_200G_16QAM = 0x506000;
+    // static constexpr U32 CFG_START_ADDR_400G_16QAM_PS = 0x507000;
+    // new cfg-canopus
+    static constexpr U32 CFG_ADDR_COMMON = 0x500000 + 0x3000;      // common parameters, 1 sectors, from 0x500000 ~ 0x501000  
+    static constexpr U32 CFG_ADDR_C_200G_QPSK = 0x501000 + 0x3000;   // Canopus_200G_QPSK, 1 sectors, from 0x501000 ~ 0x502000
+    static constexpr U32 CFG_ADDR_C_16QAM_PS = 0x502000 + 0x3000;    // Canopus_16QAM_PS, 1 sectors, from 0x502000 ~ 0x503000
+    static constexpr U32 CFG_ADDR_C_400G_16QAM_SDFEC = 0x503000 + 0x3000;
+    static constexpr U32 CFG_ADDR_C_400G_16QAMps_67Gbd = 0x504000 + 0x3000;
+    static constexpr U32 CFG_ADDR_C_400G_16QAMps_69Gbd = 0x505000 + 0x3000;
+    static constexpr U32 CFG_ADDR_C_400G_16QAM_ZR = 0x506000 + 0x3000;
+    static constexpr U32 CFG_ADDR_C_400G_16QAM_ZR_Plus = 0x507000 + 0x3000;
+    // new cfg-deneb
+    static constexpr U32 CFG_ADDR_D_400G_16QAM_ZR = 0x508000 + 0x3000;           // Deneb_400G_16QAM_ZR, 1 sectors, from 0x508000 ~ 0x509000
+    static constexpr U32 CFG_ADDR_D_100G_QPSK_OpenZR_Plus = 0x509000 + 0x3000;    // Deneb_100G_QPSK_OpenZR+, 1 sectors, from 0x509000 ~ 0x50A000
+    static constexpr U32 CFG_ADDR_D_200G_QPSK_OpenZR_Plus = 0x50A000 + 0x3000;
+    static constexpr U32 CFG_ADDR_D_300G_8QAM_OpenZR_Plus = 0x50B000 + 0x3000;
+    static constexpr U32 CFG_ADDR_D_400G_16QAM_OpenZR_Plus = 0x50C000 + 0x3000;
+    static constexpr U32 CFG_ADDR_D_100G_QPSK_OpenRoadm = 0x50D000 + 0x3000;
+    static constexpr U32 CFG_ADDR_D_200G_16QAM_OpenRoadm = 0x50E000 + 0x3000;
+    static constexpr U32 CFG_ADDR_D_200G_QPSK_OpenRoadm = 0x50F000 + 0x3000; 
+    static constexpr U32 CFG_ADDR_D_300G_8QAM_OpenRoadm = 0x510000 + 0x3000; 
+    static constexpr U32 CFG_ADDR_D_400G_16QAM_OpenRoadm = 0x511000 + 0x3000;
+    static constexpr U32 mode2addr[ec::dsp::dsp_mode::MODE_MAX] = {
+        CFG_ADDR_C_200G_QPSK,                   // CANOPUS_MODE_200G_QPSK = 0,
+        CFG_ADDR_C_16QAM_PS,                    // CANOPUS_MODE_16QAM_PS,
+        CFG_ADDR_C_400G_16QAM_SDFEC,            // CANOPUS_MODE_400G_16QAM_SDFEC,
+        CFG_ADDR_C_400G_16QAMps_67Gbd,          // CANOPUS_MODE_400G_16QAMps_67Gbd,
+        CFG_ADDR_C_400G_16QAMps_69Gbd,          // CANOPUS_MODE_400G_16QAMps_69Gbd,
+        CFG_ADDR_C_400G_16QAM_ZR,               // CANOPUS_MODE_400G_16QAM_ZR, 
+        CFG_ADDR_C_400G_16QAM_ZR_Plus,          // CANOPUS_MODE_400G_16QAM_ZR_Plus, = 6
+        0xffff,                                 //Reserved  7
+        0xffff,                                 //Reserved  8
+        0xffff,                                 //Reserved  9
+        0xffff,                                 //Reserved  10
+        0xffff,                                 //Reserved  11
+        0xffff,                                 //Reserved  12
+        0xffff,                                 //Reserved  13
+        0xffff,                                 //Reserved  14
+        0xffff,                                 //Reserved  15
+        CFG_ADDR_D_400G_16QAM_ZR,               // DENEB_MODE_400G_16QAM_ZR = 16,
+        CFG_ADDR_D_100G_QPSK_OpenZR_Plus,       // DENEB_MODE_100G_QPSK_OpenZR_Plus,
+        CFG_ADDR_D_200G_QPSK_OpenZR_Plus,       // DENEB_MODE_200G_QPSK_OpenZR_Plus,
+        CFG_ADDR_D_300G_8QAM_OpenZR_Plus,       // DENEB_MODE_300G_8QAM_OpenZR_Plus,
+        CFG_ADDR_D_400G_16QAM_OpenZR_Plus,      // DENEB_MODE_400G_16QAM_OpenZR_Plus,
+        CFG_ADDR_D_100G_QPSK_OpenRoadm,         // DENEB_MODE_100G_QPSK_OpenRoadm,
+        CFG_ADDR_D_200G_16QAM_OpenRoadm,        // DENEB_MODE_200G_16QAM_OpenRoadm,
+        CFG_ADDR_D_200G_QPSK_OpenRoadm,         // DENEB_MODE_200G_QPSK_OpenRoadm,
+        CFG_ADDR_D_300G_8QAM_OpenRoadm,         // DENEB_MODE_300G_8QAM_OpenRoadm,
+        CFG_ADDR_D_400G_16QAM_OpenRoadm,        // DENEB_MODE_400G_16QAM_OpenRoadm,  25
+    };
+
+// enum dsp_mode { CANOPUS_MODE_200G_QPSK = 0,
+//                 CANOPUS_MODE_16QAM_PS,
+//                 CANOPUS_MODE_400G_16QAM_SDFEC,
+//                 CANOPUS_MODE_400G_16QAMps_67Gbd,
+//                 CANOPUS_MODE_400G_16QAMps_69Gbd,
+//                 CANOPUS_MODE_400G_16QAM_ZR, 
+//                 CANOPUS_MODE_400G_16QAM_ZR_Plus,
+//                 DENEB_MODE_400G_16QAM_ZR = 16,
+//                 DENEB_MODE_100G_QPSK_OpenZR_Plus,
+//                 DENEB_MODE_200G_QPSK_OpenZR_Plus,
+//                 DENEB_MODE_300G_8QAM_OpenZR_Plus,
+//                 DENEB_MODE_400G_16QAM_OpenZR_Plus,
+//                 DENEB_MODE_100G_QPSK_OpenRoadm,
+//                 DENEB_MODE_200G_16QAM_OpenRoadm,
+//                 DENEB_MODE_200G_QPSK_OpenRoadm,
+//                 DENEB_MODE_300G_8QAM_OpenRoadm,
+//                 DENEB_MODE_400G_16QAM_OpenRoadm,
+//                 };
 #if HAS_DYNAMIC_CONFIG
     static constexpr U32 MSA_DYNAMIC_CONFIG_ADDR = 0x609000; // 1 sector, 4k bytes
     static constexpr U32 MSA_DYNAMIC_CONFIG_TOTAL_BYTES = 64;
@@ -365,7 +433,169 @@ class S25FL064 {
     static constexpr uint16_t ATT_VOL_MAX = ATT_MIN + 4;
     static constexpr uint16_t SIOP_TARGET = ATT_VOL_MAX + 4;
 
+    // new Common parameters
+    /*
+    static constexpr uint16_t crc32_common = 0;                 // 4bytes
+    static constexpr uint16_t cfg_version = crc32_common + 4;   // 4bytes
+    static constexpr uint16_t dsp_mode = cfg_version + 4;       // 2bytes
+    static constexpr uint16_t dsp_type = dsp_mode + 2;          // 2bytes
+    static constexpr uint16_t txK = dsp_type + 2;               // 8bytes
+    static constexpr uint16_t txB = txK + 4;                    // 8bytes
+    static constexpr uint16_t rxK = txB + 8;                    // 8bytes
+    static constexpr uint16_t rxB = rxK + 4;                    // 8bytes
+    static constexpr uint16_t tx_pwr_casetemp0 = rxB + 4;                    // 8bytes
+    static constexpr uint16_t tx_pwr_casetemp1 = tx_pwr_casetemp0 + 4;   //114; // 4bytes
+    static constexpr uint16_t tx_pwr_casetemp2 = tx_pwr_casetemp1 + 4; //118; // 4bytes, but actually one byte valid, LSB first
+    static constexpr uint16_t tx_pwr_c_en = tx_pwr_casetemp2 + 4;   // 122 4bytes
+    static constexpr uint16_t tx_pwr_realpower0 = tx_pwr_c_en + 4; // 126 4bytes
+    static constexpr uint16_t tx_pwr_realpower1 = tx_pwr_realpower0 + 4;     // 134 1byte
+    static constexpr uint16_t tx_pwr_realpower2 = tx_pwr_realpower1 + 1;     // 135 4bytes
+    static constexpr uint16_t rx_pwr_c_en = tx_pwr_realpower2 + 1;     // 140 4bytes
+    static constexpr uint16_t rx_pwr_ddmpower0 = rx_pwr_c_en + 4;     // 144 1byte
+    static constexpr uint16_t rx_pwr_ddmpower1 = rx_pwr_ddmpower0 + 1;     // 145 4bytes
+    static constexpr uint16_t rx_pwr_ddmpower2 = rx_pwr_ddmpower1 + 4;     // 149 1byte
+    static constexpr uint16_t vccK = rx_pwr_ddmpower2 + 4;     // 154 1byte
+    static constexpr uint16_t vccB = vccK + 1;     // 155 4bytes
+    static constexpr uint16_t txVoa_vmin = vccB + 4;     // 159 1bytes
+    static constexpr uint16_t txVoa_v0 = txVoa_vmin + 1;     // 160 4bytes
+    static constexpr uint16_t txVoa_v1 = txVoa_v0 + 4;     // 164 1byte
 
+    static constexpr uint16_t txVoa_v2 = txVoa_v1 + 1;   // 165 4byte
+    static constexpr uint16_t txVoa_v3 = txVoa_v2 + 4; // 169 1byte
+    static constexpr uint16_t txVoa_v4 = txVoa_v3 + 1; // 170 4byte
+    static constexpr uint16_t txVoa_vmax = txVoa_v4 + 4; // 174 1byte
+    static constexpr uint16_t txVoa_amin = txVoa_vmax + 1; // 175 4byte
+    static constexpr uint16_t txVoa_a0 = txVoa_amin + 4; // 179 1byte
+    static constexpr uint16_t txVoa_a1 = txVoa_a0 + 1; // 180 4byte
+    static constexpr uint16_t txVoa_a2 = txVoa_a1 + 4; // 184 1byte
+    static constexpr uint16_t txVoa_a3 = txVoa_a2 + 1;
+    static constexpr uint16_t txVoa_a4 = txVoa_a3 + 1;  // 187
+    static constexpr uint16_t txVoa_amax = txVoa_a4 + 1; // 191
+    static constexpr uint16_t vb_k = txVoa_amax + 4; // 195
+
+    static constexpr uint16_t vb_b = vb_k + 4;
+    static constexpr uint16_t temp_protect_en = vb_b + 2;
+    static constexpr uint16_t max_dsp_junction_temp = temp_protect_en + 2;
+    static constexpr uint16_t max_laser_case_temp = max_dsp_junction_temp + 2;
+    static constexpr uint16_t max_module_case_temp = max_laser_case_temp + 2;
+
+    static constexpr uint16_t nrz_low_eye = max_module_case_temp + 4 + 8 * 10;
+    static constexpr uint16_t nrz_high_eye = nrz_low_eye + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_0_0 = nrz_high_eye + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_0_1 = nrz_hi_filter_coeffs_0_0 + 2;
+    static constexpr uint16_t nrz_hi_filter_coeffs_0_2 = nrz_hi_filter_coeffs_0_1 + 2;
+
+    static constexpr uint16_t nrz_hi_filter_coeffs_1_0 = nrz_hi_filter_coeffs_0_2 + 2;
+    static constexpr uint16_t nrz_hi_filter_coeffs_1_1 = nrz_hi_filter_coeffs_1_0 + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_1_2 = nrz_hi_filter_coeffs_1_1 + 1;
+
+    static constexpr uint16_t nrz_hi_filter_coeffs_2_0 = nrz_hi_filter_coeffs_1_2 + 2;
+    static constexpr uint16_t nrz_hi_filter_coeffs_2_1 = nrz_hi_filter_coeffs_2_0 + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_2_2 = nrz_hi_filter_coeffs_2_1 + 1;
+
+    static constexpr uint16_t nrz_hi_filter_coeffs_3_0 = nrz_hi_filter_coeffs_2_2 + 2;
+    static constexpr uint16_t nrz_hi_filter_coeffs_3_1 = nrz_hi_filter_coeffs_3_0 + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_3_2 = nrz_hi_filter_coeffs_3_1 + 1;
+
+    static constexpr uint16_t nrz_hi_filter_coeffs_4_0 = nrz_hi_filter_coeffs_3_2 + 2;
+    static constexpr uint16_t nrz_hi_filter_coeffs_4_1 = nrz_hi_filter_coeffs_4_0 + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_4_2 = nrz_hi_filter_coeffs_4_1 + 1;
+
+    static constexpr uint16_t nrz_hi_filter_coeffs_5_0 = nrz_hi_filter_coeffs_4_2 + 2;
+    static constexpr uint16_t nrz_hi_filter_coeffs_5_1 = nrz_hi_filter_coeffs_5_0 + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_5_2 = nrz_hi_filter_coeffs_5_1 + 1;
+
+    static constexpr uint16_t nrz_hi_filter_coeffs_6_0 = nrz_hi_filter_coeffs_5_2 + 2;
+    static constexpr uint16_t nrz_hi_filter_coeffs_6_1 = nrz_hi_filter_coeffs_6_0 + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_6_2 = nrz_hi_filter_coeffs_6_1 + 1;
+
+    static constexpr uint16_t nrz_hi_filter_coeffs_7_0 = nrz_hi_filter_coeffs_6_2 + 2;
+    static constexpr uint16_t nrz_hi_filter_coeffs_7_1 = nrz_hi_filter_coeffs_7_0 + 1;
+    static constexpr uint16_t nrz_hi_filter_coeffs_7_2 = nrz_hi_filter_coeffs_7_1 + 1;
+
+    static constexpr uint16_t pam4_low_eye = nrz_hi_filter_coeffs_7_2 + 4 + 8 * 10;
+    static constexpr uint16_t pam4_high_eye = pam4_low_eye + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_0_0 = pam4_high_eye + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_0_1 = pam4_hi_filter_coeffs_0_0 + 2;
+    static constexpr uint16_t pam4_hi_filter_coeffs_0_2 = pam4_hi_filter_coeffs_0_1 + 2;
+
+    static constexpr uint16_t pam4_hi_filter_coeffs_1_0 = pam4_hi_filter_coeffs_0_2 + 2;
+    static constexpr uint16_t pam4_hi_filter_coeffs_1_1 = pam4_hi_filter_coeffs_1_0 + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_1_2 = pam4_hi_filter_coeffs_1_1 + 1;
+
+    static constexpr uint16_t pam4_hi_filter_coeffs_2_0 = pam4_hi_filter_coeffs_1_2 + 2;
+    static constexpr uint16_t pam4_hi_filter_coeffs_2_1 = pam4_hi_filter_coeffs_2_0 + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_2_2 = pam4_hi_filter_coeffs_2_1 + 1;
+
+    static constexpr uint16_t pam4_hi_filter_coeffs_3_0 = pam4_hi_filter_coeffs_2_2 + 2;
+    static constexpr uint16_t pam4_hi_filter_coeffs_3_1 = pam4_hi_filter_coeffs_3_0 + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_3_2 = pam4_hi_filter_coeffs_3_1 + 1;
+
+    static constexpr uint16_t pam4_hi_filter_coeffs_4_0 = pam4_hi_filter_coeffs_3_2 + 2;
+    static constexpr uint16_t pam4_hi_filter_coeffs_4_1 = pam4_hi_filter_coeffs_4_0 + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_4_2 = pam4_hi_filter_coeffs_4_1 + 1;
+
+    static constexpr uint16_t pam4_hi_filter_coeffs_5_0 = pam4_hi_filter_coeffs_4_2 + 2;
+    static constexpr uint16_t pam4_hi_filter_coeffs_5_1 = pam4_hi_filter_coeffs_5_0 + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_5_2 = pam4_hi_filter_coeffs_5_1 + 1;
+
+    static constexpr uint16_t pam4_hi_filter_coeffs_6_0 = pam4_hi_filter_coeffs_5_2 + 2;
+    static constexpr uint16_t pam4_hi_filter_coeffs_6_1 = pam4_hi_filter_coeffs_6_0 + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_6_2 = pam4_hi_filter_coeffs_6_1 + 1;
+
+    static constexpr uint16_t pam4_hi_filter_coeffs_7_0 = pam4_hi_filter_coeffs_6_2 + 2;
+    static constexpr uint16_t pam4_hi_filter_coeffs_7_1 = pam4_hi_filter_coeffs_7_0 + 1;
+    static constexpr uint16_t pam4_hi_filter_coeffs_7_2 = pam4_hi_filter_coeffs_7_1 + 1;
+
+    static constexpr uint16_t eq_frequency0 = pam4_hi_filter_coeffs_1_2 + 1;
+    static constexpr uint16_t eq_y0 = eq_frequency0 + 4;
+    static constexpr uint16_t eq_x0 = eq_y0 + 4;
+
+    static constexpr uint16_t eq_frequency1 = eq_x0 + 1;
+    static constexpr uint16_t eq_y1 = eq_frequency1 + 4;
+    static constexpr uint16_t eq_x1 = eq_y1 + 4;
+
+    static constexpr uint16_t eq_frequency2 = eq_x1 + 1;
+    static constexpr uint16_t eq_y2 = eq_frequency2 + 4;
+    static constexpr uint16_t eq_x2 = eq_y2 + 4;
+
+    static constexpr uint16_t eq_frequency3 = eq_x2 + 1;
+    static constexpr uint16_t eq_y3 = eq_frequency3 + 4;
+    static constexpr uint16_t eq_x3 = eq_y3 + 4;
+
+    static constexpr uint16_t eq_frequency4 = eq_x3 + 1;
+    static constexpr uint16_t eq_y4 = eq_frequency4 + 4;
+    static constexpr uint16_t eq_x4 = eq_y4 + 4;
+
+    static constexpr uint16_t eq_frequency5 = eq_x4 + 1;
+    static constexpr uint16_t eq_y5 = eq_frequency5 + 4;
+    static constexpr uint16_t eq_x5 = eq_y5 + 4;
+
+    static constexpr uint16_t eq_frequency6 = eq_x5 + 1;
+    static constexpr uint16_t eq_y6 = eq_frequency6 + 4;
+    static constexpr uint16_t eq_x6 = eq_y6 + 4;
+
+    static constexpr uint16_t eq_frequency7 = eq_x6 + 1;
+    static constexpr uint16_t eq_y7 = eq_frequency7 + 4;
+    static constexpr uint16_t eq_x7 = eq_y7 + 4;
+
+    static constexpr uint16_t eq_frequency8 = eq_x7 + 1;
+    static constexpr uint16_t eq_y8 = eq_frequency8 + 4;
+    static constexpr uint16_t eq_x8 = eq_y8 + 4;
+
+    static constexpr uint16_t eq_frequency9 = eq_x8 + 1;
+    static constexpr uint16_t eq_y9 = eq_frequency9 + 4;
+    static constexpr uint16_t eq_x9 = eq_y9 + 4;
+
+    static constexpr uint16_t eq_frequency10 = eq_x9 + 1;
+    static constexpr uint16_t eq_y10 = eq_frequency10 + 4;
+    static constexpr uint16_t eq_x10 = eq_y10 + 4;
+
+    static constexpr uint16_t eq_frequency11 = eq_x10 + 1;
+    static constexpr uint16_t eq_y11 = eq_frequency11 + 4;
+    static constexpr uint16_t eq_x11 = eq_y11 + 4;
+    */
+// #endif
     /**
      * @brief erase given sector.
      *

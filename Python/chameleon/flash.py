@@ -78,21 +78,66 @@ class Flash:
     CFG_START_ADDR_200G_16QAM = 0x506000
     CFG_START_ADDR_400G_16QAM_PS = 0x507000
 
+    # new cfg-canopus
+    CFG_ADDR_COMMON = 0x500000 +0x3000      # common parameters, 1 sectors, from 0x500000 ~ 0x501000
+    CFG_ADDR_C_200G_QPSK = 0x501000 +0x3000   # Canopus_200G_QPSK, 1 sectors, from 0x501000 ~ 0x502000
+    CFG_ADDR_C_16QAM_PS = 0x502000 +0x3000    # Canopus_16QAM_PS, 1 sectors, from 0x502000 ~ 0x503000
+    CFG_ADDR_C_400G_16QAM_SDFEC = 0x503000 +0x3000
+    CFG_ADDR_C_400G_16QAMps_67Gbd = 0x504000 +0x3000
+    CFG_ADDR_C_400G_16QAMps_69Gbd = 0x505000 +0x3000
+    CFG_ADDR_C_400G_16QAM_ZR = 0x506000 +0x3000
+    CFG_ADDR_C_400G_16QAM_ZR_Plus = 0x507000 +0x3000
+    #new cfg-deneb
+    CFG_ADDR_D_400G_16QAM_ZR = 0x508000 +0x3000            # Deneb_400G_16QAM_ZR, 1 sectors, from 0x508000 ~ 0x509000
+    CFG_ADDR_D_100G_QPSK_OpenZR_Plus = 0x509000 +0x3000    # Deneb_100G_QPSK_OpenZR+, 1 sectors, from 0x509000 ~ 0x50A000
+    CFG_ADDR_D_200G_QPSK_OpenZR_Plus = 0x50A000 +0x3000
+    CFG_ADDR_D_300G_8QAM_OpenZR_Plus = 0x50B000 +0x3000
+    CFG_ADDR_D_400G_16QAM_OpenZR_Plus = 0x50C000 +0x3000
+    CFG_ADDR_D_100G_QPSK_OpenRoadm = 0x50D000 +0x3000
+    CFG_ADDR_D_200G_16QAM_OpenRoadm = 0x50E000 +0x3000
+    CFG_ADDR_D_200G_QPSK_OpenRoadm = 0x50F000 +0x3000
+    CFG_ADDR_D_300G_8QAM_OpenRoadm = 0x510000 +0x3000
+    CFG_ADDR_D_400G_16QAM_OpenRoadm = 0x511000 +0x3000
+
     LOG_DATA_BASE = 0x00780000
     LOG_DATA_SIZE = 0x80000
     LOG_INDEX_BASE = 0x00788000
     LOG_BOOT_COUNT = 0x00789000
 
+    # availModes = [
+    #     # ('200G-16QAM-PS', CFG_START_ADDR_16QAM_PS, Canopus.DSP_MODE_16QAM_PS),
+    #     ('16QAM-PS', CFG_START_ADDR_16QAM_PS, Canopus.DSP_MODE_16QAM_PS),      #   200G-16QAM-PS
+    #     ('200G-QPSK', CFG_START_ADDR_200G_QPSK, Canopus.DSP_MODE_200G_QPSK),
+    #     # ('100G-QPSK', CFG_START_ADDR_100G_QPSK, Canopus.DSP_MODE_100G_QPSK),
+    #     # ('400G-16QAM', CFG_START_ADDR_400G_16QAM, Canopus.DSP_MODE_400G_16QAM),
+    #     # ('400ZR', CFG_START_ADDR_400ZR, Canopus.DSP_MODE_400ZR),
+    #     # ('200G-16QAM', CFG_START_ADDR_200G_16QAM, Canopus.DSP_MODE_200G_16QAM),
+    # ]
     availModes = [
-        # ('200G-16QAM-PS', CFG_START_ADDR_16QAM_PS, Canopus.DSP_MODE_16QAM_PS),        
-        ('16QAM-PS', CFG_START_ADDR_16QAM_PS, Canopus.DSP_MODE_16QAM_PS),      #   200G-16QAM-PS
-        ('200G-QPSK', CFG_START_ADDR_200G_QPSK, Canopus.DSP_MODE_200G_QPSK),        
-        # ('100G-QPSK', CFG_START_ADDR_100G_QPSK, Canopus.DSP_MODE_100G_QPSK),        
-        # ('400G-16QAM', CFG_START_ADDR_400G_16QAM, Canopus.DSP_MODE_400G_16QAM),        
-        # ('400ZR', CFG_START_ADDR_400ZR, Canopus.DSP_MODE_400ZR),        
-        # ('200G-16QAM', CFG_START_ADDR_200G_16QAM, Canopus.DSP_MODE_200G_16QAM),        
+        #old format
+        # ('16QAM-PS', CFG_START_ADDR_16QAM_PS, Canopus.DSP_MODE_16QAM_PS),      #   200G-16QAM-PS
+        # ('200G-QPSK', CFG_START_ADDR_200G_QPSK, Canopus.DSP_MODE_200G_QPSK),
+        #new format
+        ('C_200G_QPSK_HP',              CFG_ADDR_C_200G_QPSK,               Canopus.CANOPUS_MODE_200G_QPSK),
+        ('C_16QAM_PS',                  CFG_ADDR_C_16QAM_PS,                Canopus.CANOPUS_MODE_16QAM_PS),      #   200G-16QAM-PS
+        # ('C_400G_16QAM_SDFEC',          CFG_ADDR_C_400G_16QAM_SDFEC,        Canopus.CANOPUS_MODE_400G_16QAM_SDFEC),
+        # ('C_400G_16QAMps_67G',          CFG_ADDR_C_400G_16QAMps_67Gbd,      Canopus.CANOPUS_MODE_400G_16QAMps_67Gbd),
+        # ('C_400G_16QAMps_69G',          CFG_ADDR_C_400G_16QAMps_69Gbd,      Canopus.CANOPUS_MODE_400G_16QAMps_69Gbd),
+        # ('C_400G_16QAM_ZR',             CFG_ADDR_C_400G_16QAM_ZR,           Canopus.CANOPUS_MODE_400G_16QAM_ZR),
+        # ('C_400G_16QAM_ZR_Plus',        CFG_ADDR_C_400G_16QAM_ZR_Plus,      Canopus.CANOPUS_MODE_400G_16QAM_ZR_Plus),
+        #
+        # ('D_400G_16QAM_ZR',             CFG_ADDR_D_400G_16QAM_ZR,           Canopus.DENEB_MODE_400G_16QAM_ZR),
+        # ('D_100G_QPSK_OpenZR_Plus',     CFG_ADDR_D_100G_QPSK_OpenZR_Plus,   Canopus.DENEB_MODE_100G_QPSK_OpenZR_Plus),
+        # ('D_200G_QPSK_OpenZR_Plus',     CFG_ADDR_D_200G_QPSK_OpenZR_Plus,   Canopus.DENEB_MODE_200G_QPSK_OpenZR_Plus),
+        # ('D_300G_8QAM_OpenZR_Plus',     CFG_ADDR_D_300G_8QAM_OpenZR_Plus,   Canopus.DENEB_MODE_300G_8QAM_OpenZR_Plus),
+        # ('D_400G_16QAM_OpenZR_Plus',    CFG_ADDR_D_400G_16QAM_OpenZR_Plus,  Canopus.DENEB_MODE_400G_16QAM_OpenZR_Plus),
+        # ('D_100G_QPSK_OpenRoadm',       CFG_ADDR_D_100G_QPSK_OpenRoadm,     Canopus.DENEB_MODE_100G_QPSK_OpenRoadm),
+        # ('D_200G_16QAM_OpenRoadm',      CFG_ADDR_D_200G_16QAM_OpenRoadm,    Canopus.DENEB_MODE_200G_16QAM_OpenRoadm),
+        # ('D_200G_QPSK_OpenRoadm',       CFG_ADDR_D_200G_QPSK_OpenRoadm,     Canopus.DENEB_MODE_200G_QPSK_OpenRoadm),
+        # ('D_300G_8QAM_OpenRoadm',       CFG_ADDR_D_300G_8QAM_OpenRoadm,     Canopus.DENEB_MODE_300G_8QAM_OpenRoadm),
+        # ('D_400G_16QAM_OpenRoadm',      CFG_ADDR_D_400G_16QAM_OpenRoadm,    Canopus.DENEB_MODE_400G_16QAM_OpenRoadm),
+
     ]
-    
     def __init__(self, broker):
         self._b = broker
 
@@ -293,7 +338,16 @@ class Flash:
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x0c)
-        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
+    def cfg_new_table_crccal_flgaset(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0a)
+        self._b.mdio_write(0x9c01, 1)
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
@@ -464,7 +518,35 @@ class Flash:
             self.program(addr, sendStream)
             print("final send %d\r\n" % totalLen)    
         return 0
-    
+
+    def writeNewConfigStreamToFlash(self, startAddr, stream):
+        totalLen = len(stream)
+        # erase config data sector
+        cfgdataSector = int(startAddr/ self.SECTOR_SIZE)
+        self.erase_sector(cfgdataSector)
+        print("erased CfgData_sector:{:#x}".format(cfgdataSector))
+        # erase config data flag sector, disable for debug
+        # cfgflagSector = int(self.CFG_FLAGS_ADDR / self.SECTOR_SIZE)
+        # self.erase_sector(cfgflagSector)
+        # print("erased CfgFlag_sector:{:#x}".format(cfgflagSector))
+        addr = startAddr
+        i = 0
+        while totalLen >= self.PAGE_SIZE:
+            sendStream = stream[i * self.PAGE_SIZE : (i+1) * self.PAGE_SIZE]
+            print("sendStream:", sendStream)
+            self.program(addr, sendStream)
+            i += 1
+            totalLen -= self.PAGE_SIZE
+            addr += self.PAGE_SIZE
+            print("totalLen left %d\r\n" % totalLen)
+
+        if totalLen > 0:
+            sendStream = stream[i * self.PAGE_SIZE : (i * self.PAGE_SIZE + totalLen)]
+            print("sendStream:", sendStream)
+            self.program(addr, sendStream)
+            print("final send %d\r\n" % totalLen)
+        return 0
+
     def mem_mass_erase(self, bank_id = 1):
         while not self._b.ddb_idle():
             pass

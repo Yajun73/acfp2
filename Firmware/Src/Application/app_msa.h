@@ -510,6 +510,8 @@ class MSA {
         BULK1_DATA_VR,
         VENDOR_PRIVATE,
         EXT_VENDOR_PRIVATE,
+        CFG_COMMON_PRIVATE,
+        CFG_OTHER_PRIVATE,
         INVALID_REG
     };
 
@@ -583,6 +585,12 @@ class MSA {
     static constexpr int BULK1_DATA_VR_BASEADDR = 0xBE00;
     static constexpr int BULK1_DATA_SIZE = 0x200; //just module to host,  0xBE00-BFFF(Actually to )  total 256*2 address space
 
+    static constexpr int CFG_COMMON_BASEADDR = 0xD000;
+    static constexpr int CFG_COMMON_SIZE = 0x400; // 0xD000 - 0xD400 
+
+    static constexpr int CFG_OTHER_BASEADDR = 0xD400;
+    static constexpr int CFG_OTHER_SIZE = 0x400; // 0xD400 - 0xD800 
+
     static constexpr int BULK_DATA_REDEFINE_OFFSET = 0x1;
     //PRG_ALRM1-3 Source Select: Alarm Source Code(0xB008,0xB009,0xB00A)
     static constexpr uint8_t PRGALRM_NOT_ACTIVE = 0;
@@ -649,7 +657,8 @@ class MSA {
     static uint16_t external_read(uint16_t addr);
     static uint16_t external_read_sub(uint16_t addr, REG_TYPE regType);
     void cor(uint16_t addr);
-    void cor_sub(uint16_t addr, REG_TYPE regType);    static uint16_t read_nvr_word(uint16_t addr);          // read word from NVR addr
+    void cor_sub(uint16_t addr, REG_TYPE regType);    
+    static uint16_t read_nvr_word(uint16_t addr);          // read word from NVR addr
     static uint16_t external_read_nvr_word(uint16_t addr); // external read word from two NVR addr
 
     uint32_t itlaStatusF = 0; //0x20 reg
@@ -820,13 +829,16 @@ class MSA {
     void clear_dynamic_config_item(uint8_t offset, uint8_t len);
     uint32_t read_dynamic_config_item(uint8_t offset, uint8_t len);
 #endif
-    // uint8_t *_cfp_nvr_ptr;
+    uint8_t *_cfp_cfg_common_ptr;
+    uint8_t *_cfp_cfg_other_ptr;
+    
   private:
     void writeProcess(uint16_t addr, uint16_t val);
     static void word_write(uint16_t addr, uint16_t val);
     static void word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType);
 
     uint8_t *_cfp_nvr_ptr;
+
     static uint8_t _user_nvr[CFP_USER_NVR_SIZE];
     static uint8_t _vendor_nvr[CFP_VEDNOR_NVR_SIZE];
     static uint16_t _module_vr1[MODULE_VR1_SIZE];

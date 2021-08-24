@@ -78,7 +78,7 @@ from chameleon.cdm import CDM
 from chameleon.itla import ITLA
 
 b = Broker()
-b.port='COM13'
+b.port='COM3'
 flash = Flash(b)
 upgrade = Upgrade(b)
 i2c1 = I2C1(b)

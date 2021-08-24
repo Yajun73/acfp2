@@ -14,12 +14,14 @@ python upgrade-fw.py --nvr NVR-chameleon.xlsx -p COM3
 python upgrade-fw.py -nvr ../../Release/NVR/A1219610055-NVR-template.xlsx -p COM13
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/module-config-template.xlsx -p COM13
+python upgrade-fw.py --newcfg ../../Release/CFG/aCFP2_DCO_ConfigTab_v1_common.xlsx -p COM3
 python upgrade-fw.py --oldconfig config-template-single-16qam-33.xlsx -p COM3
 python upgrade-fw.py --oldconfig config-template-single-qpsk-33.xlsx -p COM3
 python upgrade-fw.py --clearcfg -p COM3
 python upgrade-fw.py --clearnvr -p COM3
 python upgrade-fw.py --eraseimageb -p COM3
 python upgrade-fw.py --exportcfg ../tmp/demo.xlsx -p COM3
+python upgrade-fw.py --exportnewcfg ../tmp/demo.xlsx -p COM3
 python upgrade-fw.py --activatex -p COM3
 python upgrade-fw.py --activate -p COM3
 
@@ -257,6 +259,11 @@ if __name__ == '__main__':
                         action='store',
                         default = False,
                         help='download Config table')
+    parser.add_argument('-newcfg',
+                        '--newcfg',
+                        action='store',
+                        default = False,
+                        help='download New Config table')
     parser.add_argument('-nvr',
                         '--nvr',
                         action='store',
@@ -296,6 +303,10 @@ if __name__ == '__main__':
                         action='store_true',
                         default = False,
                         help='Clear new config talbe')
+    parser.add_argument('--clearnewcfg',
+                        action='store_true',
+                        default = False,
+                        help='Clear new config talbe')
     parser.add_argument('--clearnvr',
                         action='store_true',
                         default = False,
@@ -305,6 +316,10 @@ if __name__ == '__main__':
                         default = False,
                         help='Erase Image B')
     parser.add_argument('--exportcfg',
+                        action='store',
+                        default = False,
+                        help='Export new config talbe to PC')
+    parser.add_argument('--exportnewcfg',
                         action='store',
                         default = False,
                         help='Export new config talbe to PC')
@@ -673,7 +688,15 @@ if __name__ == '__main__':
         downloadConfigFile(flash, arguments.cfg)  
         print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
-        
+
+    if arguments.newcfg:
+        from chameleon.common import downloadNewConfigFile
+        print('------- download config table -------')
+        print(arguments.newcfg)
+        downloadNewConfigFile(flash, arguments.newcfg)
+        print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+
     if arguments.nvr:
         from chameleon.common import downloadNVRFile        
         print('------- download nvr table -------')
@@ -718,7 +741,15 @@ if __name__ == '__main__':
         cfg.export(arguments.exportcfg)
         print('export config table: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
-        
+
+    if arguments.exportnewcfg:
+        from chameleon.configuration_new import ConfigurationNew
+        print(arguments.exportnewcfg)
+        cfg = ConfigurationNew(broker)
+        cfg.export(arguments.exportnewcfg)
+        print('export config table: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+
     if arguments.keyinfo:
         k1b0, = struct.unpack('<I', flash.mem_read(0x1dfe0,2))
         k2b0, = struct.unpack('<I', flash.mem_read(0x1dfe8,2))

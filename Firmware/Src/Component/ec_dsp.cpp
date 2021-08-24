@@ -737,7 +737,7 @@ void DSP::dsp_bring_up() {
     utils::rtos::delay(600); // DSP_DELAY
 #endif
 
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_16QAM_PS) {
+    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS) {
         const uint16_t cal_osnr_vector[] = {
             2454, 2472, 2488, 2505, 2523, 2542, 2562, 2582,
             2600, 2620, 2641, 2663, 2679, 2700, 2721, 2741,
@@ -751,7 +751,7 @@ void DSP::dsp_bring_up() {
             4928, 4992, 5120, 5248, 5376, 5504, 5632, 5760,
             5888, 6016, 6144, 6272, 6400, 6528, 6656, 6656};
         SetOpticalMonitorsConfig(0, 1, (uint16_t *)real_osnr_vector);
-    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_200G_QPSK) {
+    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK) {
         const uint16_t cal_osnr_vector_qpsk[] = {
             1319, 1337, 1355, 1374, 1394, 1414, 1443, 1456,
             1477, 1497, 1526, 1541, 1563, 1587, 1609, 1629,
@@ -991,12 +991,12 @@ uint8_t DSP::step_config_dsp() {
     }
 #endif
 
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_16QAM_PS) {
+    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS) {
         protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
         dsp_mode_16qam_ps();
-    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
         dsp_mode_400zr();
-    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_200G_QPSK) {
+    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK) {
         dsp_mode_200g_qpsk();
     } else {
         dsp_mode_200g_qpsk();

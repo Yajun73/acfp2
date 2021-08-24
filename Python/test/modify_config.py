@@ -51,9 +51,9 @@ class cfpTest(unittest.TestCase):
 
     def test_modify_config(self):
         cfg.loadAll()
-        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
             print('current is 200G_QPSK')
-        elif cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:
+        elif cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_16QAM_PS:
             print('current is 16QAM_PS')
         else:
             print('invalid dsp_mode!')
@@ -93,7 +93,7 @@ class cfpTest(unittest.TestCase):
         check_module_ready()
         stm = ca.GetTransceiverMode()
         print(stm)
-        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
             self.assertEqual(stm['line_modulation'], 4)
             self.assertEqual(stm['line_fec'], 1)
             self.assertEqual(stm['bcd_mode'], 8000)

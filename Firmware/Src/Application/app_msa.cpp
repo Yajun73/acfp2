@@ -243,6 +243,19 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0x0000, // 907F
 };
 
+// const uint16_t CFG_COMMON_MASK[0x200] = //BIT =1 :mask   bit=0 unmask 
+//     {
+//         // 0       1       2       3       4       5       6       7       8       9       A       B       C       D       E      F
+//         0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, 0x0000, //0
+//         0x00FF, 0x0000, 0x0000, 0x0000, 0x881F, 0xFDFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, //1
+//         0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFE01, 0x5803, 0xFF9D, 0xF000, 0xFF00, 0x0000, 0xFFFF, 0xFFFF, //2
+//         0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0000, 0xFFFF, 0x0000, 0x0000, 0x0000, 0x0000, //3
+//         0x0000, 0x0000, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0700, 0x8000, 0x7FFF, 0x0FFF, 0xFFFF, 0xFFFF, //4
+//         0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0x0000, 0xFFFF, 0xFFFF, 0x3FFF, 0xC3FF, 0x3FFF, 0xC3FF, 0xFFFF, 0xFFFF, //5
+//         0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, //6
+//         0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFE, 0xFFFF, 0xFFFF, 0xFFFF, //7
+// };
+
 const uint16_t NETWORK_VR1_MASK[24] = //every one 16 addresses, 0xB180-0xB2FF
     {
         0xFFFF, //B180
@@ -634,11 +647,11 @@ void restore_from_9006(uint16_t value) {
 
 void init_900B() {
     uint8_t format;
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_16QAM_PS)
+    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS)
         format = 5;
-    else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_200G_QPSK)
+    else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK)
         format = 4;
-    else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR)
+    else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR)
         format = 0xf;
     MSA::internal_bits_write(0x900B, 0xf << 8, format << 8);
 
@@ -891,6 +904,18 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         sys_msa.internal_write_uint32(COMMON_API_ADDR + 2, *((uint32_t*)addr), pdBIG_ENDIAN);
     }
 
+    if ((val >> 8 & 1) == 1) { // bit 8 reload common from flash    
+        sys_ddm.load_cfg_common_to_mcu_ram();
+    }
+    if ((val >> 9 & 1) == 1) { // bit 8 store common regs to flash    
+        sys_ddm.store_cfg_common_to_exflash();
+    }
+    if ((val >> 10 & 1) == 1) { // bit 8 reload other from flash    
+        sys_ddm.load_cfg_other_to_mcu_ram();
+    }
+    if ((val >> 11 & 1) == 1) { // bit 8 store other regs to flash    
+        sys_ddm.store_cfg_other_to_exflash();
+    }
     return true;
 }
 
@@ -915,10 +940,10 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
     }
 
     if (format == 5) { // 16QAM-PS
-        sys_ddm.dsp_mode = ec::dsp::dsp_mode::DSP_MODE_16QAM_PS;
+        sys_ddm.dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS;
         sys_ddm.initializeOther(false);
     } else if (format == 0xf) { // 400ZR
-        sys_ddm.dsp_mode = ec::dsp::dsp_mode::DSP_MODE_400ZR;
+        sys_ddm.dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR;
         // sys_ddm.initializeOther(false);
         sys_ddm.line_fec = 4; // 1. SDFEC-DC  4. ZR
         sys_ddm.line_shaping = 0;
@@ -936,7 +961,7 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
         sys_ddm.bcd_mode = 2040;
         return true;
     } else if (format == 4) {
-        sys_ddm.dsp_mode = ec::dsp::dsp_mode::DSP_MODE_200G_QPSK;
+        sys_ddm.dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK;
         sys_ddm.initializeOther(false);
     } else {
         sys_msa.internal_write(0x900b, oldVal);
@@ -1661,7 +1686,7 @@ void cb_9F02_func(uint16_t regval, uint16_t oldVal) {
     }
     uint8_t prbsVal[4] = {0, 3, 5, 7};
     // Generator
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
         dsp_canopus.SetPcsTestPatternGeneratorConfig(4, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, 1, regval >> 7 & 1); // bit7: rx Generator
     } else {
         dsp_canopus.SetOtuClientTestPatternGeneratorConfig(
@@ -1671,7 +1696,7 @@ void cb_9F02_func(uint16_t regval, uint16_t oldVal) {
     }
 
     // Checker
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
         dsp_canopus.SetPcsTestPatternCheckerConfig(4, CANOPUS_IPHI_DIRECTION_DIRECTION__EGRESS, 1, regval >> 14 & 1); 
     } else {
         dsp_canopus.SetOtuClientTestPatternCheckerConfig(
@@ -1902,7 +1927,7 @@ bool cb_B011(uint16_t regval, uint16_t oldVal) { // Network Lane TX Control
         }
 
         if ((regval ^ oldVal) & (1 << 14)) {
-            if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+            if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
                 dsp_canopus.SetCoreCfecTestPatternGeneratorConfig(6, b011Val.bit.txPrbsGenEn_RW); // tx generator
             } else {
                 dsp_canopus.SetOtuClientTestPatternGeneratorConfig(
@@ -1922,7 +1947,7 @@ void cb_B011_func(uint16_t regval, uint16_t oldVal) { // on-demand
         // #ifdef DEBUG
         //                 utils::debug::printf("cb_B011_func \n");
         // #endif        
-        if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+        if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
             dsp_canopus.SetCoreCfecTestPatternGeneratorConfig(6, regval >> 14 & 1); // tx generator
         } else {
             dsp_canopus.SetOtuClientTestPatternGeneratorConfig(
@@ -1975,7 +2000,7 @@ bool cb_B012(uint16_t regval, uint16_t oldVal) { // Network Lane RX Control
         }
 
         if ((regval ^ oldVal) & (1 << 14)) {
-            if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+            if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
                 dsp_canopus.SetCoreCfecTestPatternCheckerConfig(6, b012Val.bit.rxPrbsCheckerEn_RW); // rx checker
             } else {
                 if (b012Val.bit.rxPrbsCheckerEn_RW) {
@@ -2016,7 +2041,7 @@ void cb_B012_func(uint16_t regval, uint16_t oldVal) { // on-demand
                 utils::debug::printf("cb_B012_func 2222 \n");
 #endif        
 
-        if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+        if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
             dsp_canopus.SetCoreCfecTestPatternCheckerConfig(6, regval >> 14 & 1); // rx checker
         } else {
             if (regval >> 14 & 1) {
@@ -2065,7 +2090,7 @@ bool cb_B014(uint16_t regval, uint16_t oldVal) { // Host Lane Control
 
         IPHI_GetHostBallMap_rsp_t *tmp = dsp_canopus.GetHostBallMap();
 
-        if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+        if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
             dsp_canopus.SetPcsTestPatternGeneratorConfig(4, 1, 1, b014Val.bit.rxPrbsGenEn_RW); // rx Generator
         } else {
             dsp_canopus.SetHostUnframedTestPatternGeneratorConfig(
@@ -2089,7 +2114,7 @@ bool cb_B014(uint16_t regval, uint16_t oldVal) { // Host Lane Control
             }
         }
 
-        if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+        if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
             dsp_canopus.SetPcsTestPatternCheckerConfig(4, 2, 1, b014Val.bit.txPrbsChekerEn_RW); // tx checker
         } else {
             if (b014Val.bit.txPrbsChekerEn_RW) {
@@ -2120,7 +2145,7 @@ void cb_B014_func(uint16_t regval, uint16_t oldVal) { // on-demand
     //                 utils::debug::printf("cb_B014_func \n");
     // #endif        
 
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
         dsp_canopus.SetPcsTestPatternGeneratorConfig(4, 1, 1, regval >> 7 & 1); // bit7: rx Generator
     } else {
         dsp_canopus.SetHostUnframedTestPatternGeneratorConfig(
@@ -2144,7 +2169,7 @@ void cb_B014_func(uint16_t regval, uint16_t oldVal) { // on-demand
         }
     }
 
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
         dsp_canopus.SetPcsTestPatternCheckerConfig(4, 2, 1, regval >> 14 & 1); // bit14: tx checker
     } else {
         if (regval >> 14 & 1) {
@@ -2607,6 +2632,8 @@ uint16_t MSA::_v9f02 = 0;
 MSA::MSA() {
     // _cfp_nvr_ptr = (uint8_t *)0x3E000;
     _cfp_nvr_ptr = (uint8_t *)mcu::flash::FLASH::NVR_ADDR_ON_MCU;
+    _cfp_cfg_common_ptr = (uint8_t *)&app::ddm::DDM::ddm_common_inram;
+    _cfp_cfg_other_ptr = (uint8_t *)&app::ddm::DDM::ddm_other_inram;
 
     _module_vr1[0xb04c - MODULE_VR1_BASEADDR] =
         0x80; // maximum upgrade block size 128*2 = 256 bytes
@@ -3634,6 +3661,10 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
         return REG_TYPE::VENDOR_PRIVATE;
     } else if ((addr >= EXT_VENDOR_PRIVATE_BASEADDR && addr < EXT_VENDOR_PRIVATE_BASEADDR + EXT_VENDOR_PRIVATE_SIZE) || addr == 0x9f02) {
         return REG_TYPE::EXT_VENDOR_PRIVATE;
+    } else if ((addr >= CFG_COMMON_BASEADDR && addr < CFG_COMMON_BASEADDR + CFG_COMMON_SIZE)) {
+        return REG_TYPE::CFG_COMMON_PRIVATE;
+    } else if ((addr >= CFG_OTHER_BASEADDR && addr < CFG_OTHER_BASEADDR + CFG_OTHER_SIZE)) {
+        return REG_TYPE::CFG_OTHER_PRIVATE;
     } else {
         return REG_TYPE::INVALID_REG;
     }
@@ -3773,6 +3804,18 @@ void MSA::word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
                 //_network_pm_vr2[EXT_VENDOR_PRIVATE_BASEADDR_REAL - NETWORK_PM_VR2_BASEADDR + addr - EXT_VENDOR_PRIVATE_BASEADDR] = val;
             }
             break;
+        case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
+            // sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] = val;
+            // memcpy((void*)((char*)sys_msa._cfp_cfg_common_ptr + (addr - CFG_COMMON_BASEADDR)*2),
+            //         (uint8_t *)&val, 2);
+            memcpy(&sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], (uint8_t *)&val, 2);
+            break;
+        case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
+            // sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR] = val;
+            // memcpy((void*)((char*)sys_msa._cfp_cfg_other_ptr + (addr - CFG_OTHER_BASEADDR)*2),
+            //     (uint8_t *)&val, 2);
+            memcpy(&sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], (uint8_t *)&val, 2);
+            break;
         }
     }
 }
@@ -3877,6 +3920,18 @@ void MSA::writeProcess(uint16_t addr, uint16_t val) {
                     regMask) // mask RO bit
                 );           // mask bit which can not be write ;
         }
+        break;
+    case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
+        regMask = 0x0000; 
+        memcpy(&finalVal, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
+        finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        memcpy(&sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], (uint8_t *)&finalVal, 2);
+        break;
+    case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
+        regMask = 0x0000; 
+        memcpy(&finalVal, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
+        finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        memcpy(&sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], (uint8_t *)&finalVal, 2);
         break;
     default:
         break;
@@ -3994,6 +4049,14 @@ uint16_t MSA::read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no c
             } else {
                 ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
             }
+            break;
+        case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
+            // ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
+            memcpy(&ret, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
+            break;
+        case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
+            // ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
+            memcpy(&ret, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
             break;
     }
     return ret;
@@ -4128,6 +4191,14 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         } else {        
             ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
         }
+        break;
+    case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
+        // ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
+        memcpy(&ret, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
+        break;
+    case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
+        // ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
+        memcpy(&ret, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
         break;
     }
     sys_msa.cor_sub(addr, regType);
@@ -4488,7 +4559,7 @@ void MSA::performance_monitoring() {
 
     fec_stat();
 
-    if (task_fsm.is_Ready() && sys_ddm.dsp_mode != ec::dsp::dsp_mode::DSP_MODE_400ZR) {
+    if (task_fsm.is_Ready() && sys_ddm.dsp_mode != ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
         if (sys_msa.networkCheckerEn && dsp_canopus.isReady()) {
             network_rx_prbs_stat(); // PRBS - network 
         }

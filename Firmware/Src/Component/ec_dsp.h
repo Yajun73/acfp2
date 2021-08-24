@@ -114,13 +114,32 @@ enum opcode {
     HL_RESPONSE,                        // Response
 };
 
-enum dsp_mode { DSP_MODE_200G_QPSK = 0,
-                DSP_MODE_400ZR,
-                DSP_MODE_16QAM_PS,
-                DSP_MODE_100G_QPSK,
-                DSP_MODE_400G_16QAM,
-                DSP_MODE_200G_16QAM, 
-                DSP_MODE_400G_16QAM_PS };
+// enum dsp_mode { DSP_MODE_200G_QPSK = 0,
+//                 DSP_MODE_400ZR,
+//                 DSP_MODE_16QAM_PS,
+//                 DSP_MODE_100G_QPSK,
+//                 DSP_MODE_400G_16QAM,
+//                 DSP_MODE_200G_16QAM, 
+//                 DSP_MODE_400G_16QAM_PS };
+enum dsp_mode { CANOPUS_MODE_200G_QPSK = 0,
+                CANOPUS_MODE_16QAM_PS,
+                CANOPUS_MODE_400G_16QAM_SDFEC,
+                CANOPUS_MODE_400G_16QAMps_67Gbd,
+                CANOPUS_MODE_400G_16QAMps_69Gbd,
+                CANOPUS_MODE_400G_16QAM_ZR, 
+                CANOPUS_MODE_400G_16QAM_ZR_Plus,
+                DENEB_MODE_400G_16QAM_ZR = 16,
+                DENEB_MODE_100G_QPSK_OpenZR_Plus,
+                DENEB_MODE_200G_QPSK_OpenZR_Plus,
+                DENEB_MODE_300G_8QAM_OpenZR_Plus,
+                DENEB_MODE_400G_16QAM_OpenZR_Plus,
+                DENEB_MODE_100G_QPSK_OpenRoadm,
+                DENEB_MODE_200G_16QAM_OpenRoadm,
+                DENEB_MODE_200G_QPSK_OpenRoadm,
+                DENEB_MODE_300G_8QAM_OpenRoadm,
+                DENEB_MODE_400G_16QAM_OpenRoadm,
+                MODE_MAX,
+                };
 
 class DSP {
   public:

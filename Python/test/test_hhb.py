@@ -1811,9 +1811,9 @@ class cfpTest(unittest.TestCase):
             time.sleep(1)            
 
     def est_dynamic_config(self):
-        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
             old_bcd_mode = cfg.config['200G-QPSK']['bcd_mode']
-        elif cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:
+        elif cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_16QAM_PS:
             old_bcd_mode = cfg.config['16QAM-PS']['bcd_mode']
         b.mdio_write_bit(0x901f, 3, 1) # clear dynamic bcd_mode
         time.sleep(2)
@@ -1857,10 +1857,10 @@ class cfpTest(unittest.TestCase):
         ch1 = dsp.get_ch1_id()
         ch2 = dsp.get_ch2_id()
         print('ch1=', ch1, 'ch2=', ch2)
-        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
             sheet_name = '200G-QPSK'
             self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QPSK) # 4:LM_QPSK
-        elif cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:
+        elif cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_16QAM_PS:
             sheet_name = '16QAM-PS'
             self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QAM16) # 8:LM_QAM16
         else:
@@ -2353,7 +2353,7 @@ class cfpTest(unittest.TestCase):
     def est_switch_mode(self):
         check_module_ready()
         # b.mdio_write_bits(0x901d, 0xff, 60) # set avs ratio = 6%
-        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
             line_fec = b.mdio_read(0x9014) >> 8
             self.assertEqual(9, line_fec)
             self.assertEqual(750, b.mdio_read(0x90EA))
@@ -2453,7 +2453,7 @@ class cfpTest(unittest.TestCase):
             self.assertEqual(stm['line_fec'], 9)
             self.assertEqual(stm['line_shaping'], 0)
 
-        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:
+        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_16QAM_PS:
             line_shaping = b.mdio_read(0x9015) >> 11
             self.assertEqual(19, line_shaping)
             self.assertEqual(750, b.mdio_read(0x90EA))
@@ -4060,7 +4060,7 @@ class cfpTest(unittest.TestCase):
         b.mdio_write(0xb012,0x200) # disable checker
 
     def est_modify_config(self):
-        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
             print('old line_fec', cfg.config['200G-QPSK']['line_fec'])
             print('old avs_ratio', cfg.config['200G-QPSK']['avs_ratio'])
             # cfg.config['200G-QPSK']['line_fec'] = 9

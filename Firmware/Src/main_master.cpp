@@ -218,7 +218,8 @@ int main(int argc, char *argv[]) {
    sys_msa.image_state_init();
    sys_msa.regs_init();
    sys_hrc.wait_us(1000);
-
+   // double temp = 1.123456789;
+   // utils::debug::printf("temp = %.9f\n",temp);
    UrtIntSta(pADI_UART1);
    UrtFifoClr(pADI_UART1, BITM_UART_FCR_RFCLR|BITM_UART_FCR_TFCLR);
    UrtRx(pADI_UART1);

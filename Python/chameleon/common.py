@@ -1,3 +1,13 @@
+'''
+    import struct
+    from openpyxl import load_workbook
+    from chameleon.flash import Flash
+    from chameleon.common import getSheetDataStream
+    wb = load_workbook('test/aCFP2 DCO ConfigTab_v1.xlsx', data_only=True)
+    streams = {}
+    streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStream(wb, 'Common')]
+'''
+
 import sys
 #sys.path.append("..")
 import argparse
@@ -13,7 +23,82 @@ from .flash import Flash
 from .crc32 import insertCrc32Ahead
 from .crc32 import CRC32
 from .crc32 import DEFAULT_CRC32_INIT_VALUE
+#SHEET collumn definition
+COL_API = 'A'
+COL_ItemName = 'B'
+COL_ByteLen = 'C'
+COL_StoredVal = 'D'
+COL_ValType = 'E'
+COL_Notes = 'F'
+COL_Regs = 'G'
 
+IS_INT = 0
+IS_FLOAT32 = 1
+IS_DOUBLE = 2
+TYPE_STR = {IS_INT : 'INT',IS_FLOAT32 : 'FLOAT32', IS_DOUBLE :'DOUBLE'}
+
+def getSheetDataStreamNew(wb, sheetName):
+    sheet_collumns = wb[sheetName]
+    itemsValList = []
+
+    # print("itemsValList")
+    for index,item in enumerate(sheet_collumns[COL_StoredVal]):
+        if None != item.value and index > 0:  # except header
+            # print(index,item.value)
+            itemsValList.append(item.value)
+
+    itemsByteLenList = []
+    # print("itemsByteLenList")
+    for index,item in enumerate(sheet_collumns[COL_ByteLen]):
+        if None != item.value and index > 0:  # except header
+            # print(index, item.value)
+            itemsByteLenList.append(item.value)
+
+    itemsValTypeList = []
+    # print("itemsValTypeList")
+    for index,item in enumerate(sheet_collumns[COL_ValType]):
+        if None != item.value and index > 0:  # except header
+            # print(index, item.value)
+            itemsValTypeList.append(item.value)
+
+    #check data_list
+    if len(itemsValList) != len(itemsByteLenList) or len(itemsValList) != len(itemsValTypeList):
+        print("error, bytesLenList={}, typeList={}, valueList={}, do not match!".format(len(itemsByteLenList),
+                                                                                        len(itemsValTypeList),
+                                                                                        len(itemsValList)))
+        sys.exit(1)
+
+    for index,item in enumerate(itemsValTypeList):
+        if item == IS_INT and itemsByteLenList[index] == 8:
+            print("error,item in row[{}] len = {}, type={}, do not match".format(index+2,itemsByteLenList[index],TYPE_STR[item]))
+            sys.exit(1)
+        if item == IS_FLOAT32 and itemsByteLenList[index] != 4:
+            print("error,item in row[{}]len = {}, type={}, do not match".format(index+2,itemsByteLenList[index],TYPE_STR[item]))
+            sys.exit(1)
+        if item == IS_DOUBLE and itemsByteLenList[index] != 8:
+            print("error,item in row[{}] len = {}, type={}, do not match".format(index+2,itemsByteLenList[index],TYPE_STR[item]))
+            sys.exit(1)
+    print("data format check passed")
+
+    sheetDataStream = bytearray()
+
+    for i,value in enumerate(itemsValList):
+        if IS_INT == itemsValTypeList[i] and 2 == itemsByteLenList[i]:  # int16(short)
+            sheetDataStream.extend(struct.pack('<h', value))
+        elif IS_INT == itemsValTypeList[i] and 4 == itemsByteLenList[i]:    # int32
+            sheetDataStream.extend(struct.pack('<i', value))
+        elif IS_FLOAT32 == itemsValTypeList[i]:
+            sheetDataStream.extend(struct.pack('<f', value))        # float32
+        elif IS_DOUBLE == itemsValTypeList[i]:
+            sheetDataStream.extend(struct.pack('<d', value))        # double
+        else:
+            print("error,unsupported data type")
+            sys.exit(1)
+    sheetDataStream = insertCrc32Ahead(sheetDataStream)  # insert crc32 ahead
+
+    return sheetDataStream
+
+  
 def getSheetDataStream(wb, sheetName):
     sheet_name = wb[sheetName]
     dspSrcDatas = []
@@ -56,12 +141,14 @@ def downloadConfigFile(flash, filename):
     wb = load_workbook(filename, data_only=True)
     streams = {}    
     streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStream(wb, 'Common')]
+    # streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStreamNew(wb, 'Common')]
     # print(streams['Common'])
     # sys.exit(0)
     for row in Flash.availModes:
         if row[0] in wb.sheetnames:
-            streams[row[0]] = [row[1], getSheetDataStream(wb, row[0])]
-    for title in streams:
+            streams[row[0]] = [row[1], getSheetDataStream(wb, row[0])] # [cfg_addr, datastream]
+            # streams[row[0]] = [row[1], getSheetDataStreamNew(wb, row[0])]  # [cfg_addr, datastream]
+    for title in streams: # one sheet per cycle
         print(title, hex(streams[title][0]))
         # print(streams[title])   
         addr = streams[title][0]
@@ -69,6 +156,25 @@ def downloadConfigFile(flash, filename):
         flash.writeConfigStreamToFlash(addr, data)    
     print("write download flag to flash \r\n")
     flash.cfg_table_crccal_flgaset()
+
+def downloadNewConfigFile(flash, filename):
+    from openpyxl import load_workbook
+    wb = load_workbook(filename, data_only=True)
+    streams = {}
+    streams['Common'] = [Flash.CFG_ADDR_COMMON, getSheetDataStreamNew(wb, 'Common')]
+    print(streams['Common'])
+    # sys.exit(0)
+    for row in Flash.availModes:
+        if row[0] in wb.sheetnames:
+            streams[row[0]] = [row[1], getSheetDataStreamNew(wb, row[0])]  # [cfg_addr, datastream]
+    for title in streams: # one sheet per cycle
+        print(title, hex(streams[title][0]))
+        # print(streams[title])
+        addr = streams[title][0]
+        data = streams[title][1]
+        flash.writeNewConfigStreamToFlash(addr, data)
+    print("write download flag to flash \r\n")
+    flash.cfg_new_table_crccal_flgaset()
 
 def downloadNVRFile(flash, filename):
     from openpyxl import load_workbook    

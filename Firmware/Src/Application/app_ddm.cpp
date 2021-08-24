@@ -108,6 +108,156 @@ DDM_GLOBAL ddm_global;
 
 DDM_MCU_FLASH_COMMON *ddm_mcu_flash_common_ptr = (DDM_MCU_FLASH_COMMON*)mcu::flash::FLASH::CONFIG_TABLE_COMMON_ADDR_ON_MCU; // mcu_flash_cfg
 DDM_MCU_FLASH_OTHER *ddm_mcu_flash_other_ptr = (DDM_MCU_FLASH_OTHER*)mcu::flash::FLASH::CONFIG_TABLE_OTHER_ADDR_ON_MCU; // mcu_flash_cfg
+DDM_COMMON_V1 DDM::ddm_common_inram __attribute__((section(".state_hitless")));
+DDM_OTHER_V1 DDM::ddm_other_inram __attribute__((section(".state_hitless")));
+
+DDM_COMMON_V1 ddm_common_v1_default ={
+
+    .crc32_common = 0,
+    .cfg_version = 0,
+    .dsp_mode = 0,
+    .dsp_type = 0,
+    //TX MPD linefit coeffs
+    .txK = 0.001312422,
+    .txB = -80.26842851,
+    //RX MPD linefit coeffs
+    .rxK = 0.001522726,
+    .rxB = -83.8309616,
+    //TxRx Power Power Temp Compesation
+    .tx_pwr_c_casetemp = {0,35,70},
+    .tx_pwr_c_en = 0,
+    .tx_pwr_c_realpower = {-6.5f,-7.1f,-7.2f},
+    .rx_pwr_c_en = 0,
+    .rx_pwr_c_ddmpower = {-6.5f,-7.1f,-7.2f},
+    //VCC linefit coeffs
+    .vccK = 0.0000757,
+    .vccB = 0.0888635,
+    //Tx VOA Att sweep
+    .txVoa_vmin = 0,
+    .txVoa_v = {1,2,2.5,3,5},
+    .txVoa_vmax = 7,
+    .txVoa_amin = 0,
+    .txVoa_a = {0,1,2,3,4},
+    .txVoa_amax = 0,
+    .vb_k = 1.0, //vb_x_k,vb_y_k
+    .vb_b = 0.0, //vb_x_b,vb_y_b
+    //Temperature protect
+    .temp_protect_en = 0,
+    .max_dsp_junction_temp = 0,
+    .max_laser_case_temp = 0,
+    .max_module_case_temp = 0,
+    //SetHostIngressFilterCoefficients_NRZ
+    .nrz_low_eye = 0,
+    .nrz_high_eye = 0,
+    .nrz_host_ingress_filter_coefficients = {0},
+    //SetHostIngressFilterCoefficients_PAM4
+    .pam4_low_eye = 0,
+    .pam4_high_eye = 0,
+    .pam4_host_ingress_filter_coefficients = {0},
+    //EQ compensation
+    .eq_balance ={{0,0,0}},
+
+};
+
+DDM_OTHER_V1 ddm_other_v1_default = {
+    .crc32_other = 0,
+    //SetHostBallMap
+    .hrx_mapping = {0},
+    .htx_mapping = {0},
+    //SetTransceiverMode
+    .path = 0,
+    .line_fec = 0,
+    .pilot_symbol_separation = 0,
+    .line_shaping = 0,
+    .line_modulation = 0,
+    .bcd_mode = 0,
+    .ltx_osr = 0,
+    .lrx_osr = 0,
+    .reference_clock = 0,
+    .signal_type = {0},
+    .line_mapping = {0},
+    .host_modulation = 0,
+    //SetHostEgressLanePolarity
+    .host_engress_lane_polarity = 0,
+    //SetHostIngressLanePolarity
+    .host_ingress_lane_polarity = 0,
+    //Rx los threshold
+    .rxLosSrc = 0,
+    .rxLosAssert = 0,   // dbm
+    .rxLosDeassert = 0, // dbm
+    //case temp
+    .temp_K = 0,
+    .temp_B = 0,
+    //SetLineEgressHighSrPulseShaping
+    .roll_off_factor = 0,
+    .pulse_shaping_filter = 0,
+    //SetLineEgressHighSrLaneAmplitude, SetLineEgressLowSrLaneAttenuation
+    .lane_amp_atte = 0,
+    //SetLineEgressHighSrLaneSkew, SetLineEgressLowSrLaneSkew
+    .lane_skew = {0},
+    //SetLineEgressHighSrPreEmphasis, SetLineEgressLowSrFilterCoefficients
+    .high_low_sr_pre_emphasis_coeffs = {0},
+    //SetLineIngressSkew
+    .polarization_h_skew = 0,
+    .polarization_v_skew = 0,
+    //SetLineIngressAgcConfig
+    .signal_reference = 0,
+    //CDM Driver
+    .DriverGain = {0},
+    .DriverPeaking = {0},
+    .DriverPkctl = 0,
+    .VDR_bias_vol = 0,
+    .tecTargetTemp = 0,
+    .vga = 0,
+    .TxPowerTarget = 0,
+    .default_ph_xi_dac = 0,
+    .default_ph_xq_dac = 0,
+    .default_ph_xp_dac = 0,
+    .default_ph_yi_dac = 0,
+    .default_ph_yq_dac = 0,
+    .default_ph_yp_dac = 0,
+    .tia_oa_xi = 0,
+    .tia_oa_xq = 0,
+    .tia_oa_yi = 0,
+    .tia_oa_yq = 0,
+    .tia_peaking_xi = 0,
+    .tia_peaking_xq = 0,
+    .tia_peaking_yi = 0,
+    .tia_peaking_yq = 0,
+    .avs_ratio = 0,
+    //Siop polynomial fit coeff
+    .gc_x6Param = 0,
+    .gc_x5Param = 0,
+    .gc_x4Param = 0, 
+    .gc_x3Param = 0,
+    .gc_x2Param = 0,
+    .gc_x1Param = 0,  
+    .gc_x0Param = 0,
+    //RX VOA loop
+    .rxvoa_att = {0},    
+    .rxvoa_vol = {0},
+    .rxvoa_siop_target = 0,
+    .siop_high_alarm = 0,
+    .siop_high_warning = 0,
+    .siop_low_warning = 0,
+    .siop_low_alarm = 0,
+    //Trace Tone ctrl
+    .trace_tone_enable = 0,
+    .mi_mode_sel = 0,
+    .mi_loop_enable = 0,
+    .mi_target = 0,
+    .mi_target_error = 0,
+    .mi_coeff_k_5 = 0,
+    .mi_coeff_b_5 = 0,
+    .mi_coeff_k_10 = 0,
+    .mi_coeff_b_10 = 0,
+    //OSNR Monitor by MSE
+    .osnr_enable = 0,
+    .osnr_calib = {{0,{0}}},
+    //SOA
+    .soa_default_current = 0,
+
+};
 
 #if 0    
 //14 bit adc table, need to translate to 16bit table(multiply 4)
@@ -310,7 +460,7 @@ void DDM::getDSPTemperature() {
 void DDM::getOtnAlarms() {
     if (!dsp_canopus.isReady())
         return;
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR)
+    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR)
         return;
 
     typedef union {
@@ -583,7 +733,7 @@ void DDM::getEthernetAlarms() {
         || signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR 
         || signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJLR) {
         for (int i = 0; i < 4; i++) {
-            if ((ec::dsp::dsp_mode::DSP_MODE_200G_QPSK == sys_ddm.dsp_mode) || (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_16QAM_PS)) {
+            if ((ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == sys_ddm.dsp_mode) || (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS)) {
                 if (i != sys_ddm.dsp_use_channel_1 && i != sys_ddm.dsp_use_channel_2) {
                     continue;
                 }
@@ -734,13 +884,13 @@ float DDM::linear_n(float *x, float *y, float input, uint16_t len, uint16_t max_
 
 float DDM::get_min_osnr() {
     float min_osnr = 13.5;
-    if (ec::dsp::dsp_mode::DSP_MODE_200G_QPSK == sys_ddm.dsp_mode) {
+    if (ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == sys_ddm.dsp_mode) {
         min_osnr = 13.5;
-    } else if (ec::dsp::dsp_mode::DSP_MODE_16QAM_PS == sys_ddm.dsp_mode) {
+    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS == sys_ddm.dsp_mode) {
         min_osnr = 15.5;
-    } else if (ec::dsp::dsp_mode::DSP_MODE_400G_16QAM == sys_ddm.dsp_mode) {
+    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == sys_ddm.dsp_mode) {
         min_osnr = 21.5;
-    } else if (ec::dsp::dsp_mode::DSP_MODE_400G_16QAM_PS == sys_ddm.dsp_mode) {
+    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == sys_ddm.dsp_mode) {
         min_osnr = 19.7;
     }
     return min_osnr;
@@ -801,7 +951,7 @@ void DDM::move_nvr_common_to_mcu_rom() {
             // while (FeeSta() & 0x01);
         }
     }
-
+    
     if (sys_ddm.cfgTableDownloaded) {
         for (int i = 0; i < 512; i++) { // 4k = 512 * 8 bytes
             s25fl064.read(bd::flash::S25FL064::CFG_START_ADDR_COMMON + i * 8, (uint8_t *)&temp, 8); // old is CFG_TABLE_START_ADDR
@@ -814,6 +964,101 @@ void DDM::move_nvr_common_to_mcu_rom() {
         utils::debug::printf("common sheet size=%d\n", sizeof(DDM_MCU_FLASH_COMMON));
 #endif
     }
+
+}
+void DDM::load_cfg_common_to_mcu_ram() {
+    uint64_t temp_8bytes;
+    uint16_t temp_2bytes;
+    uint8_t temp_1bytes;
+    uint16_t struct_len = sizeof(DDM_COMMON_V1);
+#ifdef DEBUG
+    utils::debug::printf("common params size = %d\n", struct_len);
+#endif
+    // initialize default value
+    memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
+    memcpy((void*)&ddm_common_inram, &ddm_common_v1_default, struct_len);
+    // update value if downloaded
+    if(sys_ddm.cfgNewTableDownloaded) {
+        DDM_COMMON_V1 *ddm_common_ram_ptr = &ddm_common_inram;
+        memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
+        int index = 0;
+        for (; index < struct_len/8; index++) { // 8bytes
+            s25fl064.read(bd::flash::S25FL064::CFG_ADDR_COMMON + index * 8, (uint8_t *)&temp_8bytes, 8); // old is CFG_TABLE_START_ADDR
+            memcpy((void*)((char*)ddm_common_ram_ptr + index * 8),(uint8_t *)&temp_8bytes, 8);
+            // if (index * 8 > sizeof(DDM_COMMON_V1)) break;
+        }
+        if(struct_len % 8) {
+            int index2 = index * 8;
+            for (; index2 < struct_len; index2++) { // 1bytes
+                s25fl064.read(bd::flash::S25FL064::CFG_ADDR_COMMON + index2 * 1, (uint8_t *)&temp_1bytes, 1); // old is CFG_TABLE_START_ADDR
+                memcpy((void*)((char*)ddm_common_ram_ptr + index2*1),(uint8_t *)&temp_1bytes,1);
+                // if (index2 > sizeof(DDM_COMMON_V1)) break;
+            }            
+        }        
+    }
+#ifdef DEBUG
+    utils::debug::printf("common params load completed\n");
+#endif
+}
+void DDM::store_cfg_common_to_exflash() {
+    uint16_t struct_len = sizeof(DDM_COMMON_V1);
+#ifdef DEBUG
+    utils::debug::printf("common params size = %d\n", struct_len);
+#endif
+    s25fl064.erase_sector(bd::flash::S25FL064::CFG_ADDR_COMMON / bd::flash::S25FL064::SECTOR_SIZE);
+    s25fl064.program(bd::flash::S25FL064::CFG_ADDR_COMMON, sys_msa._cfp_cfg_common_ptr, struct_len);
+#ifdef DEBUG
+    utils::debug::printf("common params store completed\n");
+#endif
+}
+
+void DDM::load_cfg_other_to_mcu_ram() {
+    uint64_t temp_8bytes;
+    uint16_t temp_2bytes;
+    uint8_t temp_1bytes;
+    uint16_t struct_len = sizeof(DDM_OTHER_V1);
+#ifdef DEBUG
+    utils::debug::printf("other params size = %d\n", struct_len);
+#endif
+    // initialize default value
+    memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
+    memcpy((void*)&ddm_other_inram, &ddm_other_v1_default, struct_len);
+    // update value if downloaded
+    if(sys_ddm.cfgNewTableDownloaded) {
+        DDM_OTHER_V1 *ddm_other_ram_ptr = &ddm_other_inram;
+        memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
+        int index = 0;
+        uint32_t startAddr = getStartAddr_New();
+        for (; index < struct_len/8; index++) { // 8bytes
+            s25fl064.read(startAddr + index * 8, (uint8_t *)&temp_8bytes, 8); // old is CFG_TABLE_START_ADDR
+            memcpy((void*)((char*)ddm_other_ram_ptr + index * 8),(uint8_t *)&temp_8bytes, 8);
+            // if (index * 8 > sizeof(DDM_OTHER_V1)) break;
+        }
+        if(struct_len % 8) {
+            int index2 = index * 8;
+            for (; index2 < struct_len; index2++) { // 1bytes
+                s25fl064.read(startAddr + index2 * 1, (uint8_t *)&temp_1bytes, 1); // old is CFG_TABLE_START_ADDR
+                memcpy((void*)((char*)ddm_other_ram_ptr + index2*1),(uint8_t *)&temp_1bytes,1);
+                // if (index2 > sizeof(DDM_OTHER_V1)) break;
+            }            
+        }        
+    }
+#ifdef DEBUG
+    utils::debug::printf("other params load completed\n");
+#endif
+}
+
+void DDM::store_cfg_other_to_exflash() {
+    uint16_t struct_len = sizeof(DDM_OTHER_V1);
+#ifdef DEBUG
+    utils::debug::printf("other params size = %d\n", struct_len);
+#endif
+    uint32_t startAddr = getStartAddr_New();
+    s25fl064.erase_sector(startAddr / bd::flash::S25FL064::SECTOR_SIZE);
+    s25fl064.program(startAddr, sys_msa._cfp_cfg_other_ptr, struct_len);
+#ifdef DEBUG
+    utils::debug::printf("other params store completed\n");
+#endif
 }
 
 void DDM::move_other_to_mcu_rom() {
@@ -935,6 +1180,11 @@ void DDM::initializeAll() {
                     &flag, 
                     1);
     sys_ddm.cfgTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
+
+    s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_NEW_DLD_FLAG, 
+                    &flag, 
+                    1);
+    sys_ddm.cfgNewTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
 
     if (is_hitless) {
         move_nvr_common_to_mcu_rom();
@@ -1094,6 +1344,7 @@ void DDM::initializeCommon() {
     dsp_mode = dsp_mode > 0xf ? 0 : dsp_mode;
     
     move_nvr_common_to_mcu_rom();
+    load_cfg_common_to_mcu_ram();
 }
 
 const DDM_PARAM other_params[] = {
@@ -1217,9 +1468,9 @@ const DDM_PARAM other_params[] = {
 
 uint32_t DDM::getStartAddr() {
     uint32_t startAddr;
-    if (dsp_mode == ec::dsp::dsp_mode::DSP_MODE_16QAM_PS) {
+    if (dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS) {
         startAddr = bd::flash::S25FL064::CFG_START_ADDR_16QAM_PS;
-    } else if (dsp_mode == ec::dsp::dsp_mode::DSP_MODE_200G_QPSK) {
+    } else if (dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK) {
         startAddr = bd::flash::S25FL064::CFG_START_ADDR_200G_QPSK;
     } else {
         startAddr = bd::flash::S25FL064::CFG_START_ADDR_200G_QPSK;
@@ -1227,10 +1478,22 @@ uint32_t DDM::getStartAddr() {
     return startAddr;
 }
 
+uint32_t DDM::getStartAddr_New() {
+    uint32_t startAddr;
+    if (ddm_common_inram.dsp_mode < ec::dsp::dsp_mode::MODE_MAX) {
+        startAddr = bd::flash::S25FL064::mode2addr[ddm_common_inram.dsp_mode];
+        if (startAddr != 0xffff) {   //reserved
+            return startAddr;
+        }
+    } 
+    return bd::flash::S25FL064::CFG_ADDR_C_200G_QPSK;
+}
+
 void DDM::initializeOther(bool overwrite_all) {
     uint32_t startAddr = getStartAddr();
     load_from_cfg(startAddr, other_params, sizeof(other_params) / sizeof(DDM_PARAM));
     move_other_to_mcu_rom();
+    load_cfg_other_to_mcu_ram();
 
 #if HAS_DYNAMIC_CONFIG
     uint32_t dynamic_bcd_mode = sys_msa.read_dynamic_config_item(bd::flash::S25FL064::MSA_DYNAMIC_CONFIG_ITEM_BCD_MODE_OFFSET, bd::flash::S25FL064::MSA_DYNAMIC_CONFIG_ITEM_BCD_MODE_LEN);
@@ -1330,7 +1593,7 @@ void DDM::initializeOther(bool overwrite_all) {
         txPowerTargetDefaultVoa_K = (float)-0.1261;
 
     if (avs_ratio == 0 || avs_ratio >= 250) {
-        avs_ratio = sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_200G_QPSK ? 35 : 60;
+        avs_ratio = sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ? 35 : 60;
     }
 
     uint8_t lrx_agc_sig_ref_hi = getConfigInt(startAddr, bd::flash::S25FL064::lrx_agc_sig_ref_hi, 1, 1, (uint8_t)24);
@@ -1399,9 +1662,9 @@ void DDM::initializeOther(bool overwrite_all) {
     }
     uint32_t b_5 = getConfigInt<uint32_t>(startAddr, bd::flash::S25FL064::mi_coefficient_b_5, 4, 1, 0xffffffff);
     if (b_5 == 0xffffffff) {
-        // if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_200G_QPSK || 
-        //     sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_16QAM_PS ||
-        //     sys_ddm.dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400G_16QAM) {
+        // if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK || 
+        //     sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS ||
+        //     sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
         //  }        
         mi_coefficient_k_5 = 0.5471f;
         mi_coefficient_b_5 = 0.02f;
@@ -1504,9 +1767,9 @@ bool DDM::set_host_lane_use_flag() {
 #ifdef DEBUG
     utils::debug::printf("set_host_lane_use_flag = %d, %d\n", dsp_use_channel_1, dsp_use_channel_2);
 #endif
-    if (dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400ZR ||
-        dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400G_16QAM ||
-        dsp_mode == ec::dsp::dsp_mode::DSP_MODE_400G_16QAM_PS ||
+    if (dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR ||
+        dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC ||
+        dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd ||
         CANOPUS_IPHI_HOST_MODULATION_HM_NRZ == HOST_MODULATION(sys_msa.read(0x900B))) {
         for (int i = 0; i < 8; i++) {
             tx_host_lane_use_flag[i] = 1;

@@ -592,6 +592,15 @@ int DDB::flash() {
 
     } break;
 #endif
+    case 0x0a /*new_cfg table crc cal, download flag setting*/: {
+        uint8_t success = bd::flash::S25FL064::CFG_DLD_FLAG_VAL;
+        // s25fl064.program(bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, &success, 1);
+        s25fl064.sector_flags_write(    bd::flash::S25FL064::CFG_NEW_DLD_FLAG,
+                                        &success,
+                                        1,
+                                        bd::flash::S25FL064::CFG_FLAGS_ADDR,
+                                        bd::flash::S25FL064::CFG_FLAG_NUM);
+    } break;
 
     case 0x0b /*nvr table crc cal, flag setting, nvr_crccal_flgaset */: {
         if (s25fl064.check_nvr_crc()) {

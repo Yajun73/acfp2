@@ -25,7 +25,7 @@ cfg.loadCommon()
 
 print('new config table')
 # cfg.config['dsp_mode'] = Canopus.DSP_MODE_16QAM_PS  # DSP_MODE_200G_QPSK
-cfg.config['dsp_mode'] = Canopus.DSP_MODE_200G_QPSK
+cfg.config['dsp_mode'] = Canopus.CANOPUS_MODE_200G_QPSK
 cfg.saveCommon()
 
 print('save OK')    

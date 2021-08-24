@@ -88,6 +88,11 @@ typedef struct __attribute__((__packed__)) { // x100
     uint32_t mse_xparam[5];
 } DDM_OSNR_CALIB;
 
+typedef struct __attribute__((__packed__)) { 
+    int16_t siop_re;
+    double mse_xparam[5];
+} DDM_OSNR_CALIB_New;
+
 #define FLOAT_100(x) ((float)((x) / 100.0f))
 #define FLOAT_1e5(x) (((float)(x)) / 100000.0f)
 #define FLOAT_1e8(x) (((float)(x)) / 1e8)
@@ -107,6 +112,12 @@ typedef struct __attribute__((__packed__)) {
     uint16_t y;         // x100
     uint16_t x;         // x100
 } DDM_EQ_BALANCE;
+
+typedef struct __attribute__((__packed__)) {
+    uint32_t frequency; // x1
+    float y;            // x1
+    float x;            // x1
+} DDM_EQ_BALANCE_NEW;
 
 typedef struct __attribute__((__packed__)) {
     uint32_t crc32_common;
@@ -248,8 +259,156 @@ typedef struct
     float defaultValue;
 } DDM_PARAM;
 
-#define IS_FLOAT 1
+typedef struct __attribute__((__packed__)) {
+    uint32_t crc32_common;
+    uint32_t cfg_version;
+    uint16_t dsp_mode;
+    uint16_t dsp_type;
+    //TX MPD linefit coeffs
+    double txK;
+    double txB;
+    //RX MPD linefit coeffs
+    double rxK;
+    double rxB;
+    //TxRx Power Power Temp Compesation
+    float tx_pwr_c_casetemp[3];
+    uint16_t tx_pwr_c_en;
+    float tx_pwr_c_realpower[3];
+    uint16_t rx_pwr_c_en;
+    float rx_pwr_c_ddmpower[3];
+    //VCC linefit coeffs
+    double vccK;
+    double vccB;
+    //Tx VOA Att sweep
+    float txVoa_vmin;
+    float txVoa_v[5];
+    float txVoa_vmax;
+    float txVoa_amin;
+    float txVoa_a[5];
+    float txVoa_amax;
+    double vb_k; //vb_x_k,vb_y_k
+    double vb_b; //vb_x_b,vb_y_b
+    //Temperature protect
+    uint16_t temp_protect_en;
+    int16_t max_dsp_junction_temp;
+    int16_t max_laser_case_temp;
+    int16_t max_module_case_temp;
+    //SetHostIngressFilterCoefficients_NRZ
+    uint16_t nrz_low_eye;
+    uint16_t nrz_high_eye;
+    int16_t nrz_host_ingress_filter_coefficients[8][3];
+    //SetHostIngressFilterCoefficients_PAM4
+    uint16_t pam4_low_eye;
+    uint16_t pam4_high_eye;
+    int16_t pam4_host_ingress_filter_coefficients[8][3];
+    //EQ compensation
+    DDM_EQ_BALANCE_NEW eq_balance[12];
+}DDM_COMMON_V1;
+
+
+typedef struct __attribute__((__packed__)) {
+    uint32_t crc32_other;
+    //SetHostBallMap
+    uint16_t hrx_mapping[4];
+    uint16_t htx_mapping[4];
+    //SetTransceiverMode
+    uint16_t path;
+    uint16_t line_fec;
+    uint16_t pilot_symbol_separation;
+    uint16_t line_shaping;
+    uint16_t line_modulation;
+    uint32_t bcd_mode;
+    uint16_t ltx_osr;
+    uint16_t lrx_osr;
+    uint32_t reference_clock;
+    uint16_t signal_type[4];
+    uint16_t line_mapping[4];
+    uint16_t host_modulation;
+    //SetHostEgressLanePolarity
+    uint16_t host_engress_lane_polarity;
+    //SetHostIngressLanePolarity
+    uint16_t host_ingress_lane_polarity;
+    //Rx los threshold
+    uint16_t rxLosSrc;
+    float rxLosAssert;   // dbm
+    float rxLosDeassert; // dbm
+    //case temp
+    double temp_K;
+    double temp_B;
+    //SetLineEgressHighSrPulseShaping
+    uint16_t roll_off_factor;
+    uint16_t pulse_shaping_filter;
+    //SetLineEgressHighSrLaneAmplitude, SetLineEgressLowSrLaneAttenuation
+    uint32_t lane_amp_atte;
+    //SetLineEgressHighSrLaneSkew, SetLineEgressLowSrLaneSkew
+    int16_t lane_skew[4];
+    //SetLineEgressHighSrPreEmphasis, SetLineEgressLowSrFilterCoefficients
+    int16_t high_low_sr_pre_emphasis_coeffs[7];
+    //SetLineIngressSkew
+    int16_t polarization_h_skew;
+    int16_t polarization_v_skew;
+    //SetLineIngressAgcConfig
+    uint16_t signal_reference;
+    //CDM Driver
+    uint16_t DriverGain[4];
+    uint16_t DriverPeaking[4];
+    uint16_t DriverPkctl;
+    float VDR_bias_vol;
+    int16_t tecTargetTemp;
+    uint16_t vga;
+    float TxPowerTarget;
+    float default_ph_xi_dac;
+    float default_ph_xq_dac;
+    float default_ph_xp_dac;
+    float default_ph_yi_dac;
+    float default_ph_yq_dac;
+    float default_ph_yp_dac;
+    float tia_oa_xi;
+    float tia_oa_xq;
+    float tia_oa_yi;
+    float tia_oa_yq;
+    float tia_peaking_xi;
+    float tia_peaking_xq;
+    float tia_peaking_yi;
+    float tia_peaking_yq;
+    uint16_t avs_ratio;
+    //Siop polynomial fit coeff
+    double gc_x6Param;
+    double gc_x5Param;
+    double gc_x4Param; 
+    double gc_x3Param;
+    double gc_x2Param;
+    double gc_x1Param;  
+    double gc_x0Param;
+    //RX VOA loop
+    float rxvoa_att[7];    
+    float rxvoa_vol[7];
+    float rxvoa_siop_target;
+    float siop_high_alarm;
+    float siop_high_warning;
+    float siop_low_warning;
+    float siop_low_alarm;
+    //Trace Tone ctrl
+    uint16_t trace_tone_enable;
+    uint16_t mi_mode_sel;
+    uint16_t mi_loop_enable;
+    uint16_t mi_target;
+    uint16_t mi_target_error;
+    double mi_coeff_k_5;
+    double mi_coeff_b_5;
+    double mi_coeff_k_10;
+    double mi_coeff_b_10;
+    //OSNR Monitor by MSE
+    uint16_t osnr_enable;
+    DDM_OSNR_CALIB_New osnr_calib[4];
+    //SOA
+    uint16_t soa_default_current;
+
+}DDM_OTHER_V1;
+
 #define IS_INT 0
+#define IS_FLOAT 1
+#define IS_DOUBLE 2
 
 #define DDM_FLD(flash_offset, mem_offset, array_offset, bytes_len, float_flag, ratio_zero_count) \
     ((flash_offset << 23) |                                                                      \
@@ -282,6 +441,9 @@ class DDM {
     void tx_pwr_init();
 
     bool cfgTableDownloaded;
+    bool cfgNewTableDownloaded;
+    static DDM_COMMON_V1 ddm_common_inram;
+    static DDM_OTHER_V1 ddm_other_inram;
 
     // common parameters
     uint32_t magic_word;
@@ -444,6 +606,11 @@ class DDM {
     void move_nvr_common_to_mcu_rom();
     void move_other_to_mcu_rom();
 
+    void load_cfg_common_to_mcu_ram();
+    void load_cfg_other_to_mcu_ram();
+    void store_cfg_common_to_exflash();
+    void store_cfg_other_to_exflash();
+
     bool set_host_lane_use_flag();
 
     static constexpr float TX_VOA_DEFAULT_OUTPUT = 1.0;
@@ -469,6 +636,7 @@ class DDM {
 
     bool isSingleConfig();
     uint32_t getStartAddr();
+    uint32_t getStartAddr_New();
     bool dsp_is_S02();
     // void module_hardware_is_modified();
     void init_hardware_version_id();
