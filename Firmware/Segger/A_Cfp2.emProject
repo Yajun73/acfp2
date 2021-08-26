@@ -59,7 +59,6 @@
         <file file_name="../Src/MCU/mcu_dac.cpp" />
         <file file_name="../Src/MCU/mcu_dac.h" />
         <file file_name="../Src/MCU/mcu_flash.cpp" />
-        <file file_name="../Src/MCU/mcu_flash.h" />
         <file file_name="../Src/MCU/mcu_gpio.cpp" />
         <file file_name="../Src/MCU/mcu_gpio.h" />
         <file file_name="../Src/MCU/mcu_i2c.cpp" />
@@ -82,6 +81,7 @@
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
         </file>
+        <file file_name="../Src/MCU/mcu_flash.h" />
       </folder>
       <folder Name="Board Layer">
         <file file_name="../Src/Board/bd_ad527x.cpp" />
@@ -158,19 +158,11 @@
         </file>
       </folder>
       <folder Name="Utils">
-        <file file_name="../Src/Utils/ABC/util_abc_common.c">
-          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
-          <configuration Name="Main Release" build_exclude_from_build="Yes" />
-        </file>
-        <file file_name="../Src/Utils/ABC/util_abc_common.h">
+        <file file_name="../Src/Utils/ABC/util_abc_dma.h">
           <configuration Name="Main Debug" build_exclude_from_build="Yes" />
           <configuration Name="Main Release" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Utils/ABC/util_abc_dma.c">
-          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
-          <configuration Name="Main Release" build_exclude_from_build="Yes" />
-        </file>
-        <file file_name="../Src/Utils/ABC/util_abc_gpt.c">
           <configuration Name="Main Debug" build_exclude_from_build="Yes" />
           <configuration Name="Main Release" build_exclude_from_build="Yes" />
         </file>
@@ -398,12 +390,12 @@
       linker_additional_files="" />
     <configuration Connection="USB 59768857" Name="Main Debug" speed="2000" />
     <configuration
-      Connection="USB 59768857"
+      Connection="USB 71000839"
       Name="ABC Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
       speed="2000" />
     <configuration
-      Connection="USB 59768857"
+      Connection="USB 71000839"
       Name="Main Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-m$(EXE)"
       speed="2000" />

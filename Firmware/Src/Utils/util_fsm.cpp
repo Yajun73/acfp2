@@ -369,7 +369,7 @@ void State_HighPowerUp::enter(void) {
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
     // imc_cdm_drv.squelch_all(true);
 
-    imc_abc.setDefaultSettings();
+    // imc_abc.setDefaultSettings();
     imc_abc.service(0x3f);
     task_fsm.point(180);
 
