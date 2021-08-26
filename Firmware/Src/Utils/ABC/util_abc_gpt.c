@@ -4,11 +4,12 @@
 
 ABC_GPT_CTRL_PARA_t gAbcGptCtrlPara = {0};
 
-void AbcGpt_Init(void)
+void AbcDitherGpt_Init(void)
 {
     gGpt0Setup.loadValue = 566;
-    AbcCommon_Gpt0Ini();  
-    GptGo(pADI_GPT0);
+    GptSetup(pADI_GPT0,&gGpt0Setup);
+    // GptGo(pADI_GPT0);
+    GptStop(pADI_GPT0);
     NVIC_SetPriority(GPT0_IRQn, 2);
 }
 

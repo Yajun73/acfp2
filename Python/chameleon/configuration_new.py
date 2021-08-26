@@ -495,12 +495,13 @@ class ConfigurationNew:
 
     def exportOne(self, wb, title, entries):
         ws = wb.create_sheet(title)
-        ws.column_dimensions['A'].width = 25   # pre comment     
+        ws.column_dimensions['A'].width = 30   # pre comment
         ws.column_dimensions['B'].width = 30   # name     
-        ws.column_dimensions['C'].width = 15   # bytes len
+        ws.column_dimensions['C'].width = 5    # bytes len
         ws.column_dimensions['D'].width = 20   # value
-        ws.column_dimensions['E'].width = 20   # data_type
-        ws.column_dimensions['F'].width = 40   # post comment     
+        ws.column_dimensions['E'].width = 10   # data_type
+        ws.column_dimensions['F'].width = 40   # post comment
+        ws.column_dimensions['G'].width = 10   # Regs
         # insert Header
         ws.cell(1, 1, "Pre_Comment")  # pre comment
         ws.cell(1, 2, "Name")  # name

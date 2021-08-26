@@ -16,8 +16,12 @@ extern "C" {
 #include "DioLib.h"
 
 
-#define ABC_TYPE_GPT        0
-#define ABC_TYPE_DMA        1
+#define ABC_TYPE_GPT_OLD   0
+#define ABC_TYPE_GPT_NEW   1
+#define ABC_TYPE_DMA       2
+
+
+
 
 #ifndef PI
 #define PI                  3.1415926
@@ -91,7 +95,7 @@ typedef struct
 
 
 void AbcCommon_Gpt0Ini(void);
-void AbcCommon_Gpt1Ini(void);
+void AbcTriggerGpt_Init(void);
 
 void AbcCommnon_ParamsInit(void);
 void AbcCommon_DitherConfig(void);
@@ -99,8 +103,8 @@ void AbcCommon_GptTrigger(void);
 void AbcCommon_DmaTrigger(void);
 void AbcCommon_AbcTrigger(void);
 
-void AbcCommon_AbcCtrlSwitchSet(bool Enable);
-uint8_t AbcCommon_AbcCtrlSwitchGet(void);
+void AbcCommon_AbcCtrlEnable(bool Enable);
+uint8_t AbcCommon_AbcCtrlEnableGet(void);
 
 void AbcCommon_AbcDoneFlagClr(void);
 uint8_t AbcCommon_AbcDoneFlagGet(void);
@@ -135,7 +139,7 @@ typedef struct
     
 }ABC_DMA_CTRL_PARA_t;
 
-void AbcDma_Init();
+void AbcDmaDitherGpt_Init();
 void AbcDma_Start(uint8_t ucAdcChl);
 void AbcDma_DacSingleInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,uint16_t usDacDataLen);
 void AbcDma_DacDualInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,ADI_DACx_TypeDef *pDacPort2, uint32_t *pDac2DataBuff,uint16_t usDacDataLen);
@@ -150,7 +154,7 @@ typedef struct
     volatile uint8_t     ucGptAdcDone;
 }ABC_GPT_CTRL_PARA_t;
 
-void AbcGpt_Init(void);
+void AbcDitherGpt_Init(void);
 void AbcGpt_Mod(void);
 void AbcGpt_Demod(uint16_t usDemodVal);
 

@@ -24,10 +24,10 @@ GPT_SETUP_t gGpt0Setup =
 GPT_SETUP_t gGpt1Setup = 
 {	
    .clockSource = ENUM_TMR_CON_CLK_HCLK,	//160MHz
-   .prescaler=ENUM_TMR_CON_PRE_DIV1OR4,
+   .prescaler = ENUM_TMR_CON_PRE_DIV32768, //ENUM_TMR_CON_PRE_DIV32768
    .countUp = 0,  //counting down
    .periodicMode = 1,
-   .loadValue = 566,				// 160M/prescaler/loadValue
+   .loadValue = 250,				// 160M/prescaler/loadValue
    .reload = 1,
 
    //Event/Capture configuration -----
@@ -59,18 +59,24 @@ ADI_DACx_TypeDef *PHASE_VDACs[6] = {
 };
 
 
-void AbcCommon_Gpt0Ini(void)  //16bit timer
-{
-    GptSetup(pADI_GPT0,&gGpt0Setup);
-    NVIC_EnableIRQ(GPT0_IRQn);
-}
+// void AbcCommon_Gpt0Ini(void)  //16bit timer
+// {
+//     GptSetup(pADI_GPT0,&gGpt0Setup);
+//     NVIC_EnableIRQ(GPT0_IRQn);
+// }
 
-void AbcCommon_Gpt1Ini(void)  //16bit timer
-{
+// void AbcCommon_Gpt1Ini(void)  //16bit timer
+// {
+//     GptSetup(pADI_GPT1,&gGpt1Setup);
+//     NVIC_EnableIRQ(GPT1_IRQn);
+// }
+void AbcTriggerGpt_Init(){
+    gGpt1Setup.loadValue = 250;
+    gGpt1Setup.prescaler = ENUM_TMR_CON_PRE_DIV32768;
     GptSetup(pADI_GPT1,&gGpt1Setup);
     NVIC_EnableIRQ(GPT1_IRQn);
+    GptStop(pADI_GPT1);    
 }
-
 void AbcCommnon_ParamsInit(void)
 {
     uint8_t ucChan = 0;
@@ -96,25 +102,23 @@ void AbcCommnon_ParamsInit(void)
         gAbcCtrlPara.usDitherAmp_dval[ucChan] = ABC_DITHER_AMP_TO_CODE(usAmp);
     }
     gAbcCtrlPara.ucCtrlChan = PH_YQ;   
-    gAbcCtrlPara.ucAbcCtrlEnable = 0; 
+    // gAbcCtrlPara.ucAbcCtrlEnable = 0; 
+    AbcCommon_AbcCtrlEnable(false);
     gAbcCtrlPara.ucDemodFilterDiscardIndex[0] = 4;
     gAbcCtrlPara.ucDemodFilterDiscardIndex[1] = 1; 
 
-    if (ABC_TYPE_GPT == gAbcCtrlPara.ucAbcFunctionType)
+    if (ABC_TYPE_GPT_NEW == gAbcCtrlPara.ucAbcFunctionType)
     {
-        AbcGpt_Init();
+        AbcDitherGpt_Init();
     }
     else if (ABC_TYPE_DMA == gAbcCtrlPara.ucAbcFunctionType)
     {
-        AbcDma_Init();
+        AbcDmaDitherGpt_Init();
     }
-    AbcCommon_AbcCtrlSwitchSet(false);
+    AbcCommon_AbcCtrlEnable(false);
     AbcCommon_AbcDoneFlagClr();
 
-    gGpt1Setup.loadValue = 150;
-    gGpt1Setup.prescaler = ENUM_TMR_CON_PRE_DIV32768;
-    AbcCommon_Gpt1Ini();  
-    GptStop(pADI_GPT1);
+    AbcTriggerGpt_Init();
     //GPT0 for ABC sampling frequency, GPT1 trigger ABC task start for one arm
 }
 
@@ -187,14 +191,14 @@ void AbcCommon_DmaTrigger(void)
 
 void AbcCommon_AbcTrigger(void)
 {
-    if(AbcCommon_AbcCtrlSwitchGet())
+    if(AbcCommon_AbcCtrlEnableGet())
     {
-        AbcCommon_AbcCtrlSwitchSet(false);        
+        AbcCommon_AbcCtrlEnable(false);        
         if (ABC_TYPE_DMA == AbcCommon_AbcTypeGet())
         {
             AbcCommon_DmaTrigger();
         }
-        else if (ABC_TYPE_GPT == AbcCommon_AbcTypeGet())
+        else if (ABC_TYPE_GPT_NEW == AbcCommon_AbcTypeGet())
         {
             AbcCommon_GptTrigger();            
         }
@@ -202,7 +206,7 @@ void AbcCommon_AbcTrigger(void)
 }
 
 
-void AbcCommon_AbcCtrlSwitchSet(bool Enable)
+void AbcCommon_AbcCtrlEnable(bool Enable)
 {
     if(Enable)
     {
@@ -214,7 +218,7 @@ void AbcCommon_AbcCtrlSwitchSet(bool Enable)
     }
 }
 
-uint8_t AbcCommon_AbcCtrlSwitchGet(void)
+uint8_t AbcCommon_AbcCtrlEnableGet(void)
 {
     return gAbcCtrlPara.ucAbcCtrlEnable;
 }
@@ -343,7 +347,7 @@ void AbcCommon_Filter(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,volat
     }
 }
 
-void GP_Tmr1_Int_Handler(void)
-{
-    AbcCommon_AbcCtrlSwitchSet(true); 
-}
+// void GP_Tmr1_Int_Handler(void)
+// {
+//     AbcCommon_AbcCtrlEnable(true); 
+// }

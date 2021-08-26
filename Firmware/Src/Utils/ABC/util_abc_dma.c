@@ -39,21 +39,22 @@ ADC_SETUP_t gDmaAdcSetup =
    .refBufPwrDown = 0,  //reference buffer power up
 };
 
-void AbcDma_Init()
+void AbcDmaDitherGpt_Init()
 {
     gAbcDmaCtrlPara.usDmaTxPingpongCnts = (uint16_t)(ABC_DATA_LEN/ABC_LCM_LEN);         //dma abc ping-pong counts
     gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_LEN;                                    
     gAbcDmaCtrlPara.ucDmaAdcChan = 2;                                                   //AIN2
 
     gGpt0Setup.loadValue = 283;
-    AbcCommon_Gpt0Ini();  
+    GptSetup(pADI_GPT0,&gGpt0Setup);
+    NVIC_EnableIRQ(GPT0_IRQn);  
     GptStop(pADI_GPT0);
     NVIC_SetPriority(GPT0_IRQn, 2);
 }
 
 void AbcDma_Start(uint8_t ucAdcChl)
 {
-    AdcSetup(&gDmaAdcSetup);
+    AdcSetup(&gDmaAdcSetup);    //sequence -> dma
     AdcPinSingleExt(ucAdcChl);	
     AdcGo(ENUM_ADC_ADCCON_CONVTYPE_PLA);
     GptGo(pADI_GPT0);
@@ -92,7 +93,7 @@ void AbcDma_DacSingleInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,u
     gDmaSetup.pDmaChxDesc[TIMERPLA0_C].srcEndPtr = (uint32_t)(&pDac1DataBuff[usDacDataLen-1]);
     gDmaSetup.pDmaChxDesc[TIMERPLA0_C].destEndPtr = (uint32_t)(&pDacPort1->DACDAT);
     gDmaSetup.pDmaChxDesc[TIMERPLA0_C].ctrlCfg.Bits.r_power = 0;   			
-    gDmaSetup.pDmaChxDesc[TIMERPLA0_C].ctrlCfg.Bits.n_minus_1 = usDacDataLen - 1;
+    gDmaSetup.pDmaChxDesc[TIMERPLA0_C].ctrlCfg.Bits.n_minus_1 = usDacDataLen - 1;  //<1024
     gDmaSetup.pDmaChxDesc[TIMERPLA0_C].ctrlCfg.Bits.cycle_ctrl = DMA_PING;
 
     gDmaSetup.pDmaChxDesc[ALT_TIMERPLA0_C].ctrlCfg.Bits.dst_inc = ENUM_DMA_INC_NO;   

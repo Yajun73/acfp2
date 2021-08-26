@@ -258,41 +258,27 @@ void ADC_Sequencer::sequence_isr(void)
     // pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);
 
 }
-void ADC_Sequencer::adc_mode_switch(uint8_t mode) { // 0:dma 1:normal
+
+void ADC_Sequencer::adc_mode_switch(uint8_t mode) { // 0:single 1:sequence
     if(1 == mode){
-        AdcSetup(&gAdcSetup);
-        #if defined(MCU_MAIN)
-            pADI_ADC->ADCSEQCH = AIN0_Seq | AIN1_Seq | AIN2_Seq | AIN3_Seq | AIN5_Seq | AIN6_Seq | AIN7_Seq | AIN8_Seq | 
-                                AIN9_Seq | AIN10_Seq | AIN11_Seq | AIN12_Seq | AIN13_Seq | AIN14_Seq | AIN15_Seq | 
-                                AIN20_Seq | AIN21_Seq | AIN22_Seq | AIN23_Seq;
-            pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat
+        // enable ADC sequence sample
+        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
+        ADC_sequence = true; 
 
-            pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));
-            
-            NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
+        pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));             
+        NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
+        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
+    } else {
+        // disable ADC sequence sample
+        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
+        NVIC_DisableIRQ(SEQ_IRQn);//disable sequence interrupt
+        pADI_ADC->ADCSEQ &= ~(((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN))); 
 
-            AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
-        #elif defined(MCU_ABC)
-        //    pADI_ADC->ADCSEQ &= 0xFFFE;//clear bit0, disable sequencer
-            pADI_ADC->ADCSEQCH = AIN0_Seq | AIN1_Seq | AIN2_Seq | AIN3_Seq | AIN4_Seq | AIN5_Seq | AIN6_Seq | AIN7_Seq |
-                                AIN8_Seq | AIN9_Seq | AIN10_Seq | AIN12_Seq | AIN13_Seq | AIN14_Seq | AIN15_Seq | 
-                                AIN20_Seq | AIN21_Seq | AIN22_Seq | AIN23_Seq;
-            
-            pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat
-
-            pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));
-            
-            NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
-
-            AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
-        #endif
+        // enable signal channel sample
+        AdcPinSingleExt(SING_END_CHAN_REFN_AIN2);
+        AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
     }
-    else if (0 == mode)
-    {
-        mcu_adc.ADC_sequence = false;
-        while(!mcu_adc.ADC_single);
-        AdcSetup(&gDmaAdcSetup);
-    }
+
 }
 
 #if defined(MCU_MAIN)
