@@ -2632,8 +2632,11 @@ uint16_t MSA::_v9f02 = 0;
 MSA::MSA() {
     // _cfp_nvr_ptr = (uint8_t *)0x3E000;
     _cfp_nvr_ptr = (uint8_t *)mcu::flash::FLASH::NVR_ADDR_ON_MCU;
-    _cfp_cfg_common_ptr = (uint8_t *)&app::ddm::DDM::ddm_common_inram;
-    _cfp_cfg_other_ptr = (uint8_t *)&app::ddm::DDM::ddm_other_inram;
+    // _cfp_cfg_common_ptr = (uint8_t *)&app::ddm::DDM::ddm_common_inram;
+    // _cfp_cfg_other_ptr = (uint8_t *)&app::ddm::DDM::ddm_other_inram;
+
+    _cfp_cfg_common_ptr = (uint8_t *)&sys_ddm.ddm_common_inram;
+    _cfp_cfg_other_ptr = (uint8_t *)&sys_ddm.ddm_other_inram;
 
     _module_vr1[0xb04c - MODULE_VR1_BASEADDR] =
         0x80; // maximum upgrade block size 128*2 = 256 bytes

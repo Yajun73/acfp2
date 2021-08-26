@@ -114,8 +114,9 @@ class S25FL064 {
     // static constexpr U32 CFG_START_ADDR_400ZR = 0x505000;
     // static constexpr U32 CFG_START_ADDR_200G_16QAM = 0x506000;
     // static constexpr U32 CFG_START_ADDR_400G_16QAM_PS = 0x507000;
-    // new cfg-canopus
+    // new cfg-common
     static constexpr U32 CFG_ADDR_COMMON = 0x500000 + 0x3000;      // common parameters, 1 sectors, from 0x500000 ~ 0x501000  
+    // new cfg-canopus
     static constexpr U32 CFG_ADDR_C_200G_QPSK = 0x501000 + 0x3000;   // Canopus_200G_QPSK, 1 sectors, from 0x501000 ~ 0x502000
     static constexpr U32 CFG_ADDR_C_16QAM_PS = 0x502000 + 0x3000;    // Canopus_16QAM_PS, 1 sectors, from 0x502000 ~ 0x503000
     static constexpr U32 CFG_ADDR_C_400G_16QAM_SDFEC = 0x503000 + 0x3000;
@@ -199,6 +200,7 @@ class S25FL064 {
     // Common parameters
     static constexpr uint16_t crc32_common = 0;   //86; // 4bytes //154
     static constexpr uint16_t cfg_version = crc32_common + 4;   //86; // 4bytes //154
+
     static constexpr uint16_t txK = cfg_version + 4;   //86; // 4bytes //154
     static constexpr uint16_t txB = txK + 4;       //90; // 4bytes
     static constexpr uint16_t rxK = txB + 4;       //94; // 4bytes

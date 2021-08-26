@@ -264,6 +264,7 @@ typedef struct __attribute__((__packed__)) {
     uint32_t cfg_version;
     uint16_t dsp_mode;
     uint16_t dsp_type;
+    uint16_t dsp_version_id;
     //TX MPD linefit coeffs
     double txK;
     double txB;
@@ -442,14 +443,15 @@ class DDM {
 
     bool cfgTableDownloaded;
     bool cfgNewTableDownloaded;
-    static DDM_COMMON_V1 ddm_common_inram;
-    static DDM_OTHER_V1 ddm_other_inram;
+    DDM_COMMON_V1 ddm_common_inram;
+    DDM_OTHER_V1 ddm_other_inram;
 
     // common parameters
     uint32_t magic_word;
     uint32_t magic_version;
     uint32_t crc32_common;
     uint32_t cfg_version;
+
     float txK;
     float txB;
     float rxK;

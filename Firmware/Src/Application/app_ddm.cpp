@@ -108,8 +108,8 @@ DDM_GLOBAL ddm_global;
 
 DDM_MCU_FLASH_COMMON *ddm_mcu_flash_common_ptr = (DDM_MCU_FLASH_COMMON*)mcu::flash::FLASH::CONFIG_TABLE_COMMON_ADDR_ON_MCU; // mcu_flash_cfg
 DDM_MCU_FLASH_OTHER *ddm_mcu_flash_other_ptr = (DDM_MCU_FLASH_OTHER*)mcu::flash::FLASH::CONFIG_TABLE_OTHER_ADDR_ON_MCU; // mcu_flash_cfg
-DDM_COMMON_V1 DDM::ddm_common_inram __attribute__((section(".state_hitless")));
-DDM_OTHER_V1 DDM::ddm_other_inram __attribute__((section(".state_hitless")));
+// DDM_COMMON_V1 DDM::ddm_common_inram __attribute__((section(".state_hitless")));
+// DDM_OTHER_V1 DDM::ddm_other_inram __attribute__((section(".state_hitless")));
 
 DDM_COMMON_V1 ddm_common_v1_default ={
 
@@ -142,10 +142,10 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     .vb_k = 1.0, //vb_x_k,vb_y_k
     .vb_b = 0.0, //vb_x_b,vb_y_b
     //Temperature protect
-    .temp_protect_en = 0,
-    .max_dsp_junction_temp = 0,
-    .max_laser_case_temp = 0,
-    .max_module_case_temp = 0,
+    .temp_protect_en = 1,
+    .max_dsp_junction_temp = 100,
+    .max_laser_case_temp = 82,
+    .max_module_case_temp = 77,
     //SetHostIngressFilterCoefficients_NRZ
     .nrz_low_eye = 0,
     .nrz_high_eye = 0,
@@ -1125,42 +1125,6 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
 
 DDM::DDM() {
 
-// #if HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION  
-//     ddm_global.temp_protect_enable = 1;
-//     ddm_global.max_dsp_junction_temp = 100;            
-//     ddm_global.max_laser_case_temp = 82;            
-//     ddm_global.max_module_case_temp = 77;            
-// #endif
-
-//     uint8_t flag;
-//     s25fl064.read(  bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG, 
-//                     &flag, 
-//                     1);
-//     sys_msa.nvrDownloaded = bd::flash::S25FL064::NVR_DLD_FLAG_VAL == flag;
-
-//     s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, 
-//                     &flag, 
-//                     1);
-//     sys_ddm.cfgTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
-
-//     if (is_hitless) {
-//         move_nvr_common_to_mcu_rom();
-//         move_other_to_mcu_rom();
-//         return;
-//     }
-//     rxLosEn = true;
-//     magic_version = DDM_MAGIC_VERSION;
-
-
-//     if (isSingleConfig()) {
-//         utils::debug::write_log("old config");                
-
-//     } else {
-//         initializeCommon();
-//         initializeOther(true);
-//         initializeGlobal();        
-//     }
-//     // module_hardware_is_modified();
 }
 void DDM::initializeAll() {
 #if HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION  
@@ -1186,6 +1150,10 @@ void DDM::initializeAll() {
                     1);
     sys_ddm.cfgNewTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
 
+    s25fl064.read(  bd::flash::S25FL064::CFG_ADDR_COMMON + bd::flash::S25FL064::cfg_version, 
+                    (uint8_t *)&sys_ddm.cfg_version, 
+                    4);
+
     if (is_hitless) {
         move_nvr_common_to_mcu_rom();
         move_other_to_mcu_rom();
@@ -1209,8 +1177,8 @@ void DDM::initializeGlobal() {
     ddm_global.max_module_case_temp = 77;            
 #endif
 
-    if (isSingleConfig())
-        return;
+    // if (isSingleConfig())
+    //     return;
     uint32_t startAddr = bd::flash::S25FL064::CFG_START_ADDR_COMMON;
 
     ddm_global.dsp_version_id = getConfigInt<uint8_t>(startAddr, bd::flash::S25FL064::dsp_version_id, 1, 1, 0x1);
