@@ -761,7 +761,7 @@ void ABC_Controller::spin(void) {
             abc_mzms[i].gain(0, 0, 0);
             abc_mzms[i].integral_range(-2000.0f, 2000.0f);
         }
-         abc_mzms[i].active(true);
+        //  abc_mzms[i].active(true);
     }
 
     while (true)
