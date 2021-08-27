@@ -69,7 +69,8 @@ class Timer {
   public:
     Timer();
 
-    void isr(void);
+    void isr0(void);
+    void isr1(void);
     void setting(int iTLd);
 };
 
@@ -105,6 +106,7 @@ class Servo {
     void change_theta(int,int);
     void change_DitherAmp_aval(uint8_t ucChan, uint16_t Amp_aval) {AbcDma_DitherAmpSet(ucChan,Amp_aval);}
 
+    void DmaStart(void);
     void mod(void);
     void demod(void);
     void demod_iir(void);
@@ -116,6 +118,7 @@ class Servo {
     
     void dmadone(bool done){dma_done = done;}
     bool dmadone(){return dma_done;}
+    void AbcChan(uint8_t ucChan) {ucAbcChan = ucChan;}
 
   private:
     uint16_t _dithers[2][MAXLENGTH];
@@ -141,6 +144,7 @@ class Servo {
     uint16_t usParentAmp;
     uint8_t dither_en_now = 0;
     bool dma_done;
+    uint8_t ucAbcChan;
 };
 
 static constexpr int PH2DCCH_5668[6] = {2, 0, 1, 5, 3, 4};
@@ -154,6 +158,7 @@ class MZ_Controller_PID : public utils::PID {
         _stage_cnt = 0;
         last_hrc_tick = 0;
         ucTestPh = 6;
+        usVga = 4;
     }
     ~MZ_Controller_PID() = default;
 
@@ -200,6 +205,7 @@ class MZ_Controller_PID : public utils::PID {
     uint8_t ucTestPh;
     int _stage;
     int _stage_cnt;
+    uint16_t usVga;
     uint64_t last_hrc_tick;
 };
 

@@ -50,12 +50,12 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
 
 ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
 {
-    {1,0,-1},	
-    {1,-1.76682737,0.97699557},
-    0.01150221,
     // {1,0,-1},	
-    // {1,-1.7391845,0.9802497},
-    // 0.00987515,
+    // {1,-1.76682737,0.97699557},
+    // 0.01150221,
+    {1,0,-1},	
+    {1,-1.92383563,0.97699557},
+    0.01150221,
 };
 
 ADI_DACx_TypeDef *PHASE_VDACs[6] = {
@@ -92,7 +92,7 @@ void AbcDma_ParamsInit(void)
         gAbcCtrlPara.usDitherAmp_dval[ucChan] = ABC_DITHER_AMP_TO_CODE(usAmp);
     }
 
-    gAbcCtrlPara.ucDemodFilterDiscardIndex[0] = 4;
+    gAbcCtrlPara.ucDemodFilterDiscardIndex[0] = 3;
     gAbcCtrlPara.ucDemodFilterDiscardIndex[1] = 1; 
 
     gAbcDmaCtrlPara.usDmaTxPingpongCnts = (uint16_t)(ABC_DATA_LEN/ABC_LCM_LEN);         //dma abc ping-pong counts
@@ -159,9 +159,10 @@ void AbcDma_Trigger(uint8_t ucAbcChan)
     {
         AbcDma_DacSingleInit(PHASE_VDACs[ucAbcChan],gAbcDataBuf.uDitherSineTab[0],ABC_LCM_LEN);    
     }
-    AbcDma_AdcInit(gAbcDmaCtrlPara.ucDmaAdcChan,gAbcDataBuf.uAdcDataTab,ABC_DATA_LEN);   
+    AbcDma_AdcInit(gAbcDmaCtrlPara.ucDmaAdcChan,gAbcDataBuf.uAdcDataTab,ABC_DATA_LEN);  
+    gAbcDmaCtrlPara.ucDmaAdcDone = 0;  
     AbcDma_Start(gAbcDmaCtrlPara.ucDmaAdcChan);     
-    gAbcDmaCtrlPara.ucDmaAdcDone = 0;    
+      
     dmadone_set(false);
 }
 

@@ -711,8 +711,11 @@ void DSP::dsp_bring_up() {
 #endif
     state(0);
     dsp_power_up();
+    task_fsm.point(186);
     step_start_dsp();
+    task_fsm.point(187);
     step_config_dsp();
+    task_fsm.point(188);
     // ltc3884.write_word(bd::dsp::LTC3884::VOUT_COMMAND, sys_ddm.dsp_vdd);
     // avs_query_finished = true;
     avs_init();
@@ -790,6 +793,7 @@ void DSP::dsp_bring_up() {
     // DISABLE IRQ when leaving READY
 #endif
     state(9);
+    task_fsm.point(189);
 }
 
 
@@ -828,17 +832,17 @@ void DSP::dsp_power_up() {
 
     ltc3884.Initialize();
     utils::rtos::delay(200);  
-
+    task_fsm.point(181);
     app::vio::DIO en_dsp_vdd18(app::vio::DIO::ID::EN_DSP_VDD18);
     en_dsp_vdd18.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
-
+    task_fsm.point(182);
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD18_ADC, 1.76f, 1.84f);
 
     app::vio::DIO en_dsp_vdd(app::vio::DIO::ID::EN_DSP_VDD); // enable ltc3884
     en_dsp_vdd.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
-
+    task_fsm.point(183);
     // wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD_ADC, 0.5f, 0.65f * 1.05);
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD_ADC, 0.5f, 0.70f * 1.05); // HAS_DSP_DELAY
 
@@ -847,13 +851,13 @@ void DSP::dsp_power_up() {
     utils::rtos::delay(30);  
 
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDM_ADC, 0.712f, 0.788f);
-
+    task_fsm.point(184);
     app::vio::DIO en_dsp_vdda(app::vio::DIO::ID::EN_DSP_VDDA);
     en_dsp_vdda.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
 
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDA_ADC, 0.920f, 1.0f); // 0.985f
-
+    task_fsm.point(185);
     app::vio::DIO en_dsp_vdda12(app::vio::DIO::ID::EN_DSP_VDDA12);
     en_dsp_vdda12.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  

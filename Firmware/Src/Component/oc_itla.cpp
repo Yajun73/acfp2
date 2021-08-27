@@ -292,6 +292,8 @@ void ITLA::deInitialize() {
 }
 
 void ITLA::Initialize() {
+    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
     app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
     itla_dis.state(app::vio::DIO::State::LOW);
     utils::rtos::delay(100);
@@ -299,7 +301,7 @@ void ITLA::Initialize() {
     auto minMHz = app::msa::MSA::getNvrMinLaserFrequency();
     uint16_t minTHz = (uint16_t)(minMHz / 1000000.0f);
     uint16_t min10GHz = (uint16_t)(minMHz / 100.0f - minTHz * 10000);
-    uint16_t minMHz_67 = (uint16_t)(minMHz - minTHz * 1000000 - min10GHz * 1000000);
+    uint16_t minMHz_67 = (uint16_t)(minMHz - minTHz * 1000000 - min10GHz * 100);
 
     write(oc::itla::ITLA::CMD_FCF1_R, minTHz);
     write(oc::itla::ITLA::CMD_FCF2_R, min10GHz);

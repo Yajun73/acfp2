@@ -89,13 +89,26 @@ namespace utils {
 namespace abc {
 
 Timer::Timer() {
+    //Gpt0 for abc sampling
     GptLd(pADI_GPT0, 283);//160M/4/283, dma 283, gpt 283*2, abc sampling
     GptCfg(pADI_GPT0,ENUM_TMR_CON_CLK_HCLK, ENUM_TMR_CON_PRE_DIV1OR4,BITM_TMR_CON_MOD); //default stop GPT
     // GptGo(pADI_GPT0);    //GPT
+    NVIC_EnableIRQ(GPT0_IRQn);
+
+    //Gpt1 for mod&demod trigger
+    GptLd(pADI_GPT1, 125);//160M/256/283, dma 283, gpt 283*2, abc sampling
+    GptCfg(pADI_GPT1,ENUM_TMR_CON_CLK_HCLK, ENUM_TMR_CON_PRE_DIV256,BITM_TMR_CON_MOD); //default stop GPT
+    GptGo(pADI_GPT1);
+    NVIC_EnableIRQ(GPT1_IRQn);
 }
 
-void Timer::isr(void)
-{       
+void Timer::isr0(void)
+{
+}
+
+void Timer::isr1(void)
+{
+    abc_servo.DmaStart();
 }
 
 void Timer::setting(int iTLd) {
@@ -235,9 +248,10 @@ void Servo::enable_dither(bool ena) {
 
         // dither_en_now = 0;
     }else if( (!_dither_enable) && (ena) ){ // from disable to enable        
-        mcu_adc.ADC_sequence = false;
-        while(!mcu_adc.ADC_single);
-        // wait ADC handling finished in sequence ISR  
+        // mcu_adc.ADC_sequence = false;
+        // while(!mcu_adc.ADC_single);
+        // wait ADC handling finished in sequence ISR          
+        mcu_adc.adc_mode_switch(1);                     //change DMA ADC mode to sequency mode
     }
     _dither_enable = ena;
 }
@@ -331,6 +345,20 @@ static ADI_DACx_TypeDef *PHASE_VDACs[6] = { //dither
     pADI_DAC7,  // PH_YI_AC_DAC,   //DAC7/P4.2
     pADI_DAC8   // PH_YQ_AC_DAC,   //DAC8/P5.0
 };
+
+void Servo::DmaStart(void)
+{
+    if (_dither_enable) 
+    {
+        if(0 == dither_en_now)
+        {
+            mcu_adc.adc_mode_switch(0);                     //// wait ADC handling finished in sequence ISR  when disable sequence
+            dither_en_now = 1;
+        }
+        AbcDma_Trigger(ucAbcChan);
+        _dither_enable = false;
+    }
+}
 
 void Servo::mod(void) {
     if (_dither_enable) {        
@@ -593,23 +621,27 @@ void MZ_Controller_PID::active(bool state) {
 }
 
 F32 MZ_Controller_PID::x(void) {
-    mcu_adc.adc_mode_switch(0);                     //// wait ADC handling finished in sequence ISR  when disable sequence
-    // uint64_t curr_tick = sys_hrc.current();
-    // debug_printf("curr: %ld \t last: %ld\n",sys_hrc.current(),last_hrc_tick);
+    uint16_t ucVgaSet = 0;
 
-    // while (abs(sys_hrc.current()-last_hrc_tick) <= 40* utils::clock::hrc::MS_TICKS){
-    //     utils::rtos::delay(1); 
-    // }
-
-    last_hrc_tick = sys_hrc.current();
-    AbcDma_Trigger(_ph);
-
-    for(uint8_t i = 0; i < 60; i++)
+    if( (0 == _ph) || (3 == _ph))
     {
-        utils::rtos::delay(5); 
+        ucVgaSet = usVga * 10;
+    }
+    else
+    {
+        ucVgaSet = usVga;
+    }
+
+    //ad5274.dval(ucVgaSet);
+    abc_servo.AbcChan(_ph);
+    abc_servo.enable_dither(true);
+
+    for(uint8_t i = 0; i < 100; i++)
+    {
+        utils::rtos::delay(2); 
         if(abc_servo.dmadone())
         {
-            i = 60;
+            i = 100;            
         }
     }
     // utils::rtos::delay(5); 
@@ -617,7 +649,7 @@ F32 MZ_Controller_PID::x(void) {
     //     utils::rtos::delay(5);
     // }
     // utils::rtos::delay(40); 
-    mcu_adc.adc_mode_switch(1);                     //change DMA ADC mode to sequency mode
+    abc_servo.enable_dither(false);
     AbcDma_DemodCalc(_ph,fDemod);
     
     auto ret_amp = sqrt(fDemod[0] * fDemod[0] + fDemod[1] * fDemod[1]);
@@ -679,17 +711,17 @@ void MZ_Controller_PID::y(F32 out) {
     auto cur_out = pre_out + out;
     if (cur_out > _out_max)
     {
-        cur_out = _out_min + cur_out - _out_max;
+        cur_out = 2.2;              //if out of range, revover to mid value
     }
     else if (cur_out < _out_min)
     {
-        cur_out = _out_max + cur_out - _out_min;
+        cur_out = 2.2;              //if out of range, revover to mid value
     }
     assert(cur_out >= _out_min && cur_out <= _out_max);
     ad5668.aval(_ch, cur_out / 1.991f);
     if(_ph == ucTestPh)
     {
-        debug_printf("%4.5f \t%1.5f\n",_curr_demod,cur_out);
+        //debug_printf("%4.5f \t%1.5f\n",_curr_demod,cur_out);
     }   
 }
 
@@ -715,7 +747,7 @@ void ABC_Controller::spin(void) {
     {
         if (0 == i || 3 == i)
         {            
-            abc_mzms[i].theta(0);
+            abc_mzms[i].theta(160);
             abc_mzms[i].DitherAmp(15);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
             abc_mzms[i].gain(0, 0, 0);
@@ -723,20 +755,20 @@ void ABC_Controller::spin(void) {
         } 
         else 
         {            
-            abc_mzms[i].theta(0);
+            abc_mzms[i].theta(55);
             abc_mzms[i].DitherAmp(10);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
             abc_mzms[i].gain(0, 0, 0);
             abc_mzms[i].integral_range(-2000.0f, 2000.0f);
         }
-        abc_mzms[i].active(true);
+         abc_mzms[i].active(true);
     }
 
     while (true)
     {
         for (int i = 0; i < 6; i++) 
         {
-            utils::rtos::delay(30);            
+            utils::rtos::delay(20);            
             abc_mzms[i].service_incremental();        
         }
          
@@ -913,7 +945,11 @@ void ABC_polling::write_msa_float(uint16_t start_addr, float data, uint8_t endia
 } // namespace utils
 
 extern "C" {
-void GP_Tmr0_Int_Handler(void) { abc_tmr.isr(); }
+void GP_Tmr0_Int_Handler(void) { abc_tmr.isr0(); }
+}
+
+extern "C" {
+void GP_Tmr1_Int_Handler(void) { abc_tmr.isr1(); }
 }
 
 
