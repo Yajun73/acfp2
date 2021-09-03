@@ -1155,7 +1155,8 @@ void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
     }
 #endif
     rx_voa_turnon_vol = ddm_other_inram.rxvoa_vol[6] ==0xffffffff? 3.3f: ddm_other_inram.rxvoa_vol[6];
-
+    
+    los_thres = 5;
     set_host_lane_use_flag();
     txPowerTarget = ddm_other_inram.TxPowerTargetDefault;
     app::msa::MSA::internal_write(0xb410, (int16_t)(txPowerTarget * 100));

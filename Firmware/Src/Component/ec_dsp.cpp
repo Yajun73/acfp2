@@ -1589,22 +1589,22 @@ bool DSP::SetLineIngressLosConfig(uint8_t lane, uint8_t signal_dn, uint8_t signa
     return true;
 }
 void DSP::SetLineIngressAgcConfigWrapper() {
-    uint8_t sig_ref[4];
-    uint8_t los_thres[4];
+    // uint8_t sig_ref[4];
+    // uint8_t los_thres[4];
 
-    sig_ref[0] = sys_msa.read(0x9078) & 0xff;
-    sig_ref[1] = sys_msa.read(0x9078) >> 8;
-    sig_ref[2] = sys_msa.read(0x9079) & 0xff;
-    sig_ref[3] = sys_msa.read(0x9079) >> 8;
+    // sig_ref[0] = sys_msa.read(0x9078) & 0xff;
+    // sig_ref[1] = sys_msa.read(0x9078) >> 8;
+    // sig_ref[2] = sys_msa.read(0x9079) & 0xff;
+    // sig_ref[3] = sys_msa.read(0x9079) >> 8;
 
-    los_thres[0] = sys_msa.read(0x907e) & 0xff;
-    los_thres[1] = sys_msa.read(0x907e) >> 8;
-    los_thres[2] = sys_msa.read(0x907f) & 0xff;
-    los_thres[3] = sys_msa.read(0x907f) >> 8;
+    // los_thres[0] = sys_msa.read(0x907e) & 0xff;
+    // los_thres[1] = sys_msa.read(0x907e) >> 8;
+    // los_thres[2] = sys_msa.read(0x907f) & 0xff;
+    // los_thres[3] = sys_msa.read(0x907f) >> 8;
 
     for (int lane = 0; lane < 4; lane++) {
-        SetLineIngressAgcConfig(lane, sig_ref[lane], 256, 511, 0, 1);
-        SetLineIngressLosConfig(lane, los_thres[lane], los_thres[lane] + 2, 66, 1, 1);
+        SetLineIngressAgcConfig(lane, sys_ddm.ddm_other_inram.signal_reference, 256, 511, 0, 1);
+        SetLineIngressLosConfig(lane, sys_ddm.los_thres, sys_ddm.los_thres + 2, 66, 1, 1);
     }
 }
 

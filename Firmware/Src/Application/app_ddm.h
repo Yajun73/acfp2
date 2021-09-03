@@ -262,6 +262,7 @@ class DDM {
     uint8_t host_ingress_lane_use_flag[8];
     uint8_t host_egress_lane_use_flag[8];
     float rx_voa_turnon_vol;
+    uint8_t los_thres;
     // uint8_t dsp_use_channel_1;
     // uint8_t dsp_use_channel_2;
 
