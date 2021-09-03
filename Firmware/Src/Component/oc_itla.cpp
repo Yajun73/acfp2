@@ -302,11 +302,11 @@ void ITLA::Initialize() {
     task_fsm.point(151);
     auto minMHz = app::msa::MSA::getNvrMinLaserFrequency();
     uint16_t minTHz = (uint16_t)(minMHz / 1000000.0f);
-    uint16_t min10GHz = (uint16_t)(minMHz / 100.0f - minTHz * 10000);
-    uint16_t minMHz_67 = (uint16_t)(minMHz - minTHz * 1000000 - min10GHz * 1000000);
+    uint16_t min100MHz = (uint16_t)(minMHz / 100.0f - minTHz * 10000);
+    uint16_t minMHz_67 = (uint16_t)(minMHz - minTHz * 1000000 - min100MHz * 100);
 
     write(oc::itla::ITLA::CMD_FCF1_R, minTHz);
-    write(oc::itla::ITLA::CMD_FCF2_R, min10GHz);
+    write(oc::itla::ITLA::CMD_FCF2_R, min100MHz);
     write(oc::itla::ITLA::CMD_FCF3_R, minMHz_67);
     task_fsm.point(152);
     app::msa::cb_B400_sub(sys_msa.read(0xb400), sys_msa.read(0xb400));

@@ -94,6 +94,12 @@ F32 PID::update_incremental(F32 error) {
     F32 p;
     F32 i;
     F32 d;
+
+    if (error > _maximum_integral) {
+        error = _maximum_integral;
+    } else if (error < _minimum_integral) {
+        error = _minimum_integral;
+    }
     p = _gain[P] *(error - _last_err);
     i = _gain[I] * error;
     d = _gain[D] *(error - 2* _last_err + _prev_err);

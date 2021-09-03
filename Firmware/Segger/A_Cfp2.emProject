@@ -158,19 +158,11 @@
         </file>
       </folder>
       <folder Name="Utils">
-        <file file_name="../Src/Utils/ABC/util_abc_common.c">
-          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
-          <configuration Name="Main Release" build_exclude_from_build="Yes" />
-        </file>
-        <file file_name="../Src/Utils/ABC/util_abc_common.h">
+        <file file_name="../Src/Utils/ABC/util_abc_dma.h">
           <configuration Name="Main Debug" build_exclude_from_build="Yes" />
           <configuration Name="Main Release" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Utils/ABC/util_abc_dma.c">
-          <configuration Name="Main Debug" build_exclude_from_build="Yes" />
-          <configuration Name="Main Release" build_exclude_from_build="Yes" />
-        </file>
-        <file file_name="../Src/Utils/ABC/util_abc_gpt.c">
           <configuration Name="Main Debug" build_exclude_from_build="Yes" />
           <configuration Name="Main Release" build_exclude_from_build="Yes" />
         </file>

@@ -145,6 +145,8 @@ void State_Initialize::enter(void) {
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
     // tx_voa.aval(app::ddm::DDM::TX_VOA_SHUTDOWN);
     tx_voa.aval(sys_ddm.tx_voa_shutdown);
+    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    // itla_rst_n.state(app::vio::DIO::State::LOW); 
     // sys_msa.internal_write(0xb4a0, -4000);
     for (int i = 0; i < 8; i++) {
         sys_msa.internal_write(0xb4a0 + i * 0x10, -4000);
@@ -215,6 +217,7 @@ void State_LowPower::enter(void) {
     // clear bit3-5, the success flag of ITLA, ABC, APC
     sys_msa.internal_bits_write(0x9008, 0b111 << 3, 0);
     app::msa::MSA::internal_write_bit(0x9009, 1, 0);
+    task_fsm.point(97);
 
 #if 0
     if (!sys_msa.check_nvrs_checksum()) {
@@ -253,6 +256,8 @@ void State_LowPower::process_events(uint32_t events) {
 }
 
 void State_HighPowerUp::enter(void) {
+    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    // itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
    _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_HighPowerUp;
     task_polling_slow.en_abc_monitor =false;
@@ -312,8 +317,8 @@ void State_HighPowerUp::enter(void) {
         vga_try_count++;
     }
     
-    utils::rtos::delay(50);
-    itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x00);
+    // utils::rtos::delay(50);
+    // itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x00);
 
     app::vio::DIO en_5v_rx(app::vio::DIO::ID::EN_5V_RX);
     en_5v_rx.state(app::vio::DIO::State::HIGH); // must enable en_5v_tx first

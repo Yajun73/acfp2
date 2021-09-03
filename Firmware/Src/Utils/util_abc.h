@@ -58,7 +58,7 @@
 #include "util_ao.h"
 #include "util_pid.h"
 #include "app_msa.h"
-
+#include "util_abc_dma.h"
 namespace utils {
 namespace abc {
 
@@ -73,7 +73,8 @@ class Timer {
   public:
     Timer();
 
-    void isr(void);
+    void isr0(void);
+    void isr1(void);
     void setting(int iTLd);
 };
 
@@ -107,7 +108,9 @@ class Servo {
     float *demod_table(int, int &);
     void change_theta(int);
     void change_theta(int,int);
+    void change_DitherAmp_aval(uint8_t ucChan, uint16_t Amp_aval) {AbcDma_DitherAmpSet(ucChan,Amp_aval);}
 
+    void DmaStart(void);
     void mod(void);
     void demod(void);
     void demod_iir(void);
@@ -116,6 +119,11 @@ class Servo {
     float iir_coeff_gain_P(int);
     float iir_coeff_den0_P(int);
     float iir_coeff_den1_P(int);
+    
+    void dmadone(bool done){dma_done = done;}
+    bool dmadone(){return dma_done;}
+    void AbcChan(uint8_t ucChan) {ucAbcChan = ucChan;}
+
   private:
     uint16_t _dithers[2][MAXLENGTH];
     int _d1_phase, _d1_idx, _d1_freq;
@@ -129,9 +137,6 @@ class Servo {
     uint16_t iir_num = 0;
     bool iir_enable,iir_raw_done;
     float iir_coeff_gain_p,iir_coeff_gain_c,iir_coeff_Den0_p,iir_coeff_Den0_c,iir_coeff_Den1_p,iir_coeff_Den1_c;
-//    float fbuf[48];
-//    float results_iir[48];
-    // float _demods_shadow[MAXLENGTH];
     int _demod_idx;
     int _demod_iter;
     int _demod_state;
@@ -142,6 +147,8 @@ class Servo {
     uint16_t usChildAmp;
     uint16_t usParentAmp;
     uint8_t dither_en_now = 0;
+    bool dma_done;
+    uint8_t ucAbcChan;
 };
 
 static constexpr int PH2DCCH_5668[6] = {2, 0, 1, 5, 3, 4};
@@ -149,10 +156,13 @@ static constexpr int BLACKOUT_TIME_IN_MS = 10;
 
 class MZ_Controller_PID : public utils::PID {
   public:
-    MZ_Controller_PID(int ph) : _ph{ph}, _polarity{1}, _out_min{0.0f}, _out_max{4.0f}, _method{0} {
+    MZ_Controller_PID(int ph) : _ph{ph}, _polarity{1}, _out_min{0.5f}, _out_max{4.0f}, _method{0} {
         _ch = PH2DCCH_5668[_ph];
         _stage = COARSE_STAGE;
         _stage_cnt = 0;
+        last_hrc_tick = 0;
+        ucTestPh = 6;
+        usVga = 4;
     }
     ~MZ_Controller_PID() = default;
 
@@ -160,7 +170,10 @@ class MZ_Controller_PID : public utils::PID {
     void polarity(int p) { _polarity = p; }
 
     int theta() { return _theta; }
-    void theta(int t) { _theta = t; }
+    void theta(int t) { _theta = t; gAbcCtrlPara.usDemodTheta[_ph] = _theta; }
+
+    int DitherAmp() { return gAbcCtrlPara.usDitherAmp_aval[_ph];}
+    void DitherAmp(uint16_t usDitherAmp_aval) {AbcDma_DitherAmpSet(_ph,usDitherAmp_aval);}
 
     void range(float min, float max) { _out_min = min, _out_max = max; }
     void range(float *min, float *max) { *min = _out_min, *max = _out_max; }
@@ -168,6 +181,7 @@ class MZ_Controller_PID : public utils::PID {
     int method(void) { return _method; }
     void method(int m) { _method = m; }
 
+    void demod_now(float &i,float &q) {i = fDemod[0]; q = fDemod[1];}
     float curr_demod(void) { return _curr_demod; }
 
     virtual F32 x(void) override;
@@ -182,6 +196,7 @@ class MZ_Controller_PID : public utils::PID {
     virtual void active(bool state) override;
     virtual bool active(void) { return utils::PID::active(); }
     int get_ph() { return _ph; }
+
   private:
     int _ph;
     int _ch;
@@ -189,11 +204,14 @@ class MZ_Controller_PID : public utils::PID {
     int _polarity;
     int _theta;
     float _out_min, _out_max;
-    float _curr_demod;
+    float fDemod[2];             //demod_sine, demod_cosine
+    float _curr_demod;            //demod_root
+    uint8_t ucTestPh;
     int _stage;
     int _stage_cnt;
+    uint16_t usVga;
+    uint64_t last_hrc_tick;
 };
-
 
 class ABC_Controller : public utils::ActiveObject {
   public:
