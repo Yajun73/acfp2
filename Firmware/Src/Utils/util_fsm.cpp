@@ -256,8 +256,7 @@ void State_LowPower::process_events(uint32_t events) {
 }
 
 void State_HighPowerUp::enter(void) {
-    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    // itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
+
    _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_HighPowerUp;
     task_polling_slow.en_abc_monitor =false;
@@ -266,6 +265,10 @@ void State_HighPowerUp::enter(void) {
     sys_msa.internal_write_bit(0xb022, 2, 1);
     task_fsm.point(100);
     imc_abc_mcu.ABC_Mode_Switch(sys_msa.ENABLE_ABC_MODE_SWITCH()? 1: 0);
+    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
+    task_fsm.point(100);
+    sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);
     task_fsm.point(105);
     app::msa::glb_alrm_summary();

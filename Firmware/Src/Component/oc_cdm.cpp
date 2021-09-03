@@ -212,8 +212,8 @@ void CDM::get_vb_from_freq(void) {
     return;
 #endif
     float val_vbx, val_vby;
-    val_vbx = sys_ddm.ddm_common_inram.vb_b * sys_ddm.itla_thz + sys_ddm.ddm_common_inram.vb_b;
-    val_vby = sys_ddm.ddm_common_inram.vb_b * sys_ddm.itla_thz + sys_ddm.ddm_common_inram.vb_b;
+    val_vbx = sys_ddm.ddm_common_inram.vb_k * sys_ddm.itla_thz + sys_ddm.ddm_common_inram.vb_b;
+    val_vby = sys_ddm.ddm_common_inram.vb_k * sys_ddm.itla_thz + sys_ddm.ddm_common_inram.vb_b;
     if (val_vbx < 7.5f) {
         val_vbx = 7.5f;
     } else if (val_vbx > 14.0f) {
@@ -228,7 +228,7 @@ void CDM::get_vb_from_freq(void) {
     sys_ddm.VBy = val_vby;
 
 #if HAS_EQ_BALANCE
-    if (sys_ddm.ddm_common_inram.eq_balance[9].frequency == 0xffffffff) { // if this setting does not exist in config table
+    if (sys_ddm.ddm_common_inram.eq_balance[0].frequency == 0xffffffff) { // if this setting does not exist in config table
 #endif
         sys_ddm.EQx = val_vbx;
         sys_ddm.EQy = val_vby;
