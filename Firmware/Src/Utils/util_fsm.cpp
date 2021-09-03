@@ -144,7 +144,7 @@ void State_Initialize::enter(void) {
 
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
     // tx_voa.aval(app::ddm::DDM::TX_VOA_SHUTDOWN);
-    tx_voa.aval(sys_ddm.get_tx_voa_shutdown());
+    tx_voa.aval(sys_ddm.tx_voa_shutdown);
     // sys_msa.internal_write(0xb4a0, -4000);
     for (int i = 0; i < 8; i++) {
         sys_msa.internal_write(0xb4a0 + i * 0x10, -4000);
@@ -190,9 +190,12 @@ void State_LowPower::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 1);
     sys_msa.internal_write_bit(0xb022, 1, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
-    app::msa::glb_alrm_summary();    
+    sys_msa.internal_write(0x9321, 0);        //clear 0x9321 flag
+    task_fsm.point(90);
+    app::msa::glb_alrm_summary();  
+    task_fsm.point(91);  
     sys_msa.prgAlrm_process();
-
+    task_fsm.point(92);
     // keep MCU1_SPI1_CS, CLK_SEC low state to satisfy DSP needs (input pin must be unchangeable)
     app::vio::DIO dsp_cs(app::vio::DIO::ID::DSP_CS);
     dsp_cs.state(app::vio::DIO::State::LOW);
@@ -202,8 +205,9 @@ void State_LowPower::enter(void) {
     // set safe dac
     app::vio::AOUT drb(app::vio::AOUT::DRV_4V_DAC);
     drb.aval(4.2f);
-
+    task_fsm.point(95);
     auto ver = imc_upgrade.version();   //For debug
+    task_fsm.point(96);
     // app::msa::MSA::internal_write_uint64(0x9001, ver, pdLITTLE_ENDIAN); // 0x9001, 0x9002, 0x9003, 0x9004
     // app::msa::MSA::internal_write_uint64(0x9001, ~ver, pdLITTLE_ENDIAN); // refresh abc main mcu image AB version, 0x9001/0x9002(A), 0x9003/0x9004(B)
     app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  
@@ -285,15 +289,15 @@ void State_HighPowerUp::enter(void) {
     task_fsm.point(115);
 
     // enable cdm tec
-    oc_cdm.tec.target(sys_ddm.tecTargetTempLsb);
+    oc_cdm.tec.target(sys_ddm.ddm_other_inram.tecTargetTemp);
     oc_cdm.tec.gain(0.11, 0.02, 0.0);
     oc_cdm.tec.active(true);
     task_fsm.point(120);
 
     app::vio::AOUT vga(app::vio::AOUT::ABC_VGA_R);
-    // vga.aval(sys_ddm.vga);
+    // vga.aval(sys_ddm.ddm_other_inram.vga);
     uint8_t vga_try_count = 0;
-    uint16_t vga_dset = (uint16_t)((sys_ddm.vga / 100000.0f) * (float)0xff);
+    uint16_t vga_dset = (uint16_t)((sys_ddm.ddm_other_inram.vga / 100000.0f) * (float)0xff);
     while(vga.dval() != vga_dset){
         if(vga_try_count>=3){
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
@@ -332,13 +336,13 @@ void State_HighPowerUp::enter(void) {
     app::vio::AOUT oa_xq(app::vio::AOUT::ID::OA_XQ);
     app::vio::AOUT oa_yi(app::vio::AOUT::ID::OA_YI);
     app::vio::AOUT oa_yq(app::vio::AOUT::ID::OA_YQ);
-    oa_xi.aval(sys_ddm.oaHiLsb);
+    oa_xi.aval(sys_ddm.ddm_other_inram.tia_oa_xi);
     utils::rtos::delay(10);
-    oa_xq.aval(sys_ddm.oaHqLsb);
+    oa_xq.aval(sys_ddm.ddm_other_inram.tia_oa_xq);
     utils::rtos::delay(10);
-    oa_yi.aval(sys_ddm.oaViLsb);
+    oa_yi.aval(sys_ddm.ddm_other_inram.tia_oa_yi);
     utils::rtos::delay(10);
-    oa_yq.aval(sys_ddm.oaVqLsb);
+    oa_yq.aval(sys_ddm.ddm_other_inram.tia_oa_yq);
     utils::rtos::delay(10);
     sys_msa.internal_write(0x92BA, (uint16_t)(oa_xi.aval() * 1000));
     sys_msa.internal_write(0x92BB, (uint16_t)(oa_xq.aval() * 1000));
@@ -347,7 +351,7 @@ void State_HighPowerUp::enter(void) {
     task_fsm.point(140);
 
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
-    rx_voa.aval(sys_ddm.rx_voa); // 0xccc to 4v
+    rx_voa.aval(sys_ddm.rx_voa_turnon_vol); // 0xccc to 4v
     task_fsm.point(141);
     oc_cdm.tec.wait_tec_reach_target(10000, false); // check cdm tec first time and does not enter fault this time
     task_fsm.point(142);
@@ -369,7 +373,7 @@ void State_HighPowerUp::enter(void) {
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
     // imc_cdm_drv.squelch_all(true);
 
-    imc_abc.setDefaultSettings();
+    // imc_abc.setDefaultSettings();
     imc_abc.service(0x3f);
     task_fsm.point(180);
 
@@ -384,12 +388,12 @@ void State_HighPowerUp::enter(void) {
 
     int idx;
     for (idx = 0; idx < 4; idx++) {
-        imc_cdm_drv.gain(idx, sys_ddm.vGain[idx]);
+        imc_cdm_drv.gain(idx, sys_ddm.ddm_other_inram.Gain[idx]);
         utils::rtos::delay(50);
     }
 
     for (idx = 0; idx < 4; idx++) {
-        imc_cdm_drv.peakctl(idx, sys_ddm.vPeak[idx]);
+        imc_cdm_drv.peakctl(idx, sys_ddm.ddm_other_inram.PeakControl);
         utils::rtos::delay(50);
     }
     task_fsm.point(220);    
@@ -535,9 +539,9 @@ void State_Ready::enter(void) {
 
 #if TRACE_TONE_EN
     uint16_t regv = sys_msa.read(0x9072);    
-    if (sys_ddm.trace_tone_enable) {
-        if (sys_ddm.mi_control_mode_sel) {
-            trace_tone.target(sys_ddm.mi_target);
+    if (sys_ddm.ddm_other_inram.trace_tone_enable) {
+        if (sys_ddm.ddm_other_inram.mi_mode_sel) {
+            trace_tone.target(sys_ddm.ddm_other_inram.mi_target);
             trace_tone.active(true);
         }
         else {
@@ -599,7 +603,7 @@ void State_TxTurnOff::enter(void) {
     apc.active(false);  
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
     // tx_voa.aval(app::ddm::DDM::TX_VOA_SHUTDOWN);
-    tx_voa.aval(sys_ddm.get_tx_voa_shutdown());
+    tx_voa.aval(sys_ddm.tx_voa_shutdown);
     sys_msa.internal_write(0xb4a0, -4000);
     sys_msa.internal_write(0xb330, -4000);
 
@@ -635,6 +639,10 @@ void State_HighPowerDown::enter(void) {
     app::msa::glb_alrm_summary();
 
     imc_abc_mcu.ABC_Process_Lowpwr();
+    // // Shutdown ITLA
+    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    // itla_rst_n.state(app::vio::DIO::State::LOW);
+    // utils::rtos::delay(1000);
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
     rx_voa.aval(0); // Shutdown RX-VOA
     app::vio::DIO DSP_RST_N(app::vio::DIO::ID::DSP_RST_N);

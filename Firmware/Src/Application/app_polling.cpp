@@ -116,63 +116,64 @@ void siop_check_VOA_flag(float siopDbm) {
 }
 
 void siop_ctrl_loop() {
-    if (sys_ddm.ddm_ATT_RAW(5) == 0xffffffff) { // if siop parameters does not exists in config table
+    if (sys_ddm.ddm_other_inram.rxvoa_att[0]==0xffffffff) { // if siop parameters does not exists in config table
         return;
     }
     static float ATT_NOW = 0, ATT_STEP, DDMSiop;
     app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
     if (GA_XI.aval() < 0.2f) {
         // DDMSiop = 0;
-        ATT_NOW = sys_ddm.ddm_ATT(0);
+        ATT_NOW = sys_ddm.ddm_other_inram.rxvoa_att[0];
     } else if (GA_XI.aval() > 1.6f) {
         // ATT_STEP = -5;
         // DDMSiop = -40;
-        ATT_NOW = sys_ddm.ddm_ATT(6);
+        ATT_NOW = sys_ddm.ddm_other_inram.rxvoa_att[6];
     } else {
         DDMSiop = sys_ddm.siopCal();
         int8_t sign;
-        sign = (sys_ddm.ddm_SIOP_TARGET() - DDMSiop) > 0 ? 1 : -1;
-        if (abs(sys_ddm.ddm_SIOP_TARGET() - DDMSiop) < 2) {
+        sign = (sys_ddm.ddm_other_inram.rxvoa_siop_target - DDMSiop) > 0 ? 1 : -1;
+        if (abs(sys_ddm.ddm_other_inram.rxvoa_siop_target - DDMSiop) < 2) {
             if (VOA_FINE_FLAG) {
-                ATT_STEP = DDMSiop - sys_ddm.ddm_SIOP_TARGET();
+                ATT_STEP = DDMSiop - sys_ddm.ddm_other_inram.rxvoa_siop_target;
                 VOA_FINE_FLAG = false;
             } else {
                 ATT_STEP = 0;
             }
-        } else if (abs(sys_ddm.ddm_SIOP_TARGET() - DDMSiop) < 4) {
+        } else if (abs(sys_ddm.ddm_other_inram.rxvoa_siop_target - DDMSiop) < 4) {
             ATT_STEP = -0.5 * sign;
-        } else if (abs(sys_ddm.ddm_SIOP_TARGET() - DDMSiop) > 8) {
+        } else if (abs(sys_ddm.ddm_other_inram.rxvoa_siop_target - DDMSiop) > 8) {
             ATT_STEP = -5 * sign;
         } else {
             ATT_STEP = -2 * sign;
         }
         ATT_NOW = ATT_NOW + ATT_STEP;
-        if (ATT_NOW > sys_ddm.ddm_ATT(0)) {
-            ATT_NOW = sys_ddm.ddm_ATT(0);
-        } else if (ATT_NOW < sys_ddm.ddm_ATT(6)) {
-            ATT_NOW = sys_ddm.ddm_ATT(6);
+        if (ATT_NOW > sys_ddm.ddm_other_inram.rxvoa_att[0]) {
+            ATT_NOW = sys_ddm.ddm_other_inram.rxvoa_att[0];
+        } else if (ATT_NOW < sys_ddm.ddm_other_inram.rxvoa_att[6]) {
+            ATT_NOW = sys_ddm.ddm_other_inram.rxvoa_att[6];
         }
     }
 
     float rx_power = sys_ddm.getDDMRxPower();
-    if (rx_power < sys_ddm.ddm_SIOP_TARGET()) {
-        ATT_NOW = sys_ddm.ddm_ATT(6);
+    if (rx_power < sys_ddm.ddm_other_inram.rxvoa_siop_target) {
+        ATT_NOW = sys_ddm.ddm_other_inram.rxvoa_att[6];
     }
 
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
     rx_voa.aval(att_fun(ATT_NOW));
+    // float rx_voa_v = sys_ddm.linear_n(sys_ddm.ddm_other_inram.rxvoa_att, sys_ddm.ddm_other_inram.rxvoa_vol, ATT_NOW, 7, 7, 1);
     sys_ddm.siopCal_delta = ATT_NOW;
 }
 
 float att_fun(float Att) {
     float VolCalc;
-    float x[7] = {sys_ddm.ddm_ATT(6), sys_ddm.ddm_ATT(5), sys_ddm.ddm_ATT(4), sys_ddm.ddm_ATT(3), sys_ddm.ddm_ATT(2), sys_ddm.ddm_ATT(1), sys_ddm.ddm_ATT(0)};
-    float y[7] = {sys_ddm.ddm_ATT_VOL(6), sys_ddm.ddm_ATT_VOL(5), sys_ddm.ddm_ATT_VOL(4), sys_ddm.ddm_ATT_VOL(3), sys_ddm.ddm_ATT_VOL(2), sys_ddm.ddm_ATT_VOL(1), sys_ddm.ddm_ATT_VOL(0)};
+    float x[7] = {sys_ddm.ddm_other_inram.rxvoa_att[6], sys_ddm.ddm_other_inram.rxvoa_att[5], sys_ddm.ddm_other_inram.rxvoa_att[4], sys_ddm.ddm_other_inram.rxvoa_att[3], sys_ddm.ddm_other_inram.rxvoa_att[2], sys_ddm.ddm_other_inram.rxvoa_att[1], sys_ddm.ddm_other_inram.rxvoa_att[0]};
+    float y[7] = {sys_ddm.ddm_other_inram.rxvoa_vol[6], sys_ddm.ddm_other_inram.rxvoa_vol[5], sys_ddm.ddm_other_inram.rxvoa_vol[4], sys_ddm.ddm_other_inram.rxvoa_vol[3], sys_ddm.ddm_other_inram.rxvoa_vol[2], sys_ddm.ddm_other_inram.rxvoa_vol[1], sys_ddm.ddm_other_inram.rxvoa_vol[0]};
     VolCalc = linear(x, y, Att);
-    if (VolCalc > sys_ddm.ddm_ATT_VOL(6)) {
-        VolCalc = sys_ddm.ddm_ATT_VOL(6);
-    } else if (VolCalc < sys_ddm.ddm_ATT_VOL(0)) {
-        VolCalc = sys_ddm.ddm_ATT_VOL(0);
+    if (VolCalc > sys_ddm.ddm_other_inram.rxvoa_vol[6]) {
+        VolCalc = sys_ddm.ddm_other_inram.rxvoa_vol[6];
+    } else if (VolCalc < sys_ddm.ddm_other_inram.rxvoa_vol[0]) {
+        VolCalc = sys_ddm.ddm_other_inram.rxvoa_vol[0];
     }
     return VolCalc;
 }
@@ -197,14 +198,19 @@ float linear(float *x, float *y, float input) {
 #endif
 
 void check_alarm_siop(int16_t siop_dbm) {
-    if (ddm_other_RAW(SIOP_Low_Warning) == -1) { // if siop alarm threshold does not exist in config table
+    if (sys_ddm.ddm_other_inram.siop_low_alarm == 0xffffffff) { // if siop alarm threshold does not exist in config table
         return;
     }
     int16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
-    highAlarmTh = (int16_t)MSA::read(0x9276); // LSB = 0.01 dbm
-    highWarningTh = (int16_t)MSA::read(0x9277);
-    lowWarningTh = (int16_t)MSA::read(0x9278);
-    lowAlarmTh = (int16_t)MSA::read(0x9279);
+    // highAlarmTh = (int16_t)MSA::read(0x9276); // LSB = 0.01 dbm
+    // highWarningTh = (int16_t)MSA::read(0x9277);
+    // lowWarningTh = (int16_t)MSA::read(0x9278);
+    // lowAlarmTh = (int16_t)MSA::read(0x9279);
+    highAlarmTh = sys_ddm.ddm_other_inram.siop_high_alarm;
+    highWarningTh = sys_ddm.ddm_other_inram.siop_high_warning;
+    lowWarningTh = sys_ddm.ddm_other_inram.siop_low_alarm;
+    lowAlarmTh = sys_ddm.ddm_other_inram.siop_low_alarm;
+
     handle_alarm_warning_int(siop_dbm, highAlarmTh, highWarningTh, lowWarningTh, lowAlarmTh,
                              0x927A, 3, 2, 1, 0,
                              0x927B, 3, 2, 1, 0);
@@ -672,7 +678,7 @@ void check_fsm_point(){
 #if 0
 void adjust_macom_cdm_drv_gain() {
     int16_t idx, diff, delta;
-    if (sys_ddm.default_peak_detector[0] == 0xffff || sys_ddm.default_peak_detector[1] == 0xffff || sys_ddm.default_peak_detector[2] == 0xffff || sys_ddm.default_peak_detector[3] == 0xffff) {
+    if (sys_ddm.ddm_other_inram.PeakingDetector[0] == 0xffff || sys_ddm.ddm_other_inram.PeakingDetector[1] == 0xffff || sys_ddm.ddm_other_inram.PeakingDetector[2] == 0xffff || sys_ddm.ddm_other_inram.PeakingDetector[3] == 0xffff) {
         return;
     }
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
@@ -681,12 +687,12 @@ void adjust_macom_cdm_drv_gain() {
         float temperature = sys_msa.read(0xB02F) / 256.0f;
 
         for (idx = 0; idx < 4; idx++) {
-            diff = sys_ddm.default_peak_detector[idx] - imc_cdm_drv.peak_detector(idx);
+            diff = sys_ddm.ddm_other_inram.PeakingDetector[idx] - imc_cdm_drv.peak_detector(idx);
             delta = temperature > 30 ? diff * 10 / 60 : diff * 20 / 30;
 #ifdef DEBUG
-            utils::debug::printf("exec gain, idx=%d, temperature=%10.3f, current_pi=%d, target_pi=%d, diff=%d, delta=%d, new=%d\n", idx, temperature, imc_cdm_drv.peak_detector(idx), sys_ddm.default_peak_detector[idx], diff, delta, sys_ddm.vGain[idx] + delta);
+            utils::debug::printf("exec gain, idx=%d, temperature=%10.3f, current_pi=%d, target_pi=%d, diff=%d, delta=%d, new=%d\n", idx, temperature, imc_cdm_drv.peak_detector(idx), sys_ddm.ddm_other_inram.PeakingDetector[idx], diff, delta, sys_ddm.ddm_other_inram.Gain[idx] + delta);
 #endif
-            imc_cdm_drv.gain(idx, sys_ddm.vGain[idx] + delta);
+            imc_cdm_drv.gain(idx, sys_ddm.ddm_other_inram.Gain[idx] + delta);
         }
     }
 }
@@ -792,7 +798,7 @@ void fill_b600() {
     IPHI_GetHostEgressLaneStatus_rsp_t _poll_slow_buf;
     IPHI_GetHostEgressLaneStatus_rsp_t *rsp; //  = (const IPHI_GetHostEgressLaneStatus_rsp_t*)&_rsp;
     for (uint8_t lane = 0; lane < 8; lane++) {
-        if (sys_ddm.tx_host_lane_use_flag[lane]) {
+        if (sys_ddm.host_ingress_lane_use_flag[lane]) {
             hostFaultStatus.word = sys_msa.read(0xB600 + lane);
             hostFaultLatch.word = sys_msa.read(0xB610 + lane);
             rsp = dsp_canopus.GetHostEgressLaneStatus(lane, (IPHI_GetHostEgressLaneStatus_rsp_t *)&_poll_slow_buf);
@@ -818,7 +824,7 @@ void fill_b600() {
     IPHI_GetHostEgressLaneStatus_rsp_t _poll_slow_buf;
     IPHI_GetHostEgressLaneStatus_rsp_t *rsp;
     for (uint8_t lane = 0; lane < 8; lane++) {
-        if (sys_ddm.tx_host_lane_use_flag[lane]) {
+        if (sys_ddm.host_ingress_lane_use_flag[lane]) {
             rsp = dsp_canopus.GetHostEgressLaneStatus(lane, (IPHI_GetHostEgressLaneStatus_rsp_t*)&_poll_slow_buf);
             if (rsp != NULL) {
                 MSA::set_status_latch_bit(0xB600 + lane, 0, 0xB610 + lane, 0, 0 == rsp->is_clk_locked ? 1 : 0, false); // txHostLOL
@@ -1139,8 +1145,8 @@ void POLLING::spin() {
     utils::rtos::thread::threadStartReleaseMutex();
     while (true) {
 
-        // if (app::msa::MSA::DISABLE_POLLING()) {
-        if (1) {
+        if (app::msa::MSA::DISABLE_POLLING()) {
+        // if (1) {
             utils::rtos::delay(5);
             continue;
         }
@@ -1245,8 +1251,8 @@ void POLLING_SLOW::spin() {
 #endif
     utils::rtos::thread::threadStartReleaseMutex();
     while (true) {
-        // if (app::msa::MSA::DISABLE_POLLING()) {
-        if (1) {
+        if (app::msa::MSA::DISABLE_POLLING()) {
+        // if (1) {
             utils::rtos::delay(5);
             continue;
         }

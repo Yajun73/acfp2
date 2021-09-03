@@ -284,7 +284,7 @@ void ITLA::change_channel(int channel, int grid) {
     write(CMD_CHANNEL, local_channel);
 
     // while (wip()); // wait itla ready
-    rx_voa.aval(sys_ddm.rx_voa); // turn on RXVOA
+    rx_voa.aval(sys_ddm.rx_voa_turnon_vol); // turn on RXVOA
 }
 
 void ITLA::deInitialize() {
@@ -292,6 +292,10 @@ void ITLA::deInitialize() {
 }
 
 void ITLA::Initialize() {
+    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    itla_rst_n.state(app::vio::DIO::State::HIGH);
+    utils::rtos::delay(1000);
+    // TODO: RST// DELAY(1000)
     app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
     itla_dis.state(app::vio::DIO::State::LOW);
     utils::rtos::delay(100);
@@ -307,7 +311,8 @@ void ITLA::Initialize() {
     task_fsm.point(152);
     app::msa::cb_B400_sub(sys_msa.read(0xb400), sys_msa.read(0xb400));
 
-    write(oc::itla::ITLA::CMD_PWR, (uint16_t)(sys_ddm.itla_default_power * 100));
+    sys_ddm.itla_default_power =  read(oc::itla::ITLA::CMD_OPSH);
+    write(oc::itla::ITLA::CMD_PWR, sys_ddm.itla_default_power);
     utils::rtos::delay(100);
     task_fsm.point(153);
     write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, sys_msa.read(0xb430));

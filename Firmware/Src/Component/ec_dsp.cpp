@@ -711,7 +711,9 @@ void DSP::dsp_bring_up() {
 #endif
     state(0);
     dsp_power_up();
+    task_fsm.point(186);
     step_start_dsp();
+    task_fsm.point(187);
     step_config_dsp();
     // ltc3884.write_word(bd::dsp::LTC3884::VOUT_COMMAND, sys_ddm.dsp_vdd);
     // avs_query_finished = true;
@@ -720,52 +722,45 @@ void DSP::dsp_bring_up() {
     app::msa::init_900C();
     app::msa::init_901A();
 
-    SetOtnMaintenanceSignalConfig(sys_ddm.dsp_use_channel_1, 1);
-    SetOtnMaintenanceSignalConfig(sys_ddm.dsp_use_channel_2, 1);
+//     for (uint8_t frame = 0; frame < 4; frame++) {
+//         if (sys_ddm.ddm_other_inram.signal_type[frame] == CANOPUS_IPHI_SIGNAL_TYPE_ST_DISABLE) {
+//             continue;
+//         }
+//         if(CANOPUS_IPHI_SIGNAL_TYPE_ST_OTL == sys_ddm.ddm_other_inram.signal_type[frame]) {
+//             SetOtnMaintenanceSignalConfig(frame, (sys_msa.read(0x9014) >> 4* frame) & 1);
+//         }
 
-    SetFlexOMaintenanceSignalConfig(sys_ddm.dsp_use_channel_1, 1);
-    SetFlexOMaintenanceSignalConfig(sys_ddm.dsp_use_channel_2, 1);
+//         if (sys_ddm.is_otl_flexo(sys_ddm.ddm_other_inram.signal_type[frame])) {
+//             // SetOtnMaintenanceSignalConfig(frame, 1);
+//             SetOtnMaintenanceSignalConfig(frame, sys_msa.read(0x90EB) >> 0 & 1);
+//             utils::rtos::delay(DSP_DELAY_MS);    
+//             // SetFlexOMaintenanceSignalConfig(frame, 1);
+//             SetFlexOMaintenanceSignalConfig(frame, sys_msa.read(0x90EB) >> 1 & 1);
+//             utils::rtos::delay(DSP_DELAY_MS);         
+//         } else if (sys_ddm.signal_is_eth()) {
+// #if FOR_FIBERHOME            
+//             SetEthernetMaintenanceSignalConfig(frame, CANOPUS_IPHI_EGRESS_ETHERNET_MAINTENANCE_SIGNAL_EGRESS_ETHERNET_MAINTENANCE_SIGNAL__AIS, CANOPUS_IPHI_INGRESS_ETHERNET_MAINTENANCE_SIGNAL_INGRESS_ETHERNET_MAINTENANCE_SIGNAL__LF);
+// #else            
+//             SetEthernetMaintenanceSignalConfig(frame, sys_msa.read(0x90EB) >> 2 & 1, sys_msa.read(0x90EB) >> 3 & 1);
+// #endif            
+//             utils::rtos::delay(DSP_DELAY_MS);         
+//         }
+//     }
+
 
     ControlTask(26, 1);
     ControlTask(27, 1);
     ControlTask(28, 1);
     ControlTask(31, 1);
-    SetOpticalMonitorTriggerSource(0, 0);
+    // SetOpticalMonitorTriggerSource(0, 0);
+    SetOpticalMonitorTriggerSource(CANOPUS_IPHI_OPTICAL_TRIGGER_SOURCE_OPTICAL_TRIGGER_SOURCE__MANUAL_TRIGGER, 0);
+    SetPerformanceMonitorTriggerSource(CANOPUS_IPHI_PM_TRIGGER_SOURCE_PM_TRIGGER_SOURCE__MANUAL_TRIGGER);
+
 
 #ifdef HAS_DSP_DELAY      
     TriggerMonitors(); // to reset OCM and Error counters 
     utils::rtos::delay(600); // DSP_DELAY
 #endif
-
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS) {
-        const uint16_t cal_osnr_vector[] = {
-            2454, 2472, 2488, 2505, 2523, 2542, 2562, 2582,
-            2600, 2620, 2641, 2663, 2679, 2700, 2721, 2741,
-            2764, 2786, 2819, 2857, 2887, 2907, 2922, 2927,
-            2937, 2944, 2950, 2951, 2957, 2963, 2963, 2963};
-        SetOpticalMonitorsConfig(0, 0, (uint16_t *)cal_osnr_vector);
-
-        const uint16_t real_osnr_vector[] = {
-            3904, 3968, 4032, 4096, 4160, 4224, 4288, 4352,
-            4416, 4480, 4544, 4608, 4672, 4736, 4800, 4864,
-            4928, 4992, 5120, 5248, 5376, 5504, 5632, 5760,
-            5888, 6016, 6144, 6272, 6400, 6528, 6656, 6656};
-        SetOpticalMonitorsConfig(0, 1, (uint16_t *)real_osnr_vector);
-    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK) {
-        const uint16_t cal_osnr_vector_qpsk[] = {
-            1319, 1337, 1355, 1374, 1394, 1414, 1443, 1456,
-            1477, 1497, 1526, 1541, 1563, 1587, 1609, 1629,
-            1657, 1675, 1692, 1717, 1742, 1761, 1777, 1798,
-            1831, 1865, 1893, 1918, 1942, 1963, 1986, 2002};
-        SetOpticalMonitorsConfig(0, 0, (uint16_t *)cal_osnr_vector_qpsk);
-
-        const uint16_t real_osnr_vector_qpsk[] = {
-            3520, 3584, 3648, 3712, 3776, 3840, 3904, 3968,
-            4032, 4096, 4160, 4224, 4288, 4352, 4416, 4480,
-            4544, 4608, 4672, 4736, 4800, 4864, 4928, 4992,
-            5120, 5248, 5376, 5504, 5632, 5760, 5888, 6016};
-        SetOpticalMonitorsConfig(0, 1, (uint16_t *)real_osnr_vector_qpsk);
-    }
 
 #if HAS_QUICK_LOF
     for (int channel = 0; channel < 4; channel++) {
@@ -790,6 +785,7 @@ void DSP::dsp_bring_up() {
     // DISABLE IRQ when leaving READY
 #endif
     state(9);
+    app::msa::MSA::internal_write_bit(0x9008, 2, 1);
 }
 
 
@@ -827,32 +823,39 @@ void DSP::dsp_power_up() {
     utils::rtos::delay(1);  
 
     ltc3884.Initialize();
-    utils::rtos::delay(200);  
+    utils::rtos::delay(200);
+    task_fsm.point(181);
 
     app::vio::DIO en_dsp_vdd18(app::vio::DIO::ID::EN_DSP_VDD18);
     en_dsp_vdd18.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
 
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD18_ADC, 1.76f, 1.84f);
+    task_fsm.point(182);
 
     app::vio::DIO en_dsp_vdd(app::vio::DIO::ID::EN_DSP_VDD); // enable ltc3884
     en_dsp_vdd.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
-
+    // while(1){
+    //     utils::rtos::delay(100);  
+    // }
     // wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD_ADC, 0.5f, 0.65f * 1.05);
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD_ADC, 0.5f, 0.70f * 1.05); // HAS_DSP_DELAY
+    task_fsm.point(183);
 
     app::vio::DIO en_dsp_vddm(app::vio::DIO::ID::EN_DSP_VDDM);
     en_dsp_vddm.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
 
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDM_ADC, 0.712f, 0.788f);
+    task_fsm.point(184);
 
     app::vio::DIO en_dsp_vdda(app::vio::DIO::ID::EN_DSP_VDDA);
     en_dsp_vdda.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
 
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDA_ADC, 0.920f, 1.0f); // 0.985f
+    task_fsm.point(185);
 
     app::vio::DIO en_dsp_vdda12(app::vio::DIO::ID::EN_DSP_VDDA12);
     en_dsp_vdda12.state(app::vio::DIO::State::HIGH);
@@ -933,81 +936,121 @@ uint8_t DSP::step_start_dsp() {
         while (1) {
             utils::rtos::delay(100);
         }
+        
     }
+    app::msa::MSA::internal_write_bit(0x9008, 1, 1);
 }
 
 uint8_t DSP::step_config_dsp() {
     utils::rtos::delay(1);  
 
-    if (is_hitless && sys_msa.read(0x9020) == 0 && sys_msa.read(0x9021) == 0 && sys_msa.read(0x9022) == 0 && sys_msa.read(0x9023) == 0) { // just avoid goto fault when upgrade from 2.d.39 to 2.d.3c which used 9014,9015,9020-9023
-        sys_ddm.loadRegisterFromConfig(true);
-    }
+    // if (is_hitless && sys_msa.read(0x9020) == 0 && sys_msa.read(0x9021) == 0 && sys_msa.read(0x9022) == 0 && sys_msa.read(0x9023) == 0) { // just avoid goto fault when upgrade from 2.d.39 to 2.d.3c which used 9014,9015,9020-9023
+    //     sys_ddm.loadRegisterFromConfig(true);
+    // }
 
     uint16_t regv;
-    regv = sys_msa.read(0x9014);
-    uint8_t line_fec = regv >> 8;
-    uint8_t pilot_symbol_separation = regv & 0xff;
-    regv = sys_msa.read(0x9015);
-    uint8_t line_shaping = LINE_SHAPING(regv);
-    uint32_t bcd_mode = BCD_MODE(regv) * 100;
-    regv = sys_msa.read(0x900B);
-    uint8_t line_modulation = (regv >> 8) & 0xf;
-    if (1 == line_modulation || 3 == line_modulation || 4 == line_modulation)
-        line_modulation = 4;
-    else if (0 == line_modulation || 5 == line_modulation || 6 == line_modulation || 8 == line_modulation || 9 == line_modulation || 15 == line_modulation)
-        line_modulation = 8;
-    else if (7 == line_modulation)
-        line_modulation = 6;
-    else
-        line_modulation = 8;
-    uint8_t ltx_osr = (regv >> 5) & 0x3;
-    uint8_t lrx_osr = (regv >> 3) & 0x3;
-    uint8_t host_modulation = HOST_MODULATION(regv);
 
+    uint8_t line_fec = sys_ddm.ddm_other_inram.line_fec;
+    uint8_t pilot_symbol_separation = sys_ddm.ddm_other_inram.pilot_symbol_separation;
+    uint8_t line_shaping = sys_ddm.ddm_other_inram.line_shaping;
+    uint32_t bcd_mode = sys_ddm.ddm_other_inram.bcd_mode;
+    uint8_t line_modulation = sys_ddm.ddm_other_inram.line_modulation;
+    //check 
+    // if (1 == line_modulation || 3 == line_modulation || 4 == line_modulation)
+    //     line_modulation = 4;
+    // else if (0 == line_modulation || 5 == line_modulation || 6 == line_modulation || 8 == line_modulation || 9 == line_modulation || 15 == line_modulation)
+    //     line_modulation = 8;
+    // else if (7 == line_modulation)
+    //     line_modulation = 6;
+    // else
+    //     line_modulation = 8;
+
+    uint8_t ltx_osr = sys_ddm.ddm_other_inram.ltx_osr; 
+    uint8_t lrx_osr = sys_ddm.ddm_other_inram.lrx_osr; 
+
+    uint8_t host_modulation = sys_ddm.ddm_other_inram.host_modulation; 
     uint8_t signal_type[4];
     uint8_t line_mapping[4];
     uint8_t hrx_mapping[4];
     uint8_t htx_mapping[4];
     for (int dual = 0; dual < 4; dual++) {
-        uint16_t regv = sys_msa.read(0x9020 + dual);
-        signal_type[dual] = (regv >> 0) & 0xf;
-        line_mapping[dual] = (regv >> 4) & 0xf;
-        htx_mapping[dual] = (regv >> 8) & 0x3;
-        hrx_mapping[dual] = (regv >> 10) & 0x3;
+        signal_type[dual] = U16ToU8(sys_ddm.ddm_other_inram.signal_type[dual]);
+        line_mapping[dual] = U16ToU8(sys_ddm.ddm_other_inram.line_mapping[dual]);
+        htx_mapping[dual] = U16ToU8(sys_ddm.ddm_other_inram.htx_mapping[dual]);
+        hrx_mapping[dual] = U16ToU8(sys_ddm.ddm_other_inram.hrx_mapping[dual]);
     }
     
     SetHostBallMap(hrx_mapping, htx_mapping);
 
-    SetOverrideDefaultConfig(12, 0); // for ZTE
+    // SetOverrideDefaultConfig(12, 0); // for ZTE, no used while using new PwrSupply(LDO) for crystal
     
     SetTransceiverMode(0, line_fec, pilot_symbol_separation, line_shaping,
                        line_modulation, bcd_mode, ltx_osr, lrx_osr, 0,
                        signal_type, line_mapping, host_modulation);
 
 #if HAS_OTUC1
-    regv = sys_msa.read(0x9062);
+    regv = sys_msa.read(0x9013);
     if (regv >> 2 & 1) {
         SetFlexoGroupConfigWrapper(regv);
     }
 #endif
-
-    if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_16QAM_PS) {
+    if (sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
         protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
-        dsp_mode_16qam_ps();
-    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR) {
-        dsp_mode_400zr();
-    } else if (sys_ddm.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK) {
-        dsp_mode_200g_qpsk();
-    } else {
-        dsp_mode_200g_qpsk();
     }
+    if(1 == sys_ddm.ddm_other_inram.ltx_osr) {
+        uint8_t lane;
+        for (lane = 0; lane < 4; lane++) {
+            SetLineEgressHighSrPulseShaping(lane, sys_ddm.ddm_other_inram.roll_off_factor, sys_ddm.ddm_other_inram.pulse_shaping_filter);
+        // }
+        // for (lane = 0; lane < 4; lane++) {
+            SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte);
+        // }
+        // for (lane = 0; lane < 4; lane++) {
+            SetLineEgressHighSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
+        // }   
+        // for (lane = 0; lane < 4; lane++) {
+            SetLineEgressHighSrPreEmphasis(lane,
+                                            1,
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[0],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[1],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[2],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[3],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[4],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[5],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[6]);
+        }
+    } else {
+        uint8_t lane;
+        int16_t coefs[7];
+        for (int i = 0; i<7; i++) {
+            coefs[i] = sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[i] & 0x1ff;
+        } 
+        for (lane = 0; lane < 4; lane++) {
+            SetLineEgressLowSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
+            SetLineEgressLowSrFilterCoefficients(lane, coefs);
+            SetLineEgressLowSrLaneAttenuation(lane, sys_ddm.ddm_other_inram.lane_amp_atte);
+        }
+    }
+
+    SetLineIngressSkew(0, sys_ddm.ddm_other_inram.polarization_h_skew);
+    SetLineIngressSkew(1, sys_ddm.ddm_other_inram.polarization_v_skew);
+
+    SetHostIngressLanePolarity(sys_ddm.ddm_other_inram.host_ingress_lane_polarity);
+    SetHostEgressLanePolarity(sys_ddm.ddm_other_inram.host_engress_lane_polarity);
+
+
+    SetLineIngressFleCdRangeWrapper();
+    for (uint8_t lane = 0; lane < 8; lane++) {
+        SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye, sys_ddm.high_eye);
+    }
+    SetLineIngressAgcConfigWrapper();
 
     sys_ddm.set_host_lane_use_flag();
 
-    app::msa::cb_B011_func(sys_msa.read(0xB011), sys_msa.theB011ValOld);
-    app::msa::cb_B012_func(sys_msa.read(0xB012), sys_msa.theB012ValOld);
-    app::msa::cb_B014_func(sys_msa.read(0xB014), sys_msa.theB014ValOld);
-    app::msa::cb_9F02_func(sys_msa.read(0x9F02), sys_msa.the9F02ValOld);
+    // app::msa::cb_B011_func(sys_msa.read(0xB011), sys_msa.theB011ValOld);
+    // app::msa::cb_B012_func(sys_msa.read(0xB012), sys_msa.theB012ValOld);
+    // app::msa::cb_B014_func(sys_msa.read(0xB014), sys_msa.theB014ValOld);
+    // app::msa::cb_9F02_func(sys_msa.read(0x9F02), sys_msa.the9F02ValOld);
 
     state(8);
     return 0;
@@ -1023,98 +1066,6 @@ void DSP::protection_switch_over_timeout_issue() {
     register_bit_write(0x89800134, 3, 0, 8);
 }
 
-void DSP::dsp_mode_200g_qpsk() {
-    uint8_t lane;
-    uint16_t uint16Val;
-    for (lane = 0; lane < 4; lane++) {
-        SetLineEgressHighSrPulseShaping(lane, sys_ddm.roll_off_factor[lane], sys_ddm.pulse_shaping_filter[lane]);
-    }
-
-    for (lane = 0; lane < 4; lane++) {
-        SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.amplitude[lane]);
-    }
-
-    for (lane = 0; lane < 4; lane++) {
-        SetLineEgressHighSrLaneSkew(lane, sys_ddm.skew[lane]);
-    }
-    
-
-#if 0 // on-demand
-    for (lane = 0; lane < 4; lane++) {
-        SetLineEgressHighSrPreEmphasis(lane,
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][0],
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][1],
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][2],
-                                       sys_ddm.high_sr_pre_emphasis_enable[lane],
-                                       0,
-                                       0,
-                                       0,
-                                       0);
-    }
-#else   
-    for (lane = 0; lane < 4; lane++) {
-        SetLineEgressHighSrPreEmphasis(lane,
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][0],
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][1],
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][2],
-                                       sys_ddm.high_sr_pre_emphasis_enable[lane],
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][3],
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][4],
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][5],
-                                       sys_ddm.high_sr_pre_emphasis_coefficients[lane][6]);
-    }
-#endif 
-
-    SetLineIngressSkew(0, sys_ddm.polarization_h_skew_phase_i);
-    SetLineIngressSkew(1, sys_ddm.polarization_v_skew_phase_i);
-
-    // SetHostIngressLanePolarity(sys_ddm.host_ingress_lane_polarity);
-    SetHostIngressLanePolarity(sys_msa.read(0x907D) & 0xff); // on-demand
-    if (uint16Val = sys_msa.read(0x907C) & 0xff) {
-        SetHostEgressLanePolarity(uint16Val);
-    }
-
-    if (uint16Val = sys_msa.read(0x9073) & 0xff) {
-        for (uint8_t i = 0; i < 4; i++) {
-            dsp_canopus.SetLineEgressLaneMute(i, (uint16Val >> i & 1) ? 1 : 0);
-        }
-    }
-    SetLineIngressFleCdRangeWrapper();
-    for (lane = 0; lane < 8; lane++) {
-        SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye[lane], sys_ddm.high_eye[lane]);
-    }
-    // SetHostIngressFilterCoefficientsWrapper();
-
-    SetLineIngressAgcConfigWrapper();
-}
-void DSP::dsp_mode_400zr() {
-    uint8_t lane;
-    // utils::debug::printf("SetLineEgressLowSrLaneSkew\n");
-    // SetLineEgressLowSrLaneSkew(0, 0);
-    SetLineEgressLowSrLaneSkew(1, (int16_t)(-0.11 * 512) & 0xffff);
-    SetLineEgressLowSrLaneSkew(2, (int16_t)(-0.37 * 512) & 0xffff);
-    SetLineEgressLowSrLaneSkew(3, (int16_t)(-0.54 * 512) & 0xffff);
-
-    // utils::debug::printf("SetLineEgressLowSrFilterCoefficients\n");
-    int16_t coefs[7] = {0, 0, int(-0.1 * 128) & 0x1ff, int(0.7 * 128) & 0x1ff, int(-0.1 * 128) & 0x1ff, 0, 0};
-    for (lane = 0; lane < 4; lane++) {
-        SetLineEgressLowSrFilterCoefficients(lane, coefs);
-    }
-
-    // utils::debug::printf("SetLineEgressLowSrLaneAttenuation\n");
-    SetLineEgressLowSrLaneAttenuation(0, int(65536 * 0.60));
-    SetLineEgressLowSrLaneAttenuation(1, int(65536 * 0.60));
-    SetLineEgressLowSrLaneAttenuation(2, int(65536 * 0.60));
-    SetLineEgressLowSrLaneAttenuation(3, int(65536 * 0.60));
-
-    // utils::debug::printf("SetLineIngressSkew\n");
-    SetLineIngressSkew(0, -4);
-    SetLineIngressSkew(1, 9);
-}
-
-void DSP::dsp_mode_16qam_ps() {
-    dsp_mode_200g_qpsk();
-}
 
 bool DSP::avs_query_finished = true;
 
@@ -1133,12 +1084,12 @@ void DSP::avs() {
     IPHI_ControlAvs_rsp_t *rsp; // = (IPHI_ControlAvs_rsp_t*)&_rsp;
     uint16_t avs_step_dac = ltc3884.get_dac_by_mv(sys_ddm.avs_step);
     uint16_t current_vddc_mv = (uint16_t)ltc3884.get_mv_by_dac(ltc3884.vout_val);
-
+    
     if (avs_query_finished) {
-        rsp = dsp_canopus.ControlAvs(1, sys_ddm.avs_step, current_vddc_mv, 0, 2 * sys_ddm.avs_ratio / 10, 0, (IPHI_ControlAvs_rsp_t*)&_poll_slow_buf); // start avs
+        rsp = dsp_canopus.ControlAvs(1, sys_ddm.avs_step, current_vddc_mv, 0, 2 * sys_ddm.ddm_other_inram.avs_ratio / 10, 0, (IPHI_ControlAvs_rsp_t*)&_poll_slow_buf); // start avs
         avs_query_finished = false;
     } else {
-        rsp = dsp_canopus.ControlAvs(0, sys_ddm.avs_step, current_vddc_mv, 0, 2 * sys_ddm.avs_ratio / 10, 0, (IPHI_ControlAvs_rsp_t*)&_poll_slow_buf); // query avs
+        rsp = dsp_canopus.ControlAvs(0, sys_ddm.avs_step, current_vddc_mv, 0, 2 * sys_ddm.ddm_other_inram.avs_ratio / 10, 0, (IPHI_ControlAvs_rsp_t*)&_poll_slow_buf); // query avs
         if (rsp->AVSStatus != CANOPUS_IPHI_CONTROL_AVS_STATUS_AVS_FINISHED) {
             return;
         }
@@ -1152,7 +1103,7 @@ void DSP::avs() {
             break;
         case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
 #ifdef DEBUG
-            utils::debug::printf("decrease,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.avs_ratio);
+            utils::debug::printf("decrease,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
 #endif
             if (ltc3884.vout_val - avs_step_dac >= ltc3884.get_dac_by_mv(0.540f * 1000)) { // 540, 0.54v minimum
                 ltc3884.write_word(bd::dsp::LTC3884::VOUT_COMMAND, ltc3884.vout_val - avs_step_dac);
@@ -1160,7 +1111,7 @@ void DSP::avs() {
             break;
         case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_HIGH:
 #ifdef DEBUG
-            utils::debug::printf("increase,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.avs_ratio);
+            utils::debug::printf("increase,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
 #endif
             if (ltc3884.vout_val + avs_step_dac <=
                 ltc3884.get_dac_by_mv(0.7f * 1.05 * 1000)) { //maximum 0.648v->0.7v
@@ -1464,14 +1415,14 @@ IPHI_GetLineEgressHighSrPulseShaping_rsp_t *DSP::GetLineEgressHighSrPulseShaping
 }    
 
 bool DSP::SetLineEgressHighSrPreEmphasis(uint8_t lane,
-                                             int8_t coefficients_28,
-                                             int8_t coefficients_29,
-                                             int8_t coefficients_30,
-                                             uint8_t enable,
-                                             int8_t coefficients_26,
-                                             int8_t coefficients_27,
-                                             int8_t coefficients_31,
-                                             int8_t coefficients_32) {
+                                            uint8_t enable,
+                                            int8_t coefficients_26,
+                                            int8_t coefficients_27,
+                                            int8_t coefficients_28,
+                                            int8_t coefficients_29,
+                                            int8_t coefficients_30,
+                                            int8_t coefficients_31,
+                                            int8_t coefficients_32) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(CanopusApi_arg_t));
     IPHI_SetLineEgressHighSrPreEmphasis_arg_t *slehspe_arg = (IPHI_SetLineEgressHighSrPreEmphasis_arg_t *)&arg_;
@@ -1802,6 +1753,24 @@ bool DSP::SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardwa
     res_release();
     return true;                                                                                                                      
 }
+
+bool DSP::SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(CanopusApi_arg_t));
+    IPHI_SetEthernetMaintenanceSignalConfig_arg_t *arg = (IPHI_SetEthernetMaintenanceSignalConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x15D;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->egress_maintenance_signal = egress_maintenance_signal;
+    arg->ingress_maintenance_signal = ingress_maintenance_signal;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
 
 #if HAS_OTUC1
 bool DSP::SetFlexoGroupConfig(uint8_t *channel_sync) {

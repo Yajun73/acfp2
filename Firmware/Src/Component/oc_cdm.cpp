@@ -212,8 +212,8 @@ void CDM::get_vb_from_freq(void) {
     return;
 #endif
     float val_vbx, val_vby;
-    val_vbx = sys_ddm.vb_x_k * sys_ddm.itla_thz + sys_ddm.vb_x_b;
-    val_vby = sys_ddm.vb_y_k * sys_ddm.itla_thz + sys_ddm.vb_y_b;
+    val_vbx = sys_ddm.ddm_common_inram.vb_b * sys_ddm.itla_thz + sys_ddm.ddm_common_inram.vb_b;
+    val_vby = sys_ddm.ddm_common_inram.vb_b * sys_ddm.itla_thz + sys_ddm.ddm_common_inram.vb_b;
     if (val_vbx < 7.5f) {
         val_vbx = 7.5f;
     } else if (val_vbx > 14.0f) {
@@ -228,7 +228,7 @@ void CDM::get_vb_from_freq(void) {
     sys_ddm.VBy = val_vby;
 
 #if HAS_EQ_BALANCE
-    if (sys_ddm.DDM_EQ_FREQUENCY(9) == -1) { // if this setting does not exist in config table
+    if (sys_ddm.ddm_common_inram.eq_balance[9].frequency == 0xffffffff) { // if this setting does not exist in config table
 #endif
         sys_ddm.EQx = val_vbx;
         sys_ddm.EQy = val_vby;
@@ -333,14 +333,14 @@ void CDM::power(bool state) {
 
         drb_en.state(app::vio::DIO::State::HIGH); // EN_4V_DRV drv bias
         utils::rtos::delay(30);                   // 5ms > 2.3 ms
-        drb.aval(sys_ddm.VDr);
+        drb.aval(sys_ddm.ddm_other_inram.VDR_bias_vol);
 
-        ph_xi_dac.aval(sys_ddm.default_ph_xi_dac);
-        ph_xq_dac.aval(sys_ddm.default_ph_xq_dac);
-        ph_xp_dac.aval(sys_ddm.default_ph_xp_dac);
-        ph_yi_dac.aval(sys_ddm.default_ph_yi_dac);
-        ph_yq_dac.aval(sys_ddm.default_ph_yq_dac);
-        ph_yp_dac.aval(sys_ddm.default_ph_yp_dac);
+        ph_xi_dac.aval(sys_ddm.ddm_other_inram.default_ph_xi_dac);
+        ph_xq_dac.aval(sys_ddm.ddm_other_inram.default_ph_xq_dac);
+        ph_xp_dac.aval(sys_ddm.ddm_other_inram.default_ph_xp_dac);
+        ph_yi_dac.aval(sys_ddm.ddm_other_inram.default_ph_yi_dac);
+        ph_yq_dac.aval(sys_ddm.ddm_other_inram.default_ph_yq_dac);
+        ph_yp_dac.aval(sys_ddm.ddm_other_inram.default_ph_yp_dac);
 
         utils::imc::IMC_CDM_DRV imc_cmd_drv;
         drvType = imc_cmd_drv.regr(0x0401);

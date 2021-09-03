@@ -75,10 +75,11 @@ DIO::State DIO::state(void) {
 #elif defined(MCU_ABC)
     if (_id < ID::ID_MAX) {
         mcu::gpio::Pin pin(static_cast<mcu::gpio::ID>(_id));
-        return static_cast<State>(pin.state());
+        _state = static_cast<State>(pin.state());
+        return _state;
     }
 #endif
-    return static_cast<State>(0);
+    // return static_cast<State>(0);
 }
 
 void DIO::state(DIO::State s) {

@@ -58,10 +58,10 @@ namespace ctrl {
 
 float TraceTone::x(void) {
 #if TRACE_TONE_EN
-    if(sys_ddm.mi_target > 5)
-        return 100.0f * (sys_ddm.mi_coefficient_k_10 * _ac_adc.aval() / _dc_adc.aval() + sys_ddm.mi_coefficient_b_10);
+    if(sys_ddm.ddm_other_inram.mi_target > 5)
+        return 100.0f * (sys_ddm.ddm_other_inram.mi_coeff_k_10 * _ac_adc.aval() / _dc_adc.aval() + sys_ddm.ddm_other_inram.mi_coeff_b_10);
     else
-        return 100.0f * (sys_ddm.mi_coefficient_k_5 * _ac_adc.aval() / _dc_adc.aval() + sys_ddm.mi_coefficient_b_5);
+        return 100.0f * (sys_ddm.ddm_other_inram.mi_coeff_k_5 * _ac_adc.aval() / _dc_adc.aval() + sys_ddm.ddm_other_inram.mi_coeff_b_5);
 #else
     return 100.0f * _ac_adc.aval() / _dc_adc.aval(); // eMI
     // return -0.0247 * _ac_adc.aval() / _dc_adc.aval() + 5.244; // 16QAM-ps, 5%

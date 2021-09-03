@@ -62,10 +62,9 @@
 //#define FOR_ZTE 1
 #define FOR_FIBERHOME 1
 
-#define TRACE_TONE_EN 0
-
 #define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash
 
+#define MIS_TOBE_DECIDED  0
 // #define STRESS_TEST 1
 #define HAS_IMC         1
 #define HAS_DSP         1
@@ -88,7 +87,6 @@
 #endif
 
 
-
 #if defined(MCU_MAIN)
 #define HAS_LOGGER 0
 #elif defined(MCU_ABC)
@@ -102,10 +100,9 @@
 #define DSP_DELAY_MS 10
 #define HAS_QUICK_LOF 1
 #define HAS_UPLOAD 1 
-#define HAS_DYNAMIC_CONFIG 1
-#define HAS_OTUC1 1 
+#define HAS_OTUC1 0 
 #define SIOP_CTRL_LOOP_EN 1
-
+#define TRACE_TONE_EN 1
 #define HAS_ETHERNET 1
 #define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 1
 #define HAS_EQ_BALANCE 1

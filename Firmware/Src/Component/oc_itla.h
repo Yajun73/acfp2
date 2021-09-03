@@ -89,6 +89,8 @@ class ITLA {
     static const uint8_t CMD_FCF3_R = 0x67; // CHANNEL FC FREQUENCY3
     static const uint8_t CMD_LF1_R = 0x40; // CHANNEL FREQUENCY1
     static const uint8_t CMD_LF2_R = 0x41; // CHANNEL FREQUENCY2
+    static const uint8_t CMD_OPSL = 0x50; // OPTICAL POWR LOWEST
+    static const uint8_t CMD_OPSH = 0x51; // OPTICAL POWR HIGHEST
     static const uint8_t CMD_LF3_R = 0x68; // CHANNEL FREQUENCY3
     static const uint8_t CMD_OOP_R = 0x42; // optical power encoded as dBm*100
     static const uint8_t CMD_CTEMP_R = 0x43; // tec temperature (monitored by the temperature alarm) encoded as C*100.

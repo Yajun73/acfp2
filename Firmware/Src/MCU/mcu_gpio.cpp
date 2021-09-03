@@ -91,7 +91,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO5, PIN0, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_TEC,      // P5.0    1 = enable, 0 = disable
     {pADI_GPIO5, PIN1, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_DRV,      // P5.1    1 = enable, 0 = disable
     {pADI_GPIO5, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_ICR,      // P5.2    1 = enable, 0 = disable
-    {pADI_GPIO5, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},           // ITLA_OIF_RST_N,  // P5.3    1 = not reset,  0 = reset
+    {pADI_GPIO5, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // ITLA_OIF_RST_N,  // P5.3    1 = not reset,  0 = reset
     {pADI_GPIO5, PIN4, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL1,       // P5.4
     {pADI_GPIO5, PIN5, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL3,       // P5.5
     {pADI_GPIO5, PIN6, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // INNER_RST2,      // P5.6
@@ -140,6 +140,34 @@ Pin::Pin(ID id) {
     _p_port = gpio_cfgs[static_cast<int>(id)].p_port;
     _i_pin = gpio_cfgs[static_cast<int>(id)].i_pin;
     _direction = gpio_cfgs[static_cast<int>(id)].io;
+}
+
+
+void Pin::state(State s) {
+    if (State::HIGH == s) {
+        DioSetPin(_p_port, _i_pin);
+    } else {
+        DioClrPin(_p_port, _i_pin);
+    }
+}
+
+
+State Pin::state(void) {
+    if (InOut::OUT == _direction) {
+        if (_p_port->OUT & (_i_pin)){
+            return State::HIGH;
+        }       
+        else {
+            return State::LOW;
+        }
+            
+    } else {
+    //} else if (InOut::IN == _direction) {
+        if (DioRd(_p_port) & (_i_pin))
+            return State::HIGH;
+        else
+            return State::LOW;
+    }
 }
 
 void GPIO_Initialize() {
@@ -326,10 +354,6 @@ void ABC_Process_Lowpwr(void){
 bool imc_is_busy() {
     mcu::gpio::Pin mcu_int2_main(mcu::gpio::ID::MCU_INT2_MAIN);
     return mcu_int2_main.state() == mcu::gpio::State::HIGH;
-}
-void set_imc_idle() {
-    mcu::gpio::Pin mcu_int2_main(mcu::gpio::ID::MCU_INT2_MAIN);
-    mcu_int2_main.state(mcu::gpio::State::LOW);
 }
 
 #elif defined(MCU_ABC)

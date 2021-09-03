@@ -131,6 +131,7 @@ class DIO {
 
   private:
     ID _id;
+    State _state;
 };
 
 

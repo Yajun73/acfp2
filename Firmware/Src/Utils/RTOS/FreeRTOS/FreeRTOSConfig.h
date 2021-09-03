@@ -81,7 +81,7 @@ extern uint32_t SystemCoreClock;
 #define configUSE_APPLICATION_TASK_TAG        0
 #define configUSE_NEWLIB_REENTRANT            0
 #define configUSE_CO_ROUTINES                 0
-#define DEBUG_RTOS
+// #define DEBUG_RTOS
 #if defined(DEBUG_RTOS)
 #define configUSE_STATS_FORMATTING_FUNCTIONS  1
 #endif

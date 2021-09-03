@@ -139,27 +139,32 @@ class Pin {
     Pin() = delete;
     ~Pin() = default;
 
-    void state(State s) {
-        if (State::HIGH == s) {
-            DioSetPin(_p_port, _i_pin);
-        } else {
-            DioClrPin(_p_port, _i_pin);
-        }
-    }
-    State state(void) {
-        if (InOut::OUT == _direction) {
-            if (_p_port->OUT & (_i_pin))
-                return State::HIGH;
-            else
-                return State::LOW;
-        } else {
-        //} else if (InOut::IN == _direction) {
-            if (DioRd(_p_port) & (_i_pin))
-                return State::HIGH;
-            else
-                return State::LOW;
-        }
-    }
+    void state(State s); 
+    State state(void);
+
+//     void state(State s) {
+//         if (State::HIGH == s) {
+//             DioSetPin(_p_port, _i_pin);
+//         } else {
+//             DioClrPin(_p_port, _i_pin);
+//         }
+//     }
+
+
+//     State state(void) {
+//         if (InOut::OUT == _direction) {
+//             if (_p_port->OUT & (_i_pin))
+//                 return State::HIGH;
+//             else
+//                 return State::LOW;
+//         } else {
+//         //} else if (InOut::IN == _direction) {
+//             if (DioRd(_p_port) & (_i_pin))
+//                 return State::HIGH;
+//             else
+//                 return State::LOW;
+//         }
+//     }
 
    private:
     ADI_GPIO_TypeDef *_p_port;
@@ -169,11 +174,13 @@ class Pin {
 
 void GPIO_Initialize(void);
 void EXT_INT_Initialize();
-void set_imc_idle();
+
 bool imc_is_busy();
 #if defined(MCU_ABC)
-void ABC_Process_Lowpwr(void);
+void set_imc_idle();
 void set_imc_busy();
+void ABC_Process_Lowpwr(void);
+
 #endif
 }  // namespace gpio
 }  // namespace mcu

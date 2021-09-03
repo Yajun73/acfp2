@@ -173,8 +173,9 @@ def downloadNewConfigFile(flash, filename):
         addr = streams[title][0]
         data = streams[title][1]
         flash.writeNewConfigStreamToFlash(addr, data)
-    print("write download flag to flash \r\n")
+    print("write download flag to flash")
     flash.cfg_new_table_crccal_flgaset()
+    print("download config-tab completed")
 
 def downloadNVRFile(flash, filename):
     from openpyxl import load_workbook    

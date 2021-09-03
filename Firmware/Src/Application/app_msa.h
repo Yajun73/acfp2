@@ -64,7 +64,25 @@ static constexpr uint8_t FLAG_9321_IMC_RRTXIP = 7; //Regr_Tx in Process
 static constexpr uint8_t FLAG_9321_IMC_RRRXIP = 8; //Regr_Rx in Process
 static constexpr uint8_t FLAG_9321_DSP_WHLIP = 9;   //DSP Wait high-level in Process
 
-//MIS reg array
+//0x9016
+static constexpr uint8_t Bit_9016_RSVD0 = 0;
+static constexpr uint8_t Bit_9016_RSVD1 = 1;
+static constexpr uint8_t Bit_9016_DisMonSlave = 2;      //DISABLE_MONITOR_COMPONENTS
+static constexpr uint8_t Bit_9016_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
+static constexpr uint8_t Bit_9016_DisEthPM = 4;         //DISABLE_ETHERNET_PM
+static constexpr uint8_t Bit_9016_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
+static constexpr uint8_t Bit_9016_RSVD6 = 6;             
+static constexpr uint8_t Bit_9016_DisOtnAlrm = 7;       //DISABLE_OTN_ALARMS
+static constexpr uint8_t Bit_9016_DisOtnPm = 8;         //DISABLE_OTN_PM
+static constexpr uint8_t Bit_9016_DisDspTemp = 9;       //DISABLE_DSP_TEMP
+static constexpr uint8_t Bit_9016_DisPm = 10;           //DISABLE_PM
+static constexpr uint8_t Bit_9016_DisAvs = 11;          //DISABLE_AVS
+static constexpr uint8_t Bit_9016_DisPoll = 12;         //DISABLE_POLLING
+static constexpr uint8_t Bit_9016_DisCdReport = 13;     //DISABLE_CD_REPORT
+static constexpr uint8_t Bit_9016_DisCrcEn = 14;        //DISABLE_CRC_EN
+static constexpr uint8_t Bit_9016_RSVD15 = 15;      
+
+//Regs MASK, Default value
 extern const uint16_t MODULE_VR1_MASK[];
 extern const uint16_t VENDOR_PRIVATE_MASK[];
 extern const uint16_t NETWORK_VR1_MASK[];
@@ -95,72 +113,81 @@ bool cb_B410(uint16_t val, uint16_t oldVal);
 bool cb_B420(uint16_t val, uint16_t oldVal);
 bool cb_B430(uint16_t val, uint16_t oldVal);
 bool cb_B440(uint16_t val, uint16_t oldVal);
+bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal);
 
 bool cb_9000(uint16_t val, uint16_t oldVal);
+bool cb_9002(uint16_t val, uint16_t oldVal);
+bool cb_9003(uint16_t val, uint16_t oldVal);
+bool cb_9004(uint16_t val, uint16_t oldVal);
 bool cb_9005(uint16_t val, uint16_t oldVal);
 bool cb_9006(uint16_t val, uint16_t oldVal);
 bool cb_900A(uint16_t val, uint16_t oldVal);
 bool cb_900B(uint16_t val, uint16_t oldVal);
-bool cb_9013(uint16_t val, uint16_t oldVal);
+bool cb_9010(uint16_t val, uint16_t oldVal);
+bool cb_9011(uint16_t val, uint16_t oldVal);
+bool cb_9012(uint16_t val, uint16_t oldVal);
 bool cb_9016(uint16_t val, uint16_t oldVal);
 bool cb_9018(uint16_t val, uint16_t oldVal);
 bool cb_901A(uint16_t val, uint16_t oldVal);
-bool cb_901D(uint16_t val, uint16_t oldVal);
-bool cb_901F(uint16_t val, uint16_t oldVal);
-bool cb_902E(uint16_t val, uint16_t oldVal);
-bool cb_902F(uint16_t val, uint16_t oldVal);
-bool cb_905F(uint16_t val, uint16_t oldVal);
-bool cb_9063(uint16_t val, uint16_t oldVal);
-bool cb_9068(uint16_t val, uint16_t oldVal);
-bool cb_9072(uint16_t val, uint16_t oldVal);
-bool cb_9073(uint16_t val, uint16_t oldVal);
+
+// bool cb_901D(uint16_t val, uint16_t oldVal);
+// bool cb_901F(uint16_t val, uint16_t oldVal);
+// bool cb_902E(uint16_t val, uint16_t oldVal);
+// bool cb_902F(uint16_t val, uint16_t oldVal);
+// bool cb_905F(uint16_t val, uint16_t oldVal);
+// bool cb_9063(uint16_t val, uint16_t oldVal);
+// bool cb_9068(uint16_t val, uint16_t oldVal);
+// bool cb_9072(uint16_t val, uint16_t oldVal);
+// bool cb_9073(uint16_t val, uint16_t oldVal);
 bool cb_9074(uint16_t val, uint16_t oldVal);
-bool cb_9075(uint16_t val, uint16_t oldVal);
-bool cb_9078(uint16_t val, uint16_t oldVal);
-bool cb_9079(uint16_t val, uint16_t oldVal);
-bool cb_907A(uint16_t val, uint16_t oldVal);
-bool cb_907B(uint16_t val, uint16_t oldVal);
-bool cb_907C(uint16_t val, uint16_t oldVal);
-bool cb_907D(uint16_t val, uint16_t oldVal);
-bool cb_907E(uint16_t val, uint16_t oldVal);
-bool cb_907F(uint16_t val, uint16_t oldVal);
-bool cb_90E0(uint16_t val, uint16_t oldVal);
+// bool cb_9075(uint16_t val, uint16_t oldVal);
+// bool cb_9078(uint16_t val, uint16_t oldVal);
+// bool cb_9079(uint16_t val, uint16_t oldVal);
+// bool cb_907A(uint16_t val, uint16_t oldVal);
+// bool cb_907B(uint16_t val, uint16_t oldVal);
+// bool cb_907C(uint16_t val, uint16_t oldVal);
+// bool cb_907D(uint16_t val, uint16_t oldVal);
+// bool cb_907E(uint16_t val, uint16_t oldVal);
+// bool cb_907F(uint16_t val, uint16_t oldVal);
+// bool cb_90E0(uint16_t val, uint16_t oldVal);
 
-#if HAS_ETHERNET
-bool cb_90E6(uint16_t val, uint16_t oldVal);
-#endif
-bool cb_9F02(uint16_t val, uint16_t oldVal);
-bool cb_9270(uint16_t val, uint16_t oldVal);
-bool cb_9271(uint16_t val, uint16_t oldVal);
+// #if HAS_ETHERNET
+// bool cb_90E6(uint16_t val, uint16_t oldVal);
+// #endif
+// bool cb_9F02(uint16_t val, uint16_t oldVal);
+// bool cb_9270(uint16_t val, uint16_t oldVal);
+// bool cb_9271(uint16_t val, uint16_t oldVal);
 
 
-bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal);
+
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
 
-void init_9000();
+void init_9001();
+void init_9002();
+void init_9003();
+void init_9004();
 void init_9005();
 void init_9006();
-void init_9020();
-void restore_from_9000(uint16_t);
-void restore_from_9005(uint16_t);
-void restore_from_9006(uint16_t);
-void restore_from_b410(int16_t);
-
-#define HOST_MODULATION(r_900b) ((r_900b) >> 12 & 0x1)
-// #define LINE_MODULATION(r_900b) ((r_900b >> 8) & 0xf)
-// #define LTX_OSR(r_900b) ((r_900b >> 5) & 0x3)
-// #define LRX_OSR(r_900b) ((r_900b >> 3) & 0x3)
-// #define LINE_FEC(r_9014) (r_9014 >> 8)
-#define LINE_SHAPING(regv) ((regv & 0xFC00) >> 10)
-#define BCD_MODE(regv) ((regv) & 0x3ff)
-
-float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value);
-//void delay_busy(volatile uint32_t loop_count);
-inline void delay_busy(volatile uint32_t loop_count) { while (loop_count--); } // 1000000(100w) = 0.5s, 200w = 1s
 void init_900B();
 void init_900C();
+void init_9012();
+void init_900C();
 void init_901A();
+
+void restore_from_b410(int16_t);
+
+// #define HOST_MODULATION(r_900b) ((r_900b) >> 12 & 0x1)
+// // #define LINE_MODULATION(r_900b) ((r_900b >> 8) & 0xf)
+// // #define LTX_OSR(r_900b) ((r_900b >> 5) & 0x3)
+// // #define LRX_OSR(r_900b) ((r_900b >> 3) & 0x3)
+// // #define LINE_FEC(r_9014) (r_9014 >> 8)
+// #define LINE_SHAPING(regv) ((regv & 0xFC00) >> 10)
+// #define BCD_MODE(regv) ((regv) & 0x3ff)
+
+float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value);
+
+
 void upload_send_block();
 void upload_GetDiagnosticUnitCaptureData();
 void cb_B011_func(uint16_t regval, uint16_t oldVal);
@@ -732,71 +759,71 @@ class MSA {
     static void print_RtosTask_status();
 
     static inline bool DISABLE_CRC_EN() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 14);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCrcEn);
     }
 
     static inline bool DISABLE_CD_REPORT() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 13);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCdReport);
     }
 
     static inline bool DISABLE_POLLING() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 12);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisPoll);
     }
 
     static inline void DISABLE_POLLING(bool dis) {
-        internal_write_bit(0x9016, 12, dis);
+        internal_write_bit(0x9016, Bit_9016_DisPoll, dis);
     }
 
     static inline bool DISABLE_AVS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 11);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisAvs);
     }
 
     static inline bool DISABLE_PM() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 10);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisPm);
     }
 
     static inline void DISABLE_PM(bool dis) {
-        internal_write_bit(0x9016, 10, dis);
+        internal_write_bit(0x9016, Bit_9016_DisPm, dis);
     }
 
     static inline bool DISABLE_DSP_TEMP() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 9);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDspTemp);
     }
 
     static inline bool DISABLE_OTN_PM() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 8);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnPm);
     }
 
     static inline bool DISABLE_OTN_ALARMS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 7);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnAlrm);
     }
 
-    static inline bool ENABLEE_UPGRADE_OLD_FORMAT() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) >> 6 & 1;
-    }
+    // static inline bool ENABLEE_UPGRADE_OLD_FORMAT() {
+    //     return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_RSVD6);
+    // }
 
     static inline bool DISABLE_ETHERNET_ALARMS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 5);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthAlrm);
     }
 
     static inline bool DISABLE_ETHERNET_PM() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << 4);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthPM);
     }
 
     static inline bool FORCE_UPGRADE_WITHOUT_HITLESS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) >> 3 & 1;
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_NoHitless); 
     }
 
     static inline bool DISABLE_MONITOR_COMPONENTS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) >> 2 & 1;
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisMonSlave); 
     }
 
     static inline bool ENABLE_SIOP_CTRL_LOOP() {
-        return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) >> 1 & 1;
+        return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) & (1 << 1);
     }
 
     static inline bool ENABLE_ABC_MODE_SWITCH() { // True: IIR_ABC  False: old method
-        return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) >> 0 & 1;
+        return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) & (1 << 0);
     }
 
     constexpr static int ID_9070 = 0;
@@ -823,12 +850,6 @@ class MSA {
 
 
 
-#if HAS_DYNAMIC_CONFIG
-    void write_dynamic_config_item(uint8_t offset, uint8_t len, uint32_t val);
-    void erase_dynamic_config();
-    void clear_dynamic_config_item(uint8_t offset, uint8_t len);
-    uint32_t read_dynamic_config_item(uint8_t offset, uint8_t len);
-#endif
     uint8_t *_cfp_cfg_common_ptr;
     uint8_t *_cfp_cfg_other_ptr;
     

@@ -20,7 +20,7 @@ namespace deneb {
 // Generic ArgHeader Struct
 typedef struct __attribute__ ((__packed__))
 {
-	uint16_t	ProtocolBytes;	// 1b (R/W) + 3b (OP) + 7b (burst length) + 5b (reserved)
+	// uint16_t	ProtocolBytes;	// 1b (R/W) + 3b (OP) + 7b (burst length) + 5b (reserved)
 	uint16_t	Length;
 	uint16_t	Command;
 	uint16_t	MaxResponse;
@@ -31,7 +31,7 @@ typedef struct __attribute__ ((__packed__))
 // Generic RspHeader Struct
 typedef struct __attribute__ ((__packed__))
 {
-	uint16_t	ProtocolBytes;	// 1b (R/W) + 3b (OP) + 7b (burst length) + 5b (reserved)
+	// uint16_t	ProtocolBytes;	// 1b (R/W) + 3b (OP) + 7b (burst length) + 5b (reserved)
 	uint16_t	Length;
 	uint8_t	Status;
 	uint8_t	Info;

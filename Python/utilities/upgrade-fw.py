@@ -681,19 +681,19 @@ if __name__ == '__main__':
     #     print('Programming Time: {:.3f} s'.format(time.time() - epoch))
     #     sys.exit(0)
         
-    if arguments.cfg:        
-        from chameleon.common import downloadConfigFile        
-        print('------- download config table -------')        
-        print(arguments.cfg)
-        downloadConfigFile(flash, arguments.cfg)  
-        print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
-        sys.exit(0)
+    # if arguments.cfg:
+    #     from chameleon.common import downloadConfigFile
+    #     print('------- download config table -------')
+    #     print(arguments.cfg)
+    #     downloadConfigFile(flash, arguments.cfg)
+    #     print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
+    #     sys.exit(0)
 
-    if arguments.newcfg:
+    if arguments.cfg:
         from chameleon.common import downloadNewConfigFile
         print('------- download config table -------')
-        print(arguments.newcfg)
-        downloadNewConfigFile(flash, arguments.newcfg)
+        print(arguments.cfg)
+        downloadNewConfigFile(flash, arguments.cfg)
         print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
@@ -728,25 +728,25 @@ if __name__ == '__main__':
         # flash.erase_sector_16k(Flash.CFG_START_ADDR_COMMON)
         # flash.erase_sector_16k(Flash.CFG_START_ADDR_200G_QPSK)
         # flash.erase_sector_16k(Flash.CFG_START_ADDR_16QAM_PS)
-        flash.erase_sector_4k(Flash.CFG_START_ADDR_COMMON)        
+        flash.erase_sector_4k(Flash.CFG_ADDR_COMMON)
         for row in Flash.availModes:
             flash.erase_sector_4k(row[1])        
             print('clear', row[0], hex(row[1]), 'OK')            
         print('Clear config table: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
-    if arguments.exportcfg:     
-        print(arguments.exportcfg)
-        cfg = Configuration(broker)
-        cfg.export(arguments.exportcfg)
-        print('export config table: {:.3f} s'.format(time.time() - epoch))
-        sys.exit(0)
+    # if arguments.exportcfg:
+    #     print(arguments.exportcfg)
+    #     cfg = Configuration(broker)
+    #     cfg.export(arguments.exportcfg)
+    #     print('export config table: {:.3f} s'.format(time.time() - epoch))
+    #     sys.exit(0)
 
-    if arguments.exportnewcfg:
+    if arguments.exportcfg:
         from chameleon.configuration_new import ConfigurationNew
-        print(arguments.exportnewcfg)
+        print(arguments.exportcfg)
         cfg = ConfigurationNew(broker)
-        cfg.export(arguments.exportnewcfg)
+        cfg.export(arguments.exportcfg)
         print('export config table: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 

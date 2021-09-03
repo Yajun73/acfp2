@@ -916,7 +916,7 @@ void ABC_Controller::spin(void) {
 #endif // DEBUG
     while (true) {
         for (int i = 0; i < 6; i++) {
-            utils::rtos::delay(1);
+            utils::rtos::delay(20);
             // abc_mzms[i].service();
             abc_mzms[i].service_incremental();
         }

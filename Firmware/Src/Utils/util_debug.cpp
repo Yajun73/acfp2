@@ -69,18 +69,6 @@ void Profiling::start() {
     last_tick = sys_hrc.current();
 }
 
-/**
- * utils::debug::Profiling p;
- * p.start();
- * delay_busy(1000000);
- * ...
- * p.end(1, 0x9ce0, 0x9ce1);
- * 
- * consumed time(us):
- * b.mdio_read(0x9ce0) << 16 | b.mdio_read(0x9ce1)
- * b.mdio_read_uint32(0x9ce0, 1)
- * imc.regr(0x9ce0) << 16 | imc.regr(0x9ce1)
- */
 void Profiling::end(uint16_t loop_count, uint16_t output_addr_hi, uint16_t output_addr_lo) {
     count++;
     sum_ticks += sys_hrc.current() - last_tick;

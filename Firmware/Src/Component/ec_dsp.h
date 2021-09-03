@@ -77,6 +77,13 @@ using namespace iphi::dsp::deneb;
 
 #define WAIT osWaitForever
 #define NOWAIT 0
+#define DSP_API_COMMAND_SUCCESS 0
+
+#define DSP_TYPE_CANOPUS    0
+#define DSP_TYPE_DENEB      1
+
+#define HOST_PAM4           0
+#define HOST_NRZ            1
 
 namespace ec {
 namespace dsp {
@@ -84,6 +91,8 @@ namespace dsp {
 using U32 = uint32_t;
 using U16 = uint16_t;
 using U8 = uint8_t;
+
+
 
 static constexpr U16 DSP_FRAME_TX_POS_LENGTH = 0;
 static constexpr U16 DSP_FRAME_TX_SIZ_LENGTH = 2; // word, 2-bytes
@@ -122,12 +131,12 @@ enum opcode {
 //                 DSP_MODE_200G_16QAM, 
 //                 DSP_MODE_400G_16QAM_PS };
 enum dsp_mode { CANOPUS_MODE_200G_QPSK = 0,
-                CANOPUS_MODE_16QAM_PS,
+                CANOPUS_MODE_200G_16QAM_PS,
                 CANOPUS_MODE_400G_16QAM_SDFEC,
                 CANOPUS_MODE_400G_16QAMps_67Gbd,
                 CANOPUS_MODE_400G_16QAMps_69Gbd,
-                CANOPUS_MODE_400G_16QAM_ZR, 
-                CANOPUS_MODE_400G_16QAM_ZR_Plus,
+                CANOPUS_MODE_400G_16QAM_ZR_400GE, 
+                CANOPUS_MODE_400G_16QAM_ZR_4x100GE,
                 DENEB_MODE_400G_16QAM_ZR = 16,
                 DENEB_MODE_100G_QPSK_OpenZR_Plus,
                 DENEB_MODE_200G_QPSK_OpenZR_Plus,
@@ -225,15 +234,24 @@ class DSP {
     bool SetLineEgressHighSrPulseShaping(uint8_t lane, uint8_t roll_off_factor, uint8_t pulse_shaping_filter);
     IPHI_GetLineEgressHighSrPulseShaping_rsp_t *GetLineEgressHighSrPulseShaping(uint8_t lane);
     
-    bool SetLineEgressHighSrPreEmphasis(uint8_t lane,
-                                        int8_t coefficients_28,
-                                        int8_t coefficients_29,
-                                        int8_t coefficients_30,
-                                        uint8_t enable,
-                                        int8_t coefficients_26 = 0,
-                                        int8_t coefficients_27 = 0,
-                                        int8_t coefficients_31 = 0,
-                                        int8_t coefficients_32 = 0);
+    // bool SetLineEgressHighSrPreEmphasis(uint8_t lane,
+    //                                     int8_t coefficients_28,
+    //                                     int8_t coefficients_29,
+    //                                     int8_t coefficients_30,
+    //                                     uint8_t enable,
+    //                                     int8_t coefficients_26 = 0,
+    //                                     int8_t coefficients_27 = 0,
+    //                                     int8_t coefficients_31 = 0,
+    //                                     int8_t coefficients_32 = 0);
+    bool SetLineEgressHighSrPreEmphasis(    uint8_t lane,
+                                            uint8_t enable,
+                                            int8_t coefficients_26,
+                                            int8_t coefficients_27,
+                                            int8_t coefficients_28,
+                                            int8_t coefficients_29,
+                                            int8_t coefficients_30,
+                                            int8_t coefficients_31,
+                                            int8_t coefficients_32);
     IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *GetLineEgressHighSrPreEmphasis(uint8_t lane);
     bool SetLineEgressHighSrLaneAmplitude(uint8_t lane, uint16_t amplitude);
     bool SetLineEgressLaneMute(uint8_t, uint8_t); 
@@ -261,6 +279,8 @@ class DSP {
                                                 uint8_t gmp_map1_dloomfi, uint8_t gmp_map2_dloomfi);
 
     bool SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardware_pin_select, uint8_t flexo_dlol, uint8_t flexo_dlom, uint8_t flexo_dloflom, uint8_t flexo_drdi, uint8_t flexo_dgidm, uint8_t flexo_dpmm);
+    bool SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal);
+ 
     bool SetFlexoGroupConfig(uint8_t *channel_sync);
     void SetFlexoGroupConfigWrapper(uint16_t regv);
     bool SetOtnMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal);

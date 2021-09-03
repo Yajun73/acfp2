@@ -36,7 +36,7 @@ from chameleon.nvr import NVR
 from chameleon.canopus_enum import *
 from chameleon.i2c1 import I2C1
 from chameleon.ltc import LTC
-SER_PORT = 'COM13'
+SER_PORT = 'COM3'
 
 b = Broker()
 b.port = SER_PORT
@@ -79,7 +79,7 @@ from chameleon.itla import ITLA
 from chameleon.abc import ABC
 
 b = Broker()
-b.port='COM3'
+b.port='COM13'
 flash = Flash(b)
 upgrade = Upgrade(b)
 i2c1 = I2C1(b)
@@ -88,7 +88,10 @@ imc=IMC(b)
 dsp = Canopus(b)
 cdm = CDM(b)
 itla = ITLA(b)
+ca = CanopusApi(dsp)
 
+umod_spi_rstn = DPin(b, 'UMOD_SPI_RST')
+ 
 bin1 = "../Release/0x01020101/MERGE_0x01020101_o_dsp.bin"
 bin2 = "../Release/0x01020102/MERGE_0x01020102_o_dsp.bin"
 
@@ -151,7 +154,38 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def test_adc():
+    b.disable_polling(True)
+    time.sleep(5)
+    b.MOD_LOPWR = 1
+    abc.service = 0
+    Power = Ain(b, 'TX_5V_ADC')
+    IO = DPin(b, 'EN_5V_TX')
 
+    DPin(b, 'EN_PS').state = 1
+    time.sleep(1)
+    flag = 0
+    for i in range(10000000):
+        state_set = i % 2
+        IO.state = state_set
+        print("state_set:{}, state_get:{}".format(state_set, IO.state), end=' ')
+        time.sleep(1)
+        Vol = Power.aval
+        if (i % 2) == 0:
+            if abs(Vol - 0) < 1:
+                print('imc read success!\t', Vol, 'cycle:', i)
+            else:
+                flag = 1
+                print('fail')
+                break
+        elif (i % 2) == 1:
+            if abs(Vol - 5) < 1:
+                print('imc read success!\t', Vol, 'cycle:', i)
+            else:
+                print('fail')
+                flag = 1
+        if flag == 1:
+            break
 #获取模块SN号
 def get_module_sn():
     module_sn_str = ''
@@ -833,7 +867,8 @@ if __name__ == '__main__':
     # cdm_rw_test()
     # high_powerup_test()
     # eq_balance_test()
-    high_powerup_test_log(mode=1)
+    test_adc()
+    # high_powerup_test_log(mode=1)
     # ltc.reset_mdio()
     apc_tuning_enable = 0
     abc_tuning_enable = 0

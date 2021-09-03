@@ -325,7 +325,7 @@ loop:
 bool IMC_DIO::state(void) {
     imc_master.mutex_acquire();
     uint16_t timout_count = 0;
-
+loop:
     imc_master.wait_for_idle();
     imc_master.regw(0x9c02, _id);
     imc_master.regw(0x9c01, 1);
@@ -339,8 +339,9 @@ bool IMC_DIO::state(void) {
         imc_master.mutex_release();
         return ret;
     } else {
-        imc_master.mutex_release();
-        return false;
+        goto loop;
+        // imc_master.mutex_release();
+        // return false;
     }
 }
 
@@ -362,7 +363,7 @@ void IMC_DIO::state(bool s) {
 void IMC_AIN::val(float &aval, uint16_t &dval) {
     imc_master.mutex_acquire();
     uint16_t timout_count = 0;
-
+loop:
     imc_master.wait_for_idle();
     imc_master.regw(0x9c02, _id);
     imc_master.regw(0x9c01, 1);
@@ -379,6 +380,7 @@ void IMC_AIN::val(float &aval, uint16_t &dval) {
         memcpy(&v, (void *)b, sizeof(v));
         aval = v;
     } else {
+        goto loop;
         aval = 0.0f;
         dval = 0;
     }
@@ -389,7 +391,7 @@ void IMC_AIN::val(float &aval, uint16_t &dval) {
 void IMC_AOUT::vals(uint16_t &dval, float &aval) {
     imc_master.mutex_acquire();
     uint16_t timout_count = 0;
-
+loop:
     imc_master.wait_for_idle();
     imc_master.regw(0x9c02, _id);
     imc_master.regw(0x9c01, 1);
@@ -406,6 +408,7 @@ void IMC_AOUT::vals(uint16_t &dval, float &aval) {
         memcpy(&v, b, sizeof(v));
         aval = v;
     } else {
+        goto loop;
         aval = 0.0f;
         dval = 0;
     }

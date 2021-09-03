@@ -434,11 +434,15 @@ int DDB::ver() {
 
 int DDB::din() {
     // utils::debug::printf("din.\n");
-    int id = _regs[2];
-    vio::DIO dio(static_cast<vio::DIO::ID>(id));
-    _regs[3] = (uint16_t)dio.state();
-    _regs[1] = 2;
-    return 0;
+    if(1 == _regs[1]) {
+        int id = _regs[2];
+        if(id >= vio::DIO::ID::ID_MAX) return -1;  //error format
+        vio::DIO dio(static_cast<vio::DIO::ID>(id));
+        _regs[3] = (uint16_t)dio.state();
+        _regs[1] = 2;
+        return 0;
+    }
+    return -1;  //error format
 }
 
 int DDB::dout() {
