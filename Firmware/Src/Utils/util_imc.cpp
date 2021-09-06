@@ -59,53 +59,6 @@
 namespace utils {
 namespace imc {
 
-// int8_t wait_for_cip() {
-// #if !HAS_IMC
-//     return 0;
-// #endif
-//     uint64_t lastTime = sys_hrc.current();
-//     while (imc_master.cip()) {
-//         if (abs(sys_hrc.current()-lastTime)> IMC_TIMEOUT_IN_SECONDS * utils::clock::hrc::TICKS_PER_S) {
-// #ifdef DEBUG
-//             utils::debug::printf("wait_for_cip timeout!\n");
-// #endif
-//             return IMC_RETURN_ERROR;
-//         }
-//     }
-//     return IMC_RETURN_OK;
-// }
-// int8_t wait_for_idle(){
-// #if !HAS_IMC
-//     return 1;
-// #endif
-//     uint64_t lastTime = sys_hrc.current();
-//     uint16_t retry_times=0;
-//     while (!imc_master.idle()){
-//         if(retry_times > 3){
-//             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
-//             task_fsm.goto_fault(app::msa::FAULT_OTHER_IMC);
-//             return IMC_RETURN_ERROR;
-//         }
-//         if(abs(sys_hrc.current()-lastTime)> IMC_TIMEOUT_IN_SECONDS * utils::clock::hrc::TICKS_PER_S){
-//             retry_times ++;
-//             sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_IMC,1); //flag
-//             imc_master.reset();  //main_mcu i2c-imc reset
-//             // imc_reset();    //notice slave_mcu to  i2c-imc reset    
-//         }
-//     }
-//     return IMC_RETURN_OK;
-// }
-// void imc_reset(){
-// #if !HAS_IMC
-//     return;
-// #endif
-//     mcu::gpio::Pin mcu_int_main(mcu::gpio::ID::MCU_INT_MAIN);
-//     mcu_int_main.state(mcu::gpio::State::HIGH); // ABC's I2C is perhaps dead, notify abc to reset I2C
-//     sys_hrc.wait_us(10 * 1000);
-//     // utils::rtos::delay(200);
-//     mcu_int_main.state(mcu::gpio::State::LOW);
-// }
-
 IMC_Master::IMC_Master(mcu::i2c::I2C_BasicMaster &i2cm, utils::rtos::mutex &mutex)
     : _i2cm{i2cm}, _mutex{mutex} {}
 

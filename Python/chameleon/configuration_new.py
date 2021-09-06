@@ -33,7 +33,7 @@ IDX_NOTES=6
 IDX_Regs = 7
 
 DSP_CFG_PARAMETERS = [
-    ('crc32_other', 0, 4, '<I', IS_INT, 0, '', '', ''),
+    ('crc32_other', 0, 4, '<I', IS_INT,'', '', ''),
     ('hrx_mapping_0', 4, 2, '<h', IS_INT, 'SetHostBallMap', '', 'D402'),
     ('hrx_mapping_1', 6, 2, '<h', IS_INT, '', '', 'D403'),
     ('hrx_mapping_2', 8, 2, '<h', IS_INT, '', '', 'D404'),
@@ -179,7 +179,7 @@ DSP_CFG_PARAMETERS = [
 ]
 
 COMMON_PARAMETERS = [
-    ('crc32_common', 0, 4, '<I', IS_INT, 0, '', '', ''),
+    ('crc32_common', 0, 4, '<I', IS_INT, '', '', ''),
     ('cfg_version', 4, 4, '<i', IS_INT, '', 'Configure Table Version', 'D002'),
     ('dsp_mode', 8, 2, '<h', IS_INT, 'Default_DSP_WorkMode',
      'Canopus(bit3:0): 0: 200G-QPSK HP, 1: 200G-16QAMps, 2: 400G-16QAM-SDFEC, 3: 400G-16QAMps-67Gbd, 4: 400G-16QAMps-69Gbd, 5: 400G-16QAM-ZR, 6: 400G-16QAM-ZR+; Deneb(bit7:4): 16: 400G-16QAM ZR, 17: 100G-QPSK OpenZR+, 18: 200G-QPSK OpenZR+, 19: 300G-8QAM OpenZR+, 20: 400G-16QAM OpenZR+, 21: 100G-QPSK OpenRoadm, 22: 200G-16QAM OpenRoadm, 23: 200G-QPSK OpenRoadm, 24: 300G-8QAM OpenRoadm, 25: 400G-16QAM OpenRoadm',
@@ -210,7 +210,7 @@ COMMON_PARAMETERS = [
     ('txVoa_v[2]', 114, 4, '<f', IS_FLOAT, '', 'TX VOA  VOL 2      (mV)', 'D039'),
     ('txVoa_v[3]', 118, 4, '<f', IS_FLOAT, '', 'TX VOA  VOL 3      (mV)', 'D03B'),
     ('txVoa_v[4]', 122, 4, '<f', IS_FLOAT, '', 'TX VOA  VOL 4      (mV)', 'D03D'),
-    ('txVoa_vmax', 126, 4, '<f', IS_FLOAT, '', 'TX VOA  VOL MAX      (mV)', 'D03F'),
+    ('txVoa_vmax', 126, 4, '<f', IS_FLOAT, '', 'TX VOA  VOL MAX(shutdown)      (mV)', 'D03F'),
     ('txVoa_amin', 130, 4, '<f', IS_FLOAT, '', 'TX VOA ATT  MIN       (dB)', 'D041'),
     ('txVoa_a[0]', 134, 4, '<f', IS_FLOAT, '', 'TX VOA ATT  0       (dB)', 'D043'),
     ('txVoa_a[1]', 138, 4, '<f', IS_FLOAT, '', 'TX VOA ATT  1       (dB)', 'D045'),

@@ -1012,13 +1012,13 @@ void DDM::initializeAll() {
                     (uint8_t *)&sys_ddm.cfg_version, 
                     4);
 
-    if (is_hitless) {
-        load_cfg_nvr_to_mcu_rom();
-        return;
-    }
+    // if (is_hitless) {
+    //     load_cfg_nvr_to_mcu_rom();
+    //     return;
+    // }
     
     magic_version = DDM_MAGIC_VERSION;
-
+    load_cfg_nvr_to_mcu_rom();
     initializeCommon();
     initializeOther(true, true);
 }
@@ -1041,7 +1041,6 @@ void DDM::initializeCommon() {
 #ifdef DEBUG
     utils::debug::printf("DDM::initialize Common\n");
 #endif
-    load_cfg_nvr_to_mcu_rom();
     load_cfg_common_to_mcu_ram();
 
 #if HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION  
@@ -1443,28 +1442,7 @@ void DDM::changeDoubleWordOrder(uint8_t *src, uint16_t len) {
         src[i * 4 + 3] = tempBuf[3];
     }
 }
-/*
-enum dsp_mode { CANOPUS_MODE_200G_QPSK = 0,
-                CANOPUS_MODE_200G_16QAM_PS,
-                CANOPUS_MODE_400G_16QAM_SDFEC,
-                CANOPUS_MODE_400G_16QAMps_67Gbd,
-                CANOPUS_MODE_400G_16QAMps_69Gbd,
-                CANOPUS_MODE_400G_16QAM_ZR_400GE, 
-                CANOPUS_MODE_400G_16QAM_ZR_4x100GE,
-                DENEB_MODE_400G_16QAM_ZR = 16,
-                DENEB_MODE_100G_QPSK_OpenZR_Plus,
-                DENEB_MODE_200G_QPSK_OpenZR_Plus,
-                DENEB_MODE_300G_8QAM_OpenZR_Plus,
-                DENEB_MODE_400G_16QAM_OpenZR_Plus,
-                DENEB_MODE_100G_QPSK_OpenRoadm,
-                DENEB_MODE_200G_16QAM_OpenRoadm,
-                DENEB_MODE_200G_QPSK_OpenRoadm,
-                DENEB_MODE_300G_8QAM_OpenRoadm,
-                DENEB_MODE_400G_16QAM_OpenRoadm,
-                MODE_MAX,
-                };
 
-*/
 bool DDM::is_above_200G() {
     if(ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == ddm_common_inram.dsp_mode
         ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == ddm_common_inram.dsp_mode
