@@ -160,9 +160,6 @@ Servo::Servo() {
 }
 void Servo::dither1(int i, int freq, int amp) {
     _d1_phase = i, _d1_idx = 0, _d1_freq = freq;
-    // if (0 == i || 3 == i) {
-    //     amp = amp*380/660;
-    // }
     for (int i = 0; i < freq; i++) {
         _dithers[0][i] = DITHER_BASE + arm_sin_f32(2 * PI * i / freq) * amp;
     }
@@ -245,10 +242,10 @@ void Servo::enable_dither(bool ena) {
 
         // dither_en_now = 0;
     }else if( (!_dither_enable) && (ena) ){ // from disable to enable        
-        // mcu_adc.ADC_sequence = false;
-        // while(!mcu_adc.ADC_single);
+        mcu_adc.ADC_sequence = false;
+        while(!mcu_adc.ADC_single);
         // wait ADC handling finished in sequence ISR          
-        mcu_adc.adc_mode_switch(1);                     //change DMA ADC mode to sequency mode
+        // mcu_adc.adc_mode_switch(1);                     //change DMA ADC mode to sequency mode
     }
 
     _dither_enable = ena;
@@ -350,11 +347,19 @@ void Servo::DmaStart(void)
     {
         if(0 == dither_en_now)
         {
-            mcu_adc.adc_mode_switch(0);                     //// wait ADC handling finished in sequence ISR  when disable sequence
+            mcu_adc.adc_mode_switch(ADC_SINGLE_MODE);                     //switching ADCmode, and x() will wait ADC sequence ISR to finish last sequence sample and disable sequence
             dither_en_now = 1;
         }
-        AbcDma_Trigger(ucAbcChan);
-        _dither_enable = false;
+        if(!dma_inprocess){
+            AbcDma_Trigger(ucAbcChan); //start 
+            dma_inprocess = true;
+        }
+
+    } else {
+        if(1 == dither_en_now){
+            mcu_adc.adc_mode_switch(ADC_SEQUENCE_MODE);             //switching ADCmode to sequence(from dma/signal), no wait
+            dither_en_now = 0;
+        }
     }
 }
 
@@ -401,6 +406,7 @@ void Servo::mod(void) {
         }
     }
 }
+
 
 void Servo::demod(void) {
     if(0 == dither_en_now){
@@ -629,7 +635,7 @@ F32 MZ_Controller_PID::x(void) {
         ucVgaSet = usVga;
     }
 
-    //ad5274.dval(ucVgaSet);
+    ad5274.dval(ucVgaSet);
     abc_servo.AbcChan(_ph);
     abc_servo.enable_dither(true);
 
@@ -641,12 +647,10 @@ F32 MZ_Controller_PID::x(void) {
             i = 100;            
         }
     }
-    // utils::rtos::delay(5); 
-    // while(!abc_servo.dmadone()){
-    //     utils::rtos::delay(5);
-    // }
-    // utils::rtos::delay(40); 
+
     abc_servo.enable_dither(false);
+    abc_servo.dmaInProcess(false);
+
     AbcDma_DemodCalc(_ph,fDemod);
     
     auto ret_amp = sqrt(fDemod[0] * fDemod[0] + fDemod[1] * fDemod[1]);

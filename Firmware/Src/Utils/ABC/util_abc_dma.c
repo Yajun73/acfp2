@@ -95,9 +95,9 @@ void AbcDma_ParamsInit(void)
     gAbcCtrlPara.ucDemodFilterDiscardIndex[0] = 3;
     gAbcCtrlPara.ucDemodFilterDiscardIndex[1] = 1; 
 
-    gAbcDmaCtrlPara.usDmaTxPingpongCnts = (uint16_t)(ABC_DATA_LEN/ABC_LCM_LEN);         //dma abc ping-pong counts
-    gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_LEN;                                    
-    gAbcDmaCtrlPara.ucDmaAdcChan = 2;                                                   //AIN2
+    gAbcDmaCtrlPara.usDmaTxPingpongCnts = (uint16_t)(ABC_DATA_LEN/ABC_LCM_LEN);         //dma abc ping-pong counts, count for DMA_TRIG0_Int_Handler()
+    gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_LEN;                                    //count for DMA_ADC_Int_Handler()
+    gAbcDmaCtrlPara.ucDmaAdcChan = 2;                                                   //AC-IN: AIN2
     gAbcDmaCtrlPara.ucDmaAdcDone = 0;    
     dmadone_set(false);
 }
@@ -161,7 +161,11 @@ void AbcDma_Trigger(uint8_t ucAbcChan)
     }
     AbcDma_AdcInit(gAbcDmaCtrlPara.ucDmaAdcChan,gAbcDataBuf.uAdcDataTab,ABC_DATA_LEN);  
     gAbcDmaCtrlPara.ucDmaAdcDone = 0;  
-    AbcDma_Start(gAbcDmaCtrlPara.ucDmaAdcChan);     
+    // AbcDma_Start(gAbcDmaCtrlPara.ucDmaAdcChan); 
+    AdcSetup(&gDmaAdcSetup);    //sequence -> dma
+    // AdcPinSingleExt(gAbcDmaCtrlPara.ucDmaAdcChan);	// already config in AbcDma_AdcInit()
+    AdcGo(ENUM_ADC_ADCCON_CONVTYPE_PLA);                //source of DMA-DAC/ADC
+    GptGo(pADI_GPT0);                                   //source of pla
       
     dmadone_set(false);
 }

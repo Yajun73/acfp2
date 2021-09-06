@@ -125,10 +125,8 @@ int main(int argc, char *argv[]) {
     uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
     mcu_flash.image_state_init();
     // set all ISRs priority
-    //Timebase, used by interface, highest
-    NVIC_SetPriority(GPT2_IRQn, 1);     // HRC,             14
     //Interface with mcu_master
-    NVIC_SetPriority(I2C0S_IRQn, 0);    // imc              24
+    NVIC_SetPriority(I2C0S_IRQn, 1);    // imc              24
     //Interface
     //Interface with Component
     NVIC_SetPriority(SPI0_IRQn, 2);     //cdm               21
@@ -136,17 +134,17 @@ int main(int argc, char *argv[]) {
     NVIC_SetPriority(I2C2M_IRQn, 2);    //ad5274(vga)       29
     //EXint 
     NVIC_SetPriority(EINT8_IRQn, 2);    //MCU_INT1          9
-    // NVIC_SetPriority(PLA0_IRQn, 2);     // LOWpwr           30
-    //Timebase
-    NVIC_SetPriority(GPT2_IRQn, 3);     // HRC,             14
+    // NVIC_SetPriority(PLA0_IRQn, 2);     // LOWpwr        30
     //Polling-ADC
     NVIC_SetPriority(SEQ_IRQn, 3);      //adc               67
-    //Polling                                                                                                                               
-    NVIC_SetPriority(GPT1_IRQn, 4);     
+    //Timebase
+    NVIC_SetPriority(GPT2_IRQn, 4);     // HRC,             14
+    //ABC                                                                                                                               
+    NVIC_SetPriority(GPT1_IRQn, 4);         //  dma-trigger
     NVIC_SetPriority(GPT0_IRQn, 1);         // ABC_dither sampling rate    13
     
-    NVIC_SetPriority(DMA_TRIG0_IRQn,3);     //DMA DAC
-    NVIC_SetPriority(DMA_ADC_IRQn,3);       //DMA ADC
+    NVIC_SetPriority(DMA_TRIG0_IRQn,0);     //DMA DAC
+    NVIC_SetPriority(DMA_ADC_IRQn,0);       //DMA ADC
 
     mcu::gpio::EXT_INT_Initialize();
 #ifdef DEBUG    

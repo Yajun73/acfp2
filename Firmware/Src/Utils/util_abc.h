@@ -122,6 +122,8 @@ class Servo {
     
     void dmadone(bool done){dma_done = done;}
     bool dmadone(){return dma_done;}
+    void dmaInProcess(bool flag){dma_inprocess = flag;}
+    bool dmaInProcess(){return dma_inprocess;}
     void AbcChan(uint8_t ucChan) {ucAbcChan = ucChan;}
 
   private:
@@ -149,6 +151,7 @@ class Servo {
     uint8_t dither_en_now = 0;
     bool dma_done;
     uint8_t ucAbcChan;
+    bool dma_inprocess =false;
 };
 
 static constexpr int PH2DCCH_5668[6] = {2, 0, 1, 5, 3, 4};

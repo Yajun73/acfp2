@@ -261,7 +261,7 @@ void ADC_Sequencer::sequence_isr(void)
 
 // 0:sequence -> single,  1:single/dma -> sequence
 void ADC_Sequencer::adc_mode_switch(uint8_t mode) { 
-    if(1 == mode){ //single/dma -> sequence
+    if(ADC_SEQUENCE_MODE == mode){ //single/dma -> sequence
         AdcSetup(&gAdcSetup);
 
     //    pADI_ADC->ADCSEQ &= 0xFFFE;//clear bit0, disable sequencer
@@ -281,10 +281,8 @@ void ADC_Sequencer::adc_mode_switch(uint8_t mode) {
         ADC_single = false;
 
      }
-    else if (0 == mode) // sequence -> single
+    else if (ADC_SINGLE_MODE == mode) // sequence -> single 
     {
-        mcu_adc.ADC_sequence = false;
-        while(!mcu_adc.ADC_single);
         // disable ADC sequence sample
         AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);
         NVIC_DisableIRQ(SEQ_IRQn);//disable sequence interrupt

@@ -149,6 +149,9 @@ enum class ID : uint8_t {
 
 #define ADC_SAMPLE_AVERAGE      1
 
+#define ADC_SINGLE_MODE         0 
+#define ADC_SEQUENCE_MODE       1
+
 #if ADC_SAMPLE_AVERAGE
 #if defined(MCU_MAIN)
 static constexpr int SAMPLE_COUNT = 3;
