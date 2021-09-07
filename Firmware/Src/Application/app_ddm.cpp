@@ -152,6 +152,7 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     .pam4_high_eye = 0,
     .pam4_host_ingress_filter_coefficients = {0},
     //EQ compensation
+    .num_of_EQ_freq = 10,
     .eq_balance ={{0,0,0}},
 
 };
@@ -914,16 +915,16 @@ float DDM::OSNR_calc() {
 void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
     float ret_x = 0;
     float ret_y = 0;
-    float eq_y[12];
-    float eq_x[12];
-    int32_t eq_freq[12];
-    for (int i =0; i<12; i++){
+    float eq_y[MAX_DDM_EQ_NUM];
+    float eq_x[MAX_DDM_EQ_NUM];
+    int32_t eq_freq[MAX_DDM_EQ_NUM];
+    for (int i =0; i < MAX_DDM_EQ_NUM; i++){
         eq_y[i] = sys_ddm.ddm_common_inram.eq_balance[i].y;
         eq_x[i] = sys_ddm.ddm_common_inram.eq_balance[i].x;
         eq_freq[i] = sys_ddm.ddm_common_inram.eq_balance[i].frequency;
     }
-    ret_x = linear_n(eq_freq, eq_x, frequency, 9, 12, 0);    //increase
-    ret_y = linear_n(eq_freq, eq_y, frequency, 9, 12, 0);    //increase
+    ret_x = linear_n(eq_freq, eq_x, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, 0);    //increase
+    ret_y = linear_n(eq_freq, eq_y, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, 0);    //increase
 
     if (ret_x > 0 && ret_y < 0) {
         ret_x = ret_x - ret_y;
@@ -940,8 +941,8 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
             ret_x = 0;
         }
     }
-    *y = ret_y / 100.0f;
-    *x = ret_x / 100.0f;
+    *y = ret_y;
+    *x = ret_x;
 #if 0
     int32_t ret_x = 0;
     int32_t ret_y = 0;

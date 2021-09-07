@@ -228,7 +228,7 @@ void CDM::get_vb_from_freq(void) {
     sys_ddm.VBy = val_vby;
 
 #if HAS_EQ_BALANCE
-    if (sys_ddm.ddm_common_inram.eq_balance[0].frequency == 0xffffffff) { // if this setting does not exist in config table
+    if (sys_ddm.ddm_common_inram.num_of_EQ_freq < 0 || sys_ddm.ddm_common_inram.num_of_EQ_freq > MAX_DDM_EQ_NUM) { // invalid num
 #endif
         sys_ddm.EQx = val_vbx;
         sys_ddm.EQy = val_vby;

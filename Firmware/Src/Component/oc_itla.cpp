@@ -292,9 +292,9 @@ void ITLA::deInitialize() {
 }
 
 void ITLA::Initialize() {
-    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    itla_rst_n.state(app::vio::DIO::State::HIGH);
-    utils::rtos::delay(1000);
+    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    // itla_rst_n.state(app::vio::DIO::State::HIGH);
+    // utils::rtos::delay(1000);
     // TODO: RST// DELAY(1000)
     app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
     itla_dis.state(app::vio::DIO::State::LOW);

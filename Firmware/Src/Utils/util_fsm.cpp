@@ -267,6 +267,7 @@ void State_HighPowerUp::enter(void) {
     // imc_abc_mcu.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
     app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
     itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
+    utils::rtos::delay(1000);
     task_fsm.point(100);
     sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);

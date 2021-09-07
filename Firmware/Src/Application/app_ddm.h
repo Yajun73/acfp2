@@ -52,6 +52,8 @@
 namespace app {
 namespace ddm {
 
+#define MAX_DDM_EQ_NUM    12
+
 typedef struct __attribute__((__packed__)) { 
     int16_t siop_re;
     double mse_xparam[5];
@@ -109,6 +111,7 @@ typedef struct __attribute__((__packed__)) {
     uint16_t pam4_high_eye;
     int16_t pam4_host_ingress_filter_coefficients[8][3];
     //EQ compensation
+    int16_t num_of_EQ_freq;
     DDM_EQ_BALANCE eq_balance[12];
 }DDM_COMMON_V1;
 
