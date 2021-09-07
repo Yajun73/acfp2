@@ -420,29 +420,6 @@ void IMC_ABC::setting(int freq, int amp, int theta, int iter) {
     imc_master.mutex_release();
 }
 
-void IMC_ABC::setDefaultSettings() {
-    setting(1, 400, 0, 512);
-    for (int i = 0; i < 6; i++) {
-        if (sys_msa.ENABLE_ABC_MODE_SWITCH()) {
-            if (0 == i % 3) {
-                theta(i, 120);
-                pid(i, 3e-4, 7e-5, 0.0, -100.0, 100);
-                method(i, 0);
-            } else {
-                theta(i, 70);
-                pid(i, 5e-5, 1.0e-5, 0.0, -500.0, 500);
-                method(i, 1);
-            }
-        } else {
-            theta(i, 300);
-            method(i, 0);
-            if (0 == i % 3)
-                pid(i, 1.5e-5, 3e-6, 0.0, -2000.0, 2000);
-            else
-                pid(i, 1.5e-5, 3e-6, 0.0, -2000.0, 2000);
-        }
-    }
-}
 
 void IMC_ABC::setting(int &freq, int &amp, int &theta, int &iter) {
     imc_master.mutex_acquire();
@@ -673,6 +650,66 @@ uint16_t IMC_ABC::stage_get_all(void) {
     imc_master.regw(0x9c00, 0x0f08);
     sys_hrc.delay(2);
     imc_master.wait_for_idle();
+    assert(imc_master.regr(0x9c01) == 1);
+    uint16_t val = imc_master.regr(0x9c02);
+    imc_master.mutex_release();
+    return val;
+}
+
+void IMC_ABC::vga_base(uint16_t dval) {
+    imc_master.mutex_acquire();
+
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x12);
+    imc_master.regw(0x9c03, dval);
+    imc_master.regw(0x9c01, 2);
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+    
+    imc_master.mutex_release();    
+}
+
+uint16_t IMC_ABC::vga_base(void) {
+    imc_master.mutex_acquire();
+
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x12);
+    imc_master.regw(0x9c01, 1);
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    assert(imc_master.regr(0x9c01) == 1);
+    uint16_t val = imc_master.regr(0x9c02);
+    imc_master.mutex_release();
+    return val;
+}
+
+void IMC_ABC::ServoMethod(uint8_t method) { 
+    imc_master.mutex_acquire();
+
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x13);
+    imc_master.regw(0x9c03, method);
+    imc_master.regw(0x9c01, 2);
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    imc_master.mutex_release();
+}
+
+uint16_t IMC_ABC::ServoMethod() { 
+    imc_master.mutex_acquire();
+
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x13);
+    imc_master.regw(0x9c01, 1);
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
     assert(imc_master.regr(0x9c01) == 1);
     uint16_t val = imc_master.regr(0x9c02);
     imc_master.mutex_release();
@@ -979,20 +1016,6 @@ void IMC_ABC_MCU::ABC_Process_Lowpwr() {
     imc_master.regw(0x9c00, 0x0f0d);
     sys_hrc.delay(2);
     imc_master.wait_for_idle();
-    imc_master.mutex_release();
-}
-
-void IMC_ABC_MCU::ABC_Mode_Switch(int8_t mode) { //mode:1- enable iir, 0-disable iir
-    imc_master.mutex_acquire();
-
-    imc_master.wait_for_idle();
-    imc_master.regw(0x9c03, mode);
-    imc_master.regw(0x9c02, 0x04);
-    imc_master.regw(0x9c01, 2);
-    imc_master.regw(0x9c00, 0x0f0d);
-    sys_hrc.delay(2);
-    imc_master.wait_for_idle();
-
     imc_master.mutex_release();
 }
 

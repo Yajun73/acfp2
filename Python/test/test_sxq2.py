@@ -79,7 +79,7 @@ from chameleon.itla import ITLA
 from chameleon.abc import ABC
 
 b = Broker()
-b.port='COM13'
+b.port='COM3'
 flash = Flash(b)
 upgrade = Upgrade(b)
 i2c1 = I2C1(b)

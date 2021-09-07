@@ -1249,19 +1249,34 @@ int DDB::abc(uint16_t _9c00) {
         } else if (_regs[1] == 1) { /* stage_get_all */
             uint16_t sta = 0x0;
             for (int i = 0; i < 6; i++) {
-                // if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
                 if (abc_mzms[i].stage()) {
                     sta |= 1 << i;
                 }
-                // } else {
-                //     sta |= 1 << i; // abc_mzms_bf[i].stage();
-                // }
             }
             _regs[2] = sta;
             _regs[1] = 1;
         }
     } break;
-    };
+    case 0x12: {  //vga_base
+        if (_regs[1] == 2) { /* set vga_base  */
+            abc_control.vga_base = _regs[3];
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { /* get vga_base */
+            _regs[2] = abc_control.vga_base;
+            _regs[1] = 1;
+        }
+    } break;
+    case 0x13: /* servo method */ {
+        if (_regs[1] == 2) {
+            uint8_t method = _regs[3];
+            abc_servo.ServoMethod(method);
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) {
+            _regs[2] = abc_servo.ServoMethod();
+            _regs[1] = 1;
+        }
+    } break;    
+    }; //end of switch
     return 0;
 }
 #endif
@@ -1725,9 +1740,8 @@ int DDB::abc_mcu() {
     //         pADI_PLA->PLA_DIN0 = 0;
     //     _regs[1] = 0;
     // } break;
-    case 4: {//IMC_ABC_MCU::ABC_Mode_Switch(mode)
-        // abc_tmr.setting(50);
-        abc_servo.enable_iir(_regs[3] ? true : false); //mode:1- enable iir, 0-disable iir
+    case 4: {//IMC_ABC_MCU::ServoMethod(method)   False: Method_DMA  True: Method_GPT
+        abc_servo.ServoMethod(_regs[3] ? true : false); //mode:1- enable iir, 0-disable iir  False: Method_DMA  True: Method_GPT
         _regs[1] = 0;
     } break;
     default:

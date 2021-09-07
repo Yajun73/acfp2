@@ -82,17 +82,28 @@ enum PHASE { XP, XI, XQ, YP, YI, YQ };
 
 class Servo {
   public:
+    enum {METHOD_DMA, METHOD_GPT};
     Servo();
     ~Servo() = default;
+    
+    uint8_t ServoMethod(){return _servo_method;}
+    void ServoMethod(uint8_t method){_servo_method = method;}
+    bool enable_dither(void) { return _dither_enable; }
+    void enable_dither(bool ena);
+
+    /*Method_GPT IIR*/
     static constexpr uint16_t DITHER_BASE = 2048;
     void setting(int, int, int, int);
     void setting(int *f, int *a, int *t, int *i) { *f = _freq_idx, *a = _amplitude, *t = _theta, *i = _demod_iter; }
-    bool enable_dither(void) { return _dither_enable; }
-    void enable_dither(bool ena);
-    bool enable_iir(void) { return _iir_enable; }
-    void enable_iir(bool ena);
+
     void iir_setting(int *L, int *F, int *E) { *L = IIRLENGTH, *F = IIRLENGTH_First, *E = IIRLENGTH_End; }
     void iir_setting(int, int, int);
+    void iir_coeff_setting(int, F32, F32, F32,uint16_t);
+    float iir_coeff_amp(int);
+    float iir_coeff_gain_P(int);
+    float iir_coeff_den0_P(int);
+    float iir_coeff_den1_P(int);
+
     void dither1(int i, int freq, int amp);
     void dither1(int i);
     void dither2(int i, int freq, int amp);
@@ -102,31 +113,28 @@ class Servo {
 
     void demod_state(int i) { _demod_state = i; } //, _demod_idx = 0;
     int demod_state() { return _demod_state; }
-    void demod_calc(int, F32 &, F32 &);
+
     void demod_calc_iir(int, F32 &, F32 &);
     void demod_now(int, F32 &, F32 &);
     float *demod_table(int, int &);
-    void change_theta(int);
-    void change_theta(int,int);
-    void change_DitherAmp_aval(uint8_t ucChan, uint16_t Amp_aval) {AbcDma_DitherAmpSet(ucChan,Amp_aval);}
 
-    void DmaStart(void);
+    void change_theta_iir(int,int);
+
     void mod(void);
-    void demod(void);
     void demod_iir(void);
-    void iir_coeff_setting(int, F32, F32, F32,uint16_t);
-    float iir_coeff_amp(int);
-    float iir_coeff_gain_P(int);
-    float iir_coeff_den0_P(int);
-    float iir_coeff_den1_P(int);
-    
+
+    /*Method_DMA*/
+    void DmaStart(void);
+    void change_DitherAmp_aval(uint8_t ucChan, uint16_t Amp_aval) {AbcDma_DitherAmpSet(ucChan,Amp_aval);}
     void dmadone(bool done){dma_done = done;}
     bool dmadone(){return dma_done;}
     void dmaInProcess(bool flag){dma_inprocess = flag;}
     bool dmaInProcess(){return dma_inprocess;}
-    void AbcChan(uint8_t ucChan) {ucAbcChan = ucChan;}
+    void dmaPhase(uint8_t ph) {_dma_phase = ph;}
+
 
   private:
+    uint8_t _servo_method;
     uint16_t _dithers[2][MAXLENGTH];
     int _d1_phase, _d1_idx, _d1_freq;
     int _d2_phase, _d2_idx, _d2_freq;
@@ -150,7 +158,7 @@ class Servo {
     uint16_t usParentAmp;
     uint8_t dither_en_now = 0;
     bool dma_done;
-    uint8_t ucAbcChan;
+    uint8_t _dma_phase;
     bool dma_inprocess =false;
 };
 
@@ -165,7 +173,7 @@ class MZ_Controller_PID : public utils::PID {
         _stage_cnt = 0;
         last_hrc_tick = 0;
         ucTestPh = 6;
-        usVga = 4;
+        // usVga = 4;
     }
     ~MZ_Controller_PID() = default;
 
@@ -212,7 +220,7 @@ class MZ_Controller_PID : public utils::PID {
     uint8_t ucTestPh;
     int _stage;
     int _stage_cnt;
-    uint16_t usVga;
+    uint16_t ucVgaSet;
     uint64_t last_hrc_tick;
 };
 
@@ -222,19 +230,14 @@ class ABC_Controller : public utils::ActiveObject {
     ABC_Controller();
     ~ABC_Controller() = default;
 
-    // int algo(void) { return _algo; }
-    // void algo(int a) { _algo = a; }
-
     #ifdef DEBUG
     uint64_t _start_ticks;
-    // bool isSteady();
     #endif
+    uint16_t vga_base = 0x4;
     
   private:
     static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;
     virtual void spin(void);
-    // int _algo;
-    void check_imc(void);
 };
 
 class ABC_polling : public utils::ActiveObject {
@@ -272,6 +275,6 @@ class ABC_polling : public utils::ActiveObject {
 extern utils::abc::Timer abc_tmr;
 extern utils::abc::Servo abc_servo;
 extern utils::abc::MZ_Controller_PID abc_mzms[];
-// extern utils::abc::MZ_Controller_ButterFly abc_mzms_bf[];
+
 extern utils::abc::ABC_Controller abc_control;
 extern utils::abc::ABC_polling abc_polling;

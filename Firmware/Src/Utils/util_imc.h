@@ -181,10 +181,14 @@ class IMC_ABC {
 
     void method(uint16_t ph, int t);
     uint16_t method(uint16_t ph);
+    
+    void vga_base(uint16_t dval);
+    uint16_t vga_base(void);
 
+    void ServoMethod(uint8_t);
+    uint16_t ServoMethod();
     uint64_t service_start_ticks = 0;
 
-    void setDefaultSettings();
 };
 
 class IMC_CDM_DRV {
@@ -228,7 +232,6 @@ class IMC_ABC_MCU {
     IMC_ABC_MCU() = default;
     ~IMC_ABC_MCU() = default;
     void ABC_Process_Lowpwr();
-    void ABC_Mode_Switch(int8_t);
     void stage_monitor_components(int8_t);   
 };
 

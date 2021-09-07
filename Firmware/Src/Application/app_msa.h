@@ -157,7 +157,7 @@ bool cb_9074(uint16_t val, uint16_t oldVal);
 // bool cb_9F02(uint16_t val, uint16_t oldVal);
 // bool cb_9270(uint16_t val, uint16_t oldVal);
 // bool cb_9271(uint16_t val, uint16_t oldVal);
-
+bool cb_D44B(uint16_t val, uint16_t oldVal);
 
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
@@ -822,7 +822,7 @@ class MSA {
         return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) & (1 << 1);
     }
 
-    static inline bool ENABLE_ABC_MODE_SWITCH() { // True: IIR_ABC  False: old method
+    static inline bool DISABLE_ABC_DMA_MODE() { // False(0): Method_DMA  True(1): Method_GPT
         return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) & (1 << 0);
     }
 
@@ -850,8 +850,8 @@ class MSA {
 
 
 
-    uint8_t *_cfp_cfg_common_ptr;
-    uint8_t *_cfp_cfg_other_ptr;
+    uint16_t *_cfp_cfg_common_ptr;
+    uint16_t *_cfp_cfg_other_ptr;
     
   private:
     void writeProcess(uint16_t addr, uint16_t val);

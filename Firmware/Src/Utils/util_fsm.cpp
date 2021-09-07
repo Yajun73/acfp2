@@ -264,7 +264,7 @@ void State_HighPowerUp::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 2); // B016, module state, high power up state
     sys_msa.internal_write_bit(0xb022, 2, 1);
     task_fsm.point(100);
-    imc_abc_mcu.ABC_Mode_Switch(sys_msa.ENABLE_ABC_MODE_SWITCH()? 1: 0);
+    // imc_abc_mcu.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
     app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
     itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
     task_fsm.point(100);
@@ -302,6 +302,9 @@ void State_HighPowerUp::enter(void) {
     oc_cdm.tec.active(true);
     task_fsm.point(120);
 
+    uint16_t vga_dset = (uint16_t)((sys_ddm.ddm_other_inram.vga / 100000.0f) * (float)0xff);
+    imc_abc.vga_base(vga_dset);   
+#if 0
     app::vio::AOUT vga(app::vio::AOUT::ABC_VGA_R);
     // vga.aval(sys_ddm.ddm_other_inram.vga);
     uint8_t vga_try_count = 0;
@@ -319,7 +322,7 @@ void State_HighPowerUp::enter(void) {
         utils::rtos::delay(2);
         vga_try_count++;
     }
-    
+#endif    
     // utils::rtos::delay(50);
     // itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x00);
 
@@ -380,8 +383,9 @@ void State_HighPowerUp::enter(void) {
 
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
     // imc_cdm_drv.squelch_all(true);
+    app::vio::AOUT soa_curr(app::vio::AOUT::ID::SOA_DAC);
+    soa_curr.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
 
-    // imc_abc.setDefaultSettings();
     imc_abc.service(0x3f);
     task_fsm.point(180);
 

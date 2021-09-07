@@ -482,6 +482,7 @@ REG_CALLBACK reg_cb[] = {
 //     {0x9270, cb_9270},
 //     {0x9271, cb_9271},
 //     {0x905F, cb_905F},
+        {0xD44B, cb_D44B},
 };
 
 /****** Register Initializing******/
@@ -2258,43 +2259,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 8);
     // while (itla.wip())
     //     ;  
-
-    // if(sys_msa.ENABLE_ABC_MODE_SWITCH()) {
-    //     // uint8_t pwr;
-    //     // do {            
-    //     //     pwr = itla.read(oc::itla::ITLA::CMD_PWR);
-    //     // } while ((pwr >= 500) && (pwr < 0x8000));
-    //     // // while ((itla.read(oc::itla::ITLA::CMD_PWR) > 500) && (itla.read(oc::itla::ITLA::CMD_PWR) < 0x8000));
-    //     int16_t pwr;
-    //     uint32_t uInt32Value;
-    //     while(1) {
-    //         uInt32Value = itla.read(oc::itla::ITLA::CMD_OOP_R);
-    //         if (uInt32Value == ITLA_RETURN_ERROR) {
-    //             continue;
-    //         }
-    //         pwr = (int16_t)(uInt32Value & 0xFFFF);        
-    //         if (pwr > 500) {
-    //             break;
-    //         }
-    //     }        
-    // }                                  
-    // else {
-    //     while (itla.wip());     // wait itla ready
-    // }
-
-    // wait itla power > 5 dbm, about 2 seconds 666666
-    // int16_t pwr;
-    // uint32_t uInt32Value;
-    // while(1) {
-    //     uInt32Value = itla.read(oc::itla::ITLA::CMD_OOP_R);
-    //     if (uInt32Value == ITLA_RETURN_ERROR) {
-    //         continue;
-    //     }
-    //     pwr = (int16_t)(uInt32Value & 0xFFFF);        
-    //     if (pwr > 500) {
-    //         break;
-    //     }
-    // }        
+    
     utils::rtos::delay(5000);
 
     // app::msa::MSA::internal_write_bit(0x9008, 3, 1);
@@ -2464,11 +2429,9 @@ uint16_t MSA::_v9f02 = 0;
 MSA::MSA() {
     // _cfp_nvr_ptr = (uint8_t *)0x3E000;
     _cfp_nvr_ptr = (uint8_t *)mcu::flash::FLASH::NVR_ADDR_ON_MCU;
-    // _cfp_cfg_common_ptr = (uint8_t *)&app::ddm::DDM::ddm_common_inram;
-    // _cfp_cfg_other_ptr = (uint8_t *)&app::ddm::DDM::ddm_other_inram;
 
-    _cfp_cfg_common_ptr = (uint8_t *)&sys_ddm.ddm_common_inram;
-    _cfp_cfg_other_ptr = (uint8_t *)&sys_ddm.ddm_other_inram;
+    _cfp_cfg_common_ptr = (uint16_t *)&sys_ddm.ddm_common_inram;
+    _cfp_cfg_other_ptr = (uint16_t *)&sys_ddm.ddm_other_inram;
 
     _module_vr1[0xb04c - MODULE_VR1_BASEADDR] =
         0x80; // maximum upgrade block size 128*2 = 256 bytes
@@ -3387,6 +3350,18 @@ uint8_t MSA::fw_download_abort() {
 }
 /***            End of Firmware Upgrade        *****/
 
+/*****            D000 call-back function        *****/
+//vga
+bool cb_D44B(uint16_t val, uint16_t oldVal) {
+    uint16_t d_val = uint16_t((float)val / 100000.0f * 0xff);
+    uint16_t d_oldval = uint16_t((float)oldVal / 100000.0f * 0xff);
+    if(d_oldval != d_val) {
+        if(d_val < (0xff / 10)) { //VGA_BASE MAX = 1/10 * vga_max
+            imc_abc.vga_base(d_val);
+        }   
+    }
+    return true;
+}
 /*****            NVR         *****/
 bool MSA::anyNvrPasswordIsVerified() {
     return sys_msa.userNvrPasswordVerified || sys_msa.vendorNvrPasswordVerified;
@@ -3641,16 +3616,12 @@ void MSA::word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
             }
             break;
         case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
-            // sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] = val;
-            // memcpy((void*)((char*)sys_msa._cfp_cfg_common_ptr + (addr - CFG_COMMON_BASEADDR)*2),
-            //         (uint8_t *)&val, 2);
-            memcpy(&sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], (uint8_t *)&val, 2);
+            sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] = val;
+            // memcpy(&sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], (uint8_t *)&val, 2);
             break;
         case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
-            // sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR] = val;
-            // memcpy((void*)((char*)sys_msa._cfp_cfg_other_ptr + (addr - CFG_OTHER_BASEADDR)*2),
-            //     (uint8_t *)&val, 2);
-            memcpy(&sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], (uint8_t *)&val, 2);
+            sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR] = val;
+            // memcpy(&sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], (uint8_t *)&val, 2);
             break;
         }
     }
@@ -3759,15 +3730,22 @@ void MSA::writeProcess(uint16_t addr, uint16_t val) {
         break;
     case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
         regMask = 0x0000; 
-        memcpy(&finalVal, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
+        // memcpy(&finalVal, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
+        // finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        // memcpy(&sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], (uint8_t *)&finalVal, 2);
+        finalVal = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
-        memcpy(&sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], (uint8_t *)&finalVal, 2);
+        sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] = finalVal;
         break;
     case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
         regMask = 0x0000; 
-        memcpy(&finalVal, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
+        // memcpy(&finalVal, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
+        // finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        // memcpy(&sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], (uint8_t *)&finalVal, 2);
+
+        finalVal = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
-        memcpy(&sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], (uint8_t *)&finalVal, 2);
+        sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR] = finalVal;
         break;
     default:
         break;
@@ -3888,12 +3866,12 @@ uint16_t MSA::read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no c
             }
             break;
         case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
-            // ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
-            memcpy(&ret, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
+            ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
+            // memcpy(&ret, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
             break;
         case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
-            // ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
-            memcpy(&ret, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
+            ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
+            // memcpy(&ret, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
             break;
     }
     return ret;
@@ -4031,12 +4009,12 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         }
         break;
     case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
-        // ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
-        memcpy(&ret, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
+        ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
+        // memcpy(&ret, &sys_msa._cfp_cfg_common_ptr[(addr - CFG_COMMON_BASEADDR)*2], 2);
         break;
     case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
-        // ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
-        memcpy(&ret, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
+        ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
+        // memcpy(&ret, &sys_msa._cfp_cfg_other_ptr[(addr - CFG_OTHER_BASEADDR)*2], 2);
         break;
     }
     sys_msa.cor_sub(addr, regType);

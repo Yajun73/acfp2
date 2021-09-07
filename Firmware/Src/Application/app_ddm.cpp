@@ -1207,7 +1207,7 @@ void DDM::store_cfg_common_to_exflash() {
     utils::debug::printf("common params size = %d\n", struct_len);
 #endif
     s25fl064.erase_sector(bd::flash::S25FL064::CFG_ADDR_COMMON / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(bd::flash::S25FL064::CFG_ADDR_COMMON, sys_msa._cfp_cfg_common_ptr, struct_len);
+    s25fl064.program(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, struct_len);
 #ifdef DEBUG
     utils::debug::printf("common params store completed\n");
 #endif
@@ -1259,7 +1259,7 @@ void DDM::store_cfg_other_to_exflash() {
 #endif
     uint32_t startAddr = getOtherStartAddr();
     s25fl064.erase_sector(startAddr / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(startAddr, sys_msa._cfp_cfg_other_ptr, struct_len);
+    s25fl064.program(startAddr, (uint8_t *)&ddm_other_inram, struct_len);
 #ifdef DEBUG
     utils::debug::printf("other params store completed\n");
 #endif
