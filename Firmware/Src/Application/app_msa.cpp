@@ -800,9 +800,9 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
 }
 
 bool cb_900B(uint16_t val, uint16_t oldVal) {
-    if (!sys_msa.vendorNvrPasswordVerified) {
-        return false;
-    }
+    // if (!sys_msa.vendorNvrPasswordVerified) {
+    //     return false;
+    // }
     if(!task_fsm.is_LowPwr()){
         app::msa::MSA::write_command_error(0x900B, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x900B, oldVal);
