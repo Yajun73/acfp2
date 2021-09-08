@@ -1057,16 +1057,18 @@ void DDM::initializeCommon() {
 }
 
 
-uint32_t DDM::getOtherStartAddr() {
-    uint32_t startAddr;
-    if (ddm_common_inram.dsp_mode < ec::dsp::dsp_mode::MODE_MAX) {
-        startAddr = bd::flash::S25FL064::mode2addr[ddm_common_inram.dsp_mode];
-        if (startAddr != 0xffff) {   //reserved
-            return startAddr;
-        }
-    } 
-    return bd::flash::S25FL064::CFG_ADDR_C_200G_QPSK;
-}
+// uint32_t DDM::getOtherStartAddr() {
+//     uint32_t startAddr;
+//     if (ddm_common_inram.dsp_mode < ec::dsp::dsp_mode::MODE_MAX) {
+//         // startAddr = bd::flash::S25FL064::mode2addr[ddm_common_inram.dsp_mode];
+//         // if (startAddr != 0xffff) {   //reserved
+//         //     return startAddr;
+//         // }
+//         startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
+//         return startAddr;
+//     } 
+//     return bd::flash::S25FL064::CFG_ADDR_C_200G_QPSK;
+// }
 
 
 void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
@@ -1228,7 +1230,7 @@ void DDM::load_cfg_other_to_mcu_ram() {
     // update value if downloaded
     if(sys_ddm.cfgNewTableDownloaded) {
         memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
-        uint32_t startAddr = getOtherStartAddr();
+        uint32_t startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
         s25fl064.read(startAddr, (uint8_t *)&ddm_other_inram, sizeof(DDM_OTHER_V1));
         #if 0
         DDM_OTHER_V1 *ddm_other_ram_ptr = &ddm_other_inram; 
@@ -1258,7 +1260,7 @@ void DDM::store_cfg_other_to_exflash() {
 #ifdef DEBUG
     utils::debug::printf("other params size = %d\n", struct_len);
 #endif
-    uint32_t startAddr = getOtherStartAddr();
+    uint32_t startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
     s25fl064.erase_sector(startAddr / bd::flash::S25FL064::SECTOR_SIZE);
     s25fl064.program(startAddr, (uint8_t *)&ddm_other_inram, struct_len);
 #ifdef DEBUG
@@ -1339,6 +1341,7 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
         app::msa::init_900B();
     }
     if (overwrite_all) {
+        app::msa::init_9000();
         app::msa::init_9001();
         app::msa::init_9002();
         app::msa::init_9003();

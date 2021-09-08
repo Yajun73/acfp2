@@ -275,7 +275,7 @@ class DDM {
     void initializeOther(bool overwrite_all, bool overwrite_900b);
     void loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b);
 
-    uint32_t getOtherStartAddr();
+    // uint32_t getOtherStartAddr();
     void load_cfg_nvr_to_mcu_rom();
     void load_cfg_common_to_mcu_ram();
     void load_cfg_other_to_mcu_ram();

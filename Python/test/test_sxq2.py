@@ -867,8 +867,8 @@ if __name__ == '__main__':
     # cdm_rw_test()
     # high_powerup_test()
     # eq_balance_test()
-    test_adc()
-    # high_powerup_test_log(mode=1)
+    # test_adc()
+    high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
     apc_tuning_enable = 0
     abc_tuning_enable = 0

@@ -163,6 +163,7 @@ bool cb_D44B(uint16_t val, uint16_t oldVal);
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
 
+void init_9000();
 void init_9001();
 void init_9002();
 void init_9003();

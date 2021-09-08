@@ -60,6 +60,12 @@ namespace flash {
 using U32 = uint32_t;
 using U8 = uint8_t;
 
+typedef struct
+{
+    ec::dsp::dsp_mode mode; 
+    uint32_t cfg_addr;
+} MODE2CFGADDR;
+
 class S25FL064 {
   public:
 
@@ -136,53 +142,36 @@ class S25FL064 {
     static constexpr U32 CFG_ADDR_D_300G_8QAM_OpenRoadm = 0x510000; 
     static constexpr U32 CFG_ADDR_D_400G_16QAM_OpenRoadm = 0x511000;
 
-    static constexpr U32 mode2addr[ec::dsp::dsp_mode::MODE_MAX] = {
-        CFG_ADDR_C_200G_QPSK,                   // CANOPUS_MODE_200G_QPSK = 0,
-        CFG_ADDR_C_200G_16QAM_PS,               // CANOPUS_MODE_200G_16QAM_PS,
-        CFG_ADDR_C_400G_16QAM_SDFEC,            // CANOPUS_MODE_400G_16QAM_SDFEC,
-        CFG_ADDR_C_400G_16QAMps_67Gbd,          // CANOPUS_MODE_400G_16QAMps_67Gbd,
-        CFG_ADDR_C_400G_16QAMps_69Gbd,          // CANOPUS_MODE_400G_16QAMps_69Gbd,
-        CFG_ADDR_C_400G_16QAM_ZR_400GE,         // CANOPUS_CFG_ADDR_C_400G_16QAM_ZR_400GE, 
-        CFG_ADDR_C_400G_16QAM_ZR_4x100GE,       // CANOPUS_CFG_ADDR_C_400G_16QAM_ZR_4x100GE, = 6
-        0xffff,                                 //Reserved  7
-        0xffff,                                 //Reserved  8
-        0xffff,                                 //Reserved  9
-        0xffff,                                 //Reserved  10
-        0xffff,                                 //Reserved  11
-        0xffff,                                 //Reserved  12
-        0xffff,                                 //Reserved  13
-        0xffff,                                 //Reserved  14
-        0xffff,                                 //Reserved  15
-        CFG_ADDR_D_400G_16QAM_ZR,               // DENEB_MODE_400G_16QAM_ZR = 16,
-        CFG_ADDR_D_100G_QPSK_OpenZR_Plus,       // DENEB_MODE_100G_QPSK_OpenZR_Plus,
-        CFG_ADDR_D_200G_QPSK_OpenZR_Plus,       // DENEB_MODE_200G_QPSK_OpenZR_Plus,
-        CFG_ADDR_D_300G_8QAM_OpenZR_Plus,       // DENEB_MODE_300G_8QAM_OpenZR_Plus,
-        CFG_ADDR_D_400G_16QAM_OpenZR_Plus,      // DENEB_MODE_400G_16QAM_OpenZR_Plus,
-        CFG_ADDR_D_100G_QPSK_OpenRoadm,         // DENEB_MODE_100G_QPSK_OpenRoadm,
-        CFG_ADDR_D_200G_16QAM_OpenRoadm,        // DENEB_MODE_200G_16QAM_OpenRoadm,
-        CFG_ADDR_D_200G_QPSK_OpenRoadm,         // DENEB_MODE_200G_QPSK_OpenRoadm,
-        CFG_ADDR_D_300G_8QAM_OpenRoadm,         // DENEB_MODE_300G_8QAM_OpenRoadm,
-        CFG_ADDR_D_400G_16QAM_OpenRoadm,        // DENEB_MODE_400G_16QAM_OpenRoadm,  25
-    };
+    // static constexpr U32 mode2addr[ec::dsp::dsp_mode::MODE_MAX] = {
+    //     CFG_ADDR_C_200G_QPSK,                   // CANOPUS_MODE_200G_QPSK = 0,
+    //     CFG_ADDR_C_200G_16QAM_PS,               // CANOPUS_MODE_200G_16QAM_PS,
+    //     CFG_ADDR_C_400G_16QAM_SDFEC,            // CANOPUS_MODE_400G_16QAM_SDFEC,
+    //     CFG_ADDR_C_400G_16QAMps_67Gbd,          // CANOPUS_MODE_400G_16QAMps_67Gbd,
+    //     CFG_ADDR_C_400G_16QAMps_69Gbd,          // CANOPUS_MODE_400G_16QAMps_69Gbd,
+    //     CFG_ADDR_C_400G_16QAM_ZR_400GE,         // CANOPUS_CFG_ADDR_C_400G_16QAM_ZR_400GE, 
+    //     CFG_ADDR_C_400G_16QAM_ZR_4x100GE,       // CANOPUS_CFG_ADDR_C_400G_16QAM_ZR_4x100GE, = 6
+    //     0xffff,                                 //Reserved  7
+    //     0xffff,                                 //Reserved  8
+    //     0xffff,                                 //Reserved  9
+    //     0xffff,                                 //Reserved  10
+    //     0xffff,                                 //Reserved  11
+    //     0xffff,                                 //Reserved  12
+    //     0xffff,                                 //Reserved  13
+    //     0xffff,                                 //Reserved  14
+    //     0xffff,                                 //Reserved  15
+    //     CFG_ADDR_D_400G_16QAM_ZR,               // DENEB_MODE_400G_16QAM_ZR = 16,
+    //     CFG_ADDR_D_100G_QPSK_OpenZR_Plus,       // DENEB_MODE_100G_QPSK_OpenZR_Plus,
+    //     CFG_ADDR_D_200G_QPSK_OpenZR_Plus,       // DENEB_MODE_200G_QPSK_OpenZR_Plus,
+    //     CFG_ADDR_D_300G_8QAM_OpenZR_Plus,       // DENEB_MODE_300G_8QAM_OpenZR_Plus,
+    //     CFG_ADDR_D_400G_16QAM_OpenZR_Plus,      // DENEB_MODE_400G_16QAM_OpenZR_Plus,
+    //     CFG_ADDR_D_100G_QPSK_OpenRoadm,         // DENEB_MODE_100G_QPSK_OpenRoadm,
+    //     CFG_ADDR_D_200G_16QAM_OpenRoadm,        // DENEB_MODE_200G_16QAM_OpenRoadm,
+    //     CFG_ADDR_D_200G_QPSK_OpenRoadm,         // DENEB_MODE_200G_QPSK_OpenRoadm,
+    //     CFG_ADDR_D_300G_8QAM_OpenRoadm,         // DENEB_MODE_300G_8QAM_OpenRoadm,
+    //     CFG_ADDR_D_400G_16QAM_OpenRoadm,        // DENEB_MODE_400G_16QAM_OpenRoadm,  25
+    // };
 
-// enum dsp_mode { CANOPUS_MODE_200G_QPSK = 0,
-//                 CANOPUS_MODE_200G_16QAM_PS,
-//                 CANOPUS_MODE_400G_16QAM_SDFEC,
-//                 CANOPUS_MODE_400G_16QAMps_67Gbd,
-//                 CANOPUS_MODE_400G_16QAMps_69Gbd,
-//                 CANOPUS_MODE_400G_16QAM_ZR, 
-//                 CANOPUS_MODE_400G_16QAM_ZR_Plus,
-//                 DENEB_MODE_400G_16QAM_ZR = 16,
-//                 DENEB_MODE_100G_QPSK_OpenZR_Plus,
-//                 DENEB_MODE_200G_QPSK_OpenZR_Plus,
-//                 DENEB_MODE_300G_8QAM_OpenZR_Plus,
-//                 DENEB_MODE_400G_16QAM_OpenZR_Plus,
-//                 DENEB_MODE_100G_QPSK_OpenRoadm,
-//                 DENEB_MODE_200G_16QAM_OpenRoadm,
-//                 DENEB_MODE_200G_QPSK_OpenRoadm,
-//                 DENEB_MODE_300G_8QAM_OpenRoadm,
-//                 DENEB_MODE_400G_16QAM_OpenRoadm,
-//                 };
+
 
     // log 
 #if HAS_LOGGER
@@ -253,7 +242,7 @@ class S25FL064 {
     bool check_nvr_crc();
     void msa_upgrade_flags_write(uint8_t val);
     void sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 sector_start_addr, U32 max_num);
-
+    uint32_t get_mode_cfg_address(ec::dsp::dsp_mode mode);
     uint32_t crc32(uint32_t start_addr, size_t len);
 
     S25FL064(mcu::spi::SPI_BasicMaster &, utils::rtos::mutex &, mcu::gpio::ID );

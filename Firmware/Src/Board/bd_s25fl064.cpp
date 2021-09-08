@@ -52,6 +52,28 @@
 namespace bd {
 namespace flash {
 
+MODE2CFGADDR mode_cfg_addr[] ={
+    {ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS, bd::flash::S25FL064::CFG_ADDR_C_200G_QPSK},
+    {ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS, bd::flash::S25FL064::CFG_ADDR_C_200G_16QAM_PS},
+    {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAM_SDFEC},
+    {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAMps_67Gbd},
+    {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAMps_69Gbd},
+    {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAM_ZR_400GE},
+    {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAM_ZR_4x100GE},
+
+    {ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_ZR, bd::flash::S25FL064::CFG_ADDR_D_400G_16QAM_ZR},
+    {ec::dsp::dsp_mode::DENEB_MODE_100G_QPSK_OpenZR_Plus, bd::flash::S25FL064::CFG_ADDR_D_100G_QPSK_OpenZR_Plus},
+    {ec::dsp::dsp_mode::DENEB_MODE_200G_QPSK_OpenZR_Plus, bd::flash::S25FL064::CFG_ADDR_D_200G_QPSK_OpenZR_Plus},
+    {ec::dsp::dsp_mode::DENEB_MODE_300G_8QAM_OpenZR_Plus, bd::flash::S25FL064::CFG_ADDR_D_300G_8QAM_OpenZR_Plus},
+    {ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenZR_Plus, bd::flash::S25FL064::CFG_ADDR_D_400G_16QAM_OpenZR_Plus},
+    {ec::dsp::dsp_mode::DENEB_MODE_100G_QPSK_OpenRoadm, bd::flash::S25FL064::CFG_ADDR_D_100G_QPSK_OpenRoadm},
+    {ec::dsp::dsp_mode::DENEB_MODE_200G_16QAM_OpenRoadm, bd::flash::S25FL064::CFG_ADDR_D_200G_16QAM_OpenRoadm},
+    {ec::dsp::dsp_mode::DENEB_MODE_200G_QPSK_OpenRoadm, bd::flash::S25FL064::CFG_ADDR_D_200G_QPSK_OpenRoadm},
+    {ec::dsp::dsp_mode::DENEB_MODE_300G_8QAM_OpenRoadm, bd::flash::S25FL064::CFG_ADDR_D_300G_8QAM_OpenRoadm},
+    {ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenRoadm, bd::flash::S25FL064::CFG_ADDR_D_400G_16QAM_OpenRoadm},
+};
+
+
 S25FL064::S25FL064(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::ID cs_id) : _spi{spi}, _mutex{mutex}, _cs{cs_id}{}
 
 bool S25FL064::erase_sector(U32 index) {
@@ -349,7 +371,19 @@ uint32_t S25FL064::get_fw_stored_address() {
         return DSP_FW_START_ADDR_2ND;
     }
 }
-
+uint32_t S25FL064::get_mode_cfg_address(ec::dsp::dsp_mode mode) {
+#if !HAS_S25FL064
+    return 0;
+#endif
+    if (mode < ec::dsp::dsp_mode::MODE_MAX) {
+        for (int i = 0; i < (sizeof(mode_cfg_addr) / sizeof(MODE2CFGADDR)); i++) {
+            if (mode == mode_cfg_addr[i].mode) {
+                return mode_cfg_addr[i].cfg_addr;
+            }
+        }
+    }
+    return mode_cfg_addr[0].cfg_addr;   //default mode
+}
 bool S25FL064::erase_stored_fw_image(uint32_t siz) {
 #if !HAS_S25FL064
     return 0;

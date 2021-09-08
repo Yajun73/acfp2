@@ -507,6 +507,11 @@ uint8_t get_max_unused_channel() {
     }
 }
 #endif
+
+void init_9000() {
+    MSA::internal_write(0x9000, sys_msa.vendorNvrPasswordVerified << 0);
+}
+
 void init_9001() {
     uint16_t ret = sys_ddm.ddm_common_inram.dsp_type;  // 0: Canopus 1: Deneb
     MSA::internal_write(0x9001, ret);
@@ -609,7 +614,7 @@ void restore_from_b410(int16_t val) {
 
 /******* Call-Back Function *******/
 bool cb_9000(uint16_t val, uint16_t oldVal) {
-if (!sys_msa.vendorNvrPasswordVerified) {
+    if (!sys_msa.vendorNvrPasswordVerified) {
         return false;
     }
     
@@ -805,13 +810,15 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
     }
     uint16_t dsp_mode_val = ((val >>0) & 0xff);
     if(sys_ddm.ddm_common_inram.dsp_mode != dsp_mode_val) { //change dsp-mode
-       sys_ddm.ddm_common_inram.dsp_mode = dsp_mode_val;
-       sys_ddm.initializeOther(true, false);// re-initialize ram-params and regs ,except 900B
+         sys_ddm.ddm_common_inram.dsp_mode = dsp_mode_val;
+        // sys_ddm.initializeCommon();                      // re-initialize ram-params and regs
+        sys_ddm.initializeOther(true, false);            // re-initialize ram-params and regs ,except 900B
     }
     uint16_t val_set = 0;
     val_set |= ((sys_ddm.ddm_common_inram.dsp_mode & 0xff) << 0);
     val_set |= ((sys_ddm.ddm_other_inram.lrx_osr & 0x3) << 8);
     val_set |= ((sys_ddm.ddm_other_inram.ltx_osr & 0x3) << 10);
+
     if(sys_ddm.is_above_200G()) {
         sys_ddm.ddm_other_inram.host_modulation = 0;   //only pam4
     } else {
@@ -820,7 +827,9 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
     val_set |= ((sys_ddm.ddm_other_inram.host_modulation & 0xf) << 12);
 
     MSA::internal_write(0x900B, val_set);
+    return true;
 }
+
 bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
     uint8_t lpbk_mode = val & 0xfff;
     uint8_t lpbk_mode_old = oldVal & 0xfff;
@@ -3957,6 +3966,9 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         ret = sys_ddbg._regs[addr - BULK1_DATA_VR_BASEADDR + BULK_DATA_REDEFINE_OFFSET];
         break;
     case REG_TYPE::VENDOR_PRIVATE /* value */:
+        // if (addr == 0x9000){
+        //     return sys_msa.vendorNvrPasswordVerified << 0;
+        // }
 #if 1    
 
         if (addr == 0x905E || addr == 0x900E ) {
