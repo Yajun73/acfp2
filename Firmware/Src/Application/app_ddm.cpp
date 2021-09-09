@@ -268,12 +268,12 @@ float DDM::get_voa_by_target(float x_dbm) {
     }
     return output;
 #endif
-    return 3.5f;
+    return 4.0f;
 }
 
 float DDM::getDDMTxPower() {
     app::vio::AIN tx_adc(app::vio::AIN::ID::TX_MPD_DC_ADC);
-    auto dbm = ddm_common_inram.txK * tx_adc.dval() + ddm_common_inram.txB;
+    float dbm = (float) (ddm_common_inram.txK * tx_adc.dval() + ddm_common_inram.txB);
     if (task_fsm.is_TxTurnOnOrAbove_MSA()) {
         sys_msa.internal_write(0xB4A0, (int16_t)(dbm * 100));
         sys_msa.internal_write(0xB330, (int16_t)(dbm * 100));

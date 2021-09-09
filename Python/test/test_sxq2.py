@@ -52,7 +52,7 @@ log = Log(b)
 flash = Flash(b)
 log=Log(b)
 imc=IMC(b)
-
+apc = APC(b)
 result_tuning = {}
 
 """
@@ -77,6 +77,7 @@ from chameleon.imc import IMC
 from chameleon.cdm import CDM
 from chameleon.itla import ITLA
 from chameleon.abc import ABC
+from chameleon.apc import APC
 
 b = Broker()
 b.port='COM3'

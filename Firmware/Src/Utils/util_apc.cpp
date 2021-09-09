@@ -166,7 +166,7 @@ APC::APC()
     // gain(0.05, 0.0, 0.0);
     // gain(0.03, 0.0, 0.0);
     gain(0.025, 0.015, 0.0);
-    integral_range(-0.0, 0.0);
+    integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
 }
 
