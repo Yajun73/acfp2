@@ -387,18 +387,6 @@ void State_HighPowerUp::enter(void) {
     app::msa::MSA::internal_write_bit(0x9009, 1, 1);
 
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
-    // imc_cdm_drv.squelch_all(true);
-    app::vio::AOUT soa_curr(app::vio::AOUT::ID::SOA_DAC);
-    soa_curr.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
-
-    imc_abc.service(0x3f);
-    task_fsm.point(180);
-
-    dsp_canopus.dsp_bring_up();
-    task_fsm.point(200);
-
-    oc_cdm.tec.wait_tec_reach_target(30000, true); 
-    task_fsm.point(210);
 
     imc_cdm_drv.drv_type(); //recognize driver type
     sys_msa.internal_write(0x927E, oc_cdm.drvType);
@@ -413,6 +401,21 @@ void State_HighPowerUp::enter(void) {
         imc_cdm_drv.peakctl(idx, sys_ddm.ddm_other_inram.PeakControl);
         utils::rtos::delay(50);
     }
+
+    // imc_cdm_drv.squelch_all(true);
+    app::vio::AOUT soa_curr(app::vio::AOUT::ID::SOA_DAC);
+    soa_curr.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
+
+    imc_abc.service(0x3f);
+    task_fsm.point(180);
+
+    dsp_canopus.dsp_bring_up();
+    task_fsm.point(200);
+
+    oc_cdm.tec.wait_tec_reach_target(30000, true); 
+    task_fsm.point(210);
+
+    
     task_fsm.point(220);    
     // imc_cdm_drv.squelch_all(true);
 
@@ -422,7 +425,7 @@ void State_HighPowerUp::enter(void) {
     }
 
     uint64_t lastTime = sys_hrc.current();
-    // app::msa::MSA::wait_abc_is_ready(60);
+    app::msa::MSA::wait_abc_is_ready(60);
     task_fsm.point(230);
 
     sys_msa.internal_write(0x9007, 0);

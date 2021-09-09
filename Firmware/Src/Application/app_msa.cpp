@@ -2256,14 +2256,14 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
 
     imc_abc.service(0);
 
-    utils::imc::IMC_CDM_DRV imc_cdm_drv;
-    imc_cdm_drv.squelch_all(true);
+    // utils::imc::IMC_CDM_DRV imc_cdm_drv;
+    // imc_cdm_drv.squelch_all(true);
 
-    app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
-    itla_dis.state(app::vio::DIO::State::LOW);
+    // app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
+    // itla_dis.state(app::vio::DIO::State::LOW);
     // app::msa::MSA::internal_write_bit(0x9008, 3, 0);
     cb_B400_sub(regval, oldVal);
-    itla_dis.state(app::vio::DIO::State::HIGH);
+    // itla_dis.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(50);
     itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 8);
     // while (itla.wip())
@@ -2292,7 +2292,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     // app::msa::MSA::wait_abc_is_ready(90); // old is 60
     app::msa::MSA::wait_itla_abc_is_ready(90); // old is 60
 
-    imc_cdm_drv.squelch_all(false);
+    // imc_cdm_drv.squelch_all(false);
 
     if (task_fsm.is_Ready()) {
         apc.target(apc.target());

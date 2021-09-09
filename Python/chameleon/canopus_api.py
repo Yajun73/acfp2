@@ -22,12 +22,12 @@ class ArgHeader:
 class CanopusApi:
     def check_response(self, apiResponse, rsp):#add by hao
         pass
-
+      
     def __init__(self, com):
         self.com = com
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
-        self.api_hash = [0x50,0x70,0x2,0xa,0x73,0x1c,0x2,0xa0,0x39,0x84,0xa9,0x45]    # 5070020a731c02a03984a945cd09cb4564c70bb1
+        self.api_hash = [0x18,0x99,0xc,0x6f,0xb8,0xc7,0x1f,0x16,0x25,0x3,0xea,0xde]    # 18990c6fb8c71f162503eade17a328fd12399fe1
 
     def enable_fw_support(self, support):
         self.check_response = support.check_response
@@ -1717,6 +1717,90 @@ class CanopusApi:
         self.add_api_exec_cb()
         return apiResponse
 
+    def SetEthernetAlarmsToGpio (self, gpio_id, channel, alarms_direction, alarms_select, operation, enable):
+        #Default header
+        header=ArgHeader()
+        header.Length = 16
+        header.Command = 0x2B5
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*16
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = gpio_id>>0
+        # assert: (x < 42)
+        command_array[9] = channel>>0
+        # assert: (x >= 0 && x <= 4)
+        command_array[10] = alarms_direction>>0
+        # assert: (x >= 1 && x <= 2)
+        command_array[11] = alarms_select>>0
+        command_array[12] = operation>>0
+        # assert: (x < 2)
+        command_array[13] = enable>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetEthernetAlarmsToGpio)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetEthernetAlarmsToGpio (self, gpio_id):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2B6
+        header.Tag = 0
+        header.MaxResponse = 12
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = gpio_id>>0
+        # assert: (x < 42)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'channel' : (response[4] & 0xFF),
+             'alarms_direction' : (response[5] & 0xFF),
+             'alarms_select' : (response[6] & 0xFF),
+             'operation' : (response[7] & 0xFF),
+             'enable' : (response[8] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetEthernetAlarmsToGpio)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def SetTransceiverMode (self, reserved_0, line_fec, pilot_symbol_separation, line_shaping, line_modulation, bcd_mode, ltx_osr, lrx_osr, reserved_1, signal_type, line_mapping, host_modulation):
         #Default header
         header=ArgHeader()
@@ -1739,7 +1823,7 @@ class CanopusApi:
         command_array[8] = reserved_0>>0
         # assert: (x >= 0 && x <= 2) || (x >= 4 && x <= 9)
         command_array[9] = line_fec>>0
-        # assert: (x >= 0 && x <= 9)
+        # assert: (x >= 0 && x <= 9) || (x == 14) || (x == 15)
         command_array[10] = pilot_symbol_separation>>0
         command_array[11] = line_shaping>>0
         command_array[12] = line_modulation>>0
@@ -4160,6 +4244,229 @@ class CanopusApi:
         self.add_api_exec_cb()
         return apiResponse
 
+    def GetOtnOhpSinkMsiConsequentActionConfig (self, channel, map_level):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2A7
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 4)
+        command_array[9] = map_level>>0
+        # assert: (x >= 0 && x <= 3)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'msim_ca_enable' : (response[4] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetOtnOhpSinkMsiConsequentActionConfig)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def SetOtnOhpSinkMsiConsequentActionConfig (self, channel, map_level, msim_ca_enable):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2A6
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 4)
+        command_array[9] = map_level>>0
+        # assert: (x >= 0 && x <= 3)
+        command_array[10] = msim_ca_enable>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetOtnOhpSinkMsiConsequentActionConfig)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetOtnOhpSinkCsfConsequentActionConfig (self, channel):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2A4
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 4)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'csf_ca_enable' : (response[4] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetOtnOhpSinkCsfConsequentActionConfig)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def SetOtnOhpSinkCsfConsequentActionConfig (self, channel, csf_ca_enable):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2A5
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 4)
+        command_array[9] = csf_ca_enable>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetOtnOhpSinkCsfConsequentActionConfig)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def SetOtnOtucAis (self, direction, otuc_ais_enable):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2AE
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = direction>>0
+        # assert: (x >= 1 && x <= 2)
+        command_array[9] = otuc_ais_enable>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetOtnOtucAis)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetOtnOtucAis (self, direction):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2AF
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = direction>>0
+        # assert: (x >= 1 && x <= 2)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'otuc_ais_enable' : (response[4] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetOtnOtucAis)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def SetOverrideDefaultConfig (self, param_index, value):
         #Default header
         header=ArgHeader()
@@ -5357,6 +5664,42 @@ class CanopusApi:
         self.add_api_exec_cb()
         return apiResponse
 
+    def GetLineEgressLaneAnalogAttenuation (self, lane):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2AD
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = lane>>0
+        # assert: (x >= 0 && x <= 3)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'attenuation' : (response[4] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetLineEgressLaneAnalogAttenuation)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def GetLineSymbolRate (self, ):
         #Default header
         header=ArgHeader()
@@ -5389,6 +5732,677 @@ class CanopusApi:
              'line_egress_symbol_rate' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
         }
         self.check_response(apiResponse, CanopusApi.GetLineSymbolRate)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def SetLTxFilter (self, coeffs, polarization):
+        #Default header
+        header=ArgHeader()
+        header.Length = 492
+        header.Command = 0x2A8
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*492
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = coeffs[0]>>0
+        command_array[9] = coeffs[0]>>8
+        command_array[10] = coeffs[0]>>16
+        command_array[11] = coeffs[0]>>24
+        command_array[12] = coeffs[1]>>0
+        command_array[13] = coeffs[1]>>8
+        command_array[14] = coeffs[1]>>16
+        command_array[15] = coeffs[1]>>24
+        command_array[16] = coeffs[2]>>0
+        command_array[17] = coeffs[2]>>8
+        command_array[18] = coeffs[2]>>16
+        command_array[19] = coeffs[2]>>24
+        command_array[20] = coeffs[3]>>0
+        command_array[21] = coeffs[3]>>8
+        command_array[22] = coeffs[3]>>16
+        command_array[23] = coeffs[3]>>24
+        command_array[24] = coeffs[4]>>0
+        command_array[25] = coeffs[4]>>8
+        command_array[26] = coeffs[4]>>16
+        command_array[27] = coeffs[4]>>24
+        command_array[28] = coeffs[5]>>0
+        command_array[29] = coeffs[5]>>8
+        command_array[30] = coeffs[5]>>16
+        command_array[31] = coeffs[5]>>24
+        command_array[32] = coeffs[6]>>0
+        command_array[33] = coeffs[6]>>8
+        command_array[34] = coeffs[6]>>16
+        command_array[35] = coeffs[6]>>24
+        command_array[36] = coeffs[7]>>0
+        command_array[37] = coeffs[7]>>8
+        command_array[38] = coeffs[7]>>16
+        command_array[39] = coeffs[7]>>24
+        command_array[40] = coeffs[8]>>0
+        command_array[41] = coeffs[8]>>8
+        command_array[42] = coeffs[8]>>16
+        command_array[43] = coeffs[8]>>24
+        command_array[44] = coeffs[9]>>0
+        command_array[45] = coeffs[9]>>8
+        command_array[46] = coeffs[9]>>16
+        command_array[47] = coeffs[9]>>24
+        command_array[48] = coeffs[10]>>0
+        command_array[49] = coeffs[10]>>8
+        command_array[50] = coeffs[10]>>16
+        command_array[51] = coeffs[10]>>24
+        command_array[52] = coeffs[11]>>0
+        command_array[53] = coeffs[11]>>8
+        command_array[54] = coeffs[11]>>16
+        command_array[55] = coeffs[11]>>24
+        command_array[56] = coeffs[12]>>0
+        command_array[57] = coeffs[12]>>8
+        command_array[58] = coeffs[12]>>16
+        command_array[59] = coeffs[12]>>24
+        command_array[60] = coeffs[13]>>0
+        command_array[61] = coeffs[13]>>8
+        command_array[62] = coeffs[13]>>16
+        command_array[63] = coeffs[13]>>24
+        command_array[64] = coeffs[14]>>0
+        command_array[65] = coeffs[14]>>8
+        command_array[66] = coeffs[14]>>16
+        command_array[67] = coeffs[14]>>24
+        command_array[68] = coeffs[15]>>0
+        command_array[69] = coeffs[15]>>8
+        command_array[70] = coeffs[15]>>16
+        command_array[71] = coeffs[15]>>24
+        command_array[72] = coeffs[16]>>0
+        command_array[73] = coeffs[16]>>8
+        command_array[74] = coeffs[16]>>16
+        command_array[75] = coeffs[16]>>24
+        command_array[76] = coeffs[17]>>0
+        command_array[77] = coeffs[17]>>8
+        command_array[78] = coeffs[17]>>16
+        command_array[79] = coeffs[17]>>24
+        command_array[80] = coeffs[18]>>0
+        command_array[81] = coeffs[18]>>8
+        command_array[82] = coeffs[18]>>16
+        command_array[83] = coeffs[18]>>24
+        command_array[84] = coeffs[19]>>0
+        command_array[85] = coeffs[19]>>8
+        command_array[86] = coeffs[19]>>16
+        command_array[87] = coeffs[19]>>24
+        command_array[88] = coeffs[20]>>0
+        command_array[89] = coeffs[20]>>8
+        command_array[90] = coeffs[20]>>16
+        command_array[91] = coeffs[20]>>24
+        command_array[92] = coeffs[21]>>0
+        command_array[93] = coeffs[21]>>8
+        command_array[94] = coeffs[21]>>16
+        command_array[95] = coeffs[21]>>24
+        command_array[96] = coeffs[22]>>0
+        command_array[97] = coeffs[22]>>8
+        command_array[98] = coeffs[22]>>16
+        command_array[99] = coeffs[22]>>24
+        command_array[100] = coeffs[23]>>0
+        command_array[101] = coeffs[23]>>8
+        command_array[102] = coeffs[23]>>16
+        command_array[103] = coeffs[23]>>24
+        command_array[104] = coeffs[24]>>0
+        command_array[105] = coeffs[24]>>8
+        command_array[106] = coeffs[24]>>16
+        command_array[107] = coeffs[24]>>24
+        command_array[108] = coeffs[25]>>0
+        command_array[109] = coeffs[25]>>8
+        command_array[110] = coeffs[25]>>16
+        command_array[111] = coeffs[25]>>24
+        command_array[112] = coeffs[26]>>0
+        command_array[113] = coeffs[26]>>8
+        command_array[114] = coeffs[26]>>16
+        command_array[115] = coeffs[26]>>24
+        command_array[116] = coeffs[27]>>0
+        command_array[117] = coeffs[27]>>8
+        command_array[118] = coeffs[27]>>16
+        command_array[119] = coeffs[27]>>24
+        command_array[120] = coeffs[28]>>0
+        command_array[121] = coeffs[28]>>8
+        command_array[122] = coeffs[28]>>16
+        command_array[123] = coeffs[28]>>24
+        command_array[124] = coeffs[29]>>0
+        command_array[125] = coeffs[29]>>8
+        command_array[126] = coeffs[29]>>16
+        command_array[127] = coeffs[29]>>24
+        command_array[128] = coeffs[30]>>0
+        command_array[129] = coeffs[30]>>8
+        command_array[130] = coeffs[30]>>16
+        command_array[131] = coeffs[30]>>24
+        command_array[132] = coeffs[31]>>0
+        command_array[133] = coeffs[31]>>8
+        command_array[134] = coeffs[31]>>16
+        command_array[135] = coeffs[31]>>24
+        command_array[136] = coeffs[32]>>0
+        command_array[137] = coeffs[32]>>8
+        command_array[138] = coeffs[32]>>16
+        command_array[139] = coeffs[32]>>24
+        command_array[140] = coeffs[33]>>0
+        command_array[141] = coeffs[33]>>8
+        command_array[142] = coeffs[33]>>16
+        command_array[143] = coeffs[33]>>24
+        command_array[144] = coeffs[34]>>0
+        command_array[145] = coeffs[34]>>8
+        command_array[146] = coeffs[34]>>16
+        command_array[147] = coeffs[34]>>24
+        command_array[148] = coeffs[35]>>0
+        command_array[149] = coeffs[35]>>8
+        command_array[150] = coeffs[35]>>16
+        command_array[151] = coeffs[35]>>24
+        command_array[152] = coeffs[36]>>0
+        command_array[153] = coeffs[36]>>8
+        command_array[154] = coeffs[36]>>16
+        command_array[155] = coeffs[36]>>24
+        command_array[156] = coeffs[37]>>0
+        command_array[157] = coeffs[37]>>8
+        command_array[158] = coeffs[37]>>16
+        command_array[159] = coeffs[37]>>24
+        command_array[160] = coeffs[38]>>0
+        command_array[161] = coeffs[38]>>8
+        command_array[162] = coeffs[38]>>16
+        command_array[163] = coeffs[38]>>24
+        command_array[164] = coeffs[39]>>0
+        command_array[165] = coeffs[39]>>8
+        command_array[166] = coeffs[39]>>16
+        command_array[167] = coeffs[39]>>24
+        command_array[168] = coeffs[40]>>0
+        command_array[169] = coeffs[40]>>8
+        command_array[170] = coeffs[40]>>16
+        command_array[171] = coeffs[40]>>24
+        command_array[172] = coeffs[41]>>0
+        command_array[173] = coeffs[41]>>8
+        command_array[174] = coeffs[41]>>16
+        command_array[175] = coeffs[41]>>24
+        command_array[176] = coeffs[42]>>0
+        command_array[177] = coeffs[42]>>8
+        command_array[178] = coeffs[42]>>16
+        command_array[179] = coeffs[42]>>24
+        command_array[180] = coeffs[43]>>0
+        command_array[181] = coeffs[43]>>8
+        command_array[182] = coeffs[43]>>16
+        command_array[183] = coeffs[43]>>24
+        command_array[184] = coeffs[44]>>0
+        command_array[185] = coeffs[44]>>8
+        command_array[186] = coeffs[44]>>16
+        command_array[187] = coeffs[44]>>24
+        command_array[188] = coeffs[45]>>0
+        command_array[189] = coeffs[45]>>8
+        command_array[190] = coeffs[45]>>16
+        command_array[191] = coeffs[45]>>24
+        command_array[192] = coeffs[46]>>0
+        command_array[193] = coeffs[46]>>8
+        command_array[194] = coeffs[46]>>16
+        command_array[195] = coeffs[46]>>24
+        command_array[196] = coeffs[47]>>0
+        command_array[197] = coeffs[47]>>8
+        command_array[198] = coeffs[47]>>16
+        command_array[199] = coeffs[47]>>24
+        command_array[200] = coeffs[48]>>0
+        command_array[201] = coeffs[48]>>8
+        command_array[202] = coeffs[48]>>16
+        command_array[203] = coeffs[48]>>24
+        command_array[204] = coeffs[49]>>0
+        command_array[205] = coeffs[49]>>8
+        command_array[206] = coeffs[49]>>16
+        command_array[207] = coeffs[49]>>24
+        command_array[208] = coeffs[50]>>0
+        command_array[209] = coeffs[50]>>8
+        command_array[210] = coeffs[50]>>16
+        command_array[211] = coeffs[50]>>24
+        command_array[212] = coeffs[51]>>0
+        command_array[213] = coeffs[51]>>8
+        command_array[214] = coeffs[51]>>16
+        command_array[215] = coeffs[51]>>24
+        command_array[216] = coeffs[52]>>0
+        command_array[217] = coeffs[52]>>8
+        command_array[218] = coeffs[52]>>16
+        command_array[219] = coeffs[52]>>24
+        command_array[220] = coeffs[53]>>0
+        command_array[221] = coeffs[53]>>8
+        command_array[222] = coeffs[53]>>16
+        command_array[223] = coeffs[53]>>24
+        command_array[224] = coeffs[54]>>0
+        command_array[225] = coeffs[54]>>8
+        command_array[226] = coeffs[54]>>16
+        command_array[227] = coeffs[54]>>24
+        command_array[228] = coeffs[55]>>0
+        command_array[229] = coeffs[55]>>8
+        command_array[230] = coeffs[55]>>16
+        command_array[231] = coeffs[55]>>24
+        command_array[232] = coeffs[56]>>0
+        command_array[233] = coeffs[56]>>8
+        command_array[234] = coeffs[56]>>16
+        command_array[235] = coeffs[56]>>24
+        command_array[236] = coeffs[57]>>0
+        command_array[237] = coeffs[57]>>8
+        command_array[238] = coeffs[57]>>16
+        command_array[239] = coeffs[57]>>24
+        command_array[240] = coeffs[58]>>0
+        command_array[241] = coeffs[58]>>8
+        command_array[242] = coeffs[58]>>16
+        command_array[243] = coeffs[58]>>24
+        command_array[244] = coeffs[59]>>0
+        command_array[245] = coeffs[59]>>8
+        command_array[246] = coeffs[59]>>16
+        command_array[247] = coeffs[59]>>24
+        command_array[248] = coeffs[60]>>0
+        command_array[249] = coeffs[60]>>8
+        command_array[250] = coeffs[60]>>16
+        command_array[251] = coeffs[60]>>24
+        command_array[252] = coeffs[61]>>0
+        command_array[253] = coeffs[61]>>8
+        command_array[254] = coeffs[61]>>16
+        command_array[255] = coeffs[61]>>24
+        command_array[256] = coeffs[62]>>0
+        command_array[257] = coeffs[62]>>8
+        command_array[258] = coeffs[62]>>16
+        command_array[259] = coeffs[62]>>24
+        command_array[260] = coeffs[63]>>0
+        command_array[261] = coeffs[63]>>8
+        command_array[262] = coeffs[63]>>16
+        command_array[263] = coeffs[63]>>24
+        command_array[264] = coeffs[64]>>0
+        command_array[265] = coeffs[64]>>8
+        command_array[266] = coeffs[64]>>16
+        command_array[267] = coeffs[64]>>24
+        command_array[268] = coeffs[65]>>0
+        command_array[269] = coeffs[65]>>8
+        command_array[270] = coeffs[65]>>16
+        command_array[271] = coeffs[65]>>24
+        command_array[272] = coeffs[66]>>0
+        command_array[273] = coeffs[66]>>8
+        command_array[274] = coeffs[66]>>16
+        command_array[275] = coeffs[66]>>24
+        command_array[276] = coeffs[67]>>0
+        command_array[277] = coeffs[67]>>8
+        command_array[278] = coeffs[67]>>16
+        command_array[279] = coeffs[67]>>24
+        command_array[280] = coeffs[68]>>0
+        command_array[281] = coeffs[68]>>8
+        command_array[282] = coeffs[68]>>16
+        command_array[283] = coeffs[68]>>24
+        command_array[284] = coeffs[69]>>0
+        command_array[285] = coeffs[69]>>8
+        command_array[286] = coeffs[69]>>16
+        command_array[287] = coeffs[69]>>24
+        command_array[288] = coeffs[70]>>0
+        command_array[289] = coeffs[70]>>8
+        command_array[290] = coeffs[70]>>16
+        command_array[291] = coeffs[70]>>24
+        command_array[292] = coeffs[71]>>0
+        command_array[293] = coeffs[71]>>8
+        command_array[294] = coeffs[71]>>16
+        command_array[295] = coeffs[71]>>24
+        command_array[296] = coeffs[72]>>0
+        command_array[297] = coeffs[72]>>8
+        command_array[298] = coeffs[72]>>16
+        command_array[299] = coeffs[72]>>24
+        command_array[300] = coeffs[73]>>0
+        command_array[301] = coeffs[73]>>8
+        command_array[302] = coeffs[73]>>16
+        command_array[303] = coeffs[73]>>24
+        command_array[304] = coeffs[74]>>0
+        command_array[305] = coeffs[74]>>8
+        command_array[306] = coeffs[74]>>16
+        command_array[307] = coeffs[74]>>24
+        command_array[308] = coeffs[75]>>0
+        command_array[309] = coeffs[75]>>8
+        command_array[310] = coeffs[75]>>16
+        command_array[311] = coeffs[75]>>24
+        command_array[312] = coeffs[76]>>0
+        command_array[313] = coeffs[76]>>8
+        command_array[314] = coeffs[76]>>16
+        command_array[315] = coeffs[76]>>24
+        command_array[316] = coeffs[77]>>0
+        command_array[317] = coeffs[77]>>8
+        command_array[318] = coeffs[77]>>16
+        command_array[319] = coeffs[77]>>24
+        command_array[320] = coeffs[78]>>0
+        command_array[321] = coeffs[78]>>8
+        command_array[322] = coeffs[78]>>16
+        command_array[323] = coeffs[78]>>24
+        command_array[324] = coeffs[79]>>0
+        command_array[325] = coeffs[79]>>8
+        command_array[326] = coeffs[79]>>16
+        command_array[327] = coeffs[79]>>24
+        command_array[328] = coeffs[80]>>0
+        command_array[329] = coeffs[80]>>8
+        command_array[330] = coeffs[80]>>16
+        command_array[331] = coeffs[80]>>24
+        command_array[332] = coeffs[81]>>0
+        command_array[333] = coeffs[81]>>8
+        command_array[334] = coeffs[81]>>16
+        command_array[335] = coeffs[81]>>24
+        command_array[336] = coeffs[82]>>0
+        command_array[337] = coeffs[82]>>8
+        command_array[338] = coeffs[82]>>16
+        command_array[339] = coeffs[82]>>24
+        command_array[340] = coeffs[83]>>0
+        command_array[341] = coeffs[83]>>8
+        command_array[342] = coeffs[83]>>16
+        command_array[343] = coeffs[83]>>24
+        command_array[344] = coeffs[84]>>0
+        command_array[345] = coeffs[84]>>8
+        command_array[346] = coeffs[84]>>16
+        command_array[347] = coeffs[84]>>24
+        command_array[348] = coeffs[85]>>0
+        command_array[349] = coeffs[85]>>8
+        command_array[350] = coeffs[85]>>16
+        command_array[351] = coeffs[85]>>24
+        command_array[352] = coeffs[86]>>0
+        command_array[353] = coeffs[86]>>8
+        command_array[354] = coeffs[86]>>16
+        command_array[355] = coeffs[86]>>24
+        command_array[356] = coeffs[87]>>0
+        command_array[357] = coeffs[87]>>8
+        command_array[358] = coeffs[87]>>16
+        command_array[359] = coeffs[87]>>24
+        command_array[360] = coeffs[88]>>0
+        command_array[361] = coeffs[88]>>8
+        command_array[362] = coeffs[88]>>16
+        command_array[363] = coeffs[88]>>24
+        command_array[364] = coeffs[89]>>0
+        command_array[365] = coeffs[89]>>8
+        command_array[366] = coeffs[89]>>16
+        command_array[367] = coeffs[89]>>24
+        command_array[368] = coeffs[90]>>0
+        command_array[369] = coeffs[90]>>8
+        command_array[370] = coeffs[90]>>16
+        command_array[371] = coeffs[90]>>24
+        command_array[372] = coeffs[91]>>0
+        command_array[373] = coeffs[91]>>8
+        command_array[374] = coeffs[91]>>16
+        command_array[375] = coeffs[91]>>24
+        command_array[376] = coeffs[92]>>0
+        command_array[377] = coeffs[92]>>8
+        command_array[378] = coeffs[92]>>16
+        command_array[379] = coeffs[92]>>24
+        command_array[380] = coeffs[93]>>0
+        command_array[381] = coeffs[93]>>8
+        command_array[382] = coeffs[93]>>16
+        command_array[383] = coeffs[93]>>24
+        command_array[384] = coeffs[94]>>0
+        command_array[385] = coeffs[94]>>8
+        command_array[386] = coeffs[94]>>16
+        command_array[387] = coeffs[94]>>24
+        command_array[388] = coeffs[95]>>0
+        command_array[389] = coeffs[95]>>8
+        command_array[390] = coeffs[95]>>16
+        command_array[391] = coeffs[95]>>24
+        command_array[392] = coeffs[96]>>0
+        command_array[393] = coeffs[96]>>8
+        command_array[394] = coeffs[96]>>16
+        command_array[395] = coeffs[96]>>24
+        command_array[396] = coeffs[97]>>0
+        command_array[397] = coeffs[97]>>8
+        command_array[398] = coeffs[97]>>16
+        command_array[399] = coeffs[97]>>24
+        command_array[400] = coeffs[98]>>0
+        command_array[401] = coeffs[98]>>8
+        command_array[402] = coeffs[98]>>16
+        command_array[403] = coeffs[98]>>24
+        command_array[404] = coeffs[99]>>0
+        command_array[405] = coeffs[99]>>8
+        command_array[406] = coeffs[99]>>16
+        command_array[407] = coeffs[99]>>24
+        command_array[408] = coeffs[100]>>0
+        command_array[409] = coeffs[100]>>8
+        command_array[410] = coeffs[100]>>16
+        command_array[411] = coeffs[100]>>24
+        command_array[412] = coeffs[101]>>0
+        command_array[413] = coeffs[101]>>8
+        command_array[414] = coeffs[101]>>16
+        command_array[415] = coeffs[101]>>24
+        command_array[416] = coeffs[102]>>0
+        command_array[417] = coeffs[102]>>8
+        command_array[418] = coeffs[102]>>16
+        command_array[419] = coeffs[102]>>24
+        command_array[420] = coeffs[103]>>0
+        command_array[421] = coeffs[103]>>8
+        command_array[422] = coeffs[103]>>16
+        command_array[423] = coeffs[103]>>24
+        command_array[424] = coeffs[104]>>0
+        command_array[425] = coeffs[104]>>8
+        command_array[426] = coeffs[104]>>16
+        command_array[427] = coeffs[104]>>24
+        command_array[428] = coeffs[105]>>0
+        command_array[429] = coeffs[105]>>8
+        command_array[430] = coeffs[105]>>16
+        command_array[431] = coeffs[105]>>24
+        command_array[432] = coeffs[106]>>0
+        command_array[433] = coeffs[106]>>8
+        command_array[434] = coeffs[106]>>16
+        command_array[435] = coeffs[106]>>24
+        command_array[436] = coeffs[107]>>0
+        command_array[437] = coeffs[107]>>8
+        command_array[438] = coeffs[107]>>16
+        command_array[439] = coeffs[107]>>24
+        command_array[440] = coeffs[108]>>0
+        command_array[441] = coeffs[108]>>8
+        command_array[442] = coeffs[108]>>16
+        command_array[443] = coeffs[108]>>24
+        command_array[444] = coeffs[109]>>0
+        command_array[445] = coeffs[109]>>8
+        command_array[446] = coeffs[109]>>16
+        command_array[447] = coeffs[109]>>24
+        command_array[448] = coeffs[110]>>0
+        command_array[449] = coeffs[110]>>8
+        command_array[450] = coeffs[110]>>16
+        command_array[451] = coeffs[110]>>24
+        command_array[452] = coeffs[111]>>0
+        command_array[453] = coeffs[111]>>8
+        command_array[454] = coeffs[111]>>16
+        command_array[455] = coeffs[111]>>24
+        command_array[456] = coeffs[112]>>0
+        command_array[457] = coeffs[112]>>8
+        command_array[458] = coeffs[112]>>16
+        command_array[459] = coeffs[112]>>24
+        command_array[460] = coeffs[113]>>0
+        command_array[461] = coeffs[113]>>8
+        command_array[462] = coeffs[113]>>16
+        command_array[463] = coeffs[113]>>24
+        command_array[464] = coeffs[114]>>0
+        command_array[465] = coeffs[114]>>8
+        command_array[466] = coeffs[114]>>16
+        command_array[467] = coeffs[114]>>24
+        command_array[468] = coeffs[115]>>0
+        command_array[469] = coeffs[115]>>8
+        command_array[470] = coeffs[115]>>16
+        command_array[471] = coeffs[115]>>24
+        command_array[472] = coeffs[116]>>0
+        command_array[473] = coeffs[116]>>8
+        command_array[474] = coeffs[116]>>16
+        command_array[475] = coeffs[116]>>24
+        command_array[476] = coeffs[117]>>0
+        command_array[477] = coeffs[117]>>8
+        command_array[478] = coeffs[117]>>16
+        command_array[479] = coeffs[117]>>24
+        command_array[480] = coeffs[118]>>0
+        command_array[481] = coeffs[118]>>8
+        command_array[482] = coeffs[118]>>16
+        command_array[483] = coeffs[118]>>24
+        command_array[484] = coeffs[119]>>0
+        command_array[485] = coeffs[119]>>8
+        command_array[486] = coeffs[119]>>16
+        command_array[487] = coeffs[119]>>24
+        command_array[488] = polarization>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetLTxFilter)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetLTxFilter (self, polarization):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2A9
+        header.Tag = 0
+        header.MaxResponse = 484
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = polarization>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'coeffs' : [                          (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8))|((response[6]<<16) & (0xFF<<16))|((response[7]<<24) & (0xFF<<24)),
+                          (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8))|((response[10]<<16) & (0xFF<<16))|((response[11]<<24) & (0xFF<<24)),
+                          (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8))|((response[14]<<16) & (0xFF<<16))|((response[15]<<24) & (0xFF<<24)),
+                          (response[16] & 0xFF)|((response[17]<<8) & (0xFF<<8))|((response[18]<<16) & (0xFF<<16))|((response[19]<<24) & (0xFF<<24)),
+                          (response[20] & 0xFF)|((response[21]<<8) & (0xFF<<8))|((response[22]<<16) & (0xFF<<16))|((response[23]<<24) & (0xFF<<24)),
+                          (response[24] & 0xFF)|((response[25]<<8) & (0xFF<<8))|((response[26]<<16) & (0xFF<<16))|((response[27]<<24) & (0xFF<<24)),
+                          (response[28] & 0xFF)|((response[29]<<8) & (0xFF<<8))|((response[30]<<16) & (0xFF<<16))|((response[31]<<24) & (0xFF<<24)),
+                          (response[32] & 0xFF)|((response[33]<<8) & (0xFF<<8))|((response[34]<<16) & (0xFF<<16))|((response[35]<<24) & (0xFF<<24)),
+                          (response[36] & 0xFF)|((response[37]<<8) & (0xFF<<8))|((response[38]<<16) & (0xFF<<16))|((response[39]<<24) & (0xFF<<24)),
+                          (response[40] & 0xFF)|((response[41]<<8) & (0xFF<<8))|((response[42]<<16) & (0xFF<<16))|((response[43]<<24) & (0xFF<<24)),
+                          (response[44] & 0xFF)|((response[45]<<8) & (0xFF<<8))|((response[46]<<16) & (0xFF<<16))|((response[47]<<24) & (0xFF<<24)),
+                          (response[48] & 0xFF)|((response[49]<<8) & (0xFF<<8))|((response[50]<<16) & (0xFF<<16))|((response[51]<<24) & (0xFF<<24)),
+                          (response[52] & 0xFF)|((response[53]<<8) & (0xFF<<8))|((response[54]<<16) & (0xFF<<16))|((response[55]<<24) & (0xFF<<24)),
+                          (response[56] & 0xFF)|((response[57]<<8) & (0xFF<<8))|((response[58]<<16) & (0xFF<<16))|((response[59]<<24) & (0xFF<<24)),
+                          (response[60] & 0xFF)|((response[61]<<8) & (0xFF<<8))|((response[62]<<16) & (0xFF<<16))|((response[63]<<24) & (0xFF<<24)),
+                          (response[64] & 0xFF)|((response[65]<<8) & (0xFF<<8))|((response[66]<<16) & (0xFF<<16))|((response[67]<<24) & (0xFF<<24)),
+                          (response[68] & 0xFF)|((response[69]<<8) & (0xFF<<8))|((response[70]<<16) & (0xFF<<16))|((response[71]<<24) & (0xFF<<24)),
+                          (response[72] & 0xFF)|((response[73]<<8) & (0xFF<<8))|((response[74]<<16) & (0xFF<<16))|((response[75]<<24) & (0xFF<<24)),
+                          (response[76] & 0xFF)|((response[77]<<8) & (0xFF<<8))|((response[78]<<16) & (0xFF<<16))|((response[79]<<24) & (0xFF<<24)),
+                          (response[80] & 0xFF)|((response[81]<<8) & (0xFF<<8))|((response[82]<<16) & (0xFF<<16))|((response[83]<<24) & (0xFF<<24)),
+                          (response[84] & 0xFF)|((response[85]<<8) & (0xFF<<8))|((response[86]<<16) & (0xFF<<16))|((response[87]<<24) & (0xFF<<24)),
+                          (response[88] & 0xFF)|((response[89]<<8) & (0xFF<<8))|((response[90]<<16) & (0xFF<<16))|((response[91]<<24) & (0xFF<<24)),
+                          (response[92] & 0xFF)|((response[93]<<8) & (0xFF<<8))|((response[94]<<16) & (0xFF<<16))|((response[95]<<24) & (0xFF<<24)),
+                          (response[96] & 0xFF)|((response[97]<<8) & (0xFF<<8))|((response[98]<<16) & (0xFF<<16))|((response[99]<<24) & (0xFF<<24)),
+                          (response[100] & 0xFF)|((response[101]<<8) & (0xFF<<8))|((response[102]<<16) & (0xFF<<16))|((response[103]<<24) & (0xFF<<24)),
+                          (response[104] & 0xFF)|((response[105]<<8) & (0xFF<<8))|((response[106]<<16) & (0xFF<<16))|((response[107]<<24) & (0xFF<<24)),
+                          (response[108] & 0xFF)|((response[109]<<8) & (0xFF<<8))|((response[110]<<16) & (0xFF<<16))|((response[111]<<24) & (0xFF<<24)),
+                          (response[112] & 0xFF)|((response[113]<<8) & (0xFF<<8))|((response[114]<<16) & (0xFF<<16))|((response[115]<<24) & (0xFF<<24)),
+                          (response[116] & 0xFF)|((response[117]<<8) & (0xFF<<8))|((response[118]<<16) & (0xFF<<16))|((response[119]<<24) & (0xFF<<24)),
+                          (response[120] & 0xFF)|((response[121]<<8) & (0xFF<<8))|((response[122]<<16) & (0xFF<<16))|((response[123]<<24) & (0xFF<<24)),
+                          (response[124] & 0xFF)|((response[125]<<8) & (0xFF<<8))|((response[126]<<16) & (0xFF<<16))|((response[127]<<24) & (0xFF<<24)),
+                          (response[128] & 0xFF)|((response[129]<<8) & (0xFF<<8))|((response[130]<<16) & (0xFF<<16))|((response[131]<<24) & (0xFF<<24)),
+                          (response[132] & 0xFF)|((response[133]<<8) & (0xFF<<8))|((response[134]<<16) & (0xFF<<16))|((response[135]<<24) & (0xFF<<24)),
+                          (response[136] & 0xFF)|((response[137]<<8) & (0xFF<<8))|((response[138]<<16) & (0xFF<<16))|((response[139]<<24) & (0xFF<<24)),
+                          (response[140] & 0xFF)|((response[141]<<8) & (0xFF<<8))|((response[142]<<16) & (0xFF<<16))|((response[143]<<24) & (0xFF<<24)),
+                          (response[144] & 0xFF)|((response[145]<<8) & (0xFF<<8))|((response[146]<<16) & (0xFF<<16))|((response[147]<<24) & (0xFF<<24)),
+                          (response[148] & 0xFF)|((response[149]<<8) & (0xFF<<8))|((response[150]<<16) & (0xFF<<16))|((response[151]<<24) & (0xFF<<24)),
+                          (response[152] & 0xFF)|((response[153]<<8) & (0xFF<<8))|((response[154]<<16) & (0xFF<<16))|((response[155]<<24) & (0xFF<<24)),
+                          (response[156] & 0xFF)|((response[157]<<8) & (0xFF<<8))|((response[158]<<16) & (0xFF<<16))|((response[159]<<24) & (0xFF<<24)),
+                          (response[160] & 0xFF)|((response[161]<<8) & (0xFF<<8))|((response[162]<<16) & (0xFF<<16))|((response[163]<<24) & (0xFF<<24)),
+                          (response[164] & 0xFF)|((response[165]<<8) & (0xFF<<8))|((response[166]<<16) & (0xFF<<16))|((response[167]<<24) & (0xFF<<24)),
+                          (response[168] & 0xFF)|((response[169]<<8) & (0xFF<<8))|((response[170]<<16) & (0xFF<<16))|((response[171]<<24) & (0xFF<<24)),
+                          (response[172] & 0xFF)|((response[173]<<8) & (0xFF<<8))|((response[174]<<16) & (0xFF<<16))|((response[175]<<24) & (0xFF<<24)),
+                          (response[176] & 0xFF)|((response[177]<<8) & (0xFF<<8))|((response[178]<<16) & (0xFF<<16))|((response[179]<<24) & (0xFF<<24)),
+                          (response[180] & 0xFF)|((response[181]<<8) & (0xFF<<8))|((response[182]<<16) & (0xFF<<16))|((response[183]<<24) & (0xFF<<24)),
+                          (response[184] & 0xFF)|((response[185]<<8) & (0xFF<<8))|((response[186]<<16) & (0xFF<<16))|((response[187]<<24) & (0xFF<<24)),
+                          (response[188] & 0xFF)|((response[189]<<8) & (0xFF<<8))|((response[190]<<16) & (0xFF<<16))|((response[191]<<24) & (0xFF<<24)),
+                          (response[192] & 0xFF)|((response[193]<<8) & (0xFF<<8))|((response[194]<<16) & (0xFF<<16))|((response[195]<<24) & (0xFF<<24)),
+                          (response[196] & 0xFF)|((response[197]<<8) & (0xFF<<8))|((response[198]<<16) & (0xFF<<16))|((response[199]<<24) & (0xFF<<24)),
+                          (response[200] & 0xFF)|((response[201]<<8) & (0xFF<<8))|((response[202]<<16) & (0xFF<<16))|((response[203]<<24) & (0xFF<<24)),
+                          (response[204] & 0xFF)|((response[205]<<8) & (0xFF<<8))|((response[206]<<16) & (0xFF<<16))|((response[207]<<24) & (0xFF<<24)),
+                          (response[208] & 0xFF)|((response[209]<<8) & (0xFF<<8))|((response[210]<<16) & (0xFF<<16))|((response[211]<<24) & (0xFF<<24)),
+                          (response[212] & 0xFF)|((response[213]<<8) & (0xFF<<8))|((response[214]<<16) & (0xFF<<16))|((response[215]<<24) & (0xFF<<24)),
+                          (response[216] & 0xFF)|((response[217]<<8) & (0xFF<<8))|((response[218]<<16) & (0xFF<<16))|((response[219]<<24) & (0xFF<<24)),
+                          (response[220] & 0xFF)|((response[221]<<8) & (0xFF<<8))|((response[222]<<16) & (0xFF<<16))|((response[223]<<24) & (0xFF<<24)),
+                          (response[224] & 0xFF)|((response[225]<<8) & (0xFF<<8))|((response[226]<<16) & (0xFF<<16))|((response[227]<<24) & (0xFF<<24)),
+                          (response[228] & 0xFF)|((response[229]<<8) & (0xFF<<8))|((response[230]<<16) & (0xFF<<16))|((response[231]<<24) & (0xFF<<24)),
+                          (response[232] & 0xFF)|((response[233]<<8) & (0xFF<<8))|((response[234]<<16) & (0xFF<<16))|((response[235]<<24) & (0xFF<<24)),
+                          (response[236] & 0xFF)|((response[237]<<8) & (0xFF<<8))|((response[238]<<16) & (0xFF<<16))|((response[239]<<24) & (0xFF<<24)),
+                          (response[240] & 0xFF)|((response[241]<<8) & (0xFF<<8))|((response[242]<<16) & (0xFF<<16))|((response[243]<<24) & (0xFF<<24)),
+                          (response[244] & 0xFF)|((response[245]<<8) & (0xFF<<8))|((response[246]<<16) & (0xFF<<16))|((response[247]<<24) & (0xFF<<24)),
+                          (response[248] & 0xFF)|((response[249]<<8) & (0xFF<<8))|((response[250]<<16) & (0xFF<<16))|((response[251]<<24) & (0xFF<<24)),
+                          (response[252] & 0xFF)|((response[253]<<8) & (0xFF<<8))|((response[254]<<16) & (0xFF<<16))|((response[255]<<24) & (0xFF<<24)),
+                          (response[256] & 0xFF)|((response[257]<<8) & (0xFF<<8))|((response[258]<<16) & (0xFF<<16))|((response[259]<<24) & (0xFF<<24)),
+                          (response[260] & 0xFF)|((response[261]<<8) & (0xFF<<8))|((response[262]<<16) & (0xFF<<16))|((response[263]<<24) & (0xFF<<24)),
+                          (response[264] & 0xFF)|((response[265]<<8) & (0xFF<<8))|((response[266]<<16) & (0xFF<<16))|((response[267]<<24) & (0xFF<<24)),
+                          (response[268] & 0xFF)|((response[269]<<8) & (0xFF<<8))|((response[270]<<16) & (0xFF<<16))|((response[271]<<24) & (0xFF<<24)),
+                          (response[272] & 0xFF)|((response[273]<<8) & (0xFF<<8))|((response[274]<<16) & (0xFF<<16))|((response[275]<<24) & (0xFF<<24)),
+                          (response[276] & 0xFF)|((response[277]<<8) & (0xFF<<8))|((response[278]<<16) & (0xFF<<16))|((response[279]<<24) & (0xFF<<24)),
+                          (response[280] & 0xFF)|((response[281]<<8) & (0xFF<<8))|((response[282]<<16) & (0xFF<<16))|((response[283]<<24) & (0xFF<<24)),
+                          (response[284] & 0xFF)|((response[285]<<8) & (0xFF<<8))|((response[286]<<16) & (0xFF<<16))|((response[287]<<24) & (0xFF<<24)),
+                          (response[288] & 0xFF)|((response[289]<<8) & (0xFF<<8))|((response[290]<<16) & (0xFF<<16))|((response[291]<<24) & (0xFF<<24)),
+                          (response[292] & 0xFF)|((response[293]<<8) & (0xFF<<8))|((response[294]<<16) & (0xFF<<16))|((response[295]<<24) & (0xFF<<24)),
+                          (response[296] & 0xFF)|((response[297]<<8) & (0xFF<<8))|((response[298]<<16) & (0xFF<<16))|((response[299]<<24) & (0xFF<<24)),
+                          (response[300] & 0xFF)|((response[301]<<8) & (0xFF<<8))|((response[302]<<16) & (0xFF<<16))|((response[303]<<24) & (0xFF<<24)),
+                          (response[304] & 0xFF)|((response[305]<<8) & (0xFF<<8))|((response[306]<<16) & (0xFF<<16))|((response[307]<<24) & (0xFF<<24)),
+                          (response[308] & 0xFF)|((response[309]<<8) & (0xFF<<8))|((response[310]<<16) & (0xFF<<16))|((response[311]<<24) & (0xFF<<24)),
+                          (response[312] & 0xFF)|((response[313]<<8) & (0xFF<<8))|((response[314]<<16) & (0xFF<<16))|((response[315]<<24) & (0xFF<<24)),
+                          (response[316] & 0xFF)|((response[317]<<8) & (0xFF<<8))|((response[318]<<16) & (0xFF<<16))|((response[319]<<24) & (0xFF<<24)),
+                          (response[320] & 0xFF)|((response[321]<<8) & (0xFF<<8))|((response[322]<<16) & (0xFF<<16))|((response[323]<<24) & (0xFF<<24)),
+                          (response[324] & 0xFF)|((response[325]<<8) & (0xFF<<8))|((response[326]<<16) & (0xFF<<16))|((response[327]<<24) & (0xFF<<24)),
+                          (response[328] & 0xFF)|((response[329]<<8) & (0xFF<<8))|((response[330]<<16) & (0xFF<<16))|((response[331]<<24) & (0xFF<<24)),
+                          (response[332] & 0xFF)|((response[333]<<8) & (0xFF<<8))|((response[334]<<16) & (0xFF<<16))|((response[335]<<24) & (0xFF<<24)),
+                          (response[336] & 0xFF)|((response[337]<<8) & (0xFF<<8))|((response[338]<<16) & (0xFF<<16))|((response[339]<<24) & (0xFF<<24)),
+                          (response[340] & 0xFF)|((response[341]<<8) & (0xFF<<8))|((response[342]<<16) & (0xFF<<16))|((response[343]<<24) & (0xFF<<24)),
+                          (response[344] & 0xFF)|((response[345]<<8) & (0xFF<<8))|((response[346]<<16) & (0xFF<<16))|((response[347]<<24) & (0xFF<<24)),
+                          (response[348] & 0xFF)|((response[349]<<8) & (0xFF<<8))|((response[350]<<16) & (0xFF<<16))|((response[351]<<24) & (0xFF<<24)),
+                          (response[352] & 0xFF)|((response[353]<<8) & (0xFF<<8))|((response[354]<<16) & (0xFF<<16))|((response[355]<<24) & (0xFF<<24)),
+                          (response[356] & 0xFF)|((response[357]<<8) & (0xFF<<8))|((response[358]<<16) & (0xFF<<16))|((response[359]<<24) & (0xFF<<24)),
+                          (response[360] & 0xFF)|((response[361]<<8) & (0xFF<<8))|((response[362]<<16) & (0xFF<<16))|((response[363]<<24) & (0xFF<<24)),
+                          (response[364] & 0xFF)|((response[365]<<8) & (0xFF<<8))|((response[366]<<16) & (0xFF<<16))|((response[367]<<24) & (0xFF<<24)),
+                          (response[368] & 0xFF)|((response[369]<<8) & (0xFF<<8))|((response[370]<<16) & (0xFF<<16))|((response[371]<<24) & (0xFF<<24)),
+                          (response[372] & 0xFF)|((response[373]<<8) & (0xFF<<8))|((response[374]<<16) & (0xFF<<16))|((response[375]<<24) & (0xFF<<24)),
+                          (response[376] & 0xFF)|((response[377]<<8) & (0xFF<<8))|((response[378]<<16) & (0xFF<<16))|((response[379]<<24) & (0xFF<<24)),
+                          (response[380] & 0xFF)|((response[381]<<8) & (0xFF<<8))|((response[382]<<16) & (0xFF<<16))|((response[383]<<24) & (0xFF<<24)),
+                          (response[384] & 0xFF)|((response[385]<<8) & (0xFF<<8))|((response[386]<<16) & (0xFF<<16))|((response[387]<<24) & (0xFF<<24)),
+                          (response[388] & 0xFF)|((response[389]<<8) & (0xFF<<8))|((response[390]<<16) & (0xFF<<16))|((response[391]<<24) & (0xFF<<24)),
+                          (response[392] & 0xFF)|((response[393]<<8) & (0xFF<<8))|((response[394]<<16) & (0xFF<<16))|((response[395]<<24) & (0xFF<<24)),
+                          (response[396] & 0xFF)|((response[397]<<8) & (0xFF<<8))|((response[398]<<16) & (0xFF<<16))|((response[399]<<24) & (0xFF<<24)),
+                          (response[400] & 0xFF)|((response[401]<<8) & (0xFF<<8))|((response[402]<<16) & (0xFF<<16))|((response[403]<<24) & (0xFF<<24)),
+                          (response[404] & 0xFF)|((response[405]<<8) & (0xFF<<8))|((response[406]<<16) & (0xFF<<16))|((response[407]<<24) & (0xFF<<24)),
+                          (response[408] & 0xFF)|((response[409]<<8) & (0xFF<<8))|((response[410]<<16) & (0xFF<<16))|((response[411]<<24) & (0xFF<<24)),
+                          (response[412] & 0xFF)|((response[413]<<8) & (0xFF<<8))|((response[414]<<16) & (0xFF<<16))|((response[415]<<24) & (0xFF<<24)),
+                          (response[416] & 0xFF)|((response[417]<<8) & (0xFF<<8))|((response[418]<<16) & (0xFF<<16))|((response[419]<<24) & (0xFF<<24)),
+                          (response[420] & 0xFF)|((response[421]<<8) & (0xFF<<8))|((response[422]<<16) & (0xFF<<16))|((response[423]<<24) & (0xFF<<24)),
+                          (response[424] & 0xFF)|((response[425]<<8) & (0xFF<<8))|((response[426]<<16) & (0xFF<<16))|((response[427]<<24) & (0xFF<<24)),
+                          (response[428] & 0xFF)|((response[429]<<8) & (0xFF<<8))|((response[430]<<16) & (0xFF<<16))|((response[431]<<24) & (0xFF<<24)),
+                          (response[432] & 0xFF)|((response[433]<<8) & (0xFF<<8))|((response[434]<<16) & (0xFF<<16))|((response[435]<<24) & (0xFF<<24)),
+                          (response[436] & 0xFF)|((response[437]<<8) & (0xFF<<8))|((response[438]<<16) & (0xFF<<16))|((response[439]<<24) & (0xFF<<24)),
+                          (response[440] & 0xFF)|((response[441]<<8) & (0xFF<<8))|((response[442]<<16) & (0xFF<<16))|((response[443]<<24) & (0xFF<<24)),
+                          (response[444] & 0xFF)|((response[445]<<8) & (0xFF<<8))|((response[446]<<16) & (0xFF<<16))|((response[447]<<24) & (0xFF<<24)),
+                          (response[448] & 0xFF)|((response[449]<<8) & (0xFF<<8))|((response[450]<<16) & (0xFF<<16))|((response[451]<<24) & (0xFF<<24)),
+                          (response[452] & 0xFF)|((response[453]<<8) & (0xFF<<8))|((response[454]<<16) & (0xFF<<16))|((response[455]<<24) & (0xFF<<24)),
+                          (response[456] & 0xFF)|((response[457]<<8) & (0xFF<<8))|((response[458]<<16) & (0xFF<<16))|((response[459]<<24) & (0xFF<<24)),
+                          (response[460] & 0xFF)|((response[461]<<8) & (0xFF<<8))|((response[462]<<16) & (0xFF<<16))|((response[463]<<24) & (0xFF<<24)),
+                          (response[464] & 0xFF)|((response[465]<<8) & (0xFF<<8))|((response[466]<<16) & (0xFF<<16))|((response[467]<<24) & (0xFF<<24)),
+                          (response[468] & 0xFF)|((response[469]<<8) & (0xFF<<8))|((response[470]<<16) & (0xFF<<16))|((response[471]<<24) & (0xFF<<24)),
+                          (response[472] & 0xFF)|((response[473]<<8) & (0xFF<<8))|((response[474]<<16) & (0xFF<<16))|((response[475]<<24) & (0xFF<<24)),
+                          (response[476] & 0xFF)|((response[477]<<8) & (0xFF<<8))|((response[478]<<16) & (0xFF<<16))|((response[479]<<24) & (0xFF<<24)),
+                          (response[480] & 0xFF)|((response[481]<<8) & (0xFF<<8))|((response[482]<<16) & (0xFF<<16))|((response[483]<<24) & (0xFF<<24)),
+                          ],
+        }
+        self.check_response(apiResponse, CanopusApi.GetLTxFilter)
         self.add_api_exec_cb()
         return apiResponse
 
@@ -6304,6 +7318,75 @@ class CanopusApi:
         self.add_api_exec_cb()
         return apiResponse
 
+    def SetLineIngressLosSource (self, los_source):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2B4
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = los_source>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetLineIngressLosSource)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetLineIngressLosSource (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2B3
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'los_source' : (response[4] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetLineIngressLosSource)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def GetHostEgressLanePolarity (self, ):
         #Default header
         header=ArgHeader()
@@ -6934,6 +8017,94 @@ class CanopusApi:
              'fast_relock_enabled' : (response[5] & 0xFF),
         }
         self.check_response(apiResponse, CanopusApi.GetHostFastRelockMode)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def SetHostDemapPll (self, channel, start_ki, start_kp, steady_ki, steady_kp, swap_timer, reserved):
+        #Default header
+        header=ArgHeader()
+        header.Length = 24
+        header.Command = 0x2AB
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*24
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 4)
+        command_array[9] = start_ki>>0
+        command_array[10] = start_ki>>8
+        command_array[11] = start_kp>>0
+        command_array[12] = start_kp>>8
+        command_array[13] = steady_ki>>0
+        command_array[14] = steady_ki>>8
+        command_array[15] = steady_kp>>0
+        command_array[16] = steady_kp>>8
+        command_array[17] = swap_timer>>0
+        command_array[18] = swap_timer>>8
+        command_array[19] = swap_timer>>16
+        command_array[20] = swap_timer>>24
+        command_array[21] = reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetHostDemapPll)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetHostDemapPll (self, channel):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2AC
+        header.Tag = 0
+        header.MaxResponse = 16
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 4)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'start_ki' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8)),
+             'start_kp' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+             'steady_ki' : (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8)),
+             'steady_kp' : (response[10] & 0xFF)|((response[11]<<8) & (0xFF<<8)),
+             'swap_timer' : (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8))|((response[14]<<16) & (0xFF<<16))|((response[15]<<24) & (0xFF<<24)),
+        }
+        self.check_response(apiResponse, CanopusApi.GetHostDemapPll)
         self.add_api_exec_cb()
         return apiResponse
 
@@ -14890,7 +16061,7 @@ class CanopusApi:
              'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
              'Status' : (response[2] & 0xFF),
              'Info' : (response[3] & 0xFF),
-             'disruption_time' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8))|((response[6]<<16) & (0xFF<<16))|((response[7]<<24) & (0xFF<<24)),
+             'disruption_time_us' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8))|((response[6]<<16) & (0xFF<<16))|((response[7]<<24) & (0xFF<<24)),
         }
         self.check_response(apiResponse, CanopusApi.GetDisruptionTime)
         self.add_api_exec_cb()
@@ -15323,6 +16494,235 @@ class CanopusApi:
         self.add_api_exec_cb()
         return apiResponse
 
+    def GetIngressFifoInformation (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2BB
+        header.Tag = 0
+        header.MaxResponse = 64
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'isko_cha_otu_regenerator_320_fifo_accum_overflow' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8)),
+             'isko_chb_otu_regenerator_320_fifo_accum_overflow' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+             'isko_chc_otu_regenerator_320_fifo_accum_overflow' : (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8)),
+             'isko_chd_otu_regenerator_320_fifo_accum_overflow' : (response[10] & 0xFF)|((response[11]<<8) & (0xFF<<8)),
+             'crossbar_valid_sync_fifo_deskewer_resync_count_cha' : (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8)),
+             'crossbar_valid_sync_fifo_deskewer_resync_count_chb' : (response[14] & 0xFF)|((response[15]<<8) & (0xFF<<8)),
+             'crossbar_valid_sync_fifo_deskewer_resync_count_chc' : (response[16] & 0xFF)|((response[17]<<8) & (0xFF<<8)),
+             'crossbar_valid_sync_fifo_deskewer_resync_count_chd' : (response[18] & 0xFF)|((response[19]<<8) & (0xFF<<8)),
+             'hftx_opuf_aligner_valid_sync_fifo_resync_cha' : (response[20] & 0xFF)|((response[21]<<8) & (0xFF<<8)),
+             'hftx_opuf_aligner_valid_sync_fifo_resync_chb' : (response[22] & 0xFF)|((response[23]<<8) & (0xFF<<8)),
+             'hftx_opuf_aligner_valid_sync_fifo_resync_chc' : (response[24] & 0xFF)|((response[25]<<8) & (0xFF<<8)),
+             'hftx_opuf_aligner_valid_sync_fifo_resync_chd' : (response[26] & 0xFF)|((response[27]<<8) & (0xFF<<8)),
+             'hftx_cdtx_i400ge_accum_overflow' : (response[28] & 0xFF)|((response[29]<<8) & (0xFF<<8)),
+             'hftx_cdtx_i400ge_accum_underflow' : (response[30] & 0xFF)|((response[31]<<8) & (0xFF<<8)),
+             'hftx_vco_control_max_vco_val' : (response[32] & 0xFF)|((response[33]<<8) & (0xFF<<8))|((response[34]<<16) & (0xFF<<16))|((response[35]<<24) & (0xFF<<24)),
+             'hftx_vco_control_min_vco_val' : (response[36] & 0xFF)|((response[37]<<8) & (0xFF<<8))|((response[38]<<16) & (0xFF<<16))|((response[39]<<24) & (0xFF<<24)),
+             'hftx_vco_control_max_fifo_level' : (response[40] & 0xFF),
+             'hftx_vco_control_min_fifo_level' : (response[41] & 0xFF),
+             'zr_w_cfi_tail_cdt_underflow' : (response[42] & 0xFF)|((response[43]<<8) & (0xFF<<8))|((response[44]<<16) & (0xFF<<16))|((response[45]<<24) & (0xFF<<24)),
+             'zr_w_cfi_tail_cdt_overflow' : (response[46] & 0xFF)|((response[47]<<8) & (0xFF<<8))|((response[48]<<16) & (0xFF<<16))|((response[49]<<24) & (0xFF<<24)),
+             'zr_w_cfi_tail_cdt_max_level' : (response[50] & 0xFF),
+             'zr_w_cfi_tail_cdt_min_level' : (response[51] & 0xFF),
+             'zr_w_cfi_tail_cdt_max_vco_level' : (response[52] & 0xFF)|((response[53]<<8) & (0xFF<<8))|((response[54]<<16) & (0xFF<<16))|((response[55]<<24) & (0xFF<<24)),
+             'zr_w_cfi_tail_cdt_min_vco_level' : (response[56] & 0xFF)|((response[57]<<8) & (0xFF<<8))|((response[58]<<16) & (0xFF<<16))|((response[59]<<24) & (0xFF<<24)),
+             'mode' : (response[60] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetIngressFifoInformation)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetEgressFifoInformation (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2BC
+        header.Tag = 0
+        header.MaxResponse = 108
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'hfe_fifo_overflow' : (response[4] & 0xFF),
+             'hfe_fifo_underflow' : (response[5] & 0xFF),
+             'opuf_mux_u_cdtx_opuf_mux_accum_overflow' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+             'esof_cha_cdtx_crossbar_pc320to160_accum_overflow' : (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8)),
+             'esof_cha_cdtx_crossbar_pc320to160_accum_underflow' : (response[10] & 0xFF)|((response[11]<<8) & (0xFF<<8)),
+             'esof_chb_cdtx_crossbar_pc320to160_accum_overflow' : (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8)),
+             'esof_chb_cdtx_crossbar_pc320to160_accum_underflow' : (response[14] & 0xFF)|((response[15]<<8) & (0xFF<<8)),
+             'esof_chc_cdtx_crossbar_pc320to160_accum_overflow' : (response[16] & 0xFF)|((response[17]<<8) & (0xFF<<8)),
+             'esof_chc_cdtx_crossbar_pc320to160_accum_underflow' : (response[18] & 0xFF)|((response[19]<<8) & (0xFF<<8)),
+             'esof_chd_cdtx_crossbar_pc320to160_accum_overflow' : (response[20] & 0xFF)|((response[21]<<8) & (0xFF<<8)),
+             'esof_chd_cdtx_crossbar_pc320to160_accum_underflow' : (response[22] & 0xFF)|((response[23]<<8) & (0xFF<<8)),
+             'esoo_cha_flexo_mapper_fifo_accum_overflow' : (response[24] & 0xFF)|((response[25]<<8) & (0xFF<<8)),
+             'esoo_cha_flexo_mapper_fifo_accum_underflow' : (response[26] & 0xFF)|((response[27]<<8) & (0xFF<<8)),
+             'esoo_chb_flexo_mapper_fifo_accum_overflow' : (response[28] & 0xFF)|((response[29]<<8) & (0xFF<<8)),
+             'esoo_chb_flexo_mapper_fifo_accum_underflow' : (response[30] & 0xFF)|((response[31]<<8) & (0xFF<<8)),
+             'esoo_chc_flexo_mapper_fifo_accum_overflow' : (response[32] & 0xFF)|((response[33]<<8) & (0xFF<<8)),
+             'esoo_chc_flexo_mapper_fifo_accum_underflow' : (response[34] & 0xFF)|((response[35]<<8) & (0xFF<<8)),
+             'esoo_chd_flexo_mapper_fifo_accum_overflow' : (response[36] & 0xFF)|((response[37]<<8) & (0xFF<<8)),
+             'esoo_chd_flexo_mapper_fifo_accum_underflow' : (response[38] & 0xFF)|((response[39]<<8) & (0xFF<<8)),
+             'lambda_encoder_valid_sync_fifo_b_framer_ok_bus' : (response[40] & 0xFF),
+             'lambda_encoder_valid_sync_fifo_b_resync_cha_count' : (response[41] & 0xFF)|((response[42]<<8) & (0xFF<<8)),
+             'lambda_encoder_valid_sync_fifo_b_resync_chb_count' : (response[43] & 0xFF)|((response[44]<<8) & (0xFF<<8)),
+             'lambda_encoder_valid_sync_fifo_b_resync_chc_count' : (response[45] & 0xFF)|((response[46]<<8) & (0xFF<<8)),
+             'lambda_encoder_valid_sync_fifo_b_resync_chd_count' : (response[47] & 0xFF)|((response[48]<<8) & (0xFF<<8)),
+             'lambda_encoder_cdtx_lambda_encoder_accum_overflow' : (response[49] & 0xFF)|((response[50]<<8) & (0xFF<<8)),
+             'lambda_encoder_cdtx_lambda_encoder_accum_underflow' : (response[51] & 0xFF)|((response[52]<<8) & (0xFF<<8)),
+             'lambda_encoder_sdfec_vco_control_max_vco_val' : (response[53] & 0xFF)|((response[54]<<8) & (0xFF<<8))|((response[55]<<16) & (0xFF<<16))|((response[56]<<24) & (0xFF<<24)),
+             'lambda_encoder_sdfec_vco_control_min_vco_val' : (response[57] & 0xFF)|((response[58]<<8) & (0xFF<<8))|((response[59]<<16) & (0xFF<<16))|((response[60]<<24) & (0xFF<<24)),
+             'lambda_encoder_sdfec_max_fifo_level' : (response[61] & 0xFF),
+             'lambda_encoder_sdfec_min_fifo_level' : (response[62] & 0xFF),
+             'cfec_encoder_cdtx_accum_overflow' : (response[63] & 0xFF)|((response[64]<<8) & (0xFF<<8)),
+             'cfec_encoder_cdtx_accum_underflow' : (response[65] & 0xFF)|((response[66]<<8) & (0xFF<<8)),
+             'cfec_encoder_vco_control_max_vco_val' : (response[67] & 0xFF)|((response[68]<<8) & (0xFF<<8))|((response[69]<<16) & (0xFF<<16))|((response[70]<<24) & (0xFF<<24)),
+             'cfec_encoder_vco_control_min_vco_val' : (response[71] & 0xFF)|((response[72]<<8) & (0xFF<<8))|((response[73]<<16) & (0xFF<<16))|((response[74]<<24) & (0xFF<<24)),
+             'cfec_encoder_max_fifo_level' : (response[75] & 0xFF),
+             'cfec_encoder_min_fifo_level' : (response[76] & 0xFF),
+             'staircase_cdtx_egress_accum_overflow' : (response[77] & 0xFF)|((response[78]<<8) & (0xFF<<8)),
+             'staircase_cdtx_egress_accum_underflow' : (response[79] & 0xFF)|((response[80]<<8) & (0xFF<<8)),
+             'staircase_vco_control_max_vco_val' : (response[81] & 0xFF)|((response[82]<<8) & (0xFF<<8))|((response[83]<<16) & (0xFF<<16))|((response[84]<<24) & (0xFF<<24)),
+             'staircase_vco_control_min_vco_val' : (response[85] & 0xFF)|((response[86]<<8) & (0xFF<<8))|((response[87]<<16) & (0xFF<<16))|((response[88]<<24) & (0xFF<<24)),
+             'staircase_vco_max_fifo_level' : (response[89] & 0xFF),
+             'staircase_vco_min_fifo_level' : (response[90] & 0xFF),
+             'zr_w_cfe_cdt_accum_underflow' : (response[91] & 0xFF)|((response[92]<<8) & (0xFF<<8)),
+             'zr_w_cfe_cdt_accum_overflow' : (response[93] & 0xFF)|((response[94]<<8) & (0xFF<<8)),
+             'zr_w_cfe_max_fifo_lvl' : (response[95] & 0xFF),
+             'zr_w_cfe_min_fifo_lvl' : (response[96] & 0xFF),
+             'zr_w_cfe_max_vco_val' : (response[97] & 0xFF)|((response[98]<<8) & (0xFF<<8))|((response[99]<<16) & (0xFF<<16))|((response[100]<<24) & (0xFF<<24)),
+             'zr_w_cfe_min_vco_val' : (response[101] & 0xFF)|((response[102]<<8) & (0xFF<<8))|((response[103]<<16) & (0xFF<<16))|((response[104]<<24) & (0xFF<<24)),
+             'mode' : (response[105] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetEgressFifoInformation)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetFramerIngressFifoInformation (self, channel):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2B9
+        header.Tag = 0
+        header.MaxResponse = 28
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 3)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'iskm2_otu_regenerator_320_fifo_accum_overflow' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8)),
+             'iskm1_otu_regenerator_320_fifo_accum_overflow' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+             'isoo_flexo_mapper_fifo_accum_overflow' : (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8)),
+             'isoo_flexo_mapper_fifo_accum_underflow' : (response[10] & 0xFF)|((response[11]<<8) & (0xFF<<8)),
+             'ihi_gb_accum_overflow' : (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8)),
+             'ihi_gb_accum_underflow' : (response[14] & 0xFF)|((response[15]<<8) & (0xFF<<8)),
+             'ihi_vco_control_max_vco_val' : (response[16] & 0xFF)|((response[17]<<8) & (0xFF<<8))|((response[18]<<16) & (0xFF<<16))|((response[19]<<24) & (0xFF<<24)),
+             'ihi_vco_control_min_vco_val' : (response[20] & 0xFF)|((response[21]<<8) & (0xFF<<8))|((response[22]<<16) & (0xFF<<16))|((response[23]<<24) & (0xFF<<24)),
+             'ihi_vco_control_max_fifo_level' : (response[24] & 0xFF),
+             'ihi_vco_control_min_fifo_level' : (response[25] & 0xFF),
+             'mode' : (response[26] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetFramerIngressFifoInformation)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetFramerEgressFifoInformation (self, channel):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2BA
+        header.Tag = 0
+        header.MaxResponse = 20
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 3)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'esko_otu_regenerator_320_fifo_accum_overflow' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8)),
+             'esoe_gmp_mapper_fifo_accum_overflow' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+             'esoe_gmp_mapper_fifo_accum_underflow' : (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8)),
+             'esom1_gmp_mapper_fifo_accum_overflow' : (response[10] & 0xFF)|((response[11]<<8) & (0xFF<<8)),
+             'esom1_gmp_mapper_fifo_accum_underflow' : (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8)),
+             'esom2_gmp_mapper_fifo_accum_overflow' : (response[14] & 0xFF)|((response[15]<<8) & (0xFF<<8)),
+             'esom2_gmp_mapper_fifo_accum_underflow' : (response[16] & 0xFF)|((response[17]<<8) & (0xFF<<8)),
+             'mode' : (response[18] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetFramerEgressFifoInformation)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def SetEthernetMaxFrameLength (self, channel, direction, max_packet_length, max_broad_multi_length, max_jabber_length):
         #Default header
         header=ArgHeader()
@@ -15348,13 +16748,13 @@ class CanopusApi:
         # assert: (x >= 1 && x <= 2)
         command_array[10] = max_packet_length>>0
         command_array[11] = max_packet_length>>8
-        # assert: (x < 0x3FFF)
+        # assert: (x >= 1517 && x < 0x3FFF)
         command_array[12] = max_broad_multi_length>>0
         command_array[13] = max_broad_multi_length>>8
-        # assert: (x < 0x3FFF)
+        # assert: (x >= 64 && x < 0x3FFF)
         command_array[14] = max_jabber_length>>0
         command_array[15] = max_jabber_length>>8
-        # assert: (x < 0x3FFF)
+        # assert: (x >= 1518 && x < 0x3FFF)
 
         #Do the call
         response = self.com.send_command( command_array )
@@ -16849,7 +18249,7 @@ class CanopusApi:
         command_array[6] = header.Tag>>0
         command_array[7] = header.Reserved>>0
         command_array[8] = action>>0
-        # assert: (x >= 0 && x <= 6)
+        # assert: (x >= 0 && x <= 7)
         command_array[9] = lut>>0
         command_array[10] = arg_array[0]>>0
         command_array[11] = arg_array[0]>>8
@@ -16927,6 +18327,74 @@ class CanopusApi:
              'done_ok' : (response[4] & 0xFF),
         }
         self.check_response(apiResponse, CanopusApi.SetOpticalMonitorsConfig)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetOpticalMonitorsConfig (self, action):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2B0
+        header.Tag = 0
+        header.MaxResponse = 68
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = action>>0
+        # assert: (x >= 0 && x <= 7)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'rsp_array' : [                          (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8)),
+                          (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+                          (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8)),
+                          (response[10] & 0xFF)|((response[11]<<8) & (0xFF<<8)),
+                          (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8)),
+                          (response[14] & 0xFF)|((response[15]<<8) & (0xFF<<8)),
+                          (response[16] & 0xFF)|((response[17]<<8) & (0xFF<<8)),
+                          (response[18] & 0xFF)|((response[19]<<8) & (0xFF<<8)),
+                          (response[20] & 0xFF)|((response[21]<<8) & (0xFF<<8)),
+                          (response[22] & 0xFF)|((response[23]<<8) & (0xFF<<8)),
+                          (response[24] & 0xFF)|((response[25]<<8) & (0xFF<<8)),
+                          (response[26] & 0xFF)|((response[27]<<8) & (0xFF<<8)),
+                          (response[28] & 0xFF)|((response[29]<<8) & (0xFF<<8)),
+                          (response[30] & 0xFF)|((response[31]<<8) & (0xFF<<8)),
+                          (response[32] & 0xFF)|((response[33]<<8) & (0xFF<<8)),
+                          (response[34] & 0xFF)|((response[35]<<8) & (0xFF<<8)),
+                          (response[36] & 0xFF)|((response[37]<<8) & (0xFF<<8)),
+                          (response[38] & 0xFF)|((response[39]<<8) & (0xFF<<8)),
+                          (response[40] & 0xFF)|((response[41]<<8) & (0xFF<<8)),
+                          (response[42] & 0xFF)|((response[43]<<8) & (0xFF<<8)),
+                          (response[44] & 0xFF)|((response[45]<<8) & (0xFF<<8)),
+                          (response[46] & 0xFF)|((response[47]<<8) & (0xFF<<8)),
+                          (response[48] & 0xFF)|((response[49]<<8) & (0xFF<<8)),
+                          (response[50] & 0xFF)|((response[51]<<8) & (0xFF<<8)),
+                          (response[52] & 0xFF)|((response[53]<<8) & (0xFF<<8)),
+                          (response[54] & 0xFF)|((response[55]<<8) & (0xFF<<8)),
+                          (response[56] & 0xFF)|((response[57]<<8) & (0xFF<<8)),
+                          (response[58] & 0xFF)|((response[59]<<8) & (0xFF<<8)),
+                          (response[60] & 0xFF)|((response[61]<<8) & (0xFF<<8)),
+                          (response[62] & 0xFF)|((response[63]<<8) & (0xFF<<8)),
+                          (response[64] & 0xFF)|((response[65]<<8) & (0xFF<<8)),
+                          (response[66] & 0xFF)|((response[67]<<8) & (0xFF<<8)),
+                          ],
+        }
+        self.check_response(apiResponse, CanopusApi.GetOpticalMonitorsConfig)
         self.add_api_exec_cb()
         return apiResponse
 
@@ -17085,6 +18553,41 @@ class CanopusApi:
         self.add_api_exec_cb()
         return apiResponse
 
+    def GetOpticalMonitorAngle (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2B1
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'angle_h' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8)),
+             'angle_v' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+        }
+        self.check_response(apiResponse, CanopusApi.GetOpticalMonitorAngle)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def ControlAvs (self, Ctrl, Vstep, CurrentV, AVSAnalysisMode, AVSRate, Prv, Reserved):
         #Default header
         header=ArgHeader()
@@ -17134,6 +18637,80 @@ class CanopusApi:
              'ROMinCountVT3' : (response[22] & 0xFF)|((response[23]<<8) & (0xFF<<8)),
         }
         self.check_response(apiResponse, CanopusApi.ControlAvs)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def ArmAvsBoost (self, persistence_time, enable):
+        #Default header
+        header=ArgHeader()
+        header.Length = 16
+        header.Command = 0x2B3
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*16
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = persistence_time>>0
+        command_array[9] = persistence_time>>8
+        command_array[10] = persistence_time>>16
+        command_array[11] = persistence_time>>24
+        command_array[12] = enable>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.ArmAvsBoost)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetAvsBoostConfig (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2B4
+        header.Tag = 0
+        header.MaxResponse = 12
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'persistence_time' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8))|((response[6]<<16) & (0xFF<<16))|((response[7]<<24) & (0xFF<<24)),
+             'enable' : (response[8] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetAvsBoostConfig)
         self.add_api_exec_cb()
         return apiResponse
 
