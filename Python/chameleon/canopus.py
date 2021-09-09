@@ -1131,19 +1131,33 @@ class Canopus:
     def get_ism_status(self):
         regv = self.read_register(0x800002d0)
         return self.read_register(regv | 0x10000000)
+    
+    def GetFramerTab(self):
+        FramerTab = []
+        RegVal = self._b.mdio_read(0x9003)
+        for i in range(4):
+            if (RegVal>>(i * 4)) & 0xF:
+                FramerTab.append(1)
+            else:
+                FramerTab.append(0)
+        return FramerTab
 
     def ber(self):
-        ch1_id = self.get_ch1_id()
-        ch2_id = self.get_ch2_id()                
-        print(ch1_id, ch2_id)
-        ch1 = self.get_error_correction_statistics(ch1_id, 1)
-        ch2 = self.get_error_correction_statistics(ch2_id, 1)
+        FramerTab = self.GetFramerTab()
+        
+        accum_corrected_error_count = 0
+        accum_bit_count = 0
+        ucb = 0
+        for i in range(4):
+            if FramerTab[i] == 1:
+                Statistics = self.get_error_correction_statistics(i, 1)
+                accum_corrected_error_count = accum_corrected_error_count + Statistics['accum_corrected_error_count']
+                accum_bit_count = accum_bit_count + Statistics['accum_bit_count']
+                ucb = ucb + Statistics['accum_uncorrected_codeword_count']
+
         rsp = {}
-        rsp['pre-fec-ber'] = (ch1['accum_corrected_error_count'] + 
-                ch2['accum_corrected_error_count']) / (ch1['accum_bit_count'] + 
-                ch2['accum_bit_count'])
-        rsp['post-fec-cwc'] = (ch1['accum_uncorrected_codeword_count'] +
-                ch2['accum_uncorrected_codeword_count'])
+        rsp['pre-fec-ber'] = accum_corrected_error_count / accum_bit_count
+        rsp['post-fec-cwc'] = ucb
         return rsp
 
     def PRBS_ber(self, lane):

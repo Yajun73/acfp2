@@ -632,52 +632,77 @@ F32 MZ_Controller_PID::x(void) {
 }
 
 void MZ_Controller_PID::y(F32 out) {    
-    float fFineStepThreshold = 0.0f;
-    if(Servo::METHOD_DMA == abc_servo.ServoMethod()){ /*Method_DMA*/
+    float fFineStepThreshold = 0.0;
+    float fCoarStepThreshold = 0.0;
+    float fFineTuneStep = 0.0;
     
-    } else {
-        if (FINE_STAGE == _stage) {
-            if (0 == _ph || 3 == _ph) {
-                if (fabs(_curr_demod) > 20) {
-                    fFineStepThreshold = 0.002f;
-                } else if (fabs(_curr_demod) < 7) {
-                    fFineStepThreshold = 0.0008f;
-                } else {
-                    fFineStepThreshold = 0.0012f;
-                }
-            } else {
-                if (fabs(_curr_demod) > 15) {
-                    fFineStepThreshold = 0.002f;
-                } else {
-                    fFineStepThreshold = 0.001f;
-                }
-            }
-            auto fine_step = fabs(out) > fFineStepThreshold ? fFineStepThreshold : fabs(out);
-            out = (_target - _curr_demod) > 0 ? fine_step : -fine_step;
-        } else {
-            if (0 == _ph || 3 == _ph) {
-                if (fabs(_curr_demod) < 0) {
-                    _stage_cnt++;
-                    if (_stage_cnt >= 10) {
-                        _stage = FINE_STAGE;
-                        _stage_cnt = 0;
-                    }
-                } else {
-                    _stage_cnt = 0;
-                }
-            } else {
-                if (fabs(_curr_demod) < 0) {
-                    _stage_cnt++;
-                    if (_stage_cnt >= 10) {
-                        _stage = FINE_STAGE;
-                        _stage_cnt = 0;
-                    }
-                } else {
-                    _stage_cnt = 0;
-                }
-            }
-        }
+    float fFineStageThresh = 0.0;
 
+    if(Servo::METHOD_DMA == abc_servo.ServoMethod())
+    { /*Method_DMA*/
+        if (0 == _ph || 3 == _ph) 
+        {
+            fFineStageThresh = 100.0;
+            fFineStepThreshold = 0.0008;
+            fCoarStepThreshold = 0.0012;
+        } 
+        else
+        {
+            fFineStageThresh = 1000.0;
+            fFineStepThreshold = 0.001;
+            fCoarStepThreshold = 0.0018;
+        }    
+    } 
+    else 
+    {
+        if (0 == _ph || 3 == _ph) 
+        {
+            fFineStageThresh = 7.0;
+            fFineStepThreshold = 0.0008;
+            fCoarStepThreshold = 0.0012;
+        } 
+        else
+        {
+            fFineStageThresh = 15.0;
+            fFineStepThreshold = 0.0008;
+            fCoarStepThreshold = 0.0012;
+        }
+    }
+    if (FINE_STAGE == _stage) 
+    {
+        if (fabs(_curr_demod) > fFineStageThresh) {
+            _stage_cnt++;
+            if (_stage_cnt >= 16) {
+                _stage = COARSE_STAGE;
+                _stage_cnt = 0;
+            }
+        } else {
+            _stage_cnt = 0;
+        } 
+
+        if (fabs(_curr_demod) > fFineStageThresh) 
+        {
+            fFineTuneStep = fCoarStepThreshold;
+        } 
+        else 
+        {
+            fFineTuneStep = fFineStepThreshold;
+        }
+        
+        auto fine_step = fabs(out) > fFineTuneStep ? fFineTuneStep : fabs(out);
+        out = (_target - _curr_demod) > 0 ? fine_step : -fine_step;
+    } 
+    else 
+    {        
+        if (fabs(_curr_demod) < fFineStageThresh) {
+            _stage_cnt++;
+            if (_stage_cnt >= 8) {
+                _stage = FINE_STAGE;
+                _stage_cnt = 0;
+            }
+        } else {
+            _stage_cnt = 0;
+        }        
     }
 
     auto pre_out = 1.991f * ad5668.aval(_ch);
@@ -692,7 +717,7 @@ void MZ_Controller_PID::y(F32 out) {
     ad5668.aval(_ch, cur_out / 1.991f);
     if(_ph == ucTestPh)
     {
-        //debug_printf("%4.5f \t%1.5f\n",_curr_demod,cur_out);
+        debug_printf("%4.5f \t%1.5f\n",_curr_demod,cur_out);
     }   
 }
 
@@ -717,18 +742,18 @@ void ABC_Controller::spin(void) {
         if (0 == i || 3 == i)
         {            
             abc_mzms[i].theta(160);
-            abc_mzms[i].DitherAmp(15);   //dither amp , unit mV
+            abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
-            abc_mzms[i].gain(2e-4, 5e-4, 0);
-            abc_mzms[i].integral_range(-2000.0f, -2000.0f);
+            abc_mzms[i].gain(1.5e-5, 2.5e-5, 0);
+            abc_mzms[i].integral_range(-500.0f, 500.0f);
         } 
         else 
         {            
             abc_mzms[i].theta(55);
-            abc_mzms[i].DitherAmp(10);   //dither amp , unit mV
+            abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
-            abc_mzms[i].gain(2e-6, 5e-6, 0);
-            abc_mzms[i].integral_range(-2000.0f, 2000.0f);
+            abc_mzms[i].gain(1e-6, 1.5e-6, 0);
+            abc_mzms[i].integral_range(-15000.0f, 15000.0f);
         }
         //  abc_mzms[i].active(true);
     }
