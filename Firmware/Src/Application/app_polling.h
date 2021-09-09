@@ -11,6 +11,7 @@ namespace msa {
 class POLLING : public utils::ActiveObject {
   public:
     POLLING();
+    bool dis_vcc_detect = false;
 
   private:
     void spin(void);

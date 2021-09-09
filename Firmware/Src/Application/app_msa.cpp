@@ -618,16 +618,16 @@ bool cb_9000(uint16_t val, uint16_t oldVal) {
         return false;
     }
     
-    if ((val >> 0 & 1) == 1) { // bit 0 reload common from flash    
+    if ((val >> 1 & 1) == 1) { // bit 1 reload common from flash    
         sys_ddm.load_cfg_common_to_mcu_ram();
     }
-    if ((val >> 1 & 1) == 1) { // bit 1 store common regs to flash    
+    if ((val >> 2 & 1) == 1) { // bit 2 store common regs to flash    
         sys_ddm.store_cfg_common_to_exflash();
     }
-    if ((val >> 2 & 1) == 1) { // bit 2 reload other from flash    
+    if ((val >> 3 & 1) == 1) { // bit 3 reload other from flash    
         sys_ddm.load_cfg_other_to_mcu_ram();
     }
-    if ((val >> 3 & 1) == 1) { // bit 3 store other regs to flash    
+    if ((val >> 4 & 1) == 1) { // bit 4 store other regs to flash    
         sys_ddm.store_cfg_other_to_exflash();
     }
     MSA::internal_write(0x9000, sys_msa.vendorNvrPasswordVerified << 0);

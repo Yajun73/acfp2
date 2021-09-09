@@ -154,7 +154,7 @@ enum class ID : uint8_t {
 
 #if ADC_SAMPLE_AVERAGE
 #if defined(MCU_MAIN)
-static constexpr int SAMPLE_COUNT = 3;
+static constexpr int SAMPLE_COUNT = 8;
 #elif defined(MCU_ABC)
 static constexpr int SAMPLE_COUNT = 8;
 #endif

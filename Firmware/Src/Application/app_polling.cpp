@@ -746,12 +746,11 @@ void faws_type_a_scan() {
     //   0xB025, 7, 6, 5, 4
     // );
 
-    if (uInt16Value > highAlarmTh) {
+    if ((uInt16Value > highAlarmTh) && (!task_polling.dis_vcc_detect)){ /* Disable vcc high-alarm while turn on en_5v_tx*/
         MSA::set_status_latch_bit(0xB01F, 7, 0xB025, 7, 1, false);
         // if vcc > 3.6v or vcc < 3v enter fault
         // if (uInt16Value > 34000) // just for test for 3.6v will bring a reset by host
-        //if (uInt16Value > 36000) {
-        if (uInt16Value > 40000) {
+        if (uInt16Value > 36000) {
 #if HAS_LOGGER
             logger.log_AIN((uint8_t)app::vio::AIN::ID::MCU1INTERNAL_IOVDD0, 0, uInt16Value);
 #endif

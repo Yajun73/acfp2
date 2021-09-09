@@ -288,9 +288,12 @@ void State_HighPowerUp::enter(void) {
     mcu::gpio::Pin pin(mcu::gpio::ID::EN_PS);
     pin.state(mcu::gpio::State::HIGH);
     task_fsm.point(110);
+    task_polling.dis_vcc_detect = true;
+    utils::rtos::delay(100);
 
     app::vio::DIO en_5v_tx(app::vio::DIO::ID::EN_5V_TX);
     en_5v_tx.state(app::vio::DIO::State::HIGH);
+    task_polling.dis_vcc_detect = false;
     utils::rtos::delay(5);
 
     app::vio::DIO n5v2_en(app::vio::DIO::ID::EN_N4V);
