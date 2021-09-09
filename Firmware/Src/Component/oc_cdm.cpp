@@ -63,7 +63,7 @@ void TEC::active(bool state) {
         _tec_enable.state(app::vio::DIO::LOW);
     } else {
         _tec_3v3_enable.state(app::vio::DIO::HIGH);
-        sys_hrc.delay(10);
+        sys_hrc.delay(1000);
         _tec_enable.state(app::vio::DIO::HIGH);
     }
 

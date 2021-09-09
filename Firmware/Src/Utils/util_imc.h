@@ -72,23 +72,9 @@ class IMC_Master {
   public:
     IMC_Master(mcu::i2c::I2C_BasicMaster &,utils::rtos::mutex &);
     ~IMC_Master() = default;
-
-    // bool idle(void) {
-    //     auto r = (app::debug::DDB::DDB_IDLE == regr(app::debug::DDB::DDB_BASEADDR));
-    //     if (!r) {
-    //         utils::rtos::delay(1);
-    //     }
-    //     return r;
-    // }
-
-    // bool cip(void) {
-    //     uint16_t val = regr(app::debug::DDB::DDB_BASEADDR);
-    //     bool r = (val == app::debug::DDB::DDB_IDLE || val == app::debug::DDB::DDB_INPROCESS);
-    //     if (r) {
-    //         utils::rtos::delay(1);
-    //     }
-    //     return r;
-    // }
+    static constexpr int IMC_BASEADDR = 0x9C00;
+    static constexpr int IMC_DDB_SIZE = 0x200;
+    static uint16_t _regs_shadow[IMC_DDB_SIZE];
 
     int regw(uint16_t addr, uint16_t val);
     uint16_t regr(uint16_t addr);
@@ -99,7 +85,8 @@ class IMC_Master {
     // uint8_t wait_for_cip();
     void imc_reset(); // notify abc to reset i2c
     bool forward_to_slave(uint16_t _9c00);
-
+    void crc_insert();
+    bool crc_check();
     utils::rtos::mutex &_mutex;
 
     void mutex_acquire() {

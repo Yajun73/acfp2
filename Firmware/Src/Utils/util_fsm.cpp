@@ -89,6 +89,9 @@ void State_Fault::enter(void) {
     mcu::gpio::Pin psen(mcu::gpio::ID::EN_PS);
     psen.state(mcu::gpio::State::LOW); // shutdown EN_PS
 
+    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    itla_rst_n.state(app::vio::DIO::State::LOW); 
+
     sys_msa.DISABLE_POLLING(false);
     sys_msa.DISABLE_PM(false);
     // while(1) { 
@@ -145,8 +148,6 @@ void State_Initialize::enter(void) {
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
     // tx_voa.aval(app::ddm::DDM::TX_VOA_SHUTDOWN);
     tx_voa.aval(sys_ddm.tx_voa_shutdown);
-    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    // itla_rst_n.state(app::vio::DIO::State::LOW); 
     // sys_msa.internal_write(0xb4a0, -4000);
     for (int i = 0; i < 8; i++) {
         sys_msa.internal_write(0xb4a0 + i * 0x10, -4000);
@@ -398,13 +399,13 @@ void State_HighPowerUp::enter(void) {
 
     imc_cdm_drv.drv_type(); //recognize driver type
     sys_msa.internal_write(0x927E, oc_cdm.drvType);
-
+    task_fsm.point(211);
     int idx;
     for (idx = 0; idx < 4; idx++) {
         imc_cdm_drv.gain(idx, sys_ddm.ddm_other_inram.Gain[idx]);
         utils::rtos::delay(50);
     }
-
+    task_fsm.point(212);
     for (idx = 0; idx < 4; idx++) {
         imc_cdm_drv.peakctl(idx, sys_ddm.ddm_other_inram.PeakControl);
         utils::rtos::delay(50);
@@ -652,9 +653,9 @@ void State_HighPowerDown::enter(void) {
     app::msa::glb_alrm_summary();
 
     imc_abc_mcu.ABC_Process_Lowpwr();
-    // // Shutdown ITLA
-    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    // itla_rst_n.state(app::vio::DIO::State::LOW);
+    // Shutdown ITLA
+    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    itla_rst_n.state(app::vio::DIO::State::LOW);
     // utils::rtos::delay(1000);
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
     rx_voa.aval(0); // Shutdown RX-VOA

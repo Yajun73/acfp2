@@ -223,7 +223,8 @@ typedef struct __attribute__((__packed__)) {
 #define IS_DOUBLE 3
 
 #define U16ToU8(val) (uint8_t)(val & 0x00ff)
-
+#define X_INCREASE   0 
+#define X_DECREASE   1
 
 class DDM {
   public:

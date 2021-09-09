@@ -129,7 +129,6 @@ void DDB::spin() {
 //            print_RtosTask_status();
 //            utils::rtos::delay(1000);
 //#endif
-             //utils::rtos::delay(1);
              vTaskDelay(1);     // osDelay() return osErrorISR
 #endif
         
@@ -178,6 +177,35 @@ void DDB::swap_big_endian_to_little(uint16_t addr, uint16_t len) {
     }
 }
 
+void DDB::crc_insert() {
+    uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
+    uint16_t len = _regs[1];
+    if(len > DDB_CRC_MAX_LEN) return;
+    if(len == 0) {
+        crc_accum = DDB_LEN0_CRC_VAL;  
+    } else {
+        crc_accum = Crc32_16bit(crc_accum, &(_regs[2]), len); //calc origin little-endian crc
+    }
+    _regs[2 + len] =  crc_accum & 0xffff;
+    _regs[2 + len + 1] =  crc_accum  >> 16;   
+}
+
+bool DDB::crc_check() {
+    uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
+    uint16_t len = _regs[1];
+    if (len > DDB_CRC_MAX_LEN) return false;
+    if (len == 0){
+        crc_accum = DDB_LEN0_CRC_VAL;
+    } else {
+        crc_accum = Crc32_16bit(crc_accum, &(_regs[2]), len);
+    } 
+    if(_regs[2 + len] == (crc_accum & 0xffff) && _regs[2 + len + 1] == (crc_accum  >> 16) ) {
+        return true;
+    } else {
+        return false;
+    }     
+}
+
 void DDB::cmdDecode(uint16_t val) {
     // if (CRC_EN) {
     //     uint16_t len = _regs[1] + 2;
@@ -203,80 +231,90 @@ void DDB::cmdDecode(uint16_t val) {
 #endif
     // if (crcConsist) {
     // _regs[0] = ((uint8_t)DDB_STATUS::CMD_IN_PROGRESS << 8) | ((uint8_t)DDB_CIP_MESSAGE::CMD_EXEC);
-    int ret = 0;
-    switch ((DDB_CMD_CODE)val) {
-    case DDB_CMD_CODE::I2C2:
-        ret = i2c2();
-        break;
-    case DDB_CMD_CODE::SPI:
-        ret = spi();
-        break;
-    case DDB_CMD_CODE::IMC:
-        ret = imc();
-        break;
-    case DDB_CMD_CODE::VERSION:
-        ret = ver();
-        break;
-    case DDB_CMD_CODE::DIN:
-        ret = din();
-        break;
-    case DDB_CMD_CODE::DOUT:
-        ret = dout();
-        break;
-    case DDB_CMD_CODE::AIN:
-        ret = ain();
-        break;
-    case DDB_CMD_CODE::AOUT:
-        ret = aout();
-        break;
-    case DDB_CMD_CODE::FLASH:
-        ret = flash();
-        break;
-    case DDB_CMD_CODE::DSP:
-        ret = dsp();
-        break;
-    case DDB_CMD_CODE::ABC:
-        ret = abc(val);
-        break;
-    case DDB_CMD_CODE::LASER:
-        ret = laser();
-        break;
-    case DDB_CMD_CODE::APC:
-        ret = apc_x();
-        break;
-#if defined(MCU_MAIN) && TRACE_TONE_EN
-    case DDB_CMD_CODE::TRACE_TONE:
-        ret = trace_tone_x();
-        break;
+#if HAS_IMC_CRC && defined(MCU_ABC)
+    if(crc_check()) {
 #endif
-    case DDB_CMD_CODE::CDM:
-        ret = cdm(val);
-        break;
-    case DDB_CMD_CODE::LTC:
-        ret = ltc();
-        break;
-#if defined(MCU_ABC)
-    case DDB_CMD_CODE::UPGRADE:
-        ret = upgrade();
-        break;
-    case DDB_CMD_CODE::ABC_MCU:
-        ret = abc_mcu();
-        break;
+        int ret = 0;
+        switch ((DDB_CMD_CODE)val) {
+        case DDB_CMD_CODE::I2C2:
+            ret = i2c2();
+            break;
+        case DDB_CMD_CODE::SPI:
+            ret = spi();
+            break;
+        case DDB_CMD_CODE::IMC:
+            ret = imc();
+            break;
+        case DDB_CMD_CODE::VERSION:
+            ret = ver();
+            break;
+        case DDB_CMD_CODE::DIN:
+            ret = din();
+            break;
+        case DDB_CMD_CODE::DOUT:
+            ret = dout();
+            break;
+        case DDB_CMD_CODE::AIN:
+            ret = ain();
+            break;
+        case DDB_CMD_CODE::AOUT:
+            ret = aout();
+            break;
+        case DDB_CMD_CODE::FLASH:
+            ret = flash();
+            break;
+        case DDB_CMD_CODE::DSP:
+            ret = dsp();
+            break;
+        case DDB_CMD_CODE::ABC:
+            ret = abc(val);
+            break;
+        case DDB_CMD_CODE::LASER:
+            ret = laser();
+            break;
+        case DDB_CMD_CODE::APC:
+            ret = apc_x();
+            break;
+    #if defined(MCU_MAIN) && TRACE_TONE_EN
+        case DDB_CMD_CODE::TRACE_TONE:
+            ret = trace_tone_x();
+            break;
+    #endif
+        case DDB_CMD_CODE::CDM:
+            ret = cdm(val);
+            break;
+        case DDB_CMD_CODE::LTC:
+            ret = ltc();
+            break;
+    #if defined(MCU_ABC)
+        case DDB_CMD_CODE::UPGRADE:
+            ret = upgrade();
+            break;
+        case DDB_CMD_CODE::ABC_MCU:
+            ret = abc_mcu();
+            break;
+    #endif
+        default:    //CMD_CODE_ERR
+            ret = -1;
+            break;
+        }
+
+        if (ret > 0) { // CMD_EXEC_ERR
+            _regs[0] = DDB_STATUS_CMD_FAILED << 8 | DDB_CF_MESSAGE_CMD_EXEC_ERR;
+        } else if (ret < 0) {   //CMD_CODE_ERR
+            _regs[0] = DDB_STATUS_CMD_FAILED << 8 | DDB_CF_MESSAGE_UNKNOWN_CMD;
+        } else { // DDB_CMD_DECODE_OK
+            _regs[0] = DDB_STATUS_CMD_COMPLETED_SUCCEED << 8 | DDB_CCS_MESSAGE_NO_SPECIFIC_MSG;
+#if HAS_IMC_CRC && defined(MCU_ABC)
+            crc_insert();
 #endif
-    default:    //CMD_CODE_ERR
-        ret = -1;
-        break;
-    }
-    if (ret > 0) { // CMD_EXEC_ERR
-        _regs[0] = DDB_STATUS_CMD_FAILED << 8 | DDB_CF_MESSAGE_CMD_EXEC_ERR;
-    } else if (ret < 0) {   //CMD_CODE_ERR
-        _regs[0] = DDB_STATUS_CMD_FAILED << 8 | DDB_CF_MESSAGE_UNKNOWN_CMD;
-    } else { // DDB_CMD_DECODE_OK
-        _regs[0] = DDB_STATUS_CMD_COMPLETED_SUCCEED << 8 | DDB_CCS_MESSAGE_NO_SPECIFIC_MSG;
+        }
+#if HAS_IMC_CRC && defined(MCU_ABC)
     }
     // } else {
     //     _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) | ((uint8_t)DDB_CF_MESSAGE::CRC_ERR);
     // }
+#endif
 }
 
 #if defined(MCU_MAIN)
@@ -434,21 +472,23 @@ int DDB::ver() {
 
 int DDB::din() {
     // utils::debug::printf("din.\n");
-    if(1 == _regs[1]) {
-        int id = _regs[2];
-        if(id >= vio::DIO::ID::ID_MAX) return -1;  //error format
-        vio::DIO dio(static_cast<vio::DIO::ID>(id));
-        _regs[3] = (uint16_t)dio.state();
-        _regs[1] = 2;
-        return 0;
+    int id = _regs[2];
+    vio::DIO dio(static_cast<vio::DIO::ID>(id));
+    if (id >= (int)app::vio::DIO::ID::ID_MAX) {
+        return -1;
     }
-    return -1;  //error format
+    _regs[3] = (uint16_t)dio.state();
+    _regs[1] = 2;
+    return 0;
 }
 
 int DDB::dout() {
     // utils::debug::printf("dout.\n");
     int id = _regs[2];
     vio::DIO dio(static_cast<vio::DIO::ID>(id));
+    if (id >= (int)app::vio::DIO::ID::ID_MAX) {
+        return -1;
+    }
     app::vio::DIO::State sta;
     if (_regs[3])
         sta = app::vio::DIO::State::HIGH;
@@ -457,24 +497,24 @@ int DDB::dout() {
     dio.state(sta);
     _regs[1] = 0;
     return 0;
+
 }
 
 int DDB::ain() {
     // utils::debug::printf("ain.\n");
     int id = _regs[2];
-    if (id < (int)app::vio::AIN::ID::ID_MAX) {
-        app::vio::AIN ain(static_cast<app::vio::AIN::ID>(id));
-        _regs[3] = ain.dval();
-#if defined(MCU_MAIN)
-        float aval = ain.aval();
-#elif defined(MCU_ABC)
-        float aval = ain.aval_raw();
-#endif
-        memcpy(&_regs[4], &aval, sizeof(aval));
-        _regs[1] = 4;
-    } else {
-        _regs[1] = 0;
+    if (id >= (int)app::vio::AIN::ID::ID_MAX) {
+        return -1;
     }
+    app::vio::AIN ain(static_cast<app::vio::AIN::ID>(id));
+    _regs[3] = ain.dval();
+#if defined(MCU_MAIN)
+    float aval = ain.aval();
+#elif defined(MCU_ABC)
+    float aval = ain.aval_raw();
+#endif
+    memcpy(&_regs[4], &aval, sizeof(aval));
+    _regs[1] = 4;
     return 0;
 }
 
@@ -482,8 +522,7 @@ int DDB::aout() {
     // utils::debug::printf("aout.\n");
     int id = _regs[2];
     if (id >= (int)app::vio::AOUT::ID::ID_MAX) {
-        _regs[1] = 0;
-        return 0;
+        return -1;
     }
     app::vio::AOUT aout(static_cast<app::vio::AOUT::ID>(id));
     if (1 /* READ */ == _regs[1]) {
@@ -511,7 +550,7 @@ int DDB::aout() {
 #endif
         _regs[1] = 0;
     } else {
-        _regs[1] = 0;
+        return -1;
     }
     return 0;
 }
@@ -731,7 +770,7 @@ int DDB::flash() {
             mcu::flash::FLASH::IMAGE_NO image_no = _regs[3] == 0? mcu::flash::FLASH::IMAGE_NO::IMAGE_A: mcu::flash::FLASH::IMAGE_NO::IMAGE_B;
             _regs[2] = mcu_flash.running_flag(image_no)? 1: 0;
             _regs[1] = 1;
-        } else if(3==_regs[1])/* running_flag() */{
+        } else if(3==_regs[1])/* running_flag(uint8_t image_num, bool en) */{
             bool en = _regs[4]==1;
             mcu::flash::FLASH::IMAGE_NO image_no = _regs[3] == 0? mcu::flash::FLASH::IMAGE_NO::IMAGE_A: mcu::flash::FLASH::IMAGE_NO::IMAGE_B;   
             mcu_flash.running_flag(image_no, en);
@@ -854,6 +893,7 @@ int DDB::dsp() {
     switch (_regs[2]) {
     case 0x01 /* dsp start up */: {
         dsp_canopus.dsp_bring_up();
+        _regs[1] = 0;
     } break;
     case 0x02 /* dsp api interface to mdio */: { // api frame start from
                                                  // _regs[3], payload size
@@ -1020,7 +1060,7 @@ int DDB::abc(uint16_t _9c00) {
         }
     } break;
     case 0x03: /* service */ {
-        if (_regs[1] == 2) {
+        if (_regs[1] == 2) { //set
             uint16_t sta = _regs[3];
 #ifdef DEBUG
             abc_control._start_ticks = sys_hrc.current();
@@ -1033,7 +1073,8 @@ int DDB::abc(uint16_t _9c00) {
                     abc_mzms[i].active(false);
                 }
             }
-        } else if (_regs[1] == 1) {
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { //get
             uint16_t sta = 0x0;
             for (int i = 0; i < 6; i++) {
                 if (abc_mzms[i].active()) {
@@ -1045,11 +1086,12 @@ int DDB::abc(uint16_t _9c00) {
         }
     } break;
     case 0x04: /* Polarity */ {
-        if (_regs[1] == 3) {
+        if (_regs[1] == 3) {    //set
             int ph = _regs[3];
             int polarity = _regs[4] ? +1 : -1;
             abc_mzms[ph].polarity(polarity);
-        } else if (_regs[1] == 2) {
+            _regs[1] = 0;
+        } else if (_regs[1] == 2) { //get
             int ph = _regs[3];
             _regs[2] = abc_mzms[ph].polarity() == 1 ? 1 : 0;
             _regs[1] = 1;
@@ -1057,7 +1099,7 @@ int DDB::abc(uint16_t _9c00) {
     } break;
     case 0x05: /* Range */ {
         int ph = _regs[3];
-        if (_regs[1] == 6) {
+        if (_regs[1] == 6) {    //set
             float v;
             uint16_t b[2];
             b[0] = _regs[4];
@@ -1073,7 +1115,8 @@ int DDB::abc(uint16_t _9c00) {
             // } else {
             //     abc_mzms_bf[ph].range(out_min, out_max);
             // }
-        } else if (_regs[1] == 2) {
+            _regs[1] = 0;
+        } else if (_regs[1] == 2) { //get
             float out_min, out_max;
             // if (utils::abc::ABC_Controller::PID == abc_control.algo()) {
             abc_mzms[ph].range(&out_min, &out_max);
@@ -1120,7 +1163,7 @@ int DDB::abc(uint16_t _9c00) {
     //     }
     // } break;
     case 0x08: /* Dither Phases */ {
-        if (_regs[1] == 5) {
+        if (_regs[1] == 5) {    //set
             int ch = _regs[3];
             int ph = _regs[4];
             int freq = _regs[5];
@@ -1130,7 +1173,7 @@ int DDB::abc(uint16_t _9c00) {
             else
                 abc_servo.dither2(ph, freq, ampl);
             _regs[1] = 0;
-        } else if (_regs[1] == 2) {
+        } else if (_regs[1] == 2) { //get
             int ch = _regs[3];
             if (ch == 0)
                 _regs[2] = abc_servo.dither1();
@@ -1143,6 +1186,7 @@ int DDB::abc(uint16_t _9c00) {
         if (_regs[1] == 2) {
             int ena = _regs[3];
             abc_servo.enable_dither(ena);
+            _regs[1] = 0;
         } else if (_regs[1] == 1) {
             _regs[2] = abc_servo.enable_dither();
             _regs[1] = 1;
@@ -1180,6 +1224,7 @@ int DDB::abc(uint16_t _9c00) {
             int ph = _regs[3];
             int method = _regs[4];
             abc_mzms[ph].method(method);
+            _regs[1] = 0;
         } else if (_regs[1] == 2) {
             int ph = _regs[3];
             _regs[2] = abc_mzms[ph].method();
@@ -1207,11 +1252,12 @@ int DDB::abc(uint16_t _9c00) {
         }
     } break;
     case 0x0e: /* Theta per phase */ {
-        if (_regs[1] == 3) {
+        if (_regs[1] == 3) {    //set
             int ph = _regs[3];
             int t = _regs[4];
             abc_mzms[ph].theta(t);
-        } else if (_regs[1] == 2) {
+            _regs[1] = 0;
+        } else if (_regs[1] == 2) { //get
             int ph = _regs[3];
             _regs[2] = abc_mzms[ph].theta();
             _regs[1] = 1;
@@ -1234,6 +1280,7 @@ int DDB::abc(uint16_t _9c00) {
             int ph = _regs[3];
             int t = _regs[4];
             abc_mzms[ph].stage(t);
+            _regs[1] = 0;
         } else if (_regs[1] == 2) {
             int ph = _regs[3];
             _regs[2] = abc_mzms[ph].stage();
@@ -1246,6 +1293,7 @@ int DDB::abc(uint16_t _9c00) {
             for (int i = 0; i < 6; i++) {
                 abc_mzms[i].stage(t);
             }
+            _regs[1] = 0;
         } else if (_regs[1] == 1) { /* stage_get_all */
             uint16_t sta = 0x0;
             for (int i = 0; i < 6; i++) {
@@ -1485,6 +1533,7 @@ int DDB::cdm(uint16_t _9c00) {
             for (int i = 0; i < len; i++)
                 buf[i] = (uint8_t)_regs[4 + i];
             spim0.tx(buf, len);
+            _regs[1] = 0;
         } else if (0x02 /* Rx */ == subcode) {
             assert(_regs[1] == 3);
             size_t len = _regs[4];
@@ -1666,6 +1715,8 @@ int DDB::upgrade() {
         a_cfp2::trial_run_state_flag = true;
 
         mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: running
+        _regs[1] = 0;
+        crc_insert();
         NVIC_SystemReset();
     } break;
 
@@ -1676,6 +1727,8 @@ int DDB::upgrade() {
         a_cfp2::trial_run_state_flag = true;
 
         mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image A: running
+        _regs[1] = 0;
+        crc_insert();
         NVIC_SystemReset();
     } break;
     case 6: {                    // commit A

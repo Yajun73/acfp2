@@ -69,6 +69,9 @@ namespace debug {
 #define DDB_CMD_DECODE_OK 0
 #define DDB_CMD_DECODE_ERR 1
 
+#define DDB_LEN0_CRC_VAL    0x4a4a5a5a
+#define DDB_CRC_MAX_LEN     150
+
 class DDB : public utils::ActiveObject {
   public:
 
@@ -122,6 +125,7 @@ class DDB : public utils::ActiveObject {
     static constexpr int DDB_SIZE = 0x200;
     static constexpr int DDB_INPROCESS = 0x0203;
     static constexpr int DDB_IDLE = 0x0001;
+
 #if defined(MCU_MAIN)
     static constexpr int DDB_STACKSIZE = 32 * 256; //7 * 128
 #elif defined(MCU_ABC)
@@ -133,8 +137,10 @@ class DDB : public utils::ActiveObject {
     static void write(uint16_t addr, uint16_t val);
     static uint16_t read(uint16_t addr);
     static void swap_big_endian_to_little(uint16_t addr, uint16_t len);
+    void crc_insert();
+    bool crc_check();
     #if defined (DEBUG_RTOS)
-    void print_RtosTask_status();
+    static void print_RtosTask_status();
     #endif
     void initialize();
     DDB();

@@ -112,6 +112,7 @@ class IMC:
         ver_b = 0
         ver_b += self._b.mdio_read(0x9c04)
         ver_b += self._b.mdio_read(0x9c05) << 16
+        print("ImageA:{:#x}, ImageB:{:#x}".format(ver_a, ver_b))
         return ver_a, ver_b  # ver_a: actived image, ver_b: inactived image
 
     def upgrade_start(self):

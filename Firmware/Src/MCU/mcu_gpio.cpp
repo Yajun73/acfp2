@@ -103,7 +103,7 @@ static gpio_cfg_t gpio_cfgs[] = {
 static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO0, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // MCU2_SPI0_CS,    // P0.3
 
-    {pADI_GPIO1, PIN0, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // DSP_RST_N,       // P1.0    1= not reset, 0 = reset. 
+    {pADI_GPIO1, PIN0, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // DSP_RST_N,       // P1.0    1= not reset, 0 = reset. 
     {pADI_GPIO1, PIN1, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // ITLA_DIS,        // P1.1    1= enable, 0 = disable
     {pADI_GPIO1, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // ITLA_OIF_MODSEL, // P1.2    Low to High transition – Reset
     {pADI_GPIO1, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},           // AD5272_RST_N,    // P1.3    1 = not reset, 0 = reset

@@ -72,7 +72,7 @@ class TEC : public utils::PID, public utils::ActiveObject {
 
   protected:
     void spin(void);
-    static constexpr int TEC_STACKSIZE = 3 * 256;
+    static constexpr int TEC_STACKSIZE = 5 * 256;
     static constexpr F32 VREF = 2.5f;
     static constexpr F32 VOLTAGE_NEUTRAL = VREF / 2.0f;
     app::vio::AIN _therm;

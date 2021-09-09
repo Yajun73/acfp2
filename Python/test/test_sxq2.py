@@ -88,6 +88,7 @@ imc=IMC(b)
 dsp = Canopus(b)
 cdm = CDM(b)
 itla = ITLA(b)
+abc=ABC(b)
 ca = CanopusApi(dsp)
 
 umod_spi_rstn = DPin(b, 'UMOD_SPI_RST')
@@ -221,6 +222,8 @@ def high_powerup_test_log(mode=0):
             b.btn_set_cfpwroff(1)
             time.sleep(2)
             b.btn_set_cfpwroff(0)
+            time.sleep(2)
+            b.MOD_LOPWR = 0
             time.sleep(2)
         if 1==mode_cycle:
             b.MOD_LOPWR = 1

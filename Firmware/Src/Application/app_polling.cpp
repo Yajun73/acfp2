@@ -750,7 +750,8 @@ void faws_type_a_scan() {
         MSA::set_status_latch_bit(0xB01F, 7, 0xB025, 7, 1, false);
         // if vcc > 3.6v or vcc < 3v enter fault
         // if (uInt16Value > 34000) // just for test for 3.6v will bring a reset by host
-        if (uInt16Value > 36000) {
+        //if (uInt16Value > 36000) {
+        if (uInt16Value > 40000) {
 #if HAS_LOGGER
             logger.log_AIN((uint8_t)app::vio::AIN::ID::MCU1INTERNAL_IOVDD0, 0, uInt16Value);
 #endif
@@ -1323,9 +1324,9 @@ void POLLING_SLOW::spin() {
 
         static uint64_t last_time_avs = 0;
         app::msa::call_every(&last_time_avs, (sys_msa.read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, dsp_canopus.avs);
-#if defined (DEBUG_RTOS)     
+#if defined (DEBUG_RTOS) && 0     
         static uint64_t last_time_print_rtostask = 0;
-        app::msa::call_every(&last_time_print_rtostask, 2.0f, app::msa::MSA::print_RtosTask_status);
+        app::msa::call_every(&last_time_print_rtostask, 2.0f, app::debug::DDB::print_RtosTask_status);
 #endif
 #if SIOP_CTRL_LOOP_EN
         if (task_fsm.is_txOffOrAbove() && app::msa::MSA::ENABLE_SIOP_CTRL_LOOP()) {
@@ -1341,6 +1342,7 @@ void POLLING_SLOW::spin() {
 
         p.end(100, 0x9ce2, 0x9ce3);
 #endif
+
     }
 }
 

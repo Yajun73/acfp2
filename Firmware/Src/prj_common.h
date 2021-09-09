@@ -94,6 +94,7 @@
 #endif
 
 #define HAS_IMC_PIN 1
+#define HAS_IMC_CRC 1
 
 #if defined(MCU_MAIN)
 #define HAS_DSP_DELAY 1
@@ -102,13 +103,15 @@
 #define HAS_UPLOAD 1 
 #define HAS_OTUC1 0 
 #define SIOP_CTRL_LOOP_EN 1
-#define TRACE_TONE_EN 1
+#define TRACE_TONE_EN 0
 #define HAS_ETHERNET 1
 #define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 1
 #define HAS_EQ_BALANCE 1
 
 #define HAS_OSNR_CALIBRATION 1
 #endif
+
+
 
 namespace a_cfp2 {
     

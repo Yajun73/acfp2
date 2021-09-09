@@ -902,7 +902,7 @@ float DDM::OSNR_calc() {
 
     }
 
-    osnr_Value = linear_n(siop_arr, osnr_arr, siopValue, ddm_osnr_calibnum, DDM_OSNR_CALIBRATE_MAX_NUM, 1);
+    osnr_Value = linear_n(siop_arr, osnr_arr, siopValue, ddm_osnr_calibnum, DDM_OSNR_CALIBRATE_MAX_NUM, X_DECREASE);
     //ADD osnr range(min and max) 
     if (osnr_Value < get_min_osnr()) osnr_Value = get_min_osnr();
     if (osnr_Value > 35) osnr_Value = 35;
@@ -923,8 +923,8 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
         eq_x[i] = sys_ddm.ddm_common_inram.eq_balance[i].x;
         eq_freq[i] = sys_ddm.ddm_common_inram.eq_balance[i].frequency;
     }
-    ret_x = linear_n(eq_freq, eq_x, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, 0);    //increase
-    ret_y = linear_n(eq_freq, eq_y, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, 0);    //increase
+    ret_x = linear_n(eq_freq, eq_x, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, X_INCREASE);    //increase
+    ret_y = linear_n(eq_freq, eq_y, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, X_INCREASE);    //increase
 
     if (ret_x > 0 && ret_y < 0) {
         ret_x = ret_x - ret_y;
@@ -943,42 +943,6 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
     }
     *y = ret_y;
     *x = ret_x;
-#if 0
-    int32_t ret_x = 0;
-    int32_t ret_y = 0;
-    if (frequency < DDM_EQ_FREQUENCY(0)) {
-        ret_y = DDM_EQ_Y(0) + (frequency - DDM_EQ_FREQUENCY(0)) * (DDM_EQ_Y(1) - DDM_EQ_Y(0)) / (DDM_EQ_FREQUENCY(1) - DDM_EQ_FREQUENCY(0));
-        ret_x = DDM_EQ_X(0) + (frequency - DDM_EQ_FREQUENCY(0)) * (DDM_EQ_X(1) - DDM_EQ_X(0)) / (DDM_EQ_FREQUENCY(1) - DDM_EQ_FREQUENCY(0));
-    } else if (frequency > DDM_EQ_FREQUENCY(9)) {
-        ret_y = DDM_EQ_Y(8) + (frequency - DDM_EQ_FREQUENCY(8)) * (DDM_EQ_Y(9) - DDM_EQ_Y(8)) / (DDM_EQ_FREQUENCY(9) - DDM_EQ_FREQUENCY(8));
-        ret_x = DDM_EQ_X(8) + (frequency - DDM_EQ_FREQUENCY(8)) * (DDM_EQ_X(9) - DDM_EQ_X(8)) / (DDM_EQ_FREQUENCY(9) - DDM_EQ_FREQUENCY(8));
-    } else {
-        for (int i = 0; i < 10; i++) {
-            if (frequency >= DDM_EQ_FREQUENCY(i) && frequency <= DDM_EQ_FREQUENCY(i + 1)) {
-                ret_y = DDM_EQ_Y(i) + (frequency - DDM_EQ_FREQUENCY(i)) * (DDM_EQ_Y(i+1) - DDM_EQ_Y(i)) / (DDM_EQ_FREQUENCY(i+1) - DDM_EQ_FREQUENCY(i));
-                ret_x = DDM_EQ_X(i) + (frequency - DDM_EQ_FREQUENCY(i)) * (DDM_EQ_X(i+1) - DDM_EQ_X(i)) / (DDM_EQ_FREQUENCY(i+1) - DDM_EQ_FREQUENCY(i));
-            }
-        }
-    }
-
-    if (ret_x > 0 && ret_y < 0) {
-        ret_x = ret_x - ret_y;
-        ret_y = 0;
-    } else if (ret_x < 0 && ret_y > 0) {
-        ret_y = ret_y - ret_x;
-        ret_x = 0;
-    } else if (ret_x < 0 && ret_y < 0) {
-        if (ret_x > ret_y) {
-            ret_x = ret_x - ret_y;
-            ret_y = 0;
-        } else {
-            ret_y = ret_y - ret_x;
-            ret_x = 0;
-        }
-    }
-    *y = (float)(ret_y / 100.0f);
-    *x = (float)(ret_x / 100.0f);
-#endif
 }
 #endif
 

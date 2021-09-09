@@ -757,7 +757,6 @@ class MSA {
     static void wait_itla_is_ready(uint8_t seconds);
     static void wait_abc_is_ready(uint8_t seconds);
     static void wait_itla_abc_is_ready(uint8_t seconds);  
-    static void print_RtosTask_status();
 
     static inline bool DISABLE_CRC_EN() {
         return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCrcEn);

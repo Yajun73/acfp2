@@ -1824,7 +1824,7 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
 
     if (b010Val.bit.softPrgCtrl1_RW) {
 #if defined (DEBUG_RTOS)
-        MSA::print_RtosTask_status();
+        app::debug::DDB::print_RtosTask_status();
 #endif
     }
     if (b010Val.bit.softPrgCtrl2_RW) {
@@ -4221,19 +4221,6 @@ void MSA::wait_itla_is_ready(uint8_t seconds) {
             break;
         }
     }
-}
-#endif
-
-#if defined (DEBUG_RTOS)
-void MSA::print_RtosTask_status(){
-    char tasks_buf[512];
-    memset(tasks_buf, 0, 512);
-    strcat((char *)tasks_buf, "Task_name\tStatus\tPrio\tStack\tID\r\n" );
-    strcat((char *)tasks_buf, "---------------------------------------------\r\n");
-    vTaskList((char *)(tasks_buf + strlen(tasks_buf)));
-    strcat((char *)tasks_buf, "\r\n---------------------------------------------\r\n");
-    strcat((char *)tasks_buf, "X: RUNNING, B: Blocked, R: Ready, D: Deleted, S: Suspended\r\n");
-    debug_printf("%s",tasks_buf);
 }
 #endif
 
