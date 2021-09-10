@@ -55,9 +55,11 @@ class PIN_DIP : public utils::ActiveObject {
     void lowpwr_int_ToHiPwrDown();
     void lowpwr_int_ToTxTurnOff();
     void fault_int();
+    void notify_set_alm_pin(bool en);
 
   private:
     static constexpr int LPWR_INT_ACTION = 2;
+    static constexpr int SET_ALM_PIN_ACTION = 3;
     static constexpr int PIN_DIP_STACKSIZE = 4 * 256;
     void spin(void);
     utils::rtos::message_queue _mq;

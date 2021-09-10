@@ -438,8 +438,9 @@ void PLA0_Int_Handler(void) {
     // app::vio::DIO pin(app::vio::DIO::ID::RX_LOS);
     // quick update the PRG_ALRM1 pin state
     if (app::msa::MSA::read_sub(0xB00A, app::msa::MSA::REG_TYPE::MODULE_VR1) == app::msa::MSA::PRGALRM_RX_LOF) {
-        app::vio::DIO pin(app::vio::DIO::ID::PRG_ALRM1);
-        pin.state(has_lof_alarm ? app::vio::DIO::State::HIGH : app::vio::DIO::State::LOW);
+        // app::vio::DIO pin(app::vio::DIO::ID::PRG_ALRM1);
+        // pin.state(has_lof_alarm ? app::vio::DIO::State::HIGH : app::vio::DIO::State::LOW); // _mutex.acquire in IRQ is forbidden
+        pin_dip.notify_set_alm_pin(has_lof_alarm); 
     }
 }
 

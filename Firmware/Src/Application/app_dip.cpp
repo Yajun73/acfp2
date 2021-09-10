@@ -192,6 +192,16 @@ void PIN_DIP::fault_int() {
     _mq.put(data, 0, 0);
 }
 
+void PIN_DIP::notify_set_alm_pin(bool en) {
+    uint16_t data[4];
+    data[0] = SET_ALM_PIN_ACTION;
+    data[1] = en ? 1 : 0;
+    data[2] = 0;
+    data[3] = 0;
+    _mq.put(data, 0, 0);
+}
+
+
 void PIN_DIP::spin() {
 
     utils::rtos::thread::threadStartReleaseMutex();
@@ -238,6 +248,10 @@ void PIN_DIP::spin() {
 
                 sys_msa.DISABLE_POLLING(false);
                 sys_msa.DISABLE_PM(false);
+            } // 
+            if (SET_ALM_PIN_ACTION == data[0]) {
+                app::vio::DIO pin(app::vio::DIO::ID::PRG_ALRM1);
+                pin.state(data[1] == 1 ? app::vio::DIO::State::HIGH : app::vio::DIO::State::LOW);
             }
         }
     }
