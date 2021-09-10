@@ -1324,6 +1324,23 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;    
+    case 0x14: /* _en_dac_set */ {
+        if (_regs[1] == 2) {
+            uint8_t enable = _regs[3];
+            if (enable == 0)
+            {
+                abc_servo.enDacSet(false);
+            }
+            else
+            {
+                abc_servo.enDacSet(true);
+            }
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) {
+            _regs[2] = abc_servo.enDacSet();
+            _regs[1] = 1;
+        }
+    } break;  
     }; //end of switch
     return 0;
 }

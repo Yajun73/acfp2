@@ -138,6 +138,7 @@ Servo::Servo() {
     _d1_phase = -1;
     _d2_phase = -1;
     _servo_method = METHOD_DMA;
+    _en_dac_set = true;
     IIRLENGTH = IIRMAXLENGTH;
     IIRLENGTH_First = 4 * FREQ_IIR_DIVISORS[2];
     IIRLENGTH_End = FREQ_IIR_DIVISORS[2];
@@ -642,9 +643,9 @@ void MZ_Controller_PID::y(F32 out) {
     { /*Method_DMA*/
         if (0 == _ph || 3 == _ph) 
         {
-            fFineStageThresh = 100.0;
-            fFineStepThreshold = 0.0008;
-            fCoarStepThreshold = 0.0012;
+            fFineStageThresh = 50.0;
+            fFineStepThreshold = 0.001;
+            fCoarStepThreshold = 0.0015;
         } 
         else
         {
@@ -672,7 +673,7 @@ void MZ_Controller_PID::y(F32 out) {
     {
         if (fabs(_curr_demod) > fFineStageThresh) {
             _stage_cnt++;
-            if (_stage_cnt >= 16) {
+            if (_stage_cnt >= 12) {
                 _stage = COARSE_STAGE;
                 _stage_cnt = 0;
             }
@@ -696,7 +697,7 @@ void MZ_Controller_PID::y(F32 out) {
     {        
         if (fabs(_curr_demod) < fFineStageThresh) {
             _stage_cnt++;
-            if (_stage_cnt >= 8) {
+            if (_stage_cnt >= 6) {
                 _stage = FINE_STAGE;
                 _stage_cnt = 0;
             }
@@ -714,7 +715,11 @@ void MZ_Controller_PID::y(F32 out) {
     }
 
     // assert(cur_out >= _out_min && cur_out <= _out_max);
-    ad5668.aval(_ch, cur_out / 1.991f);
+    if(abc_servo.enDacSet())
+    {
+        ad5668.aval(_ch, cur_out / 1.991f); 
+    }
+    
     if(_ph == ucTestPh)
     {
         debug_printf("%4.5f \t%1.5f\n",_curr_demod,cur_out);
@@ -744,7 +749,7 @@ void ABC_Controller::spin(void) {
             abc_mzms[i].theta(160);
             abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
-            abc_mzms[i].gain(1.5e-5, 2.5e-5, 0);
+            abc_mzms[i].gain(2e-5, 3.3e-5, 0);
             abc_mzms[i].integral_range(-500.0f, 500.0f);
         } 
         else 
@@ -752,7 +757,7 @@ void ABC_Controller::spin(void) {
             abc_mzms[i].theta(55);
             abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
-            abc_mzms[i].gain(1e-6, 1.5e-6, 0);
+            abc_mzms[i].gain(1.5e-6, 2.5e-6, 0);
             abc_mzms[i].integral_range(-15000.0f, 15000.0f);
         }
         //  abc_mzms[i].active(true);

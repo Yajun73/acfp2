@@ -16,6 +16,7 @@ from chameleon.aout import Aout
 from chameleon.ain import Ain
 from chameleon.abc import ABC
 from chameleon.cdm import DriverSPI
+from chameleon.apc import APC
 
 
 class CALICASE:
@@ -56,17 +57,24 @@ class CALICASE:
 
     def VGAInit(self):
         b = self.b
+        apc = APC(b)
+        VOADAC = Aout(b,'TX_VOA_DAC')
+        VGADAC = Aout(b,'ABC_VGA_R')
+        PDADC = Ain(b,'MZ_MPD1_DC_ADC')
         
-        apc.switch(0)
-        dac.WriteVol('TX_VOA_DAC',0)
+        apc.service = 0
+        VOADAC.aval = 0
         time.sleep(2)
         CDMPower = CaliConditions.ReadTxPower()
-        CDMPowerADC = adc.Read('MZ_MPD1_DC_ADC')[0]
-        PD_RES = 2.5*CDMPowerADC/65535/20/(10**(CDMPower/10))*1e3
-        VGASet = round(25/PD_RES)
-        dac.WriteVol('ABC_VGA_R',int(VGASet*392+40))
-        apc.switch(1)
+        CDMPowerADC = PDADC.aval
+        PD_RES = CDMPowerADC/12/(10**(CDMPower/10))*1e3
+        VGASet = round(50/PD_RES)
+        VGADAC.aval = VGASet
+
         return VGASet
+
+##    def Tx_PdLineFit(self):
+        
     
 
     def TX_HighSrPreEmphasis(self,PreEmp):
@@ -240,6 +248,18 @@ class CALICASE:
         return Peaking
 
     def Rx_PIRecord(self,Cycle):
+        b = self.b
+        
+        PIAdcList = [Aout(b,'PI_XI'), Aout(b,'PI_XQ'), Aout(b,'PI_YI'), Aout(b, 'PI_YQ')]
+
+        PeakingList = []
+        for lane in range(4):
+            Peaking = 0
+            for i in range(cycle):
+                Peaking = Peaking + PIAdcList[lane].aval
+            Peaking = round(Peaking / cycle)
+            PeakingList.append(Peaking)
+        return Peaking
         
             
 
