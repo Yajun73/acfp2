@@ -146,6 +146,28 @@ class ABC:
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
             pass
+    
+    @property
+    def enDacSet(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x14)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
+    @enDacSet.setter
+    def enDacSet(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x14)
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
 
     def polarity_get(self, ph):
         while not self._b.ddb_idle():

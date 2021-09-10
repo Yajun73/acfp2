@@ -88,6 +88,8 @@ class Servo {
     
     uint8_t ServoMethod(){return _servo_method;}
     void ServoMethod(uint8_t method){_servo_method = method;}
+    bool enDacSet(){return _en_dac_set;}
+    void enDacSet(bool ena){_en_dac_set = ena; }
     bool enable_dither(void) { return _dither_enable; }
     void enable_dither(bool ena);
 
@@ -135,6 +137,7 @@ class Servo {
 
   private:
     uint8_t _servo_method;
+    bool _en_dac_set;
     uint16_t _dithers[2][MAXLENGTH];
     int _d1_phase, _d1_idx, _d1_freq;
     int _d2_phase, _d2_idx, _d2_freq;
