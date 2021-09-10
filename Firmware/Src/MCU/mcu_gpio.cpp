@@ -125,7 +125,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO3, PIN7, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // EN_15V,          // P3.7    1 = enable, 0 = disable
     
     {pADI_GPIO4, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // EN_DSP_VDDA12,   // P4.3    1 = enable, 0 = disable
-    {pADI_GPIO4, PIN5, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // ICR_SD_N,        // P4.5    1= not shut down, 0 = shut down. 
+    {pADI_GPIO4, PIN5, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},      // ICR_SD_N,        // P4.5    1= not shut down, 0 = shut down. 
     {pADI_GPIO4, PIN7, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // MC_AGC_SEL,      // P4.7    0 = MGC;1/NC =  AGC, not used
     
     {pADI_GPIO5, PIN4, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // EN_DSP_VDDM,     // P5.4    1 = enable, 0 = disable

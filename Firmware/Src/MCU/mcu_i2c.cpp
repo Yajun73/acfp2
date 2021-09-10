@@ -123,8 +123,7 @@ I2C_BasicMaster::I2C_BasicMaster(ADI_I2C_TypeDef *pi2c)
     I2cMasterSetup(_pi2c, &gI2CMSetup);
     // setup I2C SCL frequency
     // Uclk=160MHz, 160/1/(180+220) = 400KHz
-    I2cBaud(_pi2c, 1, 90, 110);//80M/1/(90+110), 400K
-    // I2cBaud(_pi2c, 1, 180, 220);//80M/1/400, 200K
+    I2cBaud(_pi2c, 0, 90, 110);//80M/(1+0)/(90+110), 400K
 
     if (pADI_I2C0 == _pi2c) {
         //        NVIC_SetPriority(I2C0M_IRQn, 4);
@@ -394,7 +393,7 @@ I2C_BasicSlave::I2C_BasicSlave(ADI_I2C_TypeDef *pi2c, uint16_t devaddr)
     // I2cSFifoFlush(_pi2c, 0xF << 8);  // Flush Master FIFO
 
     I2cSlaveSetup(_pi2c, &gI2CSIsrSetup);
-    I2cBaud(_pi2c, 1, 90, 110);//80M/1/200, 400K
+    I2cBaud(_pi2c, 0, 90, 110);//80M/(1+0)/200, 400K
 
     if (pADI_I2C0 == _pi2c) {
         // I2C0SIDCfg(devaddr, devaddr, devaddr, devaddr);

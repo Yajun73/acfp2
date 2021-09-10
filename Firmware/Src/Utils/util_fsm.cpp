@@ -293,8 +293,8 @@ void State_HighPowerUp::enter(void) {
 
     app::vio::DIO en_5v_tx(app::vio::DIO::ID::EN_5V_TX);
     en_5v_tx.state(app::vio::DIO::State::HIGH);
+    utils::rtos::delay(10);
     task_polling.dis_vcc_detect = false;
-    utils::rtos::delay(5);
 
     app::vio::DIO n5v2_en(app::vio::DIO::ID::EN_N4V);
     n5v2_en.state(app::vio::DIO::State::HIGH);
@@ -390,28 +390,32 @@ void State_HighPowerUp::enter(void) {
 
     imc_cdm_drv.drv_type(); //recognize driver type
     sys_msa.internal_write(0x927E, oc_cdm.drvType);
-    task_fsm.point(211);
+    task_fsm.point(175);
     int idx;
     for (idx = 0; idx < 4; idx++) {
         imc_cdm_drv.gain(idx, sys_ddm.ddm_other_inram.Gain[idx]);
         utils::rtos::delay(50);
     }
-    task_fsm.point(212);
+    task_fsm.point(176);
     for (idx = 0; idx < 4; idx++) {
         imc_cdm_drv.peakctl(idx, sys_ddm.ddm_other_inram.PeakControl);
         utils::rtos::delay(50);
     }
-
+    task_fsm.point(177);
     // imc_cdm_drv.squelch_all(true);
     app::vio::AOUT soa_curr(app::vio::AOUT::ID::SOA_DAC);
     soa_curr.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
 
     imc_abc.service(0x3f);
     task_fsm.point(180);
-
+    //tia shutdown
+    icr_sd_n.state(app::vio::DIO::State::LOW);
+    utils::rtos::delay(2);
     dsp_canopus.dsp_bring_up();
     task_fsm.point(200);
-
+    //tia 
+    icr_sd_n.state(app::vio::DIO::State::HIGH);
+    utils::rtos::delay(2);
     oc_cdm.tec.wait_tec_reach_target(30000, true); 
     task_fsm.point(210);
 

@@ -3365,7 +3365,7 @@ bool cb_D44B(uint16_t val, uint16_t oldVal) {
     uint16_t d_val = uint16_t((float)val / 100000.0f * 0xff);
     uint16_t d_oldval = uint16_t((float)oldVal / 100000.0f * 0xff);
     if(d_oldval != d_val) {
-        if(d_val < (0xff / 10)) { //VGA_BASE MAX = 1/10 * vga_max
+        if(d_val < (0xff / VGA_RATIO)) { //VGA_BASE MAX = 1/10 * vga_max
             imc_abc.vga_base(d_val);
         }   
     }

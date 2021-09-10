@@ -110,7 +110,7 @@
 
 #define HAS_OSNR_CALIBRATION 1
 #endif
-
+#define VGA_RATIO  5
 
 
 namespace a_cfp2 {

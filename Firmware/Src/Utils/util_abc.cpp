@@ -494,7 +494,7 @@ F32 MZ_Controller_PID::x(void) {
 
     if(Servo::METHOD_DMA == abc_servo.ServoMethod()){ /*Method_DMA*/
         if( (0 == _ph) || (3 == _ph)) {
-            ucVgaSet = abc_control.vga_base * 10;
+            ucVgaSet = abc_control.vga_base * VGA_RATIO;
         } else {
             ucVgaSet = abc_control.vga_base;
         }
