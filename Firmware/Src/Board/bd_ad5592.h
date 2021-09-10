@@ -46,7 +46,7 @@
  * to control ICR: GA_XI/XQ/YI/YQ, OA_XI/XQ/YI/YQ
  */
 /*
-ad5592_u28, pin assignment:
+ad5592_u28, pin assignment:  REF_OUT3V
         OA_XI,      // I/O0 DAC Output 
         OA_XQ,      // I/O1 DAC Output 
         OA_YI,      // I/O2 DAC Output 
@@ -57,7 +57,7 @@ ad5592_u28, pin assignment:
         GA_YI,      //I/O6  ADC Input 
         GA_YQ,      //I/O7  ADC Input 
 
-ad5592_u59, pin assignment:
+ad5592_u59, pin assignment: REF_INTER2V5
         PRG_ALRM1,  // I/O0   GPIO-OUT
         PRG_ALRM2,  // I/O1   GPIO-OUT
         PRG_ALRM3,  // I/O2   GPIO-OUT
@@ -74,6 +74,8 @@ ad5592_u59, pin assignment:
 #include <stdint.h>
 #include "util_rtos.h"
 
+#define REF_INTER2V5      1
+#define REF_OUT3V         0
 
 namespace bd {
 namespace aio {
@@ -136,7 +138,7 @@ class AD5592 {
     mcu::spi::SPI_BasicMaster &_spi;
     utils::rtos::mutex &_mutex;
     mcu::gpio::Pin _cs;
-    uint8_t _ref_source; //0: outside-reference, 1:internal-reference 
+    uint8_t _ref_source; //REF_OUT3V(0): outside-reference, REF_INTER2V5(1):internal-reference 
     F32 AD5592VREF;
 
     void cmd_tx(uint16_t cmd);

@@ -185,7 +185,7 @@ void AD5592::initialize() {
     // reset();
     sys_hrc.wait_us(10);
     //pwr reference
-    if(1 == _ref_source){ //config as internal ref
+    if(REF_INTER2V5 == _ref_source){ //config as internal ref
         uint16_t configPwrRef = (COMMAND_PWRREF << 11) | (1 << 9);
         cmd_tx(configPwrRef);
         sys_hrc.wait_us(10);
@@ -264,7 +264,7 @@ AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::g
     initialize();
     memset(dacValShadow, 0, sizeof(uint16_t)*8);
     _gpio_shadow = 0;
-    AD5592VREF = 1==_ref_source? 2.5f : 3.0f;
+    AD5592VREF = REF_INTER2V5==_ref_source? 2.5f : 3.0f;
 }
 
 } // namespace aio

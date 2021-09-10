@@ -378,12 +378,6 @@ class ConfigurationNew:
     def saveCommon(self):
         self.saveOne('Common', Flash.CFG_ADDR_COMMON, COMMON_PARAMETERS)
 
-    # def loadOther(self):
-    #     if self.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:    
-    #         self.loadOne('16QAM-PS', Flash.CFG_START_ADDR_16QAM_PS, DSP_CFG_PARAMETERS) # 200G-16QAM-PS
-    #     else:
-    #         self.loadOne('200G-QPSK', Flash.CFG_START_ADDR_200G_QPSK, DSP_CFG_PARAMETERS)
-            
     def save(self):
         f = self.flash
         self.saveCommon()
@@ -398,53 +392,7 @@ class ConfigurationNew:
         self.saveOne(row[0], row[1], DSP_CFG_PARAMETERS)
         f.program(Flash.NVR_DATA_FLAG, b'\x5a')
         return True
-    
-    def loadDefault200G_16QAM(self):
-        self.config['200G-16QAM'] = self.config['16QAM-PS'].copy() # 200G-16QAM-PS
-        self.config['200G-16QAM']['line_fec'] = 0
-        self.config['200G-16QAM']['line_shaping'] = 0
 
-    def loadDefaultZR(self):
-        self.config['400ZR'] = self.config['16QAM-PS'].copy() # 200G-16QAM-PS
-        self.config['400ZR']['line_fec'] = 4
-        self.config['400ZR']['pilot_symbol_separation'] = 0
-        self.config['400ZR']['line_shaping'] = 0
-        self.config['400ZR']['line_modulation'] = 8
-        self.config['400ZR']['bcd_mode'] = 2400
-        self.config['400ZR']['ltx_osr'] = 0
-        self.config['400ZR']['lrx_osr'] = 2
-        self.config['400ZR']['signal_type_0'] = 4
-        self.config['400ZR']['signal_type_1'] = 4
-        self.config['400ZR']['signal_type_2'] = 4
-        self.config['400ZR']['signal_type_3'] = 4
-        self.config['400ZR']['line_mapping_0'] = 0
-        self.config['400ZR']['line_mapping_1'] = 0
-        self.config['400ZR']['line_mapping_2'] = 0
-        self.config['400ZR']['line_mapping_3'] = 0
-        self.config['400ZR']['lane0_hi_amplitude'] = int(0.6*65536)
-        self.config['400ZR']['lane1_hq_amplitude'] = int(0.6*65536)
-        self.config['400ZR']['lane2_vi_amplitude'] = int(0.6*65536)
-        self.config['400ZR']['lane3_vq_amplitude'] = int(0.6*65536)
-        self.config['400ZR']['lane0_hi_skew'] = int(0 * 512)
-        self.config['400ZR']['lane1_hq_skew'] = int(-0.11 * 512)
-        self.config['400ZR']['lane2_vi_skew'] = int(-0.37 * 512)
-        self.config['400ZR']['lane3_vq_skew'] = int(-0.54 * 512)
-        self.config['400ZR']['polarization_h_skew_phase_i'] = -4
-        self.config['400ZR']['polarization_v_skew_phase_i'] = 9
-        self.config['400ZR']['lane0_hi_coefficients_28'] = -12
-        self.config['400ZR']['lane0_hi_coefficients_29'] = 89
-        self.config['400ZR']['lane0_hi_coefficients_30'] = -12
-        self.config['400ZR']['lane1_hq_coefficients_28'] = -12
-        self.config['400ZR']['lane1_hq_coefficients_29'] = 89
-        self.config['400ZR']['lane1_hq_coefficients_30'] = -12
-        self.config['400ZR']['lane2_vi_coefficients_28'] = -12
-        self.config['400ZR']['lane2_vi_coefficients_29'] = 89
-        self.config['400ZR']['lane2_vi_coefficients_30'] = -12
-        self.config['400ZR']['lane3_vq_coefficients_28'] = -12
-        self.config['400ZR']['lane3_vq_coefficients_29'] = 89
-        self.config['400ZR']['lane3_vq_coefficients_30'] = -12
-        self.config['400ZR']['avs_ratio'] = 15
-        
     def saveAll(self):
         f = self.flash
         self.saveCommon()   
@@ -467,11 +415,6 @@ class ConfigurationNew:
             # self.config[title][entry[0]] = struct.unpack(entry[3], self.raw_data[entry[1]:entry[1] + entry[2]])[0]
             self.config[title][entry[IDX_NAME]] = struct.unpack(entry[IDX_PACK_CODE], self.raw_data[entry[IDX_OFFSET]:entry[IDX_OFFSET] + entry[IDX_BLEN]])[0]
             print("{} : {}".format(entry[IDX_NAME], self.config[title][entry[IDX_NAME]]))
-            # multiply = pow(10, entry[5])
-            # if entry[5] == IS_INT:
-            #     self.config[title][entry[0]] = int(struct.unpack(entry[3], self.raw_data[entry[1]:entry[1] + entry[2]])[0] / multiply)
-            # else:
-            #     self.config[title][entry[0]] = struct.unpack(entry[3], self.raw_data[entry[1]:entry[1] + entry[2]])[0] / multiply
 
 
     def saveOne(self, title, startAddr, entries):
@@ -510,7 +453,7 @@ class ConfigurationNew:
         ws.cell(1, 2, "Name")  # name
         ws.cell(1, 3, "Len")  # bytes len
         ws.cell(1, 4, "Value")  # value
-        ws.cell(1, 5, "DataType(0:INT,1:FLOAT16,2:DOUBLE)")  # data_type
+        ws.cell(1, 5, "DataType(0:INT,1:FLOAT32,2:DOUBLE)")  # data_type
         ws.cell(1, 6, "Notes")  # Notes
         ws.cell(1, 7, "Regs")
         i = 2

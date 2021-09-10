@@ -653,7 +653,7 @@ void MZ_Controller_PID::y(F32 out) {
             fCoarStepThreshold = 0.0018;
         }    
     } 
-    else 
+    else    /*Method_GPT*/
     {
         if (0 == _ph || 3 == _ph) 
         {
@@ -668,7 +668,7 @@ void MZ_Controller_PID::y(F32 out) {
             fCoarStepThreshold = 0.0012;
         }
     }
-    if (FINE_STAGE == _stage) 
+    if (FINE_STAGE == _stage)  /*FINE_STAGE*/
     {
         if (fabs(_curr_demod) > fFineStageThresh) {
             _stage_cnt++;
@@ -692,7 +692,7 @@ void MZ_Controller_PID::y(F32 out) {
         auto fine_step = fabs(out) > fFineTuneStep ? fFineTuneStep : fabs(out);
         out = (_target - _curr_demod) > 0 ? fine_step : -fine_step;
     } 
-    else 
+    else    /*COARSE_STAGE*/
     {        
         if (fabs(_curr_demod) < fFineStageThresh) {
             _stage_cnt++;

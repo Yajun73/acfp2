@@ -548,6 +548,11 @@ void AOUT::aval_raw(float aval_raw) {
 }
 
 void AOUT::aval(float aval) {
+#if defined(MCU_MAIN)
+    if (_id == SOA_DAC && aval >= 0.6f) {   //SOA_MAX = 0.6f
+        aval = 0.6f;
+    }
+#endif
     float aval_raw_value = C_AOUT_DN[(int)_id][0] + C_AOUT_DN[(int)_id][1] * aval;
     aval_raw(aval_raw_value);
 }
@@ -632,7 +637,12 @@ uint16_t AOUT::dval(void) {
 }
 
 void AOUT::dval(uint16_t dval) {
-#if defined(MCU_MAIN) 
+
+#if defined(MCU_MAIN)
+    uint16_t dval_soa_max = (uint16_t)((float)0xFFF * 0.6f / 2.5f); //SOA_MAX = 0.6f
+    if (_id == SOA_DAC && dval >= dval_soa_max) {  
+        dval = dval_soa_max;
+    }
     if (_id < ID::OA_XI) {
         mcu_vdac.dval((int)_id, dval);
     } else if (_id < ID::SOA_DAC) {

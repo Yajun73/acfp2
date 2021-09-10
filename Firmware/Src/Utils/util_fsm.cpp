@@ -83,6 +83,7 @@ void State_Fault::enter(void) {
     app::msa::glb_alrm_summary();
     sys_msa.prgAlrm_process();
     dsp_canopus.reset_state();
+#if !DEBUG_FAULT_HOLDON_POWER
     imc_abc.service(0);
     dsp_canopus.dsp_power_down();
     oc_cdm.power(false);
@@ -91,7 +92,7 @@ void State_Fault::enter(void) {
 
     app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
     itla_rst_n.state(app::vio::DIO::State::LOW); 
-
+#endif
     sys_msa.DISABLE_POLLING(false);
     sys_msa.DISABLE_PM(false);
     // while(1) { 
@@ -403,8 +404,8 @@ void State_HighPowerUp::enter(void) {
     }
     task_fsm.point(177);
     // imc_cdm_drv.squelch_all(true);
-    app::vio::AOUT soa_curr(app::vio::AOUT::ID::SOA_DAC);
-    soa_curr.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
+    app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
+    soa_dac.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
 
     imc_abc.service(0x3f);
     task_fsm.point(180);

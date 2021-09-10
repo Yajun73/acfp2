@@ -209,6 +209,7 @@ void PIN_DIP::spin() {
     while (true) {
         if (osOK == _mq.get(data, nullptr, osWaitForever)) {
             if (LPWR_INT_ACTION == data[0]) {
+#if !DEBUG_FAULT_HOLDON_POWER
                 app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
                 itla_rst_n.state(app::vio::DIO::State::LOW);// shutdown itla
                 sys_hrc.wait_us(50);
@@ -224,7 +225,11 @@ void PIN_DIP::spin() {
                 app::vio::DIO en_tec_n(app::vio::DIO::ID::EN_3V3_TEC);
                 en_tec_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_TEC
 
+                app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
+                soa_dac.aval(0);
+                
                 imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
+#endif
                 // TODO: shutdown the soa with current source?
                 sys_msa.DISABLE_POLLING(true);
                 sys_msa.DISABLE_PM(true);

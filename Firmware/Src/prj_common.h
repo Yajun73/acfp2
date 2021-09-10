@@ -59,12 +59,10 @@
 #include "GptLib.h"
 #include "util_rtos.h"
 
-//#define FOR_ZTE 1
-#define FOR_FIBERHOME 1
-
 #define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash
 
-#define MIS_TOBE_DECIDED  0
+#define MIS_TOBE_DECIDED            0
+#define DEBUG_FAULT_HOLDON_POWER    0
 // #define STRESS_TEST 1
 #define HAS_IMC         1
 #define HAS_DSP         1
