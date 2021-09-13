@@ -65,8 +65,8 @@ static constexpr uint8_t FLAG_9321_IMC_RRRXIP = 8; //Regr_Rx in Process
 static constexpr uint8_t FLAG_9321_DSP_WHLIP = 9;   //DSP Wait high-level in Process
 
 //0x9016
-static constexpr uint8_t Bit_9016_RSVD0 = 0;
-static constexpr uint8_t Bit_9016_RSVD1 = 1;
+static constexpr uint8_t Bit_9016_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
+static constexpr uint8_t Bit_9016_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
 static constexpr uint8_t Bit_9016_DisMonSlave = 2;      //DISABLE_MONITOR_COMPONENTS
 static constexpr uint8_t Bit_9016_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
 static constexpr uint8_t Bit_9016_DisEthPM = 4;         //DISABLE_ETHERNET_PM
@@ -177,14 +177,6 @@ void init_900C();
 void init_901A();
 
 void restore_from_b410(int16_t);
-
-// #define HOST_MODULATION(r_900b) ((r_900b) >> 12 & 0x1)
-// // #define LINE_MODULATION(r_900b) ((r_900b >> 8) & 0xf)
-// // #define LTX_OSR(r_900b) ((r_900b >> 5) & 0x3)
-// // #define LRX_OSR(r_900b) ((r_900b >> 3) & 0x3)
-// // #define LINE_FEC(r_9014) (r_9014 >> 8)
-// #define LINE_SHAPING(regv) ((regv & 0xFC00) >> 10)
-// #define BCD_MODE(regv) ((regv) & 0x3ff)
 
 float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value);
 
@@ -538,6 +530,9 @@ class MSA {
         BULK1_DATA_VR,
         VENDOR_PRIVATE,
         EXT_VENDOR_PRIVATE,
+        VENDOR_0x9600,      //Test Function
+        VENDOR_0x9700,      //Alarms&OpticalMons
+        VENDOR_0x9800,      //PerformanceMons_PMCycle
         CFG_COMMON_PRIVATE,
         CFG_OTHER_PRIVATE,
         INVALID_REG
@@ -590,7 +585,16 @@ class MSA {
     static constexpr int VENDOR_PRIVATE_SIZE = 0x100;
 
     static constexpr int EXT_VENDOR_PRIVATE_BASEADDR = 0x9200;
-    static constexpr int EXT_VENDOR_PRIVATE_SIZE = 0x200; // 0x9200 - 0x9400 
+    static constexpr int EXT_VENDOR_PRIVATE_SIZE = 0x200; // 0x9200 - 0x9400
+
+    static constexpr int VENDOR_0x9600_BASEADDR = 0x9600;  //Test Function
+    static constexpr int VENDOR_0x9600_SIZE = 0x100; // 0x9600 - 0x9700     
+
+    static constexpr int VENDOR_0x9700_BASEADDR = 0x9700;   //Alarms&OpticalMons
+    static constexpr int VENDOR_0x9700_SIZE = 0x100; // 0x9700 - 0x9800  
+
+    static constexpr int VENDOR_0x9800_BASEADDR = 0x9800;   //PerformanceMons_PMCycle
+    static constexpr int VENDOR_0x9800_SIZE = 0x400; // 0x9800 - 0x9C00  
 
     static constexpr int MODULE_VR1_BASEADDR = 0xB000; //Command/Setup/Control/FAWS
     static constexpr int MODULE_VR1_SIZE = 0x80;       // 0xB000-B07F (Actually to B05D), total 128 address space, 34(b05e-b08d) free address
@@ -818,12 +822,12 @@ class MSA {
         return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisMonSlave); 
     }
 
-    static inline bool ENABLE_SIOP_CTRL_LOOP() {
-        return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) & (1 << 1);
+    static inline bool DISABLE_SIOP_CTRL_LOOP() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisSiopCtrl); 
     }
 
     static inline bool DISABLE_ABC_DMA_MODE() { // False(0): Method_DMA  True(1): Method_GPT
-        return MSA::read_sub(0x9063, REG_TYPE::VENDOR_PRIVATE) & (1 << 0);
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDmaAbc); 
     }
 
     constexpr static int ID_9070 = 0;
@@ -869,11 +873,15 @@ class MSA {
     static uint16_t _network_pm_vr2[NETWORK_PM_VR2_SIZE];
     static uint16_t _vendor_private[VENDOR_PRIVATE_SIZE];
 	static uint16_t _ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE];
+    static uint16_t _vendor_0x9600[VENDOR_0x9600_SIZE];
+    static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
+    static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];
+    
     static uint16_t _v9f02;
-
     uint32_t _multi_word_flags;
     static uint8_t _v81ff, _v807f;
 };
+
 
 } // namespace msa
 } // namespace app

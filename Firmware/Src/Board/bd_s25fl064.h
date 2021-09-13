@@ -111,15 +111,7 @@ class S25FL064 {
     static constexpr U32 USER_NVR_PASSWORD_ADDR = 0x446000;      // reserve 1 sector, 4 bytes
     static constexpr U32 USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100;
     static constexpr U32 VENDOR_NVR_PASSWORD_VALUE = 0x87654321;
-   // cfg params
-    // static constexpr U32 CFG_START_ADDR_COMMON = 0x500000;  // common parameters, 16k bytes, 1 sectors, from 0x400000 ~ 0x404000  
-    // static constexpr U32 CFG_START_ADDR_200G_QPSK = 0x501000; // 200G_QPSK, 16k bytes, 1 sectors, from 0x404000 ~ 0x408000
-    // static constexpr U32 CFG_START_ADDR_16QAM_PS = 0x502000;  // 16QAM-PS, 16k bytes, 1 sectors, from 0x408000 ~ 0x40c000
-    // // static constexpr U32 CFG_START_ADDR_100G_QPSK = 0x503000;
-    // // static constexpr U32 CFG_START_ADDR_400G_16QAM = 0x504000;
-    // // static constexpr U32 CFG_START_ADDR_400ZR = 0x505000;
-    // // static constexpr U32 CFG_START_ADDR_200G_16QAM = 0x506000;
-    // // static constexpr U32 CFG_START_ADDR_400G_16QAM_PS = 0x507000;
+
     // new cfg-common
     static constexpr U32 CFG_ADDR_COMMON = 0x500000;      // common parameters, 1 sectors, from 0x500000 ~ 0x501000  
     // new cfg-canopus
@@ -141,37 +133,6 @@ class S25FL064 {
     static constexpr U32 CFG_ADDR_D_200G_QPSK_OpenRoadm = 0x50F000; 
     static constexpr U32 CFG_ADDR_D_300G_8QAM_OpenRoadm = 0x510000; 
     static constexpr U32 CFG_ADDR_D_400G_16QAM_OpenRoadm = 0x511000;
-
-    // static constexpr U32 mode2addr[ec::dsp::dsp_mode::MODE_MAX] = {
-    //     CFG_ADDR_C_200G_QPSK,                   // CANOPUS_MODE_200G_QPSK = 0,
-    //     CFG_ADDR_C_200G_16QAM_PS,               // CANOPUS_MODE_200G_16QAM_PS,
-    //     CFG_ADDR_C_400G_16QAM_SDFEC,            // CANOPUS_MODE_400G_16QAM_SDFEC,
-    //     CFG_ADDR_C_400G_16QAMps_67Gbd,          // CANOPUS_MODE_400G_16QAMps_67Gbd,
-    //     CFG_ADDR_C_400G_16QAMps_69Gbd,          // CANOPUS_MODE_400G_16QAMps_69Gbd,
-    //     CFG_ADDR_C_400G_16QAM_ZR_400GE,         // CANOPUS_CFG_ADDR_C_400G_16QAM_ZR_400GE, 
-    //     CFG_ADDR_C_400G_16QAM_ZR_4x100GE,       // CANOPUS_CFG_ADDR_C_400G_16QAM_ZR_4x100GE, = 6
-    //     0xffff,                                 //Reserved  7
-    //     0xffff,                                 //Reserved  8
-    //     0xffff,                                 //Reserved  9
-    //     0xffff,                                 //Reserved  10
-    //     0xffff,                                 //Reserved  11
-    //     0xffff,                                 //Reserved  12
-    //     0xffff,                                 //Reserved  13
-    //     0xffff,                                 //Reserved  14
-    //     0xffff,                                 //Reserved  15
-    //     CFG_ADDR_D_400G_16QAM_ZR,               // DENEB_MODE_400G_16QAM_ZR = 16,
-    //     CFG_ADDR_D_100G_QPSK_OpenZR_Plus,       // DENEB_MODE_100G_QPSK_OpenZR_Plus,
-    //     CFG_ADDR_D_200G_QPSK_OpenZR_Plus,       // DENEB_MODE_200G_QPSK_OpenZR_Plus,
-    //     CFG_ADDR_D_300G_8QAM_OpenZR_Plus,       // DENEB_MODE_300G_8QAM_OpenZR_Plus,
-    //     CFG_ADDR_D_400G_16QAM_OpenZR_Plus,      // DENEB_MODE_400G_16QAM_OpenZR_Plus,
-    //     CFG_ADDR_D_100G_QPSK_OpenRoadm,         // DENEB_MODE_100G_QPSK_OpenRoadm,
-    //     CFG_ADDR_D_200G_16QAM_OpenRoadm,        // DENEB_MODE_200G_16QAM_OpenRoadm,
-    //     CFG_ADDR_D_200G_QPSK_OpenRoadm,         // DENEB_MODE_200G_QPSK_OpenRoadm,
-    //     CFG_ADDR_D_300G_8QAM_OpenRoadm,         // DENEB_MODE_300G_8QAM_OpenRoadm,
-    //     CFG_ADDR_D_400G_16QAM_OpenRoadm,        // DENEB_MODE_400G_16QAM_OpenRoadm,  25
-    // };
-
-
 
     // log 
 #if HAS_LOGGER

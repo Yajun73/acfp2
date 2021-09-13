@@ -1328,7 +1328,7 @@ void POLLING_SLOW::spin() {
         app::msa::call_every(&last_time_print_rtostask, 2.0f, app::debug::DDB::print_RtosTask_status);
 #endif
 #if SIOP_CTRL_LOOP_EN
-        if (task_fsm.is_txOffOrAbove() && app::msa::MSA::ENABLE_SIOP_CTRL_LOOP()) {
+        if (task_fsm.is_txOffOrAbove() && !app::msa::MSA::DISABLE_SIOP_CTRL_LOOP()) {
             static uint64_t last_time_siop_ctrl_loop = 0;
             app::msa::call_every(&last_time_siop_ctrl_loop, 1.0f, siop_ctrl_loop);
         }

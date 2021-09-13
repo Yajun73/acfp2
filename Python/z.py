@@ -39,7 +39,7 @@ elif os.path.exists("../Webview/python/settings.ini"):
     cf.read("../Webview/python/settings.ini")
     SER_PORT  =  cf.get("device", "port")
 else:
-    SER_PORT  =  'COM25'
+    SER_PORT  =  'COM3'
 
 b = Broker()
 b.port = SER_PORT

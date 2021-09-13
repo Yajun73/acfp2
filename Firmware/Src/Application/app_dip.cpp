@@ -209,6 +209,7 @@ void PIN_DIP::spin() {
     while (true) {
         if (osOK == _mq.get(data, nullptr, osWaitForever)) {
             if (LPWR_INT_ACTION == data[0]) {
+                task_polling.dis_vcc_detect = false;
 #if !DEBUG_FAULT_HOLDON_POWER
                 app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
                 itla_rst_n.state(app::vio::DIO::State::LOW);// shutdown itla

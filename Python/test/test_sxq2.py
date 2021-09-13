@@ -78,6 +78,7 @@ from chameleon.cdm import CDM
 from chameleon.itla import ITLA
 from chameleon.abc import ABC
 from chameleon.apc import APC
+from chameleon.log import Log
 
 b = Broker()
 b.port='COM3'
@@ -91,6 +92,7 @@ cdm = CDM(b)
 itla = ITLA(b)
 abc=ABC(b)
 ca = CanopusApi(dsp)
+log = Log(b)
 
 umod_spi_rstn = DPin(b, 'UMOD_SPI_RST')
  

@@ -315,6 +315,7 @@ class DDM {
     float getDDMVcc();
     float getDDMCaseTemperature();
     static void getDSPTemperature();
+    
     static void getOtnAlarms();
     static void getEthernetAlarms();
     static void get_dsp_ism_status();

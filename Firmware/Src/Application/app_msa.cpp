@@ -2429,10 +2429,15 @@ uint16_t MSA::_host_vr1[HOST_VR1_SIZE] __attribute__((section(".state_hitless"))
 uint16_t MSA::_network_pm_vr2[NETWORK_PM_VR2_SIZE] __attribute__((section(".state_hitless")));
 // uint16_t MSA::_bulk_data_vr[BULK_DATA_SIZE];
 uint16_t MSA::_vendor_private[VENDOR_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
+
+
+uint16_t MSA::_ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
+uint16_t MSA::_vendor_0x9600[VENDOR_0x9600_SIZE] __attribute__((section(".state_hitless")));
+uint16_t MSA::_vendor_0x9700[VENDOR_0x9700_SIZE] __attribute__((section(".state_hitless")));
+uint16_t MSA::_vendor_0x9800[VENDOR_0x9800_SIZE] __attribute__((section(".state_hitless")));
+
 uint8_t MSA::_v807f __attribute__((section(".state_hitless")));
 uint8_t MSA::_v81ff __attribute__((section(".state_hitless")));
-
-uint16_t MSA::_ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE];
 uint16_t MSA::_v9f02 = 0;
 
 MSA::MSA() {
@@ -2447,6 +2452,7 @@ MSA::MSA() {
     _module_vr1[0xb04d - MODULE_VR1_BASEADDR] =
         0x100; // MDIO upgrade ready time 1*5s
 }
+
 void MSA::regs_init() {
 #ifdef DEBUG
     utils::debug::printf("regs_init...\n");
@@ -2467,9 +2473,6 @@ void MSA::regs_init() {
     if (!is_hitless) {
         // for the registers which has no relational config item
         internal_write(0xb00b, pmInterval << 4); // bit13 TX FEC, BIT12 RX FEC, BIT4-9 PM INTERVAL
-
-        internal_write(0x9060, 4); // default Host loopback mode: host far
-        internal_write(0x9061, 7); // default Line loopback mode: line far
 
         internal_write(0xb007, 0x0001);
         internal_write(0xb008, 0x0003);
@@ -2518,10 +2521,6 @@ void MSA::regs_init() {
         }
         internal_write(0xb010, val);
         
-        internal_write(0x907c, 0x30C); // host egress polarity 
-        // internal_write(0x907d, 0x1F);  // host ingress polarity  // on-demand
-
-        internal_write(0x9063, 0b10);
     } else {
         internal_write(0xB051, 0);
         if (0 == read(0x9078))
@@ -2561,39 +2560,6 @@ void MSA::regs_init() {
 
     // refresh_b051();
 }
-
-// void MSA::refresh_b051() {
-//     uint32_t flash0_key1 = *(uint32_t *)mcu::flash::FLASH::K1B0_ADDR;
-//     uint32_t flash0_key2 = *(uint32_t *)mcu::flash::FLASH::K2B0_ADDR;
-//     uint32_t flash1_key1 = *(uint32_t *)mcu::flash::FLASH::K1B1_ADDR;
-//     uint32_t flash1_key2 = *(uint32_t *)mcu::flash::FLASH::K2B1_ADDR;
-
-//     B051VAL b051Val;
-//     b051Val.word = sys_msa.read(0xB051);
-//     if (pADI_FLASH->FEECON1 & BITM_FLASH_FEECON1_SWAPPROGRAMCODE) { // swapped
-//         // running at img B
-//         b051Val.bit.imgRunning_RO = 1;                                    // img running at B
-//         b051Val.bit.imgBStatus_RO = 1;                                    // valid image
-//         b051Val.bit.imgAStatus_RO = utils::version::Inactive_exists() ? 0x1 : 0x0; // other image status, DR#634
-//         if (0xFFFFFFFF == flash0_key2) {                                  // trial run
-//             b051Val.bit.imgCommitted_RO = 0;                              // img commited at A
-//         } else {
-//             b051Val.bit.imgCommitted_RO = 1; // img commited at B
-//         }
-//     } else {
-//         // running at img A
-//         b051Val.bit.imgRunning_RO = 0;                                    // img running at A
-//         b051Val.bit.imgAStatus_RO = 1;                                    // valid image
-//         b051Val.bit.imgBStatus_RO = utils::version::Inactive_exists() ? 0x1 : 0x0; // other image status, DR#634
-
-//         if (0xFFFFFFFF == flash0_key2) {     // trial run
-//             b051Val.bit.imgCommitted_RO = 1; // img commited at B
-//         } else {
-//             b051Val.bit.imgCommitted_RO = 0; // img commited at A
-//         }
-//     }
-//     sys_msa.internal_write(0xB051, b051Val.word);
-// }
 
 /*****        Firmware Upgrade   Design     *****/
 
@@ -2870,18 +2836,10 @@ uint8_t MSA::fw_download_start() {
     //update the state and 0xb051
     if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
         image_state(IMAGE_STATE::SA2); 
-        //main-mcu
-        // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);  // Image Running: Image A
-        // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);   // Image Committed: Image A 
-        // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
         mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image
 
     } else if (mcu::flash::FLASH::IMAGE_NO::IMAGE_B == mcu_flash.image_running_at()) {
         image_state(IMAGE_STATE::SB2);
-        //main-mcu
-        // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);  // Image Running: Image B
-        // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Image Committed: Image B 
-        // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
         mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
     }
 
@@ -3413,23 +3371,6 @@ uint32_t MSA::getNvrMaxLaserFrequency() {
     return thz * 1000 * 1000 + ghz * 50;
 }
 
-#if 0  //replaced by bool S25FL064::check_nvr_crc() 
-bool MSA::check_nvr_checksum(uint16_t from, uint16_t to) {
-    uint32_t sum;
-    uint16_t addr;
-    for (addr = from; addr < to; addr++) {
-        sum += MSA::read(addr);
-    }
-    utils::debug::printf("from=%x, sum=%x, real=%x\n", from, sum % 0x100, MSA::read(to));
-    return (sum % 0x100) == MSA::read(to);
-}
-
-bool MSA::check_nvrs_checksum() {
-    return MSA::check_nvr_checksum(0x8000, 0x807f) && MSA::check_nvr_checksum(0x8080, 0x80ff) &&
-    MSA::check_nvr_checksum(0x8100, 0x8180) && MSA::check_nvr_checksum(0x8181, 0x81ff);
-}
-#endif
-
 uint8_t MSA::get_grid_by_nvr() {
     uint8_t wdm_type = (MSA::read(0x8001) >> 1) & 0b111;
     if (wdm_type == 0b100)
@@ -3481,8 +3422,12 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
         return REG_TYPE::VENDOR_PRIVATE;
     } else if ((addr >= EXT_VENDOR_PRIVATE_BASEADDR && addr < EXT_VENDOR_PRIVATE_BASEADDR + EXT_VENDOR_PRIVATE_SIZE) || addr == 0x9f02) {
         return REG_TYPE::EXT_VENDOR_PRIVATE;
-    } else if ((addr >= CFG_COMMON_BASEADDR && addr < CFG_COMMON_BASEADDR + CFG_COMMON_SIZE)) {
-        return REG_TYPE::CFG_COMMON_PRIVATE;
+    } else if ((addr >= VENDOR_0x9600_BASEADDR && addr < VENDOR_0x9600_BASEADDR + VENDOR_0x9600_SIZE)) {
+        return REG_TYPE::VENDOR_0x9600;
+    } else if ((addr >= VENDOR_0x9700_BASEADDR && addr < VENDOR_0x9700_BASEADDR + VENDOR_0x9700_SIZE)) {
+        return REG_TYPE::VENDOR_0x9700;
+    } else if ((addr >= VENDOR_0x9800_BASEADDR && addr < VENDOR_0x9800_BASEADDR + VENDOR_0x9800_SIZE)) {
+        return REG_TYPE::VENDOR_0x9800;
     } else if ((addr >= CFG_OTHER_BASEADDR && addr < CFG_OTHER_BASEADDR + CFG_OTHER_SIZE)) {
         return REG_TYPE::CFG_OTHER_PRIVATE;
     } else {
@@ -3621,8 +3566,16 @@ void MSA::word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
                 _v9f02 = val;
             } else {
                 _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] = val;
-                //_network_pm_vr2[EXT_VENDOR_PRIVATE_BASEADDR_REAL - NETWORK_PM_VR2_BASEADDR + addr - EXT_VENDOR_PRIVATE_BASEADDR] = val;
             }
+            break;
+        case REG_TYPE::VENDOR_0x9600 /* value */:
+            _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR] = val;
+            break;
+        case REG_TYPE::VENDOR_0x9700 /* value */:
+            _vendor_0x9700[addr - VENDOR_0x9700_BASEADDR] = val;
+            break;
+        case REG_TYPE::VENDOR_0x9800 /* value */:
+            _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR] = val;
             break;
         case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
             sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] = val;
@@ -3736,6 +3689,24 @@ void MSA::writeProcess(uint16_t addr, uint16_t val) {
                     regMask) // mask RO bit
                 );           // mask bit which can not be write ;
         }
+        break;
+    case REG_TYPE::VENDOR_0x9600 /* value */:
+        regMask = 0x0000; 
+        finalVal = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];
+        finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR] = finalVal;
+        break;
+    case REG_TYPE::VENDOR_0x9700 /* value */:
+        regMask = 0x0000; 
+        finalVal = _vendor_0x9700[addr - VENDOR_0x9700_BASEADDR];
+        finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        _vendor_0x9700[addr - VENDOR_0x9700_BASEADDR] = finalVal;
+        break;
+    case REG_TYPE::VENDOR_0x9800 /* value */:
+        regMask = 0x0000; 
+        finalVal = _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR];
+        finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR] = finalVal;
         break;
     case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
         regMask = 0x0000; 
@@ -3873,6 +3844,15 @@ uint16_t MSA::read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no c
             } else {
                 ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
             }
+            break;
+        case REG_TYPE::VENDOR_0x9600 /* value */:
+            ret = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];
+            break;
+        case REG_TYPE::VENDOR_0x9700 /* value */:
+            ret = _vendor_0x9700[addr - VENDOR_0x9700_BASEADDR];
+            break;
+        case REG_TYPE::VENDOR_0x9800 /* value */:
+            ret = _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR];
             break;
         case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
             ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
@@ -4019,6 +3999,15 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         } else {        
             ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
         }
+        break;
+    case REG_TYPE::VENDOR_0x9600 /* value */:
+        ret = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];
+        break;
+    case REG_TYPE::VENDOR_0x9700 /* value */:
+        ret = _vendor_0x9700[addr - VENDOR_0x9700_BASEADDR];
+        break;
+    case REG_TYPE::VENDOR_0x9800 /* value */:
+        ret = _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR];
         break;
     case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
         ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
