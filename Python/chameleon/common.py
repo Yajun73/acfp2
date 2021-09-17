@@ -162,7 +162,7 @@ def downloadNewConfigFile(flash, filename):
     wb = load_workbook(filename, data_only=True)
     streams = {}
     streams['Common'] = [Flash.CFG_ADDR_COMMON, getSheetDataStreamNew(wb, 'Common')]
-    print(streams['Common'])
+    # print(streams['Common'])
     # sys.exit(0)
     for row in Flash.availModes:
         if row[0] in wb.sheetnames:

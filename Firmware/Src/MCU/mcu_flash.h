@@ -131,8 +131,8 @@ class FLASH{
     static constexpr uint32_t RUNNING_VALUE = 0x1234abcd;
     static constexpr uint32_t COMMITED_VALUE = 0xabcd1234;
     static constexpr uint32_t STA_VALID_VALUE = 0x5aa5cdef;
-    static constexpr uint32_t TRIAL_RUN_FLAG_VALUE = 0x5a5a5a5a;
-    static constexpr uint32_t NO_HITLESS_FLAG_VALUE = 0x5b5b5b5b;
+    // static constexpr uint32_t TRIAL_RUN_FLAG_VALUE = 0x5a5a5a5a;
+    // static constexpr uint32_t NO_HITLESS_FLAG_VALUE = 0x5b5b5b5b;
 
     static constexpr uint32_t MAX_DOWNLOAD_CODE_SIZE = FW_CODE_PAGE_NUM * PAGE_SIZE;                //0x78000, MAX_MAIN_CODE_SIZE,60*8k
     static constexpr uint32_t MAX_DOWNLOAD_CODE_ADR = MAX_DOWNLOAD_CODE_SIZE + INACTIVE_IMAGE_BASE; //0xF8000, MAX_MAIN_CODE_ADDR

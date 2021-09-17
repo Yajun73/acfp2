@@ -1289,7 +1289,7 @@ void POLLING_SLOW::spin() {
 
 #ifdef STRESS_TEST
 #warning "stress-test"
-        if (dsp_canopus.isReady()) {
+        if (ec::dsp::dsp_is_ready()) {
             // IPHI_GetLineOpticalChannelMonitorsAll_rsp_t _pm_buf;
             // IPHI_GetLineOpticalChannelMonitorsAll_rsp_t *rsp; //  = &_pm_buf;
             // rsp = dsp_canopus.GetLineOpticalChannelMonitorsAll((IPHI_GetLineOpticalChannelMonitorsAll_rsp_t*)&_pm_buf);

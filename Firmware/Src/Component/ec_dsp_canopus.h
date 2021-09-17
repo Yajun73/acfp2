@@ -130,7 +130,8 @@ class Canopus_DSP : public DSP {
                                             int8_t coefficients_32);
     canopus::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *GetLineEgressHighSrPreEmphasis(uint8_t lane);
     bool SetLineEgressHighSrLaneAmplitude(uint8_t lane, uint16_t amplitude);
-    bool SetLineEgressLaneMute(uint8_t, uint8_t); 
+    bool SetLineEgressLaneMute(uint8_t lane, uint8_t mute); 
+    bool SetLineEgressLanePolarity(uint8_t lane, uint8_t polarity); 
 
     // 5.0 Line Ingress Interface
     bool SetLineIngressSkew(uint8_t, int16_t);
@@ -156,7 +157,10 @@ class Canopus_DSP : public DSP {
 
     bool SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardware_pin_select, uint8_t flexo_dlol, uint8_t flexo_dlom, uint8_t flexo_dloflom, uint8_t flexo_drdi, uint8_t flexo_dgidm, uint8_t flexo_dpmm);
     bool SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal);
- 
+    
+    bool SetPcsMode(uint8_t channel, uint8_t mode);
+    canopus::IPHI_GetPcsMode_rsp_t* GetPcsMode(uint8_t channel);
+
     bool SetFlexoGroupConfig(uint8_t *channel_sync);
     void SetFlexoGroupConfigWrapper(uint16_t regv);
     bool SetOtnMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal);
@@ -212,10 +216,14 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetEthernetAlarms_rsp_t *GetEthernetAlarms(uint8_t channel, uint8_t direction, canopus::IPHI_GetEthernetAlarms_rsp_t *data);    
 #endif
     canopus::IPHI_GetFlexOAlarms_rsp_t *GetFlexOAlarms(uint8_t channel, canopus::IPHI_GetFlexOAlarms_rsp_t *data);
+    canopus::IPHI_GetFlexEAlarms_rsp_t *GetFlexEAlarms(uint8_t channel, uint8_t direction, canopus::IPHI_GetFlexEAlarms_rsp_t *data);
     // 7.3 Operation-Performance Monitors
     bool SetPerformanceMonitorTriggerSource(uint8_t trigger_source);
     canopus::IPHI_GetOtnOhpPmCounters_rsp_t *GetOtnOhpPmCounters(uint8_t channel, uint8_t map_level, uint8_t layer_level, canopus::IPHI_GetOtnOhpPmCounters_rsp_t *data);
+    canopus::IPHI_GetFawErrorStatistics_rsp_t *GetFawErrorStatistics(canopus::IPHI_GetFawErrorStatistics_rsp_t *data);
     canopus::IPHI_GetErrorCorrectionStatistics_rsp_t *GetErrorCorrectionStatistics(uint8_t channel, uint8_t direction, canopus::IPHI_GetErrorCorrectionStatistics_rsp_t *data);
+    canopus::IPHI_GetPcsErrorStatistics_rsp_t *GetPcsErrorStatistics(uint8_t channel, uint8_t direction, canopus::IPHI_GetPcsErrorStatistics_rsp_t *data);
+
 #if HAS_ETHERNET
     canopus::IPHI_GetEthernetCounters_rsp_t *GetEthernetCounters(uint8_t channel, uint8_t direction);
 #endif
@@ -247,6 +255,7 @@ class Canopus_DSP : public DSP {
 
     bool SetCoreCfecTestPatternCheckerConfig(uint8_t signal_type, uint8_t enable);
     bool SetCoreCfecTestPatternGeneratorConfig(uint8_t signal_type, uint8_t enable);
+    canopus::IPHI_GetCoreCfecTestPatternCheckerStatistics_rsp_t *GetCoreCfecTestPatternCheckerStatistics(canopus::IPHI_GetCoreCfecTestPatternCheckerStatistics_rsp_t *data);
 
     bool SetOtuClientTestPatternGeneratorConfig( uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t keep_incoming_fs, uint8_t enable);
     bool SetOtuClientTestPatternCheckerConfig(uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t enable);
@@ -255,6 +264,7 @@ class Canopus_DSP : public DSP {
     bool SetHostUnframedTestPatternCheckerConfig(uint8_t, uint8_t, uint8_t, uint8_t);
     canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *GetHostUnframedTestPatternCheckerStatistics(uint8_t lane, canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *data);
 
+    canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *GetPcsTestPatternCheckerStatistics(uint8_t channel, uint8_t direction, canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *data);
     canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *GetOtuTestPatternCheckerStatistics(uint8_t channel, uint8_t direction, canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *data);
 
     // 8.2 Test Features - Internal Loopbacks
@@ -282,6 +292,7 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetDisruptionTime_rsp_t *GetDisruptionTime();
 
     private:
+    bool SetTransceiverMode_flag = false;
     uint16_t api(int len, uint8_t *tx);
     uint16_t api1(int len, uint8_t *tx, uint8_t *rx); // uint16_t rx_len
     uint16_t api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr);

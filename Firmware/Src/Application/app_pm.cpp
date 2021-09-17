@@ -113,7 +113,7 @@ void PM::spin() {
                 if (task_fsm.is_Ready() && !sys_msa.DISABLE_PM()) {
                     sys_msa.stat_pm_over_interval();
                                         
-                    if (dsp_canopus.isReady()) {
+                    if (ec::dsp::dsp_is_ready()) {
                         dsp_canopus.TriggerMonitors(); // manual trigger
 #ifdef HAS_DSP_DELAY                        
                         utils::rtos::delay(200); // DSP_DELAY

@@ -65,6 +65,8 @@
 #define NOWAIT 0
 #define DSP_API_COMMAND_SUCCESS 0
 
+#define HIGHLEVEL_WAIT_IN_SEC   3      
+
 #define DSP_TYPE_CANOPUS    0
 #define DSP_TYPE_DENEB      1
 
@@ -128,6 +130,29 @@ enum dsp_mode { CANOPUS_MODE_200G_QPSK = 0,
                 DENEB_MODE_400G_16QAM_OpenRoadm,
                 MODE_MAX,
                 };
+#if 0
+enum canopus_signal_type { 
+                ST_DISABLE = 0, 
+                ST_OTL,
+                ST_FLEXO, 
+                ST_100GEBA,
+                ST_100GEBJSR,
+                ST_100GEBJLR, 
+                ST_400GE,
+                MAX,
+                };
+enum deneb_signal_type { 
+                ST_DISABLE = 0, 
+                ST_OTL,
+                ST_FLEXO, 
+                ST_100GEBA,
+                ST_100GEBJSR,
+                ST_100GEBJLR, 
+                ST_400GE,
+                ST_FLEXO_LITE,
+                MAX,
+                };
+#endif
 
 bool dsp_is_ready();
 void dsp_bring_up();
@@ -179,7 +204,6 @@ class DSP {
 
   protected:
     int state_;
-    bool setTranceiverMode = false;
     mcu::spi::SPI_BasicMaster &_spi;
     utils::rtos::mutex &_mutex;
     mcu::gpio::Pin _cs;
