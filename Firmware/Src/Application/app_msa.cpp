@@ -73,6 +73,8 @@
 #include "app_pm.h"
 #include "app_polling.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "oc_itla.h"
 #include "bd_ad5592.h"
@@ -562,9 +564,9 @@ void init_9005() {
 
 void init_9006() {
     uint16_t val = 0;
-    if(DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type) {
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{  
         val = sys_ddm.ddm_other_inram.line_fec & 0x00ff;
-    } else {
+    } else /*DENEB DSP*/{ 
         val = sys_ddm.ddm_other_inram.line_fec << 8 & 0xff00;
     }
     MSA::internal_write(0x9006, val);
@@ -580,14 +582,23 @@ void init_900B() {
 }
 
 void init_900C() {
-    if (dsp_canopus.state() < 5) { //DSP FW LOAD
+    if (ec::dsp::dsp_state() < 5) { //DSP FW LOAD
         return;
     }
-    IPHI_ReadFirmwareInformation_rsp_t *rsp = dsp_canopus.ReadFirmwareInformation();
-    MSA::internal_write_uint32(0x900c, rsp->dFirmwareVersion, pdBIG_ENDIAN); // 0x900c, 0x900d
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{      
+        canopus::IPHI_ReadFirmwareInformation_rsp_t *rsp = dsp_canopus.ReadFirmwareInformation();
+        MSA::internal_write_uint32(0x900c, rsp->dFirmwareVersion, pdBIG_ENDIAN); // 0x900c, 0x900d
 #ifdef DEBUG
-    utils::debug::printf("dsp=%x \n", rsp->dFirmwareVersion);
+        utils::debug::printf("dsp=%x \n", rsp->dFirmwareVersion);
 #endif
+    } else /*DENEB DSP*/{         
+        deneb::IPHI_ReadFirmwareInformation_rsp_t *rsp = dsp_deneb.ReadFirmwareInformation();
+        MSA::internal_write_uint32(0x900c, rsp->dFirmwareVersion, pdBIG_ENDIAN); // 0x900c, 0x900d
+#ifdef DEBUG
+        utils::debug::printf("dsp=%x \n", rsp->dFirmwareVersion);
+#endif
+    }
+
 }
 
 void init_9012() {
@@ -598,11 +609,20 @@ void init_9012() {
 }
 
 void init_901A() {
-    IPHI_GetLineIngressFleCdRange_rsp_t *rsp;
-    rsp = dsp_canopus.GetLineIngressFleCdRange();
-    if (rsp != NULL) {
-        MSA::internal_write_uint32(0x9017, rsp->min_cd, pdBIG_ENDIAN); // 0x9017, 0x9018
-        MSA::internal_write_uint32(0x9019, rsp->max_cd, pdBIG_ENDIAN); // 0x9019, 0x901a
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{  
+        canopus::IPHI_GetLineIngressFleCdRange_rsp_t *rsp;
+        rsp = dsp_canopus.GetLineIngressFleCdRange();
+        if (rsp != NULL) {
+            MSA::internal_write_uint32(0x9017, rsp->min_cd, pdBIG_ENDIAN); // 0x9017, 0x9018
+            MSA::internal_write_uint32(0x9019, rsp->max_cd, pdBIG_ENDIAN); // 0x9019, 0x901a
+        }
+    } else /*DENEB DSP*/{ 
+        deneb::IPHI_GetLineIngressFleCdRange_rsp_t *rsp;
+        rsp = dsp_deneb.GetLineIngressFleCdRange();
+        if (rsp != NULL) {
+            MSA::internal_write_uint32(0x9017, rsp->min_cd, pdBIG_ENDIAN); // 0x9017, 0x9018
+            MSA::internal_write_uint32(0x9019, rsp->max_cd, pdBIG_ENDIAN); // 0x9019, 0x901a
+        }
     }
 }
 
@@ -714,7 +734,7 @@ bool cb_9006(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9006, oldVal);
         return false;
     }
-    if(DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type) { //canopus
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         sys_ddm.ddm_other_inram.line_fec = val & 0xff;
     } else {
         sys_ddm.ddm_other_inram.line_fec = (val >> 8) & 0xff;
@@ -783,7 +803,7 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         uint32_t addr = sys_msa.internal_read_uint32(COMMON_API_ADDR, pdBIG_ENDIAN);
         sys_msa.internal_write_uint32(COMMON_API_ADDR + 2, *((uint32_t*)addr), pdBIG_ENDIAN);
     }
-
+#if 0
     if ((val >> 8 & 1) == 1) { // bit 8 reload common from flash    
         sys_ddm.load_cfg_common_to_mcu_ram();
     }
@@ -796,6 +816,7 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
     if ((val >> 11 & 1) == 1) { // bit 8 store other regs to flash    
         sys_ddm.store_cfg_other_to_exflash();
     }
+#endif
     return true;
 }
 
@@ -836,12 +857,12 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
     uint8_t lpbk_enable_flag = val >> 12;
     // if (BITS(val, 15, 12) != BITS(oldVal, 15, 12)) {
     if (val != oldVal) {
-        if (!dsp_canopus.isReady()) {
+        if (!ec::dsp::dsp_is_ready()) {
             app::msa::MSA::write_command_error(addr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
             sys_msa.internal_write(addr, oldVal);
             return false;
         }
-        if(DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type) { //canopus
+        if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
             if (lpbk_mode != lpbk_mode_old) { // disable all the old loopback first if the position is changed
                 for (uint8_t frame = 0; frame < 4; frame++) {
                     if (sys_ddm.ddm_other_inram.signal_type[frame] == CANOPUS_IPHI_SIGNAL_TYPE_ST_DISABLE) {
@@ -883,8 +904,8 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
                     }
                 }
             }
-        } else {    //deneb
-
+        } else /*DENEB DSP*/{ 
+            //TODO
         }
     }
     return true;
@@ -918,26 +939,48 @@ bool cb_9016(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9018(uint16_t val, uint16_t oldVal) {
-    if (dsp_canopus.isReady()) {
-        int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
-        IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
-        rsp = dsp_canopus.GetLineIngressFleCdRange();
-        if (rsp != NULL) {
-            dsp_canopus.SetLineIngressFleCdRange(min_cd, rsp->max_cd);
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+        if (dsp_canopus.isReady()) {
+            int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
+            canopus::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
+            rsp = dsp_canopus.GetLineIngressFleCdRange();
+            if (rsp != NULL) {
+                dsp_canopus.SetLineIngressFleCdRange(min_cd, rsp->max_cd);
+            }
         }
-	}
+    } else /*DENEB DSP*/{ 
+        if (dsp_deneb.isReady()) {
+            int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
+            deneb::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
+            rsp = dsp_deneb.GetLineIngressFleCdRange();
+            if (rsp != NULL) {
+                dsp_deneb.SetLineIngressFleCdRange(min_cd, rsp->max_cd);
+            }
+        }    
+    }
     return true;
 }
 
 bool cb_901A(uint16_t val, uint16_t oldVal) {
-    if (dsp_canopus.isReady()) {
-        int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
-        IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
-        rsp = dsp_canopus.GetLineIngressFleCdRange();
-        if (rsp != NULL) {
-            dsp_canopus.SetLineIngressFleCdRange(rsp->min_cd, max_cd);
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+        if (dsp_canopus.isReady()) {
+            int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
+            canopus::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
+            rsp = dsp_canopus.GetLineIngressFleCdRange();
+            if (rsp != NULL) {
+                dsp_canopus.SetLineIngressFleCdRange(rsp->min_cd, max_cd);
+            }
         }
-	}
+    } else /*DENEB DSP*/{ 
+        if (dsp_deneb.isReady()) {
+            int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
+            deneb::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
+            rsp = dsp_deneb.GetLineIngressFleCdRange();
+            if (rsp != NULL) {
+                dsp_deneb.SetLineIngressFleCdRange(rsp->min_cd, max_cd);
+            }
+        }
+    }
     return true;
 }
 
@@ -1218,7 +1261,7 @@ bool cb_901F(uint16_t val, uint16_t oldVal) {
 
 
 bool cb_902F(uint16_t val, uint16_t oldVal) {
-    if (!dsp_canopus.isReady()) {
+    if (!ec::dsp::dsp_is_ready()) {
         app::msa::MSA::write_command_error(0x902F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x902F, oldVal);
         return false;
@@ -1351,7 +1394,7 @@ bool cb_9073(uint16_t val, uint16_t oldVal) {
 
 // FlexO OH configuration read/write control register
 bool cb_9075(uint16_t val, uint16_t oldVal) {
-    if (!dsp_canopus.isReady()) {
+    if (!ec::dsp::dsp_is_ready()) {
         sys_msa.internal_write(0x9075, oldVal);
         return false;
     }
@@ -1554,7 +1597,7 @@ bool cb_90E0(uint16_t val, uint16_t oldVal) {
 
 #if HAS_ETHERNET
 bool cb_90E6(uint16_t val, uint16_t oldVal) {
-    if (!dsp_canopus.isReady()) {
+    if (!ec::dsp::dsp_is_ready()) {
         sys_msa.internal_write(0x90E6, oldVal);
         return false;
     }
@@ -2038,7 +2081,9 @@ bool cb_B014(uint16_t regval, uint16_t oldVal) { // Host Lane Control // on-dema
     return true;
 }
 #endif 
-#if((HAS_UPLOAD == 1) && !defined(DEBUG)) // debug version has no upload for limited flash size
+
+#if(HAS_UPLOAD == 1) // debug version has no upload for limited flash size
+
 static uint8_t upload_type;
 static uint16_t upload_block_size;
 static uint16_t upload_rest_len;
@@ -2046,7 +2091,7 @@ static uint16_t upload_offset;
 static uint16_t last_upload_rest_len;
 static uint16_t last_upload_offset;
 static uint8_t upload_n_cycles;
-static IPHI_GetDiagnosticUnitCaptureData_rsp_t *capture_data;
+static canopus::IPHI_GetDiagnosticUnitCaptureData_rsp_t *capture_data;
 static uint8_t *capture_data_buff;
 static bool upload_is_started = false;
 static uint8_t valid_data_elements;
@@ -2107,7 +2152,7 @@ void upload_send_block() {
 }
 
 bool cb_B04A(uint16_t regval, uint16_t oldVal) {
-    if (!dsp_canopus.isReady()) {
+    if (!ec::dsp::dsp_is_ready()) {
         app::msa::MSA::write_command_error(0xB04A, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR | mcu::mdio::VENDOR_ERROR_DSP_NOT_READY, true);
         sys_msa.internal_write(0xB04A, oldVal);
         return false;
@@ -2400,7 +2445,7 @@ bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal) { // inphi just
         return false;
     }
 
-    if (!dsp_canopus.isReady()) {
+    if (!ec::dsp::dsp_is_ready()) {
         app::msa::MSA::write_command_error(regAddr, regAddr, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(regAddr, oldVal);
         return false;
@@ -4168,13 +4213,13 @@ uint16_t MSA::convert_to_AH_HOC_type(uint64_t decimalData) {
 
 void MSA::getHostRXStatusData(uint8_t lane) {
     typedef union {
-        IPHI_GetHostRxStatus_rsp_t IPHI_GetHostRxStatus_t;
-        IPHI_GetHostPulseResponse_rsp_t IPHI_GetHostPulseResponse_t;
-        IPHI_ReadRegister_rsp_t IPHI_ReadRegister_t;
+        canopus::IPHI_GetHostRxStatus_rsp_t IPHI_GetHostRxStatus_t;
+        canopus::IPHI_GetHostPulseResponse_rsp_t IPHI_GetHostPulseResponse_t;
+        canopus::IPHI_ReadRegister_rsp_t IPHI_ReadRegister_t;
     } HOST_RX_STATUS_T;
 
     HOST_RX_STATUS_T _tmp;
-    IPHI_GetHostRxStatus_rsp_t *rsp = (IPHI_GetHostRxStatus_rsp_t*)&_tmp;
+    canopus::IPHI_GetHostRxStatus_rsp_t *rsp = (canopus::IPHI_GetHostRxStatus_rsp_t*)&_tmp;
     rsp = dsp_canopus.GetHostRxStatus(lane, rsp);
     sys_msa.internal_write(0x90F0, rsp->cstune);
     sys_msa.internal_write(0x90F1, rsp->rstune);
@@ -4182,14 +4227,14 @@ void MSA::getHostRXStatusData(uint8_t lane) {
     sys_msa.internal_write(0x90F3, rsp->vga_gain2);
     sys_msa.internal_write(0x90F4, rsp->term_att);
 
-    IPHI_GetHostPulseResponse_rsp_t *rsp1 = (IPHI_GetHostPulseResponse_rsp_t*)&_tmp;
+    canopus::IPHI_GetHostPulseResponse_rsp_t *rsp1 = (canopus::IPHI_GetHostPulseResponse_rsp_t*)&_tmp;
     rsp1 = dsp_canopus.GetHostPulseResponse(lane, rsp1);
     sys_msa.internal_write_uint32(0x90F5, rsp1->rsp_val[2], pdBIG_ENDIAN); // PRE1 
     sys_msa.internal_write_uint32(0x90F7, rsp1->rsp_val[3], pdBIG_ENDIAN); // CURSOR
     sys_msa.internal_write_uint32(0x90F9, rsp1->rsp_val[4], pdBIG_ENDIAN); // POST1
 
     uint64_t dfe_addr[] = {0x8080415c, 0x8080495c, 0x8080c15c, 0x8080c95c, 0x8081415c, 0x8081495c, 0x8081c15c, 0x8081c95c};
-    IPHI_ReadRegister_rsp_t *rsp2 = (IPHI_ReadRegister_rsp_t*)&_tmp;
+    canopus::IPHI_ReadRegister_rsp_t *rsp2 = (canopus::IPHI_ReadRegister_rsp_t*)&_tmp;
     rsp2 = dsp_canopus.ReadRegister(dfe_addr[lane], rsp2);
     sys_msa.internal_write(0x90FB, rsp2->value & 0x1ff); // bit 8 - 0
 }
@@ -4309,15 +4354,15 @@ void MSA::performance_monitoring() {
     fec_stat();
 
     if (task_fsm.is_Ready() && !sys_ddm.is_above_200G()) {
-        if (sys_msa.networkCheckerEn && dsp_canopus.isReady()) {
+        if (sys_msa.networkCheckerEn && ec::dsp::dsp_is_ready()) {
             network_rx_prbs_stat(); // PRBS - network 
         }
 
-        if (sys_msa.hostUnframeCheckerEn && dsp_canopus.isReady()) {
+        if (sys_msa.hostUnframeCheckerEn && ec::dsp::dsp_is_ready()) {
             host_unframe_tx_prbs_stat(); // PRBS - host unframe
         }
 
-        if (sys_msa.hostFramePrbsCheckerEn && dsp_canopus.isReady()) {
+        if (sys_msa.hostFramePrbsCheckerEn && ec::dsp::dsp_is_ready()) {
             host_frame_tx_prbs_stat(); // PRBS - host frame
         }
         fill_b800_b880_cd_report();
@@ -4450,9 +4495,10 @@ void MSA::network_rx_prbs_clear(void) {
 }
 
 void MSA::network_rx_prbs_stat(void) {
+#if 0
     IPHI_GetOtuTestPatternCheckerStatistics_rsp_t _pm_buf;
     IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *rsp; // = (IPHI_GetOtuTestPatternCheckerStatistics_rsp_t*)&_pm_buf;
-#if 0
+
     uint16_t count;
     uint64_t accum_prbs_bit_count, accum_prbs_error_count;
     rsp = dsp_canopus.GetOtuTestPatternCheckerStatistics(sys_ddm.dsp_use_channel_1, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, (IPHI_GetOtuTestPatternCheckerStatistics_rsp_t*)&_pm_buf);
@@ -4618,9 +4664,9 @@ void MSA::fill_b800_b880_cd_report(void) {
         return;
     }
 
-    IPHI_GetLineOpticalChannelMonitorsAll_rsp_t _pm_buf;
-    IPHI_GetLineOpticalChannelMonitorsAll_rsp_t *rsp; //  = &_pm_buf;
-    rsp = dsp_canopus.GetLineOpticalChannelMonitorsAll((IPHI_GetLineOpticalChannelMonitorsAll_rsp_t*)&_pm_buf);
+    canopus::IPHI_GetLineOpticalChannelMonitorsAll_rsp_t _pm_buf;
+    canopus::IPHI_GetLineOpticalChannelMonitorsAll_rsp_t *rsp; //  = &_pm_buf;
+    rsp = dsp_canopus.GetLineOpticalChannelMonitorsAll((canopus::IPHI_GetLineOpticalChannelMonitorsAll_rsp_t*)&_pm_buf);
     sys_msa.internal_write(0xB800, (int16_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)) >> 16);    // current ns->ps
     sys_msa.internal_write(0xB810, (int16_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)) & 0xFFFF); 
     sys_msa.internal_write(0xB820, (int16_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)) >> 16); // average ns->ps
@@ -4701,12 +4747,12 @@ void MSA::host_unframe_tx_prbs_stat(void) {
     uint8_t saturated_status = 0;
     uint16_t count = 0;
     uint64_t total = 0;
-    IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t _pm_buf;
-    IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *tmp; // = (IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t*)&_pm_buf;
+    canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t _pm_buf;
+    canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *tmp; // = (IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t*)&_pm_buf;
 
     for (auto lane = 0; lane < 8; lane++) {
         if (sys_ddm.host_ingress_lane_use_flag[lane]) {
-            tmp = dsp_canopus.GetHostUnframedTestPatternCheckerStatistics(lane, (IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t*)&_pm_buf);
+            tmp = dsp_canopus.GetHostUnframedTestPatternCheckerStatistics(lane, (canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t*)&_pm_buf);
             host_unframe_pm_prbs[lane].accum_prbs_bit_count += tmp->bit_count;
             host_unframe_pm_prbs[lane].accum_prbs_error_count += tmp->error_count;
             sync_status |= (tmp->sync_status ? 1 : 0) << lane;
@@ -4757,9 +4803,9 @@ void MSA::host_frame_tx_prbs_clear(uint8_t i) {
 }
 
 void MSA::host_frame_tx_prbs_stat(void) {
-    IPHI_GetOtuTestPatternCheckerStatistics_rsp_t _pm_buf;
-    IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *rsp; // = &_rsp;
-    IPHI_ReadRegister_rsp_t *tmp; // = (IPHI_ReadRegister_rsp_t*)&_pm_buf;
+    canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t _pm_buf;
+    canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *rsp; // = &_rsp;
+    canopus::IPHI_ReadRegister_rsp_t *tmp; // = (IPHI_ReadRegister_rsp_t*)&_pm_buf;
     uint16_t count = 0;
 #if 0
     uint32_t host_egress_PRBS_sync_addr[] = {0x84801284, 0x85001284, 0x85801284, 0x86001284};

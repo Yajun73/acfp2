@@ -53,6 +53,8 @@
 #include "util_rtos.h"
 #include "app_vio.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 
 namespace bd {
 namespace flash {

@@ -78,12 +78,6 @@
 #define HAS_TXDIS_INT    1
 #define HAS_LOWPWR_INT    1
 
-#define USING_DSP_CANOPUS 1
-#define USING_DSP_DENEB   0
-#if !(USING_DSP_CANOPUS^USING_DSP_DENEB)
-#error "Error dsp type"
-#endif
-
 
 #if defined(MCU_MAIN)
 #define HAS_LOGGER 0

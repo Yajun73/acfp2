@@ -11,7 +11,7 @@
 #include "iphi_canopus_defines.h"
 #include "iphi_canopus_api.h"
 
-namespace iphi {
+namespace ec {
 namespace dsp {
 namespace canopus {
 

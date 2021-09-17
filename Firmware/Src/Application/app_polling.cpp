@@ -73,6 +73,8 @@
 #include "app_pm.h"
 #include "app_polling.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "oc_itla.h"
 #include "bd_ad5592.h"
@@ -627,35 +629,67 @@ void monitor_components_abc() {
 }
 
 void monitor_components_dsp() {
-    IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
-    IPHI_GetLineIngressDspStatus_rsp_t *rsp;
-    rsp = dsp_canopus.GetLineIngressDspStatus((IPHI_GetLineIngressDspStatus_rsp_t *)&line_status_buf);
-    float mse_hi_dB = 10 * log10(((float)(rsp->mse_hi)) / 2048.0f);
-    float mse_hq_dB = 10 * log10(((float)(rsp->mse_hq)) / 2048.0f);
-    float mse_vi_dB = 10 * log10(((float)(rsp->mse_vi)) / 2048.0f);
-    float mse_vq_dB = 10 * log10(((float)(rsp->mse_vq)) / 2048.0f);
-    sys_msa.internal_write(0x92C0, (int16_t)(mse_hi_dB * 100));
-    sys_msa.internal_write(0x92C1, (int16_t)(mse_hq_dB * 100));
-    sys_msa.internal_write(0x92C2, (int16_t)(mse_vi_dB * 100));
-    sys_msa.internal_write(0x92C3, (int16_t)(mse_vq_dB * 100));
-#ifdef HAS_DSP_DELAY
-    utils::rtos::delay(10);
-#endif
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+        canopus::IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
+        canopus::IPHI_GetLineIngressDspStatus_rsp_t *rsp;
+        rsp = dsp_canopus.GetLineIngressDspStatus((canopus::IPHI_GetLineIngressDspStatus_rsp_t *)&line_status_buf);
+        float mse_hi_dB = 10 * log10(((float)(rsp->mse_hi)) / 2048.0f);
+        float mse_hq_dB = 10 * log10(((float)(rsp->mse_hq)) / 2048.0f);
+        float mse_vi_dB = 10 * log10(((float)(rsp->mse_vi)) / 2048.0f);
+        float mse_vq_dB = 10 * log10(((float)(rsp->mse_vq)) / 2048.0f);
+        sys_msa.internal_write(0x92C0, (int16_t)(mse_hi_dB * 100));
+        sys_msa.internal_write(0x92C1, (int16_t)(mse_hq_dB * 100));
+        sys_msa.internal_write(0x92C2, (int16_t)(mse_vi_dB * 100));
+        sys_msa.internal_write(0x92C3, (int16_t)(mse_vq_dB * 100));
+    #ifdef HAS_DSP_DELAY
+        utils::rtos::delay(10);
+    #endif
 
-    IPHI_GetLineIngressAgcStatus_rsp_t agc_status_buf;
-    IPHI_GetLineIngressAgcStatus_rsp_t *rsp1;
-    rsp1 = dsp_canopus.GetLineIngressAgcStatus((IPHI_GetLineIngressAgcStatus_rsp_t *)&agc_status_buf);
-    sys_msa.internal_write(0x92C4, 1000 * rsp1->amplitude_hi / (1 << 15));
-    sys_msa.internal_write(0x92C5, 1000 * rsp1->amplitude_hq / (1 << 15));
-    sys_msa.internal_write(0x92C6, 1000 * rsp1->amplitude_vi / (1 << 15));
-    sys_msa.internal_write(0x92C7, 1000 * rsp1->amplitude_vq / (1 << 15));
-    sys_msa.internal_write(0x92C8, 1000 * rsp1->gain_hi / (1 << 8));
-    sys_msa.internal_write(0x92C9, 1000 * rsp1->gain_hq / (1 << 8));
-    sys_msa.internal_write(0x92CA, 1000 * rsp1->gain_vi / (1 << 8));
-    sys_msa.internal_write(0x92CB, 1000 * rsp1->gain_vq / (1 << 8));
-#ifdef HAS_DSP_DELAY
-    utils::rtos::delay(10);
-#endif
+        canopus::IPHI_GetLineIngressAgcStatus_rsp_t agc_status_buf;
+        canopus::IPHI_GetLineIngressAgcStatus_rsp_t *rsp1;
+        rsp1 = dsp_canopus.GetLineIngressAgcStatus((canopus::IPHI_GetLineIngressAgcStatus_rsp_t *)&agc_status_buf);
+        sys_msa.internal_write(0x92C4, 1000 * rsp1->amplitude_hi / (1 << 15));
+        sys_msa.internal_write(0x92C5, 1000 * rsp1->amplitude_hq / (1 << 15));
+        sys_msa.internal_write(0x92C6, 1000 * rsp1->amplitude_vi / (1 << 15));
+        sys_msa.internal_write(0x92C7, 1000 * rsp1->amplitude_vq / (1 << 15));
+        sys_msa.internal_write(0x92C8, 1000 * rsp1->gain_hi / (1 << 8));
+        sys_msa.internal_write(0x92C9, 1000 * rsp1->gain_hq / (1 << 8));
+        sys_msa.internal_write(0x92CA, 1000 * rsp1->gain_vi / (1 << 8));
+        sys_msa.internal_write(0x92CB, 1000 * rsp1->gain_vq / (1 << 8));
+    #ifdef HAS_DSP_DELAY
+        utils::rtos::delay(10);
+    #endif
+    } else /*DENEB DSP*/{  
+        deneb::IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
+        deneb::IPHI_GetLineIngressDspStatus_rsp_t *rsp;
+        rsp = dsp_deneb.GetLineIngressDspStatus((deneb::IPHI_GetLineIngressDspStatus_rsp_t *)&line_status_buf);
+        float mse_hi_dB = 10 * log10(((float)(rsp->mse_hi)) / 2048.0f);
+        float mse_hq_dB = 10 * log10(((float)(rsp->mse_hq)) / 2048.0f);
+        float mse_vi_dB = 10 * log10(((float)(rsp->mse_vi)) / 2048.0f);
+        float mse_vq_dB = 10 * log10(((float)(rsp->mse_vq)) / 2048.0f);
+        sys_msa.internal_write(0x92C0, (int16_t)(mse_hi_dB * 100));
+        sys_msa.internal_write(0x92C1, (int16_t)(mse_hq_dB * 100));
+        sys_msa.internal_write(0x92C2, (int16_t)(mse_vi_dB * 100));
+        sys_msa.internal_write(0x92C3, (int16_t)(mse_vq_dB * 100));
+    #ifdef HAS_DSP_DELAY
+        utils::rtos::delay(10);
+    #endif
+
+        deneb::IPHI_GetLineIngressAgcStatus_rsp_t agc_status_buf;
+        deneb::IPHI_GetLineIngressAgcStatus_rsp_t *rsp1;
+        rsp1 = dsp_deneb.GetLineIngressAgcStatus((deneb::IPHI_GetLineIngressAgcStatus_rsp_t *)&agc_status_buf);
+        sys_msa.internal_write(0x92C4, 1000 * rsp1->amplitude_hi / (1 << 15));
+        sys_msa.internal_write(0x92C5, 1000 * rsp1->amplitude_hq / (1 << 15));
+        sys_msa.internal_write(0x92C6, 1000 * rsp1->amplitude_vi / (1 << 15));
+        sys_msa.internal_write(0x92C7, 1000 * rsp1->amplitude_vq / (1 << 15));
+        sys_msa.internal_write(0x92C8, 1000 * rsp1->gain_hi / (1 << 8));
+        sys_msa.internal_write(0x92C9, 1000 * rsp1->gain_hq / (1 << 8));
+        sys_msa.internal_write(0x92CA, 1000 * rsp1->gain_vi / (1 << 8));
+        sys_msa.internal_write(0x92CB, 1000 * rsp1->gain_vq / (1 << 8));
+    #ifdef HAS_DSP_DELAY
+        utils::rtos::delay(10);
+    #endif        
+    }
 }
 #if 0
 void check_fsm_point(){
@@ -790,53 +824,40 @@ void faws_type_a_scan() {
 }
 
 void fill_b600() {
-    if (!dsp_canopus.isReady())
+    if (!ec::dsp::dsp_is_ready())
         return;
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+        HOST_FAULT_STATUS hostFaultStatus;
+        HOST_FAULT_STATUS hostFaultLatch;
+        canopus::IPHI_GetHostEgressLaneStatus_rsp_t _poll_slow_buf;
+        canopus::IPHI_GetHostEgressLaneStatus_rsp_t *rsp; //  = (const IPHI_GetHostEgressLaneStatus_rsp_t*)&_rsp;
+        for (uint8_t lane = 0; lane < 8; lane++) {
+            if (sys_ddm.host_ingress_lane_use_flag[lane]) {
+                hostFaultStatus.word = sys_msa.read(0xB600 + lane);
+                hostFaultLatch.word = sys_msa.read(0xB610 + lane);
+                rsp = dsp_canopus.GetHostEgressLaneStatus(lane, (canopus::IPHI_GetHostEgressLaneStatus_rsp_t *)&_poll_slow_buf);
+                if (rsp != NULL) {
+                    if (0 == rsp->is_clk_locked && 0 == hostFaultStatus.bit.txHostLOL) {
+                        hostFaultLatch.bit.txHostLOL = 1;
+                    }
+                    hostFaultStatus.bit.txHostLOL = rsp->is_clk_locked ? 0 : 1;
 
-    HOST_FAULT_STATUS hostFaultStatus;
-    HOST_FAULT_STATUS hostFaultLatch;
-    IPHI_GetHostEgressLaneStatus_rsp_t _poll_slow_buf;
-    IPHI_GetHostEgressLaneStatus_rsp_t *rsp; //  = (const IPHI_GetHostEgressLaneStatus_rsp_t*)&_rsp;
-    for (uint8_t lane = 0; lane < 8; lane++) {
-        if (sys_ddm.host_ingress_lane_use_flag[lane]) {
-            hostFaultStatus.word = sys_msa.read(0xB600 + lane);
-            hostFaultLatch.word = sys_msa.read(0xB610 + lane);
-            rsp = dsp_canopus.GetHostEgressLaneStatus(lane, (IPHI_GetHostEgressLaneStatus_rsp_t *)&_poll_slow_buf);
-            if (rsp != NULL) {
-                if (0 == rsp->is_clk_locked && 0 == hostFaultStatus.bit.txHostLOL) {
-                    hostFaultLatch.bit.txHostLOL = 1;
+                    if (0 == rsp->has_signal && 0 == hostFaultStatus.bit.txHostLOS) {
+                        hostFaultLatch.bit.txHostLOS = 1;
+                    }
+                    hostFaultStatus.bit.txHostLOS = rsp->has_signal ? 0 : 1;
+
+                    sys_msa.internal_write(0xB600 + lane, hostFaultStatus.word);
+                    sys_msa.internal_write(0xB610 + lane, hostFaultLatch.word); // lacth reg
+
+                    sys_msa.internal_write(0x90C0 + lane, rsp->agc_gain);
                 }
-                hostFaultStatus.bit.txHostLOL = rsp->is_clk_locked ? 0 : 1;
-
-                if (0 == rsp->has_signal && 0 == hostFaultStatus.bit.txHostLOS) {
-                    hostFaultLatch.bit.txHostLOS = 1;
-                }
-                hostFaultStatus.bit.txHostLOS = rsp->has_signal ? 0 : 1;
-
-                sys_msa.internal_write(0xB600 + lane, hostFaultStatus.word);
-                sys_msa.internal_write(0xB610 + lane, hostFaultLatch.word); // lacth reg
-
-                sys_msa.internal_write(0x90C0 + lane, rsp->agc_gain);
             }
         }
+    } else /*DENEB DSP*/{  
+        //TODO : NO such API in DENEB
     }
-/*
-    IPHI_GetHostEgressLaneStatus_rsp_t _poll_slow_buf;
-    IPHI_GetHostEgressLaneStatus_rsp_t *rsp;
-    for (uint8_t lane = 0; lane < 8; lane++) {
-        if (sys_ddm.host_ingress_lane_use_flag[lane]) {
-            rsp = dsp_canopus.GetHostEgressLaneStatus(lane, (IPHI_GetHostEgressLaneStatus_rsp_t*)&_poll_slow_buf);
-            if (rsp != NULL) {
-                MSA::set_status_latch_bit(0xB600 + lane, 0, 0xB610 + lane, 0, 0 == rsp->is_clk_locked ? 1 : 0, false); // txHostLOL
-                MSA::set_status_latch_bit(0xB600 + lane, 2, 0xB610 + lane, 2, 0 == rsp->has_signal ? 1 : 0, false); // txHostLOS
-                sys_msa.internal_write(0x90C0 + lane, rsp->agc_gain);
-            }
-        }
-    }
-*/
-#ifdef DEBUG
-// utils::debug::printf("fill_b600 \n");
-#endif
+
 }
 
 void faws_type_b_scan() {
@@ -858,7 +879,11 @@ void faws_type_b_scan() {
             moduleGeneralStatusLatch.bit.rxNetworkLOLLatch_RO = 1;
             if (sys_msa.rxSquelchOnLOL) {
                 for (auto i = 0; i < 4; i++) {
-                    dsp_canopus.SetHostIngressLaneMute(i, 1);
+                    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+                        dsp_canopus.SetHostIngressLaneMute(i, 1);
+                    } else /*DENEB DSP*/{ 
+                        dsp_deneb.SetHostIngressLaneMute(i, 1);
+                    }
                 }
             }
             sys_msa.rxSquelchOnLOLStatus = true;
@@ -869,7 +894,12 @@ void faws_type_b_scan() {
             moduleGeneralStatusLatch.bit.rxNetworkLOLLatch_RO = 1;
             if (sys_msa.rxSquelchOnLOLStatus) {
                 for (auto i = 0; i < 4; i++) {
-                    dsp_canopus.SetHostIngressLaneMute(i, 0);
+                    
+                    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+                        dsp_canopus.SetHostIngressLaneMute(i, 0);
+                    } else /*DENEB DSP*/{ 
+                        dsp_deneb.SetHostIngressLaneMute(i, 0);
+                    }
                 }
                 sys_msa.rxSquelchOnLOLStatus = false;
             }
@@ -1288,7 +1318,7 @@ void POLLING_SLOW::spin() {
         static uint64_t last_time_check_point_highpwrup = 0;
         app::msa::call_every(&last_time_check_point_highpwrup, 2.0f, check_fsm_point);
 #endif
-        if (dsp_canopus.isReady() && task_fsm.is_txOffOrAbove()) { // dsp ready, faws type b&c
+        if (ec::dsp::dsp_is_ready() && task_fsm.is_txOffOrAbove()) { // dsp ready, faws type b&c
             static uint64_t last_time_getDSPTemperature = 0;
             if (!app::msa::MSA::DISABLE_DSP_TEMP()) {
                 app::msa::call_every(&last_time_getDSPTemperature, 0.5f, sys_ddm.getDSPTemperature);
@@ -1310,7 +1340,7 @@ void POLLING_SLOW::spin() {
         }
 
         if (task_fsm.is_txOffOrAbove()) {
-            if (dsp_canopus.isReady()) {
+            if (ec::dsp::dsp_is_ready()) {
                 static uint64_t last_time_get_dsp_ism_status = 0;
                 app::msa::call_every(&last_time_get_dsp_ism_status, 1.0f, sys_ddm.get_dsp_ism_status);
             }
@@ -1322,7 +1352,7 @@ void POLLING_SLOW::spin() {
         }
 
         static uint64_t last_time_avs = 0;
-        app::msa::call_every(&last_time_avs, (sys_msa.read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, dsp_canopus.avs);
+        app::msa::call_every(&last_time_avs, (sys_msa.read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, ec::dsp::avs);
 #if defined (DEBUG_RTOS) && 0     
         static uint64_t last_time_print_rtostask = 0;
         app::msa::call_every(&last_time_print_rtostask, 2.0f, app::debug::DDB::print_RtosTask_status);

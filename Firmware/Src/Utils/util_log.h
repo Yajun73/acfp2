@@ -42,6 +42,8 @@
 
 #include "util_ao.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 
 // i2c dev_addr, 0x40(PCAL6416), 0x5e(AD5272), 0x60(LTC3884), 0x80(Slave MCU) 
 

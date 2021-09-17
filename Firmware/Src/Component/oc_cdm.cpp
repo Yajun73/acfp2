@@ -45,6 +45,8 @@
 #include "app_vio.h"
 #include "bd_s25fl064.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "oc_itla.h"
 #include "util_clock.h"
@@ -228,7 +230,7 @@ void CDM::get_vb_from_freq(void) {
     sys_ddm.VBy = val_vby;
 
 #if HAS_EQ_BALANCE
-    if (sys_ddm.ddm_common_inram.num_of_EQ_freq < 1 || sys_ddm.ddm_common_inram.num_of_EQ_freq > MAX_DDM_EQ_NUM) { // invalid num
+    if (sys_ddm.ddm_common_inram.num_of_EQ_freq < 1 || sys_ddm.ddm_common_inram.num_of_EQ_freq > app::ddm::DDM::MAX_DDM_EQ_NUM) { // invalid num
 #endif
         sys_ddm.EQx = val_vbx;
         sys_ddm.EQy = val_vby;

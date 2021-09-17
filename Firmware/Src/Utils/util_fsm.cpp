@@ -50,6 +50,8 @@
 #include "bd_s25fl064.h"
 #include "bd_ltc3884.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "oc_itla.h"
 
@@ -672,7 +674,7 @@ void State_HighPowerDown::enter(void) {
     rx_voa.aval(0); // Shutdown RX-VOA
     app::vio::DIO DSP_RST_N(app::vio::DIO::ID::DSP_RST_N);
     DSP_RST_N.state(app::vio::DIO::State::LOW);
-    dsp_canopus.state(0);
+    ec::dsp::reset_state();
     sys_msa.internal_write(0x9007, 0);
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
     oc_cdm.drb.dval(75);

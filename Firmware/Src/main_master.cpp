@@ -74,6 +74,8 @@
 #include "bd_s25fl064.h"
 
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "oc_itla.h"
 
@@ -199,7 +201,10 @@ utils::ctrl::APC apc;
 utils::ctrl::TraceTone trace_tone;
 #endif
 
-ec::dsp::DSP dsp_canopus(spim0, a_cfp2::main_spi0_mutex, mcu::gpio::ID::DSP_CS);
+ec::dsp::Deneb_DSP dsp_deneb;
+ec::dsp::Canopus_DSP dsp_canopus;
+
+
 oc::cdm::CDM oc_cdm;
 oc::itla::ITLA itla{uart1};
 

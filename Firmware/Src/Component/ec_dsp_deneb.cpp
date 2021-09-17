@@ -1,0 +1,2357 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, estoppel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+
+#include <cstring>
+
+#include "prj_common.h"
+
+
+#include <cassert>
+#include <cmath>
+#include <math.h>
+#include <cstring>
+#include <debugio.h>
+#include "ADuCM410.h"
+#include "FreeRTOS.h"
+#include "DioLib.h"
+#include "FeeLib.h"
+#include "IntLib.h"
+#include "task.h"
+#include "GptLib.h"
+
+#include "app_vio.h"
+#include "mcu_adc.h"
+#include "mcu_dac.h"
+#include "mcu_flash.h"
+#include "mcu_i2c.h"
+#include "mcu_spi.h"
+#include "bd_ad527x.h"
+#include "util_crc.h"
+#include "util_version.h"
+#include "util_clock.h"
+#include "util_debug.h"
+#include "util_fsm.h"
+#include "util_imc.h"
+#include "util_rtos.h"
+
+#include "app_ddm.h"
+#include "app_debug.h"
+#include "app_msa.h"
+#include "app_dip.h"
+#include "app_pm.h"
+#include "app_polling.h"
+#include "ec_dsp.h"
+
+#include "ec_dsp_deneb.h"
+
+#include "oc_cdm.h"
+#include "oc_itla.h"
+#include "bd_ad5592.h"
+#include "bd_ad5668.h"
+#include "bd_s25fl064.h"
+#include "bd_ltc3884.h"
+#include "mcu_mdio.h"
+#include "util_log.h"
+#include "util_apc.h"
+#include "util_trace_tone.h"
+
+
+namespace ec {
+namespace dsp {
+
+Deneb_DSP::Deneb_DSP()
+    : DSP{spim0, a_cfp2::main_spi0_mutex, mcu::gpio::ID::DSP_CS} {
+}
+
+uint16_t Deneb_DSP::API_w(int len, uint8_t *tx) {
+    auto rsize = api(len, tx);
+    return rsize;
+}
+
+uint16_t Deneb_DSP::api(int len, uint8_t *tx) {
+    return api_sub(len, tx, (uint8_t *)(&rsp_));
+}
+
+uint16_t Deneb_DSP::api1(int len, uint8_t *tx, uint8_t *rx) {
+    return api_sub(len, tx, rx);
+}
+
+uint16_t Deneb_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr) {
+    memset(trxbuf_, 0, sizeof(trxbuf_));
+    memcpy(trxbuf_, tx, len);
+    uint16_t tsize = (uint16_t)((trxbuf_[DSP_FRAME_TX_POS_LENGTH + 1] << 8) | trxbuf_[DSP_FRAME_TX_POS_LENGTH]);
+    uint16_t rsize = (uint16_t)((trxbuf_[DSP_FRAME_TX_POS_MAXRESP + 1] << 8) | trxbuf_[DSP_FRAME_TX_POS_MAXRESP]);
+    highlevel_request_response(tsize, rsize);
+    memcpy(rsp_ptr, trxbuf_, rsize);
+    deneb::RspHeader *rspHeader = (deneb::RspHeader *)rsp_ptr;
+    deneb::ArgHeader *argHeader = (deneb::ArgHeader *)tx;
+
+#ifdef DEBUG
+    // if (argHeader->Command == 0x141 || argHeader->Command == 0x20A)
+    if (0) {
+        utils::debug::printf("tx:");
+        for (int i = 0; i < len; i++) {
+            utils::debug::printf("%02x ", tx[i]);
+        }
+        utils::debug::printf("\n");
+
+        uint8_t *rx_str = (uint8_t *)rspHeader;
+        utils::debug::printf("rx:");
+        for (int i = 0; i < rspHeader->Length; i++) {
+            utils::debug::printf("%02x ", rx_str[i]);
+        }
+        utils::debug::printf("\n");
+    }
+#endif
+
+    // if (rspHeader->Length != rsize || rspHeader->Status != 0) {
+    if (rspHeader->Length > rsize || rspHeader->Status != 0) { // real length should <= max response        
+#ifdef DEBUG
+        utils::debug::printf("dsp, req[len]=0x%x, req[cmd]=0x%x, rsp[len]=0x%x, rsp[status]=0x%x, rsp[info]=0x%x \n",
+                             argHeader->Length,
+                             argHeader->Command,
+                             rspHeader->Length,
+                             rspHeader->Status,
+                             rspHeader->Info);
+#endif
+#if HAS_LOGGER
+        // logger.log_DSP(argHeader, rspHeader);
+#endif
+
+        if (rspHeader->Status != 3) {
+            utils::debug::write_log("dsp tx:");
+            for (int i = 0; i < len; i++) {
+                utils::debug::write_log("%02x ", tx[i]);
+            }
+
+            uint8_t *rx = (uint8_t *)rspHeader;
+            utils::debug::write_log("rx:");
+            uint16_t rx_len = rspHeader->Length > 0x30 ? 0x30 : rspHeader->Length;
+            for (int i = 0; i < rx_len; i++) {
+                utils::debug::write_log("%02x ", rx[i]);
+            }
+            logStop = true;
+            // task_fsm.goto_fault();
+        }
+    }
+    // return rsize;
+    return rspHeader->Length;
+}
+
+
+bool Deneb_DSP::is_highlevel(void) {
+#if !HAS_DSP
+    return true;
+#endif
+    uint8_t value = 0;
+    uint8_t buf[2] = {0};
+    value = (DSP_READ << 7) | (opcode::POLLING << 4);
+    _cs.state(mcu::gpio::State::LOW);
+    tx(&value, 1);
+    rx(buf, 2);
+    _cs.state(mcu::gpio::State::HIGH);
+    if (buf[1] & 0x10 /* BIT 4 */) {
+        return true;
+    }
+    return false;
+}
+
+bool Deneb_DSP::wait_highlevel_forever() {
+    do {
+        if (is_highlevel()) {
+            sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,0);//flag
+            return true;
+        }
+        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,1);//flag
+        // sys_hrc.wait_us(100 * 1000);
+        utils::rtos::delay(1);  
+    } while (1);
+    return false;
+}
+
+bool Deneb_DSP::wait_highlevel() {
+    do {
+        if (is_highlevel()) {
+            sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,0);//flag
+            return true;
+        }
+        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,1);//flag
+        // sys_hrc.wait_us(50 * 1000);
+        utils::rtos::delay(1);  
+    } while (1);
+    return false;
+}
+void Deneb_DSP::highlevel_request(size_t tSize) {
+    uint16_t temp = 0;
+    uint8_t buf[2] = {0};
+    uint8_t tempBuf[4] = {0};
+    uint16_t ii;
+    uint16_t size;
+
+    size = tSize / 4; // means how many words (32 bits)
+
+    if (size > (MAX_BUFSIZ / 4)) {
+        size = MAX_BUFSIZ / 4; // 128
+    }
+
+    temp = (DSP_WRITE << 15) | (opcode::HL_REQUEST << 12) | ((size - 1) << 5);
+
+    buf[0] = temp >> 8;
+    buf[1] = temp;
+
+    app::ddm::DDM::changeDoubleWordOrder((uint8_t *)&trxbuf_, 4 * size);
+
+    wait_highlevel();
+
+    _cs.state(mcu::gpio::State::LOW);
+    tx(buf, 2);
+    tx(trxbuf_, tSize);
+    _cs.state(mcu::gpio::State::HIGH);
+}
+
+void Deneb_DSP::highlevel_response(size_t rSize) {
+    uint16_t temp = 0;
+    uint8_t buf[2] = {0};
+
+    uint16_t ii;
+    uint16_t size;
+
+    size = rSize / 4; // means how many 32bits
+    if (size > (MAX_BUFSIZ / 4)) {
+        size = MAX_BUFSIZ / 4; // 128
+    }
+    temp = (DSP_READ << 15) | (opcode::HL_RESPONSE << 12) | ((size - 1) << 5); // rSize/4 means how many 32bits
+
+    buf[0] = temp >> 8;
+    buf[1] = temp;
+
+    memset(trxbuf_, 0, MAX_BUFSIZ);
+
+    if (setTranceiverMode) {
+        wait_highlevel_forever();
+        setTranceiverMode = false;
+
+    } else {
+        wait_highlevel();
+    }
+
+    _cs.state(mcu::gpio::State::LOW);
+    tx(buf, 2);
+    rx(trxbuf_, rSize);
+    _cs.state(mcu::gpio::State::HIGH);
+
+    app::ddm::DDM::changeDoubleWordOrder((uint8_t *)&trxbuf_, 4 * size);
+}
+
+bool Deneb_DSP::echo_test() {
+#if !HAS_DSP
+    return true;
+#endif
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_Echo_arg_t *arg = (deneb::IPHI_Echo_arg_t *)&arg_;
+    arg->header.Length = 0x200;
+    arg->header.Command = 0x1;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x1FC;
+    arg->header.Reserved = 0;
+    for (int i = 0; i < 504; i++) {
+        arg->data[i] = i / 2;
+    }
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+
+    deneb::IPHI_Echo_rsp_t *rsp = (deneb::IPHI_Echo_rsp_t *)&rsp_;
+    if (0 != rsp->header.Status) {
+        return false;
+    }
+    for (int i = 0; i < 504; i++) {
+        if (rsp->data[i] != i / 2) {
+            return false;
+        }
+    }
+    return true;
+}
+//state 0 -> 9
+void Deneb_DSP::dsp_bring_up() {
+#if !HAS_DSP
+    return;
+#endif
+    state(0);
+    dsp_power_up();
+    task_fsm.point(186);
+    step_start_dsp();
+    task_fsm.point(187);
+    step_config_dsp();
+    task_fsm.point(188);
+    // ltc3884.write_word(bd::dsp::LTC3884::VOUT_COMMAND, sys_ddm.dsp_vdd);
+    // avs_query_finished = true;
+    avs_init();
+
+    app::msa::init_900C();
+    app::msa::init_901A();
+
+    ControlTask(26, 1);
+    ControlTask(27, 1);
+    ControlTask(28, 1);
+    ControlTask(31, 1);
+    // SetOpticalMonitorTriggerSource(0, 0);
+    SetOpticalMonitorTriggerSource(CANOPUS_IPHI_OPTICAL_TRIGGER_SOURCE_OPTICAL_TRIGGER_SOURCE__MANUAL_TRIGGER, 0);
+    SetPerformanceMonitorTriggerSource(CANOPUS_IPHI_PM_TRIGGER_SOURCE_PM_TRIGGER_SOURCE__MANUAL_TRIGGER);
+
+
+#ifdef HAS_DSP_DELAY      
+    TriggerMonitors(); // to reset OCM and Error counters 
+    utils::rtos::delay(600); // DSP_DELAY
+#endif
+
+#if HAS_QUICK_LOF
+    for (int channel = 0; channel < 4; channel++) {
+        for (int map_level = 0; map_level < 4; map_level++) {
+            SetOtnOhpHardwareAlarmsInterfacesConfig(channel, map_level, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+        }
+    }
+    SetOtnHardwareAlarmsInterfacesConfig(0, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer A, 1:ingress, otu_dlof, SSF0 -> p0.3 PLAI3
+    SetOtnHardwareAlarmsInterfacesConfig(1, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer B, 1:ingress, otu_dlof, SSF1 -> p1.2 PLAI6
+    SetOtnHardwareAlarmsInterfacesConfig(2, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer C, 1:ingress, otu_dlof, SSF2 -> p1.3 PLAI7
+    SetOtnHardwareAlarmsInterfacesConfig(3, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer D, 1:ingress, otu_dlof, SSF3 -> p3.3 PLAI15
+
+    // SetGpio(0, IPHI_GPIO_DIRECTION_OUTPUT, IPHI_GPIO_STATUS_LOW); // GPIO0 -> p1.3 
+    // SetGpio(1, IPHI_GPIO_DIRECTION_OUTPUT, IPHI_GPIO_STATUS_LOW); // GPIO1 -> p3.3 
+    // SetGpioMap(0x12345678, 0, 0, IPHI_GPIO_DIRECTION_OUTPUT);
+    // SetGpioMap(0x12345678, 1, 1, IPHI_GPIO_DIRECTION_OUTPUT);
+#if HAS_PLA0_INT
+    NVIC_EnableIRQ(PLA0_IRQn);      //DISable in debug
+#else
+    NVIC_DisableIRQ(PLA0_IRQn);         //DISable in debug
+#endif
+    // DISABLE IRQ when leaving READY
+#endif
+    state(9);
+    app::msa::MSA::internal_write_bit(0x9008, 2, 1);
+}
+  
+// just for 200G-16QAM-PS
+void Deneb_DSP::protection_switch_over_timeout_issue() {
+    register_bit_write(0x898000ec,19, 0, 8);
+    register_bit_write(0x898000f0,19, 0,31);
+    register_bit_write(0x898000e0,19, 0,31);
+    register_bit_write(0x898000e4,19, 0,31);
+    register_bit_write(0x89800130,24,21, 8);
+    register_bit_write(0x89800130,28,25, 8);
+    register_bit_write(0x89800134, 3, 0, 8);
+}
+
+//state 2-> 6 
+uint8_t Deneb_DSP::step_start_dsp() {
+#if !HAS_DSP
+    return 0;
+#endif
+    uint16_t temp;
+    app::vio::DIO dsp_reset_n(app::vio::DIO::DSP_RST_N);
+    dsp_reset_n.state(app::vio::DIO::State::LOW);
+    utils::rtos::delay(100);  
+
+    dsp_reset_n.state(app::vio::DIO::State::HIGH);
+    utils::rtos::delay(30);  
+
+    // Bring up Host SPI Communication
+    bringup_registerlevel_write(0x00800C1C, 0xFFFFFFFF);
+    bringup_registerlevel_write(0x00800C20, 0x0003FFFF);
+    bringup_registerlevel_write(0x00800004, 0x00000000);
+    bringup_registerlevel_write(0x00800004, 0x30000000);
+    utils::rtos::delay(50);  
+    // from now on, register-level function is ready
+
+    fw_download_via_hostspi();
+
+    // API Echo
+    if (true == echo_test()) {
+        state(5);
+    } else {
+        state(6);
+#ifdef DEBUG
+        utils::debug::write_log("echo failed");
+#endif
+        while (1) {
+            utils::rtos::delay(100);
+        }
+        
+    }
+    app::msa::MSA::internal_write_bit(0x9008, 1, 1);
+}
+
+//state 6 -> 8
+uint8_t Deneb_DSP::step_config_dsp() {
+    utils::rtos::delay(1);  
+
+    // if (is_hitless && sys_msa.read(0x9020) == 0 && sys_msa.read(0x9021) == 0 && sys_msa.read(0x9022) == 0 && sys_msa.read(0x9023) == 0) { // just avoid goto fault when upgrade from 2.d.39 to 2.d.3c which used 9014,9015,9020-9023
+    //     sys_ddm.loadRegisterFromConfig(true);
+    // }
+
+    uint16_t regv;
+
+    uint8_t line_fec = sys_ddm.ddm_other_inram.line_fec;
+    uint8_t pilot_symbol_separation = sys_ddm.ddm_other_inram.pilot_symbol_separation;
+    uint8_t line_shaping = sys_ddm.ddm_other_inram.line_shaping;
+    uint32_t bcd_mode = sys_ddm.ddm_other_inram.bcd_mode;
+    uint8_t line_modulation = sys_ddm.ddm_other_inram.line_modulation;
+
+
+    uint8_t ltx_osr = sys_ddm.ddm_other_inram.ltx_osr; 
+    uint8_t lrx_osr = sys_ddm.ddm_other_inram.lrx_osr; 
+
+    uint8_t host_modulation = sys_ddm.ddm_other_inram.host_modulation; 
+    uint8_t signal_type[4];
+    uint8_t line_mapping[4];
+    uint8_t hrx_mapping[4];
+    uint8_t htx_mapping[4];
+    for (int dual = 0; dual < 4; dual++) {
+        signal_type[dual] = U16ToU8(sys_ddm.ddm_other_inram.signal_type[dual]);
+        line_mapping[dual] = U16ToU8(sys_ddm.ddm_other_inram.line_mapping[dual]);
+        htx_mapping[dual] = U16ToU8(sys_ddm.ddm_other_inram.htx_mapping[dual]);
+        hrx_mapping[dual] = U16ToU8(sys_ddm.ddm_other_inram.hrx_mapping[dual]);
+    }
+    
+    SetHostBallMap(hrx_mapping, htx_mapping);
+
+    // SetOverrideDefaultConfig(12, 0); // for ZTE, no used while using new PwrSupply(LDO) for crystal
+    
+    SetTransceiverMode(0, line_fec, pilot_symbol_separation, line_shaping,
+                       line_modulation, bcd_mode, ltx_osr, lrx_osr, 0,
+                       signal_type, line_mapping, host_modulation);
+
+#if HAS_OTUC1
+    regv = sys_msa.read(0x9013);
+    if (regv >> 2 & 1) {
+        SetFlexoGroupConfigWrapper(regv);
+    }
+#endif
+    if (sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
+        protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
+    }
+    if(1 == sys_ddm.ddm_other_inram.ltx_osr) {
+        uint8_t lane;
+        for (lane = 0; lane < 4; lane++) {
+            SetLineEgressHighSrPulseShaping(lane, sys_ddm.ddm_other_inram.roll_off_factor, sys_ddm.ddm_other_inram.pulse_shaping_filter);
+        // }
+        // for (lane = 0; lane < 4; lane++) {
+            SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte);
+        // }
+        // for (lane = 0; lane < 4; lane++) {
+            SetLineEgressHighSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
+        // }   
+        // for (lane = 0; lane < 4; lane++) {
+            SetLineEgressHighSrPreEmphasis(lane,
+                                            1,
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[0],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[1],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[2],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[3],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[4],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[5],
+                                        sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[6]);
+        }
+    } else {
+        uint8_t lane;
+        int16_t coefs[7];
+        for (int i = 0; i<7; i++) {
+            coefs[i] = sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[i] & 0x1ff;
+        } 
+        for (lane = 0; lane < 4; lane++) {
+            SetLineEgressLowSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
+            SetLineEgressLowSrFilterCoefficients(lane, coefs);
+            SetLineEgressLowSrLaneAttenuation(lane, sys_ddm.ddm_other_inram.lane_amp_atte);
+        }
+    }
+
+    SetLineIngressSkew(0, sys_ddm.ddm_other_inram.polarization_h_skew);
+    SetLineIngressSkew(1, sys_ddm.ddm_other_inram.polarization_v_skew);
+
+    SetHostIngressLanePolarity(sys_ddm.ddm_other_inram.host_ingress_lane_polarity);
+    SetHostEgressLanePolarity(sys_ddm.ddm_other_inram.host_engress_lane_polarity);
+
+
+    SetLineIngressFleCdRangeWrapper();
+    for (uint8_t lane = 0; lane < 8; lane++) {
+        SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye, sys_ddm.high_eye);
+    }
+    SetLineIngressAgcConfigWrapper();
+
+    sys_ddm.set_host_lane_use_flag();
+
+    // app::msa::cb_B011_func(sys_msa.read(0xB011), sys_msa.theB011ValOld);
+    // app::msa::cb_B012_func(sys_msa.read(0xB012), sys_msa.theB012ValOld);
+    // app::msa::cb_B014_func(sys_msa.read(0xB014), sys_msa.theB014ValOld);
+    // app::msa::cb_9F02_func(sys_msa.read(0x9F02), sys_msa.the9F02ValOld);
+
+    state(8);
+    return 0;
+}
+
+
+bool Deneb_DSP::avs_query_finished = true;
+
+void Deneb_DSP::avs_init() {
+    avs_query_finished = true;
+    sys_msa.internal_write_bit(0x901E, 1, 0);
+}
+
+void Deneb_DSP::avs() {
+#if !HAS_DSP
+    return;
+#endif
+    if (!dsp_deneb.isReady() || app::msa::MSA::DISABLE_AVS())
+        return;
+    deneb::IPHI_ControlAvs_rsp_t _poll_slow_buf;
+    deneb::IPHI_ControlAvs_rsp_t *rsp; // = (IPHI_ControlAvs_rsp_t*)&_rsp;
+    uint16_t avs_step_dac = ltc3884.get_dac_by_mv(sys_ddm.avs_step);
+    uint16_t current_vddc_mv = (uint16_t)ltc3884.get_mv_by_dac(ltc3884.vout_val);
+    
+    if (avs_query_finished) {
+        rsp = dsp_deneb.ControlAvs(1, sys_ddm.avs_step, current_vddc_mv, 0, 2 * sys_ddm.ddm_other_inram.avs_ratio / 10, 0, (deneb::IPHI_ControlAvs_rsp_t*)&_poll_slow_buf); // start avs
+        avs_query_finished = false;
+    } else {
+        rsp = dsp_deneb.ControlAvs(0, sys_ddm.avs_step, current_vddc_mv, 0, 2 * sys_ddm.ddm_other_inram.avs_ratio / 10, 0, (deneb::IPHI_ControlAvs_rsp_t*)&_poll_slow_buf); // query avs
+        if (rsp->AVSStatus != CANOPUS_IPHI_CONTROL_AVS_STATUS_AVS_FINISHED) {
+            return;
+        }
+        avs_query_finished = true;
+        switch (rsp->Flag) {
+        case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_GOOD:
+#ifdef DEBUG
+            utils::debug::printf("good \n");
+#endif
+            sys_msa.internal_write_bit(0x901E, 1, 1);
+            break;
+        case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
+#ifdef DEBUG
+            utils::debug::printf("decrease,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
+#endif
+            if (ltc3884.vout_val - avs_step_dac >= ltc3884.get_dac_by_mv(0.540f * 1000)) { // 540, 0.54v minimum
+                ltc3884.write_word(bd::dsp::LTC3884::VOUT_COMMAND, ltc3884.vout_val - avs_step_dac);
+            }
+            break;
+        case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_HIGH:
+#ifdef DEBUG
+            utils::debug::printf("increase,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
+#endif
+            if (ltc3884.vout_val + avs_step_dac <=
+                ltc3884.get_dac_by_mv(0.7f * 1.05 * 1000)) { //maximum 0.648v->0.7v
+                ltc3884.write_word(bd::dsp::LTC3884::VOUT_COMMAND, ltc3884.vout_val + avs_step_dac);
+            }
+            break;
+        }
+    }
+}
+
+////**************** Deneb offical APIs ***************////
+// 2.0 Host Egress Interface
+bool Deneb_DSP::SetHostEgressLanePolarity(uint8_t polarity) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetHostEgressLanePolarity_arg_t *arg = (deneb::IPHI_SetHostEgressLanePolarity_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x10C;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->polarity = polarity;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+// deneb::IPHI_GetHostEgressLaneStatus_rsp_t *Deneb_DSP::GetHostEgressLaneStatus(uint8_t lane, deneb::IPHI_GetHostEgressLaneStatus_rsp_t* data) {
+//     if (!res_acquire(NOWAIT))
+//         return NULL;
+//     memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+//     deneb::IPHI_GetHostEgressLaneStatus_arg_t *arg = (deneb::IPHI_GetHostEgressLaneStatus_arg_t *)&arg_;
+//     arg->header.Length = 0xc;
+//     arg->header.Command = 0xf7;
+//     arg->header.Tag = 0;
+//     arg->header.MaxResponse = 0x8;
+//     arg->header.Reserved = 0;
+//     arg->lane = lane;
+//     api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+//     res_release();
+//     return data;
+// }
+
+deneb::IPHI_GetHostPulseResponse_rsp_t *Deneb_DSP::GetHostPulseResponse(uint8_t lane, deneb::IPHI_GetHostPulseResponse_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetHostPulseResponse_arg_t *arg = (deneb::IPHI_GetHostPulseResponse_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x230;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 80;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    // api(arg->header.Length, (uint8_t *)arg);
+    // res_release();
+    // return (IPHI_GetHostPulseResponse_rsp_t *)&rsp_;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+deneb::IPHI_GetHostRxStatus_rsp_t *Deneb_DSP::GetHostRxStatus(uint8_t lane, deneb::IPHI_GetHostRxStatus_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetHostRxStatus_arg_t *arg = (deneb::IPHI_GetHostRxStatus_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x222;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 68;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    // api(arg->header.Length, (uint8_t *)arg);
+    // res_release();
+    // return (IPHI_GetHostRxStatus_rsp_t *)&rsp_;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+
+// 3.0 Host Ingress Interface
+bool Deneb_DSP::SetHostIngressLanePolarity(uint8_t polarity) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetHostIngressLanePolarity_arg_t *arg = (deneb::IPHI_SetHostIngressLanePolarity_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x110;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->polarity = polarity;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetHostIngressLaneMute(uint8_t dual, uint8_t mute) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetHostIngressLaneMute_arg_t *arg = (deneb::IPHI_SetHostIngressLaneMute_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x114;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->dual = dual;
+    arg->mute = mute;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetHostIngressFilterCoefficients(
+    uint8_t lane, int16_t *coefficients, uint16_t low_eye, uint16_t high_eye) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetHostIngressFilterCoefficients_arg_t *arg = (deneb::IPHI_SetHostIngressFilterCoefficients_arg_t *)&arg_;
+    arg->header.Length = 0x14;
+    arg->header.Command = 0x112;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    arg->coefficients[0] = coefficients[0];
+    arg->coefficients[1] = coefficients[1];
+    arg->coefficients[2] = coefficients[2];
+    arg->low_eye = low_eye;
+    arg->high_eye = high_eye;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *Deneb_DSP::GetHostIngressFilterCoefficients(uint8_t lane) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetHostIngressFilterCoefficients_arg_t *arg = (deneb::IPHI_GetHostIngressFilterCoefficients_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x113;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 16;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *)&rsp_;
+}
+
+
+    // 4.0 Line Egress Interface
+
+bool Deneb_DSP::SetLineEgressLowSrLaneAttenuation(uint8_t lane, uint16_t attenuation) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineEgressLowSrLaneAttenuation_arg_t *arg = (deneb::IPHI_SetLineEgressLowSrLaneAttenuation_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x128;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    arg->attenuation = attenuation;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+bool Deneb_DSP::SetLineEgressLowSrFilterCoefficients(uint8_t lane, int16_t *coefficients) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineEgressLowSrFilterCoefficients_arg_t *arg = (deneb::IPHI_SetLineEgressLowSrFilterCoefficients_arg_t *)&arg_;
+    arg->header.Length = 0x18;
+    arg->header.Command = 0x11c;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    arg->coefficients[0] = coefficients[0];
+    arg->coefficients[1] = coefficients[1];
+    arg->coefficients[2] = coefficients[2];
+    arg->coefficients[3] = coefficients[3];
+    arg->coefficients[4] = coefficients[4];
+    arg->coefficients[5] = coefficients[5];
+    arg->coefficients[6] = coefficients[6];
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+ 
+bool Deneb_DSP::SetLineEgressLowSrLaneSkew(uint8_t lane, int16_t skew) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineEgressLowSrLaneSkew_arg_t *arg = (deneb::IPHI_SetLineEgressLowSrLaneSkew_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x120;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    arg->skew = skew;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+ 
+bool Deneb_DSP::SetLineEgressHighSrLaneSkew(uint8_t lane, int16_t skew) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineEgressHighSrLaneSkew_arg_t *slehsls_arg = (deneb::IPHI_SetLineEgressHighSrLaneSkew_arg_t *)&arg_;
+    slehsls_arg->header.Length = 12;
+    slehsls_arg->header.Command = 0x11E;
+    slehsls_arg->header.Tag = 0;
+    slehsls_arg->header.MaxResponse = 4;
+    slehsls_arg->header.Reserved = 0;
+    slehsls_arg->lane = lane;
+    slehsls_arg->skew = skew;
+    api(slehsls_arg->header.Length, (uint8_t *)slehsls_arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetLineEgressHighSrPulseShaping(uint8_t lane, uint8_t roll_off_factor, uint8_t pulse_shaping_filter) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineEgressHighSrPulseShaping_arg_t *slehsps_arg = (deneb::IPHI_SetLineEgressHighSrPulseShaping_arg_t *)&arg_;
+    slehsps_arg->header.Length = 12;
+    slehsps_arg->header.Command = 0x122;
+    slehsps_arg->header.Tag = 0;
+    slehsps_arg->header.MaxResponse = 4;
+    slehsps_arg->header.Reserved = 0;
+    slehsps_arg->lane = lane;
+    slehsps_arg->roll_off_factor = roll_off_factor;
+    slehsps_arg->pulse_shaping_filter = pulse_shaping_filter;
+    api(slehsps_arg->header.Length, (uint8_t *)slehsps_arg);
+    res_release();
+    return true;
+}    
+
+deneb::IPHI_GetLineEgressHighSrPulseShaping_rsp_t *Deneb_DSP::GetLineEgressHighSrPulseShaping(uint8_t lane) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetLineEgressHighSrPulseShaping_arg_t *arg = (deneb::IPHI_GetLineEgressHighSrPulseShaping_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x123;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetLineEgressHighSrPulseShaping_rsp_t *)&rsp_;
+}    
+
+bool Deneb_DSP::SetLineEgressHighSrPreEmphasis(uint8_t lane,
+                                            uint8_t enable,
+                                            int8_t coefficients_26,
+                                            int8_t coefficients_27,
+                                            int8_t coefficients_28,
+                                            int8_t coefficients_29,
+                                            int8_t coefficients_30,
+                                            int8_t coefficients_31,
+                                            int8_t coefficients_32) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineEgressHighSrPreEmphasis_arg_t *slehspe_arg = (deneb::IPHI_SetLineEgressHighSrPreEmphasis_arg_t *)&arg_;
+    slehspe_arg->header.Length = 0x48;
+    slehspe_arg->header.Command = 0x124;
+    slehspe_arg->header.Tag = 0;
+    slehspe_arg->header.MaxResponse = 4;
+    slehspe_arg->header.Reserved = 0;
+    slehspe_arg->lane = lane;
+    memset(slehspe_arg->coefficients, 0, 60);
+    slehspe_arg->coefficients[26] = coefficients_26;
+    slehspe_arg->coefficients[27] = coefficients_27;
+    slehspe_arg->coefficients[28] = coefficients_28;
+    slehspe_arg->coefficients[29] = coefficients_29;
+    slehspe_arg->coefficients[30] = coefficients_30;
+    slehspe_arg->coefficients[31] = coefficients_31;
+    slehspe_arg->coefficients[32] = coefficients_32;
+    slehspe_arg->enable = enable;
+    api(slehspe_arg->header.Length, (uint8_t *)slehspe_arg);
+    res_release();
+    return true;
+}
+
+deneb::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *Deneb_DSP::GetLineEgressHighSrPreEmphasis(uint8_t lane) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetLineEgressHighSrPreEmphasis_arg_t *arg = (deneb::IPHI_GetLineEgressHighSrPreEmphasis_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x125;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x44;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *)&rsp_;
+}
+
+bool Deneb_DSP::SetLineEgressHighSrLaneAmplitude(uint8_t lane, uint16_t amplitude) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineEgressHighSrLaneAmplitude_arg_t *slehsla_arg = (deneb::IPHI_SetLineEgressHighSrLaneAmplitude_arg_t *)&arg_;
+    slehsla_arg->header.Length = 12;
+    slehsla_arg->header.Command = 0x126;
+    slehsla_arg->header.Tag = 0;
+    slehsla_arg->header.MaxResponse = 4;
+    slehsla_arg->header.Reserved = 0;
+    slehsla_arg->lane = lane;
+    slehsla_arg->amplitude = amplitude;
+    api(slehsla_arg->header.Length, (uint8_t *)slehsla_arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetLineEgressLaneMute(uint8_t lane, uint8_t mute) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineEgressLaneMute_arg_t *arg = (deneb::IPHI_SetLineEgressLaneMute_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x12C;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    arg->mute = mute;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+    // 5.0 Line Ingress Interface
+bool Deneb_DSP::SetLineIngressSkew(uint8_t polarization, int16_t skew_phase_i) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineIngressSkew_arg_t *arg = (deneb::IPHI_SetLineIngressSkew_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x12E;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->polarization = polarization;
+    arg->skew_phase_i = skew_phase_i;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+bool Deneb_DSP::SetLineIngressFleCdRange(int32_t min_cd, int32_t max_cd) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineIngressFleCdRange_arg_t *arg = (deneb::IPHI_SetLineIngressFleCdRange_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x138;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->min_cd = min_cd;
+    arg->max_cd = max_cd;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+void Deneb_DSP::SetLineIngressFleCdRangeWrapper() { // on-demand
+    int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
+    int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
+    if (min_cd != 0 && max_cd != 0) {
+        dsp_deneb.SetLineIngressFleCdRange(min_cd, max_cd);
+    } else if (min_cd != 0) {
+        deneb::IPHI_GetLineIngressFleCdRange_rsp_t *rsp = dsp_deneb.GetLineIngressFleCdRange();
+        dsp_deneb.SetLineIngressFleCdRange(min_cd, rsp->max_cd);
+    } else if (max_cd != 0) {
+        deneb::IPHI_GetLineIngressFleCdRange_rsp_t *rsp = dsp_deneb.GetLineIngressFleCdRange();
+        dsp_deneb.SetLineIngressFleCdRange(rsp->min_cd, max_cd);
+    }
+}
+
+deneb::IPHI_GetLineIngressFleCdRange_rsp_t *Deneb_DSP::GetLineIngressFleCdRange() {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetLineIngressFleCdRange_arg_t *arg = (deneb::IPHI_GetLineIngressFleCdRange_arg_t *)&arg_;
+    arg->header.Length = 0x8;
+    arg->header.Command = 0x139;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0xc;
+    arg->header.Reserved = 0;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetLineIngressFleCdRange_rsp_t *)&rsp_;
+}
+bool Deneb_DSP::SetLineIngressAgcConfig(uint8_t lane, uint8_t signal_ref, uint16_t signal_gain, uint16_t signal_max, uint16_t signal_min, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineIngressAgcConfig_arg_t *arg = (deneb::IPHI_SetLineIngressAgcConfig_arg_t *)&arg_;
+    arg->header.Length = 0x14;
+    arg->header.Command = 0x13c;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    arg->signal_reference = signal_ref;
+    arg->signal_gain = signal_gain;
+    arg->signal_max = signal_max;
+    arg->signal_min = signal_min;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+bool Deneb_DSP::SetLineIngressLosConfig(uint8_t lane, uint8_t signal_dn, uint8_t signal_up, uint8_t signal_high, uint8_t mode, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineIngressLosConfig_arg_t *arg = (deneb::IPHI_SetLineIngressLosConfig_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x13a;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    arg->signal_detect_dn = signal_dn;
+    arg->signal_detect_up = signal_up;
+    arg->signal_detect_high = signal_high;
+    arg->mode = mode;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+void Deneb_DSP::SetLineIngressAgcConfigWrapper() {
+    // uint8_t sig_ref[4];
+    // uint8_t los_thres[4];
+
+    // sig_ref[0] = sys_msa.read(0x9078) & 0xff;
+    // sig_ref[1] = sys_msa.read(0x9078) >> 8;
+    // sig_ref[2] = sys_msa.read(0x9079) & 0xff;
+    // sig_ref[3] = sys_msa.read(0x9079) >> 8;
+
+    // los_thres[0] = sys_msa.read(0x907e) & 0xff;
+    // los_thres[1] = sys_msa.read(0x907e) >> 8;
+    // los_thres[2] = sys_msa.read(0x907f) & 0xff;
+    // los_thres[3] = sys_msa.read(0x907f) >> 8;
+
+    for (int lane = 0; lane < 4; lane++) {
+        SetLineIngressAgcConfig(lane, sys_ddm.ddm_other_inram.signal_reference, 256, 511, 0, 1);
+        SetLineIngressLosConfig(lane, sys_ddm.los_thres, sys_ddm.los_thres + 2, 66, 1, 1);
+    }
+}
+
+deneb::IPHI_GetLineIngressDspStatus_rsp_t *Deneb_DSP::GetLineIngressDspStatus(deneb::IPHI_GetLineIngressDspStatus_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetLineIngressDspStatus_arg_t *arg = (deneb::IPHI_GetLineIngressDspStatus_arg_t *)&arg_;
+    arg->header.Length = 8;
+    arg->header.Command = 0x13F;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x1C;
+    arg->header.Reserved = 0;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+
+deneb::IPHI_GetLineIngressAgcStatus_rsp_t *Deneb_DSP::GetLineIngressAgcStatus(deneb::IPHI_GetLineIngressAgcStatus_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetLineIngressAgcStatus_arg_t *arg = (deneb::IPHI_GetLineIngressAgcStatus_arg_t *)&arg_;
+    arg->header.Length = 8;
+    arg->header.Command = 0x13E;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x14;
+    arg->header.Reserved = 0;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+
+bool Deneb_DSP::ReStartLineIngressDsp(uint8_t action) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_ReStartLineIngressDsp_arg_t *arg = (deneb::IPHI_ReStartLineIngressDsp_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x1f5;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->action = action;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+    // 6.1 Framer - Configuration 
+bool Deneb_DSP::SetOtnOhpHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t map_level, uint8_t hardware_pin_select,
+                                           uint8_t ddeg_bus, uint8_t dtim_bus, uint8_t diae_bus, uint8_t dbiae_bus, 
+                                           uint8_t dbdi_bus, uint8_t dltc_bus, uint8_t dais_bus, uint8_t doci_bus, 
+                                           uint8_t dlck_bus, uint8_t dmsim, uint8_t dplm, uint8_t dcsf) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOtnOhpHardwareAlarmsInterfacesConfig_arg_t *arg = (deneb::IPHI_SetOtnOhpHardwareAlarmsInterfacesConfig_arg_t *)&arg_;
+    arg->header.Length = 0x18;
+    arg->header.Command = 0x149;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->hardware_pin_select = hardware_pin_select;
+    arg->ddeg_bus = ddeg_bus;
+    arg->dtim_bus = dtim_bus;
+    arg->diae_bus = diae_bus;
+    arg->dbiae_bus = dbiae_bus;
+    arg->dbdi_bus = dbdi_bus;
+    arg->dltc_bus = dltc_bus;
+    arg->dais_bus = dais_bus;
+    arg->doci_bus = doci_bus;
+    arg->dlck_bus = dlck_bus;
+    arg->dmsim = dmsim;
+    arg->dplm = dplm;
+    arg->dcsf = dcsf;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;                                                                                                                      
+}
+#if HAS_QUICK_LOF
+bool Deneb_DSP::SetOtnHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t otu_dloflane,
+                                           uint8_t otu_dlol, uint8_t otu_dlof, uint8_t otu_dlom) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOtnHardwareAlarmsInterfacesConfig_arg_t *arg = (deneb::IPHI_SetOtnHardwareAlarmsInterfacesConfig_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x145;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->hardware_pin_select = hardware_pin_select;
+    arg->otu_dloflane = otu_dloflane;
+    arg->otu_dlol = otu_dlol;
+    arg->otu_dlof = otu_dlof;
+    arg->otu_dlom = otu_dlom;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;                                                                                                                      
+}
+#endif
+
+bool Deneb_DSP::SetOtnGmpHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardware_pin_select, 
+            uint8_t odu_map1_dloflom, uint8_t odu_map2_dloflom, uint8_t gmp_host_dloomfi, 
+            uint8_t gmp_map1_dloomfi, uint8_t gmp_map2_dloomfi) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOtnGmpHardwareAlarmsInterfacesConfig_arg_t *arg = (deneb::IPHI_SetOtnGmpHardwareAlarmsInterfacesConfig_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x147;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->hardware_pin_select = hardware_pin_select;
+    arg->odu_map1_dloflom = odu_map1_dloflom;
+    arg->odu_map2_dloflom = odu_map2_dloflom;
+    arg->gmp_host_dloomfi = gmp_host_dloomfi;
+    arg->gmp_map1_dloomfi = gmp_map1_dloomfi;
+    arg->gmp_map2_dloomfi = gmp_map2_dloomfi;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;                                                                                                                      
+}
+
+bool Deneb_DSP::SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardware_pin_select, 
+            uint8_t flexo_dlol, uint8_t flexo_dlom, uint8_t flexo_dloflom, uint8_t flexo_drdi, uint8_t flexo_dgidm, uint8_t flexo_dpmm) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetFlexOHardwareAlarmsInterfacesConfig_arg_t *arg = (deneb::IPHI_SetFlexOHardwareAlarmsInterfacesConfig_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x14D;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->hardware_pin_select = hardware_pin_select;
+    arg->flexo_dlol = flexo_dlol;
+    arg->flexo_dlom = flexo_dlom;
+    arg->flexo_dloflom = flexo_dloflom;
+    arg->flexo_drdi = flexo_drdi;
+    arg->flexo_dgidm = flexo_dgidm;
+    arg->flexo_dpmm = flexo_dpmm;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;                                                                                                                      
+}
+
+bool Deneb_DSP::SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetEthernetMaintenanceSignalConfig_arg_t *arg = (deneb::IPHI_SetEthernetMaintenanceSignalConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x15D;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->egress_maintenance_signal = egress_maintenance_signal;
+    arg->ingress_maintenance_signal = ingress_maintenance_signal;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+
+#if HAS_OTUC1
+bool Deneb_DSP::SetFlexoGroupConfig(uint8_t *channel_sync) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetFlexoGroupConfig_arg_t *arg =
+        (deneb::IPHI_SetFlexoGroupConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x151;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel_sync[0] = channel_sync[0];
+    arg->channel_sync[1] = channel_sync[1];
+    arg->channel_sync[2] = channel_sync[2];
+    arg->channel_sync[3] = channel_sync[3];    
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+void Deneb_DSP::SetFlexoGroupConfigWrapper(uint16_t regv) {
+    uint8_t channel_sync[4];
+    channel_sync[0] =  regv >> 3 & 1; // frame D
+    channel_sync[1] =  regv >> 4 & 1; 
+    channel_sync[2] =  regv >> 5 & 1;
+    channel_sync[3] =  regv >> 6 & 1; // frame A
+    SetFlexoGroupConfig(channel_sync);
+}
+#endif
+
+bool Deneb_DSP::SetOtnMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOtnMaintenanceSignalConfig_arg_t *arg = (deneb::IPHI_SetOtnMaintenanceSignalConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x236;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->maintenance_signal = maintenance_signal;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetFlexOMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetFlexOMaintenanceSignalConfig_arg_t *arg = (deneb::IPHI_SetFlexOMaintenanceSignalConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x239;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->maintenance_signal = maintenance_signal;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+    // 6.2 Framer - Overhead Processor
+
+bool Deneb_DSP::SetFlexOOhpSourceMode(uint8_t channel, uint32_t *phy_map, uint32_t gid, uint8_t pid, uint8_t avail) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetFlexOOhpSourceMode_arg_t *arg = (deneb::IPHI_SetFlexOOhpSourceMode_arg_t *)&arg_;
+    arg->header.Length = 0x30;
+    arg->header.Command = 0x1be;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    for (int i = 0; i < 8; i++)
+        arg->phy_map_value[i] = phy_map[i];
+    arg->gid_value = gid;
+    arg->pid_value = pid;
+    arg->avail_value = avail;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+deneb::IPHI_GetFlexOOhpSourceMode_rsp_t *Deneb_DSP::GetFlexOOhpSourceMode(uint8_t channel) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetFlexOOhpSourceMode_arg_t *arg = (deneb::IPHI_GetFlexOOhpSourceMode_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x1bf;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x2c;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetFlexOOhpSourceMode_rsp_t *)&rsp_;
+}
+
+bool Deneb_DSP::SetFlexOOhpSinkFieldsExpected(uint8_t channel, uint32_t *phy_map, uint32_t gid, uint8_t pid) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetFlexOOhpSinkFieldsExpected_arg_t *arg = (deneb::IPHI_SetFlexOOhpSinkFieldsExpected_arg_t *)&arg_;
+    arg->header.Length = 0x30;
+    arg->header.Command = 0x1c0;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    for (int i = 0; i < 8; i++)
+        arg->phy_map_expected[i] = phy_map[i];
+    arg->gid_expected = gid;
+    arg->pid_expected = pid;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+deneb::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *Deneb_DSP::GetFlexOOhpSinkFieldsAccepted(uint8_t channel) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetFlexOOhpSinkFieldsAccepted_arg_t *arg = (deneb::IPHI_GetFlexOOhpSinkFieldsAccepted_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x213;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x2c;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *)&rsp_;
+}
+    // 6.3 Framer - Ethernet
+#if HAS_ETHERNET
+
+deneb::IPHI_ReadEthernetPacketTrap_rsp_t *Deneb_DSP::ReadEthernetPacketTrap(uint8_t channel, uint8_t direction, uint8_t clean_memory) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_ReadEthernetPacketTrap_arg_t *arg = (deneb::IPHI_ReadEthernetPacketTrap_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x19A;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x108;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->clean_memory = clean_memory;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_ReadEthernetPacketTrap_rsp_t *)&rsp_;
+}        
+
+bool Deneb_DSP::SetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction, uint64_t mac_source_address, uint64_t mac_source_address_mask, 
+                                          uint64_t mac_destination_address, uint64_t mac_destination_address_mask, uint16_t mac_ethertype,
+                                          uint16_t mac_ethertype_mask) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetEthernetPacketTrapConfig_arg_t *arg =
+        (deneb::IPHI_SetEthernetPacketTrapConfig_arg_t *)&arg_;
+    arg->header.Length = 0x30;
+    arg->header.Command = 0x198;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->mac_source_address = mac_source_address;
+    arg->mac_source_address_mask = mac_source_address_mask;
+    arg->mac_destination_address = mac_destination_address;
+    arg->mac_destination_address_mask = mac_destination_address_mask;
+    arg->mac_ethertype = mac_ethertype;
+    arg->mac_ethertype_mask = mac_ethertype_mask;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+deneb::IPHI_GetEthernetPacketTrapConfig_rsp_t *Deneb_DSP::GetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetEthernetPacketTrapConfig_arg_t *arg = (deneb::IPHI_GetEthernetPacketTrapConfig_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x199;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x28;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->direction = direction;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetEthernetPacketTrapConfig_rsp_t *)&rsp_;
+}
+
+#if 1
+bool Deneb_DSP::SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enable, uint8_t bypass_indication_enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetEthernetFec_arg_t *arg =
+        (deneb::IPHI_SetEthernetFec_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x196;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->bypass_correction_enable = bypass_correction_enable;
+    arg->bypass_indication_enable = bypass_indication_enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}    
+deneb::IPHI_GetEthernetFec_rsp_t *Deneb_DSP::GetEthernetFec(uint8_t channel) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetEthernetFec_arg_t *arg = (deneb::IPHI_GetEthernetFec_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x197;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetEthernetFec_rsp_t *)&rsp_;
+}
+ 
+bool Deneb_DSP::SetEthernetMaxFrameLength(uint8_t channel, uint8_t direction, uint16_t max_packet_length,
+                                        uint16_t max_broad_multi_length, uint16_t max_jabber_length) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetEthernetMaxFrameLength_arg_t *arg =
+        (deneb::IPHI_SetEthernetMaxFrameLength_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x19B;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->max_packet_length = max_packet_length;
+    arg->max_broad_multi_length = max_broad_multi_length;
+    arg->max_jabber_length = max_jabber_length;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+
+deneb::IPHI_GetEthernetMaxFrameLength_rsp_t *Deneb_DSP::GetEthernetMaxFrameLength(uint8_t channel, uint8_t direction) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetEthernetMaxFrameLength_arg_t *arg = (deneb::IPHI_GetEthernetMaxFrameLength_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x19C;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0xC;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->direction = direction;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetEthernetMaxFrameLength_rsp_t *)&rsp_;
+}
+
+bool Deneb_DSP::SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t timer_value) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetEthernetIdleTrafficTimer_arg_t *arg =
+        (deneb::IPHI_SetEthernetIdleTrafficTimer_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x22E;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->timer_value = timer_value;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+deneb::IPHI_GetEthernetIdleTrafficTimer_rsp_t *Deneb_DSP::GetEthernetIdleTrafficTimer(uint8_t channel) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetEthernetIdleTrafficTimer_arg_t *arg = (deneb::IPHI_GetEthernetIdleTrafficTimer_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x22F;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetEthernetIdleTrafficTimer_rsp_t *)&rsp_;
+}
+bool Deneb_DSP::SetPcsFramePauseConfig(uint64_t frame_pause_source_address, uint64_t frame_pause_destination_address, uint8_t	frame_pause_enable,
+	                                 uint8_t frame_pause_time_override_enable, uint16_t	frame_pause_time_override_value, uint8_t frame_pause_gap_override_enable,
+	                                 uint8_t frame_pause_gap_override_value) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetPcsFramePauseConfig_arg_t *arg =
+        (deneb::IPHI_SetPcsFramePauseConfig_arg_t *)&arg_;
+    arg->header.Length = 0x20;
+    arg->header.Command = 0x215;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->frame_pause_source_address = frame_pause_source_address;
+    arg->frame_pause_destination_address = frame_pause_destination_address;
+    arg->frame_pause_enable = frame_pause_enable;
+    arg->frame_pause_time_override_enable = frame_pause_time_override_enable;
+    arg->frame_pause_time_override_value = frame_pause_time_override_value;
+    arg->frame_pause_gap_override_enable = frame_pause_gap_override_enable;
+    arg->frame_pause_gap_override_value = frame_pause_gap_override_value;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+ 
+deneb::IPHI_GetPcsFramePauseConfig_rsp_t *Deneb_DSP::GetPcsFramePauseConfig() {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetPcsFramePauseConfig_arg_t *arg = (deneb::IPHI_GetPcsFramePauseConfig_arg_t *)&arg_;
+    arg->header.Length = 0x8;
+    arg->header.Command = 0x216;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x1C;
+    arg->header.Reserved = 0x0;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetPcsFramePauseConfig_rsp_t *)&rsp_;
+}
+
+bool Deneb_DSP::SetEthernetBjAmConfig(uint8_t	channel, uint8_t four_lane_pmd) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetEthernetBjAmConfig_arg_t *arg =
+        (deneb::IPHI_SetEthernetBjAmConfig_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x23D;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->four_lane_pmd = four_lane_pmd;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+deneb::IPHI_GetEthernetBjAmConfig_rsp_t *Deneb_DSP::GetEthernetBjAmConfig(uint8_t channel) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetEthernetBjAmConfig_arg_t *arg = (deneb::IPHI_GetEthernetBjAmConfig_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x23E;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetEthernetBjAmConfig_rsp_t *)&rsp_;
+}
+#endif  
+
+#endif  //HAS_ETHERNET
+    // 6.4 Framer - Overhead Access
+
+    // 7.1 Operation - Configuration
+bool Deneb_DSP::SetHostBallMap(uint8_t *hrx_mapping, uint8_t *htx_mapping) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetHostBallMap_arg_t *arg = (deneb::IPHI_SetHostBallMap_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x103;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->hrx_mapping[0] = hrx_mapping[0];
+    arg->hrx_mapping[1] = hrx_mapping[1];
+    arg->hrx_mapping[2] = hrx_mapping[2];
+    arg->hrx_mapping[3] = hrx_mapping[3];
+    arg->htx_mapping[0] = htx_mapping[0];
+    arg->htx_mapping[1] = htx_mapping[1];
+    arg->htx_mapping[2] = htx_mapping[2];
+    arg->htx_mapping[3] = htx_mapping[3];
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+deneb::IPHI_GetHostBallMap_rsp_t *Deneb_DSP::GetHostBallMap(void) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetHostBallMap_arg_t *arg = (deneb::IPHI_GetHostBallMap_arg_t *)&arg_;
+    arg->header.Length = 8;
+    arg->header.Command = 0x104;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 12;
+    arg->header.Reserved = 0;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetHostBallMap_rsp_t *)&rsp_;
+}
+//  pilot_symbol_separation, line_shaping no used in deneb
+bool Deneb_DSP::SetTransceiverMode(uint8_t path, uint8_t line_fec, uint8_t pilot_symbol_separation, uint8_t line_shaping,
+                                 uint8_t line_modulation, uint32_t bcd_mode, uint8_t ltx_osr, uint8_t lrx_osr, uint32_t reference_clock,
+                                 uint8_t *signal_type, uint8_t *line_mapping, uint8_t host_modulation) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetTransceiverMode_arg_t *arg = (deneb::IPHI_SetTransceiverMode_arg_t *)&arg_;
+    arg->header.Length = 0x20;
+    arg->header.Command = 0x100;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    //  arg->path = path;
+    arg->line_fec = line_fec;
+    // arg->pilot_symbol_separation = pilot_symbol_separation;
+    // arg->line_shaping = line_shaping;
+    arg->line_modulation = line_modulation;
+    arg->bcd_mode = bcd_mode;
+    arg->ltx_osr = ltx_osr;
+    arg->lrx_osr = lrx_osr;
+    //  arg->reference_clock = reference_clock;
+    arg->signal_type[0] = signal_type[0];
+    arg->signal_type[1] = signal_type[1];
+    arg->signal_type[2] = signal_type[2];
+    arg->signal_type[3] = signal_type[3];
+    arg->line_mapping[0] = line_mapping[0];
+    arg->line_mapping[1] = line_mapping[1];
+    arg->line_mapping[2] = line_mapping[2];
+    arg->line_mapping[3] = line_mapping[3];
+    arg->host_modulation = host_modulation;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+
+bool Deneb_DSP::ControlTask(uint8_t bRoutineSelect, uint8_t bAction) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_ControlTask_arg_t *arg = (deneb::IPHI_ControlTask_arg_t *)&arg_;
+    arg->header.Length = 16;
+    arg->header.Command = 0x2;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 8;
+    arg->header.Reserved = 0;
+    arg->bRoutineSelect = bRoutineSelect;
+    arg->bAction = bAction;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+#ifdef HAS_DSP_DELAY      
+    utils::rtos::delay(500); // DSP_DELAY
+#endif    
+    return true;
+}
+
+deneb::IPHI_ControlAvs_rsp_t *Deneb_DSP::ControlAvs(
+    uint8_t Ctrl, uint8_t Vstep, uint16_t CurrentV, uint8_t AVSAnalysisMode, uint8_t AVSRate, uint8_t Prv, deneb::IPHI_ControlAvs_rsp_t *data) {
+    res_acquire(WAIT);
+#ifdef DEBUG
+    // utils::debug::printf("real AVSRate=%d \n", AVSRate);
+#endif
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_ControlAvs_arg_t *arg = (deneb::IPHI_ControlAvs_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x211;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x18;
+    arg->header.Reserved = 0;
+    arg->Ctrl = Ctrl;
+    arg->Vstep = Vstep;
+    arg->CurrentV = CurrentV;
+    arg->AVSAnalysisMode = AVSAnalysisMode;
+    arg->AVSRate = AVSRate;
+    arg->Prv = Prv;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+    // 7.2 Operation-Alarm
+deneb::IPHI_GetOtnOhpAlarms_rsp_t *Deneb_DSP::GetOtnOhpAlarms(uint8_t channel, uint8_t map_level, deneb::IPHI_GetOtnOhpAlarms_rsp_t *data) {
+    if (!res_acquire(NOWAIT))
+        return NULL;
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetOtnOhpAlarms_arg_t *arg = (deneb::IPHI_GetOtnOhpAlarms_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x161;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x10;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t*)data);
+    res_release();
+    return data;
+}
+
+deneb::IPHI_GetOtnAlarms_rsp_t *Deneb_DSP::GetOtnAlarms(uint8_t channel, uint8_t direction, deneb::IPHI_GetOtnAlarms_rsp_t *data) {
+    // if (!res_acquire(NOWAIT))
+    //     return NULL;
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetOtnAlarms_arg_t *arg = (deneb::IPHI_GetOtnAlarms_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x15F;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 12;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+
+deneb::IPHI_GetOtnGmpAlarms_rsp_t *Deneb_DSP::GetOtnGmpAlarms(uint8_t channel, deneb::IPHI_GetOtnGmpAlarms_rsp_t *data) {
+    if (!res_acquire(NOWAIT))
+        return NULL;
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetOtnGmpAlarms_arg_t *arg = (deneb::IPHI_GetOtnGmpAlarms_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x160;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0xc;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t*)data);
+    res_release();
+    return data;
+}
+
+#if HAS_ETHERNET    
+deneb::IPHI_GetEthernetAlarms_rsp_t *Deneb_DSP::GetEthernetAlarms(uint8_t channel, uint8_t direction, deneb::IPHI_GetEthernetAlarms_rsp_t *data) {
+    if (!res_acquire(NOWAIT))
+        return NULL;
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetEthernetAlarms_arg_t *arg = (deneb::IPHI_GetEthernetAlarms_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x162;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x14;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->direction = direction;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+#endif
+
+deneb::IPHI_GetFlexOAlarms_rsp_t *Deneb_DSP::GetFlexOAlarms(uint8_t channel, deneb::IPHI_GetFlexOAlarms_rsp_t *data) {
+    if (!res_acquire(NOWAIT))
+        return NULL;
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetFlexOAlarms_arg_t *arg = (deneb::IPHI_GetFlexOAlarms_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x163;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 12;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+
+    // 7.3 Operation-Performance Monitors
+bool Deneb_DSP::SetPerformanceMonitorTriggerSource(uint8_t trigger_source) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetPerformanceMonitorTriggerSource_arg_t *argp = (deneb::IPHI_SetPerformanceMonitorTriggerSource_arg_t *)&arg_;
+    argp->header.Length = 12;
+    argp->header.Command = 0x16A;
+    argp->header.Tag = 0;
+    argp->header.MaxResponse = 4;
+    argp->header.Reserved = 0;
+    argp->trigger_source = trigger_source;
+    api(argp->header.Length, (uint8_t *)argp);
+    res_release();
+    return true;
+}
+
+
+deneb::IPHI_GetOtnOhpPmCounters_rsp_t *Deneb_DSP::GetOtnOhpPmCounters(uint8_t channel, uint8_t map_level, uint8_t layer_level, deneb::IPHI_GetOtnOhpPmCounters_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetOtnOhpPmCounters_arg_t *arg = (deneb::IPHI_GetOtnOhpPmCounters_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x168;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x18;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->layer_level = layer_level;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t*)data);
+    res_release();
+    return data;
+}
+
+deneb::IPHI_GetErrorCorrectionStatistics_rsp_t *Deneb_DSP::GetErrorCorrectionStatistics(uint8_t channel, uint8_t direction, deneb::IPHI_GetErrorCorrectionStatistics_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetErrorCorrectionStatistics_arg_t *arg = (deneb::IPHI_GetErrorCorrectionStatistics_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x167;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 132;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+#if HAS_ETHERNET
+deneb::IPHI_GetEthernetCounters_rsp_t *Deneb_DSP::GetEthernetCounters(uint8_t channel, uint8_t direction) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetEthernetCounters_arg_t *arg = (deneb::IPHI_GetEthernetCounters_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x169;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x8C;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->direction = direction;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetEthernetCounters_rsp_t *)&rsp_;
+}
+#endif
+
+    // 7.4 Operation-Optical Monitors
+bool Deneb_DSP::SetOpticalMonitorTriggerSource(uint8_t trigger_source, uint8_t interval) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOpticalMonitorTriggerSource_arg_t *arg = (deneb::IPHI_SetOpticalMonitorTriggerSource_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x20A;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->trigger_source = trigger_source;
+    arg->interval = interval;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+#ifdef HAS_DSP_DELAY      
+    utils::rtos::delay(500); // DSP_DELAY
+#endif    
+    return true;
+}
+
+deneb::IPHI_GetLineOpticalChannelMonitorsAll_rsp_t *Deneb_DSP::GetLineOpticalChannelMonitorsAll(deneb::IPHI_GetLineOpticalChannelMonitorsAll_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetLineOpticalChannelMonitorsAll_arg_t *arg = (deneb::IPHI_GetLineOpticalChannelMonitorsAll_arg_t *)&arg_;
+    arg->header.Length = 8;
+    arg->header.Command = 0x141;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0xA8;
+    arg->header.Reserved = 0;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+bool Deneb_DSP::SetOpticalMonitorsConfig(uint8_t action, uint8_t lut, uint16_t *vectors) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOpticalMonitorsConfig_arg_t *arg = (deneb::IPHI_SetOpticalMonitorsConfig_arg_t *)&arg_;
+    arg->header.Length = 0x4C;
+    arg->header.Command = 0x219;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 8;
+    arg->header.Reserved = 0;
+    arg->action = action;
+    arg->lut = lut;
+    for (int i = 0; i < 32; i++)
+        arg->arg_array[i] = vectors[i];
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+    // 7.5 Operation - Firmware
+deneb::IPHI_ReadFirmwareInformation_rsp_t *Deneb_DSP::ReadFirmwareInformation(void) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_ReadFirmwareInformation_arg_t *arg = (deneb::IPHI_ReadFirmwareInformation_arg_t *)&arg_;
+    arg->header.Length = 8;
+    arg->header.Command = 0x1e1;
+    arg->header.Tag = 0;
+    // arg->header.MaxResponse = 0x50;
+    arg->header.MaxResponse = 0x5c;
+    arg->header.Reserved = 0;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_ReadFirmwareInformation_rsp_t *)&rsp_;
+}
+
+bool Deneb_DSP::TriggerMonitors(void) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_TriggerMonitors_arg_t *arg = (deneb::IPHI_TriggerMonitors_arg_t *)&arg_;
+    arg->header.Length = 8;
+    arg->header.Command = 0x16C;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+    // 7.6 Operation - Reset
+bool Deneb_DSP::ResetTransceiver(uint8_t path) {
+    res_acquire(WAIT);
+    // deneb::IPHI_SetOpticalMonitorTriggerSource_arg_t *arg =
+    //     (deneb::IPHI_SetOpticalMonitorTriggerSource_arg_t *)&arg_;
+    // arg->header.Length = 12;
+    // arg->header.Command = 0x20A;
+    // arg->header.Tag = 0;
+    // arg->header.MaxResponse = 4;
+    // arg->header.Reserved = 0;
+    // arg->trigger_source = trigger_source;
+    // arg->interval = interval;
+    // api(12, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::RelinkHostEgress(uint8_t lane) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_RelinkHostEgress_arg_t *arg = (deneb::IPHI_RelinkHostEgress_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0xF6;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+    // 7.7 Operation - Temperature
+deneb::IPHI_GetTemperature_rsp_t *Deneb_DSP::GetTemperature(
+    uint8_t sensor_id_0, uint8_t sensor_id_1, uint8_t sensor_id_2, uint8_t sensor_id_3, deneb::IPHI_GetTemperature_rsp_t *data) {
+    if (!res_acquire(NOWAIT))
+        return NULL;
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetTemperature_arg_t *arg = (deneb::IPHI_GetTemperature_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x1e6;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x14;
+    arg->header.Reserved = 0;
+    arg->sensor_id_0 = sensor_id_0;
+    arg->sensor_id_1 = sensor_id_1;
+    arg->sensor_id_2 = sensor_id_2;
+    arg->sensor_id_3 = sensor_id_3;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+
+    // 8.1 Test Features - Test Patterns
+bool Deneb_DSP::SetPcsTestPatternGeneratorConfig(
+    uint8_t channel, uint8_t direction, uint8_t pcs_signal_type, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetPcsTestPatternGeneratorConfig_arg_t *arg = (deneb::IPHI_SetPcsTestPatternGeneratorConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x17f;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->pcs_signal_type = pcs_signal_type;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetPcsTestPatternCheckerConfig(
+    uint8_t channel, uint8_t direction, uint8_t pcs_signal_type, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetPcsTestPatternCheckerConfig_arg_t *arg = (deneb::IPHI_SetPcsTestPatternCheckerConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x181;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->pcs_signal_type = pcs_signal_type;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+bool Deneb_DSP::SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint8_t signal_type, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOtuServerTestPatternGeneratorConfig_arg_t *arg = (deneb::IPHI_SetOtuServerTestPatternGeneratorConfig_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x17A;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->signal_type = signal_type;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint8_t signal_type, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOtuServerTestPatternCheckerConfig_arg_t *arg = (deneb::IPHI_SetOtuServerTestPatternCheckerConfig_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x17C;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->signal_type = signal_type;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+bool Deneb_DSP::SetCoreCfecTestPatternCheckerConfig(uint8_t signal_type, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetCoreCfecTestPatternCheckerConfig_arg_t *arg = (deneb::IPHI_SetCoreCfecTestPatternCheckerConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x18b;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->signal_type = signal_type;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetCoreCfecTestPatternGeneratorConfig(uint8_t signal_type, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetCoreCfecTestPatternGeneratorConfig_arg_t *arg = (deneb::IPHI_SetCoreCfecTestPatternGeneratorConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x189;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->signal_type = signal_type;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetOtuClientTestPatternGeneratorConfig(
+    uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t keep_incoming_fs, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOtuClientTestPatternGeneratorConfig_arg_t *arg = (deneb::IPHI_SetOtuClientTestPatternGeneratorConfig_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x176;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->signal_type = signal_type;
+    arg->keep_incoming_fs = keep_incoming_fs;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetOtuClientTestPatternCheckerConfig(
+    uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOtuClientTestPatternCheckerConfig_arg_t *arg = (deneb::IPHI_SetOtuClientTestPatternCheckerConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x178;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->signal_type = signal_type;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetHostUnframedTestPatternGeneratorConfig(
+    uint8_t dual, uint8_t prbs_type_1, uint8_t prbs_type_2, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetHostUnframedTestPatternGeneratorConfig_arg_t *arg =
+        (deneb::IPHI_SetHostUnframedTestPatternGeneratorConfig_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x16D;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->dual = dual;
+    arg->prbs_type_1 = prbs_type_1;
+    arg->prbs_type_2 = prbs_type_2;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetHostUnframedTestPatternCheckerConfig(
+    uint8_t dual, uint8_t prbs_type_1, uint8_t prbs_type_2, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetHostUnframedTestPatternCheckerConfig_arg_t *arg = (deneb::IPHI_SetHostUnframedTestPatternCheckerConfig_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x16F;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->dual = dual;
+    arg->prbs_type_1 = prbs_type_1;
+    arg->prbs_type_2 = prbs_type_2;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+deneb::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *Deneb_DSP::GetHostUnframedTestPatternCheckerStatistics(
+    uint8_t lane, deneb::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetHostUnframedTestPatternCheckerStatistics_arg_t *arg =
+        (deneb::IPHI_GetHostUnframedTestPatternCheckerStatistics_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x175;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x14;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+
+deneb::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *Deneb_DSP::GetOtuTestPatternCheckerStatistics(
+    uint8_t channel, uint8_t direction, deneb::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetOtuTestPatternCheckerStatistics_arg_t *arg = (deneb::IPHI_GetOtuTestPatternCheckerStatistics_arg_t *)&arg_;
+    arg->header.Length = 12;
+    arg->header.Command = 0x17E;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 68;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+    // 8.2 Test Features - Internal Loopbacks
+bool Deneb_DSP::SetLoopbackMode(uint8_t lpbk_mode, uint8_t channel, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLoopbackMode_arg_t *arg = (deneb::IPHI_SetLoopbackMode_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x105;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->lpbk_mode = lpbk_mode;
+    arg->channel = channel;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+    // 8.3 Test Features - Internal Data Capture
+#if 0
+bool Deneb_DSP::RunDiagnosticUnitCapture(uint8_t signal_source) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_RunDiagnosticUnitCapture_arg_t *arg = (deneb::IPHI_RunDiagnosticUnitCapture_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x1d9;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->signal_source = signal_source;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+deneb::IPHI_GetDiagnosticUnitCaptureData_rsp_t *Deneb_DSP::GetDiagnosticUnitCaptureData() {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetDiagnosticUnitCaptureData_arg_t *arg = (deneb::IPHI_GetDiagnosticUnitCaptureData_arg_t *)&arg_;
+    arg->header.Length = 0x8;
+    arg->header.Command = 0x1DA;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x188;
+    arg->header.Reserved = 0;
+    api_sub(arg->header.Length, (uint8_t *)arg, (uint8_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]));
+    res_release();
+    return (deneb::IPHI_GetDiagnosticUnitCaptureData_rsp_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]);
+}
+#endif 
+    // 8.4 Test Features - GPIO
+bool Deneb_DSP::SetGpio(uint8_t gpio_id, uint8_t gpio_direction, uint8_t gpio_status) { 
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetGpio_arg_t *arg = (deneb::IPHI_SetGpio_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x1DB;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->gpio_id = gpio_id;
+    arg->gpio_direction = gpio_direction;
+    arg->gpio_status = gpio_status;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;                                                                                                                      
+}
+
+bool Deneb_DSP::SetGpioMap(uint32_t register_addr, uint8_t gpio_id, uint8_t bit_number, uint8_t gpio_direction) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetGpioMap_arg_t *arg = (deneb::IPHI_SetGpioMap_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x1DD;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->register_addr = register_addr;
+    arg->gpio_id = gpio_id;
+    arg->bit_number = bit_number;
+    arg->gpio_direction = gpio_direction;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;                                                                                                                      
+}
+    // 8.5 Test Features - Register R/W
+deneb::IPHI_ReadRegister_rsp_t *Deneb_DSP::ReadRegister(uint32_t address, deneb::IPHI_ReadRegister_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_ReadRegister_arg_t *arg = (deneb::IPHI_ReadRegister_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x1e4;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0;
+    arg->address = address;
+    // api(arg->header.Length, (uint8_t *)arg);
+    // res_release();
+    // return (deneb::IPHI_ReadRegister_rsp_t *)&rsp_;
+
+    api1(0xc, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return data;
+}
+
+bool Deneb_DSP::WriteRegister(uint32_t address, uint32_t value) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_WriteRegister_arg_t *arg = (deneb::IPHI_WriteRegister_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x1e3;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 8;
+    arg->header.Reserved = 0;
+    arg->address = address;
+    arg->value = value;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+uint32_t Deneb_DSP::read_register(uint32_t address) {
+    deneb::IPHI_ReadRegister_rsp_t _tmp;    
+    deneb::IPHI_ReadRegister_rsp_t *rsp = ReadRegister(address, &_tmp);
+    return rsp->value;
+}
+
+void Deneb_DSP::write_bit_field(uint32_t address, uint32_t mask, uint32_t value) {
+    uint32_t read = read_register(address);
+    read &= ~mask;
+    read |= (value & mask);
+    WriteRegister(address, value);
+}
+
+void Deneb_DSP::register_bit_write(uint32_t addrs, uint8_t bit_end, uint8_t bit_init, uint32_t data) {
+    uint32_t read = read_register(addrs);
+    uint32_t mask = app::msa::MSA::get_mask(bit_end, bit_init);
+    read &= ~mask;
+    read |= (data << bit_init) & mask;
+    WriteRegister(addrs, read);
+}
+    // 8.6 Test Features - Miscelaneous
+deneb::IPHI_ExceptionBacktrace_rsp_t *Deneb_DSP::ExceptionBacktrace(uint8_t processorId) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_ExceptionBacktrace_arg_t *arg = (deneb::IPHI_ExceptionBacktrace_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x6;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x88;
+    arg->header.Reserved = 0;
+    arg->processorId = processorId;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_ExceptionBacktrace_rsp_t *)&rsp_;
+}
+
+bool Deneb_DSP::SetOverrideDefaultConfig(uint8_t param_index, uint32_t value) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetOverrideDefaultConfig_arg_t *arg =
+        (deneb::IPHI_SetOverrideDefaultConfig_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x1EE;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->param_index = param_index;
+    arg->value = value;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+#if 0
+deneb::IPHI_GetDisruptionTime_rsp_t *Deneb_DSP::GetDisruptionTime() {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetDisruptionTime_arg_t *arg = (deneb::IPHI_GetDisruptionTime_arg_t *)&arg_;
+    arg->header.Length = 0x8;
+    arg->header.Command = 0x23F;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetDisruptionTime_rsp_t *)&rsp_;
+}
+#endif 
+////**************** Deneb offical APIs ***************////
+
+
+
+} // namespace dsp
+} // namespace ec

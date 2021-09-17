@@ -14,7 +14,7 @@
 #define IPHI_API_ARG_SIZE sizeof(CanopusApi_arg_t)
 #define IPHI_API_RSP_SIZE sizeof(CanopusApi_rsp_t)
 
-namespace iphi {
+namespace ec {
 namespace dsp {
 namespace canopus {
 // Generic ArgHeader Struct

@@ -42,6 +42,8 @@
 #include <arm_math.h>
 #include "bd_s25fl064.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "util_trace_tone.h"
 #include "util_clock.h"

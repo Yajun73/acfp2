@@ -86,6 +86,8 @@ DSP Junction Avg Temperature: 0xb5e0
 #include "app_pm.h"
 #include "app_polling.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "oc_itla.h"
 #include "bd_ad5592.h"
@@ -100,6 +102,8 @@ DSP Junction Avg Temperature: 0xb5e0
 #include "util_abc.h"
 #include "bd_ad5668.h"
 #endif
+
+using namespace ec::dsp;
 
 namespace app {
 namespace ddm {
@@ -363,16 +367,16 @@ float DDM::getSignFloat(int32_t n, uint8_t width, uint8_t precision) {
 }
 
 void DDM::getDSPTemperature() {
-    if (!dsp_canopus.isReady())
+    if (!ec::dsp::dsp_is_ready())
         return;
-
+#if MIS_TOBE_DECIDED
     IPHI_GetTemperature_rsp_t _poll_slow_buf;
     IPHI_GetTemperature_rsp_t *rsp;
     rsp = dsp_canopus.GetTemperature(CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_HRX_2, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_LRX, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_LTX_V, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_HTX_TOP_0, (IPHI_GetTemperature_rsp_t *)&_poll_slow_buf); // 2,8,10,11
     if (rsp == NULL) {
         return;
     }
-#if MIS_TOBE_DECIDED
+
     sys_msa.internal_write(0x900E, (int16_t)(rsp->temperature_id_0 / 4.f * 256.f));
     sys_msa.internal_write(0x900F, (int16_t)(rsp->temperature_id_1 / 4.f * 256.f));
     sys_msa.internal_write(0x9010, (int16_t)(rsp->temperature_id_2 / 4.f * 256.f));
@@ -382,7 +386,7 @@ void DDM::getDSPTemperature() {
     sys_msa.internal_write(0x9091, (int16_t)(rsp->temperature_id_1 * 256 / 4));
     sys_msa.internal_write(0x9092, (int16_t)(rsp->temperature_id_2 * 256 / 4));
     sys_msa.internal_write(0x9093, (int16_t)(rsp->temperature_id_3 * 256 / 4));
-#endif
+
     static uint8_t retry_time = 0;
     if (sys_ddm.ddm_common_inram.temp_protect_en != 1) {
         return;
@@ -402,10 +406,11 @@ void DDM::getDSPTemperature() {
     } else {
         retry_time = 0;
     }
+#endif
 }
 
 void DDM::getOtnAlarms() {
-    if (!dsp_canopus.isReady())
+    if (!ec::dsp::dsp_is_ready())
         return;
     // if (sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR)
     //     return;
@@ -670,12 +675,13 @@ void DDM::getOtnAlarms() {
 
 #if HAS_ETHERNET
 void DDM::getEthernetAlarms() {
+#if MIS_TOBE_DECIDED
     IPHI_GetEthernetAlarms_rsp_t _poll_slow_buf;
     IPHI_GetEthernetAlarms_rsp_t *ethernet_alarms_rsp;
-    if (!dsp_canopus.isReady()) {
+    if (!ec::dsp::dsp_is_ready()) {
         return;
     }
-#if MIS_TOBE_DECIDED
+
     uint8_t signal_type = app::msa::MSA::detect_signal_type();
     if (   signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBA 
         || signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR 
@@ -730,26 +736,29 @@ void DDM::getEthernetAlarms() {
 
 void DDM::get_dsp_ism_status() {
     uint32_t value;
-    IPHI_ReadRegister_rsp_t _poll_slow_buf;
-    IPHI_ReadRegister_rsp_t *rsp;
-    if (!dsp_canopus.isReady()) {
+    if (!ec::dsp::dsp_is_ready()) {
         return;
     }
-    if(sys_ddm.ddm_common_inram.dsp_type == DSP_TYPE_CANOPUS) {
-        rsp = dsp_canopus.ReadRegister(0x800002d0, (IPHI_ReadRegister_rsp_t *)&_poll_slow_buf);
+
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+
+        canopus::IPHI_ReadRegister_rsp_t _poll_slow_buf;
+        canopus::IPHI_ReadRegister_rsp_t *rsp; 
+        rsp = dsp_canopus.ReadRegister(0x800002d0, (canopus::IPHI_ReadRegister_rsp_t *)&_poll_slow_buf);
         value = rsp->value;
 
 #ifdef HAS_DSP_DELAY
         utils::rtos::delay(10);
 #endif
-        rsp = dsp_canopus.ReadRegister(value | 0x10000000, (IPHI_ReadRegister_rsp_t *)&_poll_slow_buf); // get dsp ism status
+        rsp = dsp_canopus.ReadRegister(value | 0x10000000, (canopus::IPHI_ReadRegister_rsp_t *)&_poll_slow_buf); // get dsp ism status
         sys_msa.internal_write(0x9007, rsp->value);
         if (rsp->value == 0xff) {
             sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0b11 << 4); // set bit 5-4 DSP lock status
         } else {
             sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0 << 4); // clear bit 5-4 DSP lock status
         }
-    } else if(sys_ddm.ddm_common_inram.dsp_type == DSP_TYPE_DENEB) {
+    } else /*DENEB DSP*/{ 
+        //TODO
     }
 #ifdef HAS_DSP_DELAY
     utils::rtos::delay(10);
@@ -871,19 +880,19 @@ float DDM::OSNR_calc() {
     int16_t ddm_osnr_calibnum = sys_ddm.ddm_other_inram.num_calib;
     if(ddm_osnr_calibnum > DDM_OSNR_CALIBRATE_MAX_NUM || ddm_osnr_calibnum <= 0) return -1;
     float siopValue, mseValue =0, osnr_Value;
-    uint8_t times = 5; //Average times for mseValue
-    IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
-    IPHI_GetLineIngressDspStatus_rsp_t *line_rsp;
+    // uint8_t times = 5; //Average times for mseValue
+    canopus::IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
+    canopus::IPHI_GetLineIngressDspStatus_rsp_t *line_rsp;
     siopValue = siopCal();
-    for(uint8_t i = 0; i < times; i++) {
-        line_rsp = dsp_canopus.GetLineIngressDspStatus((IPHI_GetLineIngressDspStatus_rsp_t*)&line_status_buf);
+    for(uint8_t i = 0; i < DDM_OSNR_CALIB_SAMPLE_COUNT; i++) {
+        line_rsp = dsp_canopus.GetLineIngressDspStatus((canopus::IPHI_GetLineIngressDspStatus_rsp_t*)&line_status_buf);
         float mse_hi_dB = 10*log10(((float)(line_rsp->mse_hi))/2048);
         float mse_hq_dB = 10*log10(((float)(line_rsp->mse_hq))/2048);
         float mse_vi_dB = 10*log10(((float)(line_rsp->mse_vi))/2048);
         float mse_vq_dB = 10*log10(((float)(line_rsp->mse_vq))/2048);
         mseValue += ((mse_hi_dB + mse_hq_dB + mse_vi_dB + mse_vq_dB)/4);
     }
-    mseValue = mseValue / times;
+    mseValue = mseValue / DDM_OSNR_CALIB_SAMPLE_COUNT;
     float osnr_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
     float siop_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
     for(uint8_t i = 0; i < ddm_osnr_calibnum; i++) {
@@ -1426,6 +1435,10 @@ bool DDM::is_above_200G() {
         return true;
     }
     return false;
+}
+
+bool DDM::is_canopus() {
+    return DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type;
 }
 
 } // namespace ddm

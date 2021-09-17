@@ -73,6 +73,8 @@
 #include "app_pm.h"
 #include "app_polling.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "oc_itla.h"
 #include "bd_ad5592.h"

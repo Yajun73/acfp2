@@ -132,6 +132,22 @@
         <file file_name="../Src/IO/app_vio.h" />
       </folder>
       <folder Name="Component Layer">
+        <file file_name="../Src/Component/ec_dsp_canopus.cpp">
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/ec_dsp_canopus.h">
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/ec_dsp_deneb.cpp">
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Component/ec_dsp_deneb.h">
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+        </file>
         <file file_name="../Src/Component/ec_dsp.cpp">
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
@@ -390,12 +406,12 @@
       linker_additional_files="" />
     <configuration Connection="USB 59768857" Name="Main Debug" speed="2000" />
     <configuration
-      Connection="USB 71000839"
+      Connection="USB 59768857"
       Name="ABC Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
       speed="2000" />
     <configuration
-      Connection="USB 71000839"
+      Connection="USB 59768857"
       Name="Main Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-m$(EXE)"
       speed="2000" />

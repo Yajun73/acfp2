@@ -47,12 +47,14 @@
 #include "app_vio.h"
 #include "bd_s25fl064.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include <stdint.h>
 
 namespace app {
 namespace ddm {
 
-#define MAX_DDM_EQ_NUM    12
+// #define MAX_DDM_EQ_NUM    12
 
 typedef struct __attribute__((__packed__)) { 
     int16_t siop_re;
@@ -286,6 +288,7 @@ class DDM {
     bool set_host_lane_use_flag();
     bool dsp_is_S02();
     bool is_above_200G();
+    bool is_canopus();
     float get_voa_by_target(float x_dbm);
 
     static float dbm2mw(float dbm);
@@ -304,6 +307,7 @@ class DDM {
 
 #if HAS_OSNR_CALIBRATION
     static constexpr uint16_t DDM_OSNR_CALIBRATE_MAX_NUM = 4;
+    static constexpr uint16_t DDM_OSNR_CALIB_SAMPLE_COUNT = 5;  //Average times for mseValue
     float get_min_osnr();
     float OSNR_calc();
 #endif
@@ -323,6 +327,8 @@ class DDM {
     void checkCaseTemperature(float temp);
     void checkLaserTemperature(float temp);
 
+    //eq balance
+    static constexpr uint16_t MAX_DDM_EQ_NUM = 12;  //array lengh of eq frequency in config-tab
     void calc_eq_xy(int32_t frequency, float *y, float *x);
 
   private:

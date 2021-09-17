@@ -13,7 +13,7 @@
 #define IPHI_DENEB_API_ARG_SIZE sizeof(DenebApi_arg_t)
 #define IPHI_DENEB_API_RSP_SIZE sizeof(DenebApi_rsp_t)
 
-namespace iphi {
+namespace ec {
 namespace dsp {
 namespace deneb {
 

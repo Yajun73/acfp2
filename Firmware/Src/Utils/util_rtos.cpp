@@ -46,6 +46,8 @@
 #include "util_rtos.h"
 #include "bd_s25fl064.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_itla.h"
 #include "wrap_s25fl064.h"
 namespace utils {

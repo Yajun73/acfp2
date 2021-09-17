@@ -33,7 +33,7 @@ IDX_NOTES=6
 IDX_Regs = 7
 
 DSP_CFG_PARAMETERS = [
-    ('crc32_other', 0, 4, '<I', IS_INT,'', '', ''),
+    ('crc32_other', 0, 4, '<I', IS_INT, '', '', ''),
     ('hrx_mapping_0', 4, 2, '<h', IS_INT, 'SetHostBallMap', '', 'D402'),
     ('hrx_mapping_1', 6, 2, '<h', IS_INT, '', '', 'D403'),
     ('hrx_mapping_2', 8, 2, '<h', IS_INT, '', '', 'D404'),
@@ -150,7 +150,7 @@ DSP_CFG_PARAMETERS = [
     ('mi_coeff_b_5', 364, 8, '<d', IS_DOUBLE, '', '', 'D4B6'),
     ('mi_coeff_k_10', 372, 8, '<d', IS_DOUBLE, '', '', 'D4BA'),
     ('mi_coeff_b_10', 380, 8, '<d', IS_DOUBLE, '', '', 'D4BE'),
-    ('osnr_enable', 388, 2, '<h', IS_INT, 'OSNR Monitor by MSE', '', 'D4C2'),
+    ('num_calib', 388, 2, '<h', IS_INT, 'OSNR Monitor by MSE', 'num of valid frequency,  -1:disable ', 'D4C2'),
     ('siop_re[0]', 390, 2, '<h', IS_INT, '', '', 'D4C3'),
     ('mse_x4param[0]', 392, 8, '<d', IS_DOUBLE, '', '', 'D4C4'),
     ('mse_x3param[0]', 400, 8, '<d', IS_DOUBLE, '', '', 'D4C8'),

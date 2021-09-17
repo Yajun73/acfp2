@@ -53,6 +53,8 @@
 #include "util_fsm.h"
 #include "util_abc.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "bd_ad5668.h"
 #include "mcu_gpio.h"
 #include "mcu_dac.h"

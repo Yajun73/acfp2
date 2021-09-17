@@ -11,7 +11,7 @@
 #include "iphi_deneb_defines.h"
 #include "iphi_deneb_api.h"
 
-namespace iphi {
+namespace ec {
 namespace dsp {
 namespace deneb {
 

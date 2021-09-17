@@ -73,6 +73,8 @@
 #include "app_pm.h"
 #include "app_polling.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "oc_itla.h"
 #include "bd_ad5592.h"
@@ -956,7 +958,7 @@ int DDB::dsp() {
     } break;
     case 0x0E /* Canopus Power-Up/Down Sequences */: {
         if (_regs[3]) {
-            dsp_canopus.dsp_power_up();
+            dsp_canopus.dsp_power_up();            
         } else {
             dsp_canopus.dsp_power_down();
         }

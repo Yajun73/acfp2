@@ -45,6 +45,8 @@
 #include "app_vio.h"
 #include "bd_s25fl064.h"
 #include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 #include "oc_cdm.h"
 #include "util_clock.h"
 #include "util_debug.h"
