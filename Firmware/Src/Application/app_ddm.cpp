@@ -1469,24 +1469,40 @@ void DDM::get_dsp_ism_status() {
     utils::rtos::delay(10); //HAS_DSP_DELAY
 
 }
-//TODO LIMIT  2.14
+
+float DDM::get_ga_average() {
+    app::vio::AIN xi(app::vio::AIN::ID::GA_XI);
+    app::vio::AIN xq(app::vio::AIN::ID::GA_XQ);
+    app::vio::AIN yi(app::vio::AIN::ID::GA_YI);
+    app::vio::AIN yq(app::vio::AIN::ID::GA_YQ);
+    return  (xi.aval() + xq.aval() + yi.aval() + yq.aval()) / 4.0f;    
+}
+
+
 float DDM::siopCal() {
-    app::vio::AIN tia_gain_xi(app::vio::AIN::ID::GA_XI);
-    uint16_t tiaGainXI = tia_gain_xi.dval(); //XQ XI YI YQ 
-    float siopDbm = 0.0;
-    float vol = tia_gain_xi.aval(); //(tiaGainXI / 4095.0) * 3.0;
-    if (tiaGainXI < 0xfff) {
-        siopDbm = ddm_other_inram.gc_x6Param * pow((double)vol, 6.0) +
-                  ddm_other_inram.gc_x5Param * pow((double)vol, 5.0) +
-                  ddm_other_inram.gc_x4Param * pow((double)vol, 4.0) +
-                  ddm_other_inram.gc_x3Param * pow((double)vol, 3.0) +
-                  ddm_other_inram.gc_x2Param * pow((double)vol, 2.0) +
-                  ddm_other_inram.gc_x1Param * pow((double)vol, 1.0) +
-                  ddm_other_inram.gc_x0Param ;
-        // utils::debug::printf("tiaGainXI=%x, siopDbm=%10.4f, vol=%10.4f\n", tiaGainXI, siopDbm, vol);
-    } else {
+    app::vio::AIN xi(app::vio::AIN::ID::GA_XI);
+    app::vio::AIN xq(app::vio::AIN::ID::GA_XQ);
+    app::vio::AIN yi(app::vio::AIN::ID::GA_YI);
+    app::vio::AIN yq(app::vio::AIN::ID::GA_YQ);
+    uint16_t dval_xi = xi.dval();
+    float siopDbm;
+    if (dval_xi >= 0xfff) {
         return -40;
     }
+    float aval_aver = get_ga_average();
+    if (aval_aver < sys_ddm.ddm_other_inram.tia_ga_min) {
+        siopDbm = sys_ddm.ddm_other_inram.siop_high_warning;
+    } else if (aval_aver > sys_ddm.ddm_other_inram.tia_ga_max) {
+        siopDbm = sys_ddm.ddm_other_inram.siop_low_warning;
+    } else {
+        siopDbm = ddm_other_inram.gc_x6Param * pow((double)aval_aver, 6.0) +
+                  ddm_other_inram.gc_x5Param * pow((double)aval_aver, 5.0) +
+                  ddm_other_inram.gc_x4Param * pow((double)aval_aver, 4.0) +
+                  ddm_other_inram.gc_x3Param * pow((double)aval_aver, 3.0) +
+                  ddm_other_inram.gc_x2Param * pow((double)aval_aver, 2.0) +
+                  ddm_other_inram.gc_x1Param * pow((double)aval_aver, 1.0) +
+                  ddm_other_inram.gc_x0Param ;
+    } 
 
 #if SIOP_CTRL_LOOP_EN
     app::msa::siop_check_VOA_flag(siopDbm);

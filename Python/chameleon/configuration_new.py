@@ -114,8 +114,8 @@ DSP_CFG_PARAMETERS = [
     ('TIA_Peaking_XQ', 200, 4, '<f', IS_FLOAT, '', '*V', 'D464'),
     ('TIA_Peaking_YI', 204, 4, '<f', IS_FLOAT, '', '*V', 'D466'),
     ('TIA_Peaking_YQ', 208, 4, '<f', IS_FLOAT, '', '*V', 'D468'),
-    ('TIA_Peaking_Min', 212, 4, '<f', IS_FLOAT, '', '*V', 'D46A'),
-    ('TIA_Peaking_Max', 216, 4, '<f', IS_FLOAT, '', '*V', 'D46C'),
+    ('TIA_GA_Min', 212, 4, '<f', IS_FLOAT, '', '*V', 'D46A'),
+    ('TIA_GA_Max', 216, 4, '<f', IS_FLOAT, '', '*V', 'D46C'),
     ('avs_ratio', 220, 2, '<h', IS_INT, '', '(/10)%', 'D46E'),
     ('gc_x6Param', 222, 8, '<d', IS_DOUBLE, 'Siop polynomial fit coeff', '', 'D46F'),
     ('gc_x5Param', 230, 8, '<d', IS_DOUBLE, '', '', 'D473'),
@@ -152,7 +152,8 @@ DSP_CFG_PARAMETERS = [
     ('mi_coeff_b_5', 372, 8, '<d', IS_DOUBLE, '', '', 'D4BA'),
     ('mi_coeff_k_10', 380, 8, '<d', IS_DOUBLE, '', '', 'D4BE'),
     ('mi_coeff_b_10', 388, 8, '<d', IS_DOUBLE, '', '', 'D4C2'),
-    ('num_of_SIOP_re', 396, 2, '<h', IS_INT, 'OSNR Monitor by MSE', 'num of valid siop reference, (0: disable)', 'D4C6'),
+    (
+    'num_of_SIOP_re', 396, 2, '<h', IS_INT, 'OSNR Monitor by MSE', 'num of valid siop reference, (0: disable)', 'D4C6'),
     ('siop_re[0]', 398, 2, '<h', IS_INT, '', '', 'D4C7'),
     ('mse_x4param[0]', 400, 8, '<d', IS_DOUBLE, '', '', 'D4C8'),
     ('mse_x3param[0]', 408, 8, '<d', IS_DOUBLE, '', '', 'D4CC'),
@@ -180,6 +181,7 @@ DSP_CFG_PARAMETERS = [
     ('default current', 566, 2, '<h', IS_INT, 'SOA', 'mA', 'D51B'),
     ('soa_fit_coeff_A2', 568, 8, '<d', IS_DOUBLE, '', '', 'D51C'),
     ('soa_fit_coeff_A1', 576, 8, '<d', IS_DOUBLE, '', '', 'D520'),
+
 ]
 
 COMMON_PARAMETERS = [

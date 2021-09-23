@@ -118,17 +118,16 @@ void siop_check_VOA_flag(float siopDbm) {
 }
 
 void siop_ctrl_loop() {
+    icr_pi_ctrl_loop();
     if (sys_ddm.ddm_other_inram.rxvoa_att[0]==0xffffffff) { // if siop parameters does not exists in config table
         return;
     }
     static float ATT_NOW = 0, ATT_STEP, DDMSiop;
-    app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
-    if (GA_XI.aval() < 0.2f) {
-        // DDMSiop = 0;
+    // app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
+    float ga_aver_aval = sys_ddm.get_ga_average();
+    if (ga_aver_aval < sys_ddm.ddm_other_inram.tia_ga_min) {
         ATT_NOW = sys_ddm.ddm_other_inram.rxvoa_att[0];
-    } else if (GA_XI.aval() > 1.6f) {
-        // ATT_STEP = -5;
-        // DDMSiop = -40;
+    } else if (ga_aver_aval > sys_ddm.ddm_other_inram.tia_ga_max) {
         ATT_NOW = sys_ddm.ddm_other_inram.rxvoa_att[6];
     } else {
         DDMSiop = sys_ddm.siopCal();
@@ -197,6 +196,52 @@ float linear(float *x, float *y, float input) {
     }
     return output;
 }
+
+void icr_pi_ctrl_loop() {
+    if (MSA::DISABLE_DDM_ICR_PI_LOOP()) {
+        return;
+    }
+    app::vio::AIN pi[4] = {
+        app::vio::AIN(app::vio::AIN::ID::PI_XI), 
+        app::vio::AIN(app::vio::AIN::ID::PI_XQ), 
+        app::vio::AIN(app::vio::AIN::ID::PI_YI), 
+        app::vio::AIN(app::vio::AIN::ID::PI_YQ)
+    };
+    float icr_pi_target[4] ={
+        sys_ddm.ddm_other_inram.tia_peaking_xi,
+        sys_ddm.ddm_other_inram.tia_peaking_xq,
+        sys_ddm.ddm_other_inram.tia_peaking_yi,
+        sys_ddm.ddm_other_inram.tia_peaking_yq
+    };
+    app::vio::AOUT oa[4] = {
+        app::vio::AOUT(app::vio::AOUT::ID::OA_XI),
+        app::vio::AOUT(app::vio::AOUT::ID::OA_XQ),
+        app::vio::AOUT(app::vio::AOUT::ID::OA_YI),
+        app::vio::AOUT(app::vio::AOUT::ID::OA_YQ)
+    };
+    app::vio::AIN ga[4] = {
+        app::vio::AIN(app::vio::AIN::ID::GA_XI), 
+        app::vio::AIN(app::vio::AIN::ID::GA_XQ), 
+        app::vio::AIN(app::vio::AIN::ID::GA_YI), 
+        app::vio::AIN(app::vio::AIN::ID::GA_YQ)
+    };
+    for (uint8_t lane = 0; lane < 4; lane++) {
+        float target_delta = pi[lane].aval() - icr_pi_target[lane];
+        if (fabs(target_delta) < 0.005f) {
+            continue;
+        }
+        float ga_aval = ga[lane].aval();
+        if (ga_aval < sys_ddm.ddm_other_inram.tia_ga_min || ga_aval > sys_ddm.ddm_other_inram.tia_ga_max) {
+            continue;
+        }
+        float step = (target_delta > 0 ? -1 : 1) * 0.001f;
+#ifdef DEBUG
+        // utils::debug::printf("lane=%d, oa=%d, step=%d mv \n", lane, (int)(oa[lane].aval() * 1000), (int)(step * 1000));
+#endif            
+        oa[lane].aval(oa[lane].aval() + step);
+    }
+}
+
 #endif
 
 void check_alarm_siop(int16_t siop_dbm) {

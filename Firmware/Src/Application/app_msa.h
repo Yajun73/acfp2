@@ -72,7 +72,7 @@ static constexpr uint8_t Bit_9016_DisMonSlave = 2;      //DISABLE_MONITOR_COMPON
 static constexpr uint8_t Bit_9016_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
 static constexpr uint8_t Bit_9016_DisEthPM = 4;         //DISABLE_ETHERNET_PM
 static constexpr uint8_t Bit_9016_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
-static constexpr uint8_t Bit_9016_RSVD6 = 6;             
+static constexpr uint8_t Bit_9016_DisIcrLoop = 6;       //DISABLE_DDM_ICR_PI_LOOP
 static constexpr uint8_t Bit_9016_DisOtnAlrm = 7;       //DISABLE_OTN_ALARMS
 static constexpr uint8_t Bit_9016_DisOtnPm = 8;         //DISABLE_OTN_PM
 static constexpr uint8_t Bit_9016_DisDspTemp = 9;       //DISABLE_DSP_TEMP
@@ -825,6 +825,10 @@ class MSA {
 
     static inline bool DISABLE_ETHERNET_ALARMS() {
         return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthAlrm);
+    }
+
+    static inline bool DISABLE_DDM_ICR_PI_LOOP() {
+        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisIcrLoop);
     }
 
     static inline bool DISABLE_ETHERNET_PM() {

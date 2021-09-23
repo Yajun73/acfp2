@@ -181,8 +181,8 @@ typedef struct __attribute__((__packed__)) {
     float tia_peaking_xq;
     float tia_peaking_yi;
     float tia_peaking_yq;
-    float tia_peaking_min;
-    float tia_peaking_max;
+    float tia_ga_min;
+    float tia_ga_max;
     uint16_t avs_ratio;
     //Siop polynomial fit coeff
     double gc_x6Param;
@@ -319,6 +319,7 @@ class DDM {
 // #endif
     float siopCal();
     float siopCalTotal();
+    float get_ga_average();
 
     float getDDMTxPower();
     float getDDMRxPower();
