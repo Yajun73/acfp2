@@ -108,7 +108,7 @@ class Deneb_DSP : public DSP {
     // 3.0 Host Ingress Interface
     bool SetHostIngressLanePolarity(uint8_t polarity);
     bool SetHostIngressLaneMute(uint8_t dual, uint8_t mute);
-    bool SetHostIngressFilterCoefficients(uint8_t, int16_t *, uint16_t, uint16_t);
+    bool SetHostIngressFilterCoefficients(uint8_t lane, int16_t *coefficients, uint16_t low_eye, uint16_t high_eye);
     deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *GetHostIngressFilterCoefficients(uint8_t);
 
     // 4.0 Line Egress Interface
@@ -260,19 +260,22 @@ class Deneb_DSP : public DSP {
 
     bool SetCoreOfecTestPatternGeneratorConfig(uint8_t signal_type, uint8_t enable);
     bool SetCoreOfecTestPatternCheckerConfig(uint8_t signal_type, uint8_t enable);
+    bool SetLineOfecFramedTestPatternGeneratorConfig(uint8_t signal_type, uint32_t prbs_seed, uint8_t enable);
+    bool SetLineOfecFramedTestPatternCheckerConfig(uint8_t signal_type, uint8_t enable);
     deneb::IPHI_GetCoreOfecTestPatternCheckerStatistics_rsp_t *GetCoreOfecTestPatternCheckerStatistics(deneb::IPHI_GetCoreOfecTestPatternCheckerStatistics_rsp_t *data);
 
 
     bool SetOtuClientTestPatternGeneratorConfig( uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t keep_incoming_fs, uint8_t enable);
     bool SetOtuClientTestPatternCheckerConfig(uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t enable);
 
-    bool SetHostUnframedTestPatternGeneratorConfig(uint8_t, uint8_t, uint8_t, uint8_t);
-    bool SetHostUnframedTestPatternCheckerConfig(uint8_t, uint8_t, uint8_t, uint8_t);
+    bool SetHostUnframedTestPatternGeneratorConfig(uint8_t dual, uint8_t prbs_type_1, uint8_t prbs_type_2, uint8_t enable);
+    bool SetHostUnframedTestPatternCheckerConfig(uint8_t dual, uint8_t prbs_type_1, uint8_t prbs_type_2, uint8_t enable);
     deneb::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *GetHostUnframedTestPatternCheckerStatistics(uint8_t lane, deneb::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *data);
     
     deneb::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *GetPcsTestPatternCheckerStatistics(uint8_t channel, uint8_t direction, deneb::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *data);
     deneb::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *GetOtuTestPatternCheckerStatistics(uint8_t channel, uint8_t direction, deneb::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *data);
 
+    
     // 8.2 Test Features - Internal Loopbacks
     bool SetLoopbackMode(uint8_t lpbk_mode, uint8_t channel, uint8_t enable);
 

@@ -131,7 +131,9 @@ void PM::spin() {
                     #ifdef DEBUG
                         p.start();
                     #endif
-                    sys_msa.performance_monitoring();
+                    // sys_msa.performance_monitoring();
+                    sys_ddm.PerformanceMonitor();
+                    sys_ddm.TestPatternStat();
                     #ifdef DEBUG
                         p.end(10, 0x9ce4, 0x9ce5);
                     #endif

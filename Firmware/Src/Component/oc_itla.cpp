@@ -372,8 +372,9 @@ void ITLA::getCaseTemperatures() {
         return;
     }
     uint16_t temp_case = uInt32Value & 0xffff; // read another data
-    sys_msa.internal_write(0x90b8, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
-    sys_msa.internal_write(0x9094, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
+    // sys_msa.internal_write(0x90b8, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
+    // sys_msa.internal_write(0x9094, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
+    sys_msa.internal_write(0x904A, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
 }
 
 } // namespace itla

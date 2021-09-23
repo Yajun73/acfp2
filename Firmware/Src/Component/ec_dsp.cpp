@@ -588,11 +588,8 @@ void DSP::dsp_power_up() {
 
     app::vio::DIO en_dsp_vdd(app::vio::DIO::ID::EN_DSP_VDD); // enable ltc3884
     en_dsp_vdd.state(app::vio::DIO::State::HIGH);
-    utils::rtos::delay(30);  
-    // while(1){
-    //     utils::rtos::delay(100);  
-    // }
-    // wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD_ADC, 0.5f, 0.65f * 1.05);
+    utils::rtos::delay(300);  
+
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD_ADC, 0.5f, 0.70f * 1.05); // HAS_DSP_DELAY
     task_fsm.point(183);
 

@@ -73,6 +73,9 @@
 #define HOST_PAM4           0
 #define HOST_NRZ            1
 
+#define DSP_PATH_INGRESS           1
+#define DSP_PATH_EGRESS            2
+
 namespace ec {
 namespace dsp {
 

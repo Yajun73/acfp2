@@ -54,8 +54,6 @@
 namespace app {
 namespace ddm {
 
-// #define MAX_DDM_EQ_NUM    12
-
 typedef struct __attribute__((__packed__)) { 
     int16_t siop_re;
     double mse_xparam[5];
@@ -241,38 +239,38 @@ class DDM {
     DDM_COMMON_V1 ddm_common_inram;
     DDM_OTHER_V1 ddm_other_inram;
 
+    /*common parameters*/ 
+    uint32_t magic_word;
+    uint32_t magic_version;
+    uint32_t crc32_common;
+    uint32_t cfg_version;
+
+    uint16_t low_eye;                               //select pam4/nrz params
+    uint16_t high_eye;                              //select pam4/nrz params
+    int16_t host_ingress_filter_coefficients[8][3]; //select pam4/nrz params
+    float tx_voa_shutdown;
+    
+    /*other(Mode) parameters*/
+    uint8_t dsp_used_framer[4];             //0: not used ,1: used
+    uint8_t host_ingress_lane_use_flag[8];  //0: not used ,1: used
+    uint8_t host_egress_lane_use_flag[8];   //0: not used ,1: used
+    uint8_t host_ingress_dual_use_flag[4];  //0: not used ,1: used
+    uint8_t host_egress_dual_use_flag[4];   //0: not used ,1: used
+    float rx_voa_turnon_vol;                //ddm_other_inram.rxvoa_vol[6]
+    
+    /*global params*/
+    uint8_t avs_step = 5; // 5mv, avs_ratio in other_params
+    uint8_t los_thres;
     bool rxLosEn;
-    float itla_thz;
+    float itla_thz;               
     uint16_t itla_default_power;        //initialized while itla.initialize()
     float VBx;
     float VBy;
     float EQx;
     float EQy;
     float txPowerTarget; 
-    // uint8_t module_hardware_viersion_id;
-    // common parameters
-    uint32_t magic_word;
-    uint32_t magic_version;
-    uint32_t crc32_common;
-    uint32_t cfg_version;
-
-    uint16_t low_eye;
-    uint16_t high_eye;
-    int16_t host_ingress_filter_coefficients[8][3];
-    float tx_voa_shutdown;
-    //other parameters
-
-    uint8_t avs_step = 5; // 5mv, avs_ratio in other_params
-
-    uint8_t dsp_used_framer[4];             //0: not used ,1: used
-    uint8_t host_ingress_lane_use_flag[8];
-    uint8_t host_egress_lane_use_flag[8];
-    float rx_voa_turnon_vol;
-    uint8_t los_thres;
-    // uint8_t dsp_use_channel_1;
-    // uint8_t dsp_use_channel_2;
-
     float siopCal_delta = 0;
+
     void initializeAll();
     void initializeCommon();
     void initializeOther(bool overwrite_all, bool overwrite_900b);
@@ -288,6 +286,10 @@ class DDM {
     bool set_host_lane_use_flag();
     bool dsp_is_S02();
     bool is_above_200G();
+    bool is_Canopus_200G_Mode();
+    bool is_Canopus_400G_Mode();
+    bool is_Ethernet_type();
+    bool is_ZR_Mode();
     bool is_canopus();
     float get_voa_by_target(float x_dbm);
 
@@ -305,12 +307,12 @@ class DDM {
     template <typename T, typename U>
     T linear_n(U *x, T *y, U input, uint16_t len, uint16_t max_len, uint8_t direction); //direction:0 array increase, 1:decrease
 
-#if HAS_OSNR_CALIBRATION
+// #if HAS_OSNR_CALIBRATION
     static constexpr uint16_t DDM_OSNR_CALIBRATE_MAX_NUM = 4;
     static constexpr uint16_t DDM_OSNR_CALIB_SAMPLE_COUNT = 5;  //Average times for mseValue
     float get_min_osnr();
     float OSNR_calc();
-#endif
+// #endif
     float siopCal();
     float siopCalTotal();
 
@@ -319,17 +321,123 @@ class DDM {
     float getDDMVcc();
     float getDDMCaseTemperature();
     static void getDSPTemperature();
-    
-    static void getOtnAlarms();
-    static void getEthernetAlarms();
+    // static void getOtnAlarms();
+    // static void getEthernetAlarms();
     static void get_dsp_ism_status();
 
     void checkCaseTemperature(float temp);
     void checkLaserTemperature(float temp);
 
-    //eq balance
+    //EQ Balance
     static constexpr uint16_t MAX_DDM_EQ_NUM = 12;  //array lengh of eq frequency in config-tab
     void calc_eq_xy(int32_t frequency, float *y, float *x);
+
+    //Framer: 0(A), 1(B), 2(C), 3(D), 4(X00GE)
+    //Map_level: 0(Host), 1(Map1), 2(Map2), 3(Line)
+    //Direction: 0(Ingress), 1(Egress)
+
+/*Alarms&OpticalMons*/    
+    //GetOtnOhpAlarms
+    uint8_t otn_ohp_alm_frm_map[5][4] = {0};    // 5 framer ,4 map_level, 1(available)  0(inavailable)
+    //GetOtnAlarms
+    uint8_t otn_alm_frm_dir[4][2] = {0};        // 4 framer ,2 direction ,1(available)  0(inavailable)
+    //GetOtnGmpAlarms
+    uint8_t otn_gmp_alm_frm[4] = {0};           // 4 framer, 1(available)  0(inavailable)
+    //GetEthernetAlarms
+    uint8_t eth_alm_frm_dir[5][2] = {0};        // 5 framer ,2 direction ,1(available)  0(inavailable)
+    //GetFlexOAlarms
+    uint8_t flexo_alm_frm_dir[4][2] = {0};      // 4 framer ,2 direction ,1(available)  0(inavailable)
+    //GetFlexEAlarms
+    bool flexe_alm_en = false;  //enabled in setPcsMode(,1)
+    uint8_t flexe_alm_frm_dir[4][2] = {0};      // 4 framer ,2 direction ,1(available)  0(inavailable)
+    //GetLineOpticalChannelMonitorsAll
+    // none input params 
+    //GetLineIngressDspStatus
+    // none input params 
+    //GetLineIngressAgcStatus
+    // none input params 
+
+/*PerformanceMons_PMCycle*/
+    //GetErrorCorrectionStatistics
+    uint8_t err_corr_stat_frm_dir[5][2] = {0};  // 5 framer ,2 direction ,1(available)  0(inavailable)
+    //GetFawErrorStatistics
+    // none input params 
+    //GetPcsErrorStatistics
+    uint8_t pcs_err_stat_frm_dir[5][2] = {0};   // 5 framer ,2 direction ,1(available)  0(inavailable)
+    //GetEthernetCounters
+    uint8_t eth_cnts_frm_dir[5][2] = {0};       // 5 framer ,2 direction ,1(available)  0(inavailable)
+    //GetOtnOhpPmCounters
+    uint8_t otn_ohp_pm_cnt_frm_map[5][4] = {0}; // 5 framer ,4 map_level, 1(available)  0(inavailable)
+
+
+/*Test Function*/
+#define TESTPATTERN_PCS_PRBS_DISABLE            0
+#define TESTPATTERN_PRBS_ENABLE                 1
+#define TESTPATTERN_PCS_ENABLE                  2
+
+    uint8_t prbs_pcs_enable = 0;               //0 DISABLE,  1 PRBS,  2 PCS 
+    //GetOtuTestPatternCheckerStatistics, from SetOtuClientTestPatternCheckerConfig
+    uint8_t otu_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+    //GetPcsTestPatternCheckerStatistics, from SetPcsTestPatternCheckerConfig
+    uint8_t pcs_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+
+    //GetCoreCfecTestPatternCheckerStatistics, from SetCoreCfecTestPatternCheckerConfig
+    bool core_cfec_enable = false;
+    // none input params 
+    //GetCoreOfecTestPatternCheckerStatistics, from SetCoreOfecTestPatternCheckerConfig/LineOfecFramedTestPatternCheckerConfig
+    bool core_ofec_enable = false;
+    bool line_ofec_enable = false;
+    // none input params 
+    //GetHostUnframedTestPatternCheckerStatistics  ,from HostUnframedTestPatternCheckerConfig
+    bool host_ufrm_enable = false;
+    uint8_t host_ufrm_tpcheck_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    // GetHostEgressLaneStatus
+    uint8_t host_egress_lane_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    // GetHostRxStatus
+    uint8_t host_rx_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    // GetHostPulseResponse
+    uint8_t host_pulse_resp_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    // DisruptionTime
+    // none input params 
+    // void init_PM_Framer_flag();
+    void get_PM_Framer_flag();
+    /*Alarms*/
+    void GetOtnOhpAlarms();     //polling
+    void GetOtnAlarms();        //polling
+    void GetOtnGmpAlarms();     //polling
+    void GetEthernetAlarms();   //polling
+    void GetFlexOAlarms();      //polling
+    void GetFlexEAlarms();      //polling
+
+    /*OpticalMons*/
+    void GetLineOpticalChannelMonitorsAll(); //pm, after triggerMonitor
+
+    void GetLineIngressDspStatus(); //cb
+    void GetLineIngressAgcStatus(); //cb
+    
+    /*PerformanceMons_PMCycle*/
+    void GetErrorCorrectionStatistics();    //pm, after triggerMonitor
+    void GetPcsErrorStatistics();   //pm, after triggerMonitor
+    void GetFawErrorStatistics();   //pm, after triggerMonitor
+    void GetEthernetCounters(); //pm, after triggerMonitor
+    void GetOtnOhpPmCounters(); //pm, after triggerMonitor
+    
+    /*Test Function*/
+    void GetOtuTestPatternCheckerStatistics();  //pm, after triggerMonitor
+    void GetPcsTestPatternCheckerStatistics();  //pm, after triggerMonitor
+
+    void GetCoreCfecTestPatternCheckerStatistics(); //pm, after triggerMonitor
+    void GetCoreOfecTestPatternCheckerStatistics(); //pm, after triggerMonitor
+
+    void GetHostUnframedTestPatternCheckerStatistics(); //pm, after triggerMonitor
+
+    void GetHostEgressLaneStatus(); //cb
+    void GetHostRxStatus(); //cb
+    void GetHostPulseResponse(); //cb
+
+    static void getAllAlarms();         //polling
+    static void PerformanceMonitor();   //pm, after triggerMonitor
+    static void TestPatternStat();      //pm, after triggerMonitor
 
   private:
     uint32_t ddm_pow10(uint8_t n);

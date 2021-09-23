@@ -53,7 +53,7 @@ namespace bd {
 namespace flash {
 
 MODE2CFGADDR mode_cfg_addr[] ={
-    {ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS, bd::flash::S25FL064::CFG_ADDR_C_200G_QPSK},
+    {ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK, bd::flash::S25FL064::CFG_ADDR_C_200G_QPSK},
     {ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS, bd::flash::S25FL064::CFG_ADDR_C_200G_16QAM_PS},
     {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAM_SDFEC},
     {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAMps_67Gbd},

@@ -21,6 +21,7 @@ typedef struct
 	uint64_t	accum_bit_count;
 	uint64_t	accum_corrected_error_count;
 	uint64_t	accum_uncorrected_codeword_count;
+    uint64_t	accum_uncorrected_codeword_count_accum;
 } PM_STAT;
 
 typedef struct
@@ -93,6 +94,8 @@ extern const uint8_t CFP_NVR2_VAL[];
 extern const uint8_t CFP_NVR3_VAL[];
 extern const uint8_t CFP_NVR4_VAL[];
 
+/*Call Back function*/
+/*0xB000 - 0xB100*/
 bool cb_B001(uint16_t val, uint16_t oldVal);
 bool cb_B004(uint16_t val, uint16_t oldVal);
 bool cb_B008(uint16_t val, uint16_t oldVal);
@@ -107,6 +110,7 @@ bool cb_B014(uint16_t val, uint16_t oldVal);
 bool cb_B04A(uint16_t val, uint16_t oldVal);
 bool cb_B04C(uint16_t val, uint16_t oldVal);
 bool cb_B04D(uint16_t val, uint16_t oldVal);
+/*0xB400 - 0xB500*/
 bool cb_B400(uint16_t val, uint16_t oldVal);
 bool cb_B400_sub(uint16_t val, uint16_t oldVal);
 bool cb_B410(uint16_t val, uint16_t oldVal);
@@ -114,7 +118,7 @@ bool cb_B420(uint16_t val, uint16_t oldVal);
 bool cb_B430(uint16_t val, uint16_t oldVal);
 bool cb_B440(uint16_t val, uint16_t oldVal);
 bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal);
-
+/*0x9000 - 0x9100*/
 bool cb_9000(uint16_t val, uint16_t oldVal);
 bool cb_9002(uint16_t val, uint16_t oldVal);
 bool cb_9003(uint16_t val, uint16_t oldVal);
@@ -129,39 +133,35 @@ bool cb_9012(uint16_t val, uint16_t oldVal);
 bool cb_9016(uint16_t val, uint16_t oldVal);
 bool cb_9018(uint16_t val, uint16_t oldVal);
 bool cb_901A(uint16_t val, uint16_t oldVal);
+bool cb_904F(uint16_t val, uint16_t oldVal);
+// bool cb_9074(uint16_t val, uint16_t oldVal);
+/*0x9200 - 0x9400*/
 
-// bool cb_901D(uint16_t val, uint16_t oldVal);
-// bool cb_901F(uint16_t val, uint16_t oldVal);
-// bool cb_902E(uint16_t val, uint16_t oldVal);
-// bool cb_902F(uint16_t val, uint16_t oldVal);
-// bool cb_905F(uint16_t val, uint16_t oldVal);
-// bool cb_9063(uint16_t val, uint16_t oldVal);
-// bool cb_9068(uint16_t val, uint16_t oldVal);
-// bool cb_9072(uint16_t val, uint16_t oldVal);
-// bool cb_9073(uint16_t val, uint16_t oldVal);
-bool cb_9074(uint16_t val, uint16_t oldVal);
-// bool cb_9075(uint16_t val, uint16_t oldVal);
-// bool cb_9078(uint16_t val, uint16_t oldVal);
-// bool cb_9079(uint16_t val, uint16_t oldVal);
-// bool cb_907A(uint16_t val, uint16_t oldVal);
-// bool cb_907B(uint16_t val, uint16_t oldVal);
-// bool cb_907C(uint16_t val, uint16_t oldVal);
-// bool cb_907D(uint16_t val, uint16_t oldVal);
-// bool cb_907E(uint16_t val, uint16_t oldVal);
-// bool cb_907F(uint16_t val, uint16_t oldVal);
-// bool cb_90E0(uint16_t val, uint16_t oldVal);
+/*0x9600 - 0x9700 */
+bool cb_9600(uint16_t val, uint16_t oldVal);
+bool cb_9601(uint16_t val, uint16_t oldVal);
+bool cb_9602(uint16_t val, uint16_t oldVal);
+bool cb_9603(uint16_t val, uint16_t oldVal);
+bool cb_9604(uint16_t val, uint16_t oldVal);
+bool cb_9607(uint16_t val, uint16_t oldVal);
+bool cb_9608(uint16_t val, uint16_t oldVal);
+bool cb_9609(uint16_t val, uint16_t oldVal);
+bool cb_960A(uint16_t val, uint16_t oldVal);
+bool cb_9610(uint16_t val, uint16_t oldVal);
+bool cb_9611(uint16_t val, uint16_t oldVal);
+/*0x9700 - 0x9800 */
 
-// #if HAS_ETHERNET
-// bool cb_90E6(uint16_t val, uint16_t oldVal);
-// #endif
-// bool cb_9F02(uint16_t val, uint16_t oldVal);
-// bool cb_9270(uint16_t val, uint16_t oldVal);
-// bool cb_9271(uint16_t val, uint16_t oldVal);
+/*0x9800 - 0x9C00 */
+
+/*0xD000 - 0xD400  */
+
+/*0xD400 - 0xD800  */
 bool cb_D44B(uint16_t val, uint16_t oldVal);
 
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
+
 
 void init_9000();
 void init_9001();
@@ -194,6 +194,13 @@ typedef struct
     uint16_t regAddr; //sub command
     bool (*reg_callback)(uint16_t, uint16_t);
 } REG_CALLBACK;
+
+typedef struct __attribute__((__packed__)) 
+{
+    uint16_t regAddr; //sub command
+    uint8_t multi_type; //multi_word_start:1(SET FLAG) multi_word_end:2(CLEAR FLAG), multi_word:0
+    uint8_t flag_id;
+} REG_MULTI;
 
 typedef union {
     uint16_t word;
@@ -588,6 +595,7 @@ class MSA {
     static constexpr int EXT_VENDOR_PRIVATE_SIZE = 0x200; // 0x9200 - 0x9400
 
     static constexpr int VENDOR_0x9600_BASEADDR = 0x9600;  //Test Function
+    static constexpr int VENDOR_0x9600_BUFF_ADDR = 0x9630;  //Test Function BUFFER, before RW, after RO
     static constexpr int VENDOR_0x9600_SIZE = 0x100; // 0x9600 - 0x9700     
 
     static constexpr int VENDOR_0x9700_BASEADDR = 0x9700;   //Alarms&OpticalMons
@@ -678,6 +686,7 @@ class MSA {
     static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
     static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);
     static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
+    void clear_all_9600_test_buffer();
 
     //reg read
     // internal read
@@ -713,8 +722,16 @@ class MSA {
     uint8_t prgAlarm2Src = MSA::PRGALRM_READY;
     uint8_t prgAlarm3Src = MSA::PRGALRM_FAULT;
 
-    //  performance monitor  
+    //  performance monitor
+    PM_STAT pm_count[5][2];
+    uint64_t accum_uncorrect_ingress_allframer_accum;
+    uint64_t accum_uncorrect_ingress_allframer;
+    void clear_ErrorCorrection_regs() {
+        memset((void*)(&_vendor_private[0x9050 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x9095-0x9050)));
+    }
+
     void stat_pm_over_interval();  
+
     void performance_monitoring();
     void fec_stat(void);
     void fill_b800_b880_cd_report(void); 
@@ -830,10 +847,13 @@ class MSA {
         return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDmaAbc); 
     }
 
-    constexpr static int ID_9070 = 0;
-    constexpr static int ID_9292 = 1;
-    constexpr static int ID_9294 = 2;
-    constexpr static int ID_9050 = 3;
+    // constexpr static int ID_9070 = 0;
+    // constexpr static int ID_9292 = 1;
+    // constexpr static int ID_9294 = 2;
+    // constexpr static int ID_9050 = 3;
+
+    void set_multi_word_flag(uint16_t addr);
+    bool check_multi_word_flag(uint16_t addr);
 
     bool multi_word_flag(int id) {
         return (bool)(_multi_word_flags & (1 << id));

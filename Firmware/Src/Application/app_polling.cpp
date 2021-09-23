@@ -214,8 +214,8 @@ void check_alarm_siop(int16_t siop_dbm) {
     lowAlarmTh = sys_ddm.ddm_other_inram.siop_low_alarm;
 
     handle_alarm_warning_int(siop_dbm, highAlarmTh, highWarningTh, lowWarningTh, lowAlarmTh,
-                             0x927A, 3, 2, 1, 0,
-                             0x927B, 3, 2, 1, 0);
+                             0x9096, 3, 2, 1, 0,
+                             0x9097, 3, 2, 1, 0);
 }
 
 void register_scan_fill() { // MSA registers need to scan fill value, such as power/Temp AD
@@ -225,16 +225,16 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
     static uint64_t lastTime1 = 0;
     float outputDBM;
     float outputMW;
-
-    check_alarm_module_rx_power_b();
-
-    sys_msa.internal_write(0xB030, (uint16_t)(sys_ddm.getDDMVcc() * 1000.0f)); // DDM vcc
-
+    // Module rx_power
+    check_alarm_module_rx_power_b(); 
+    // vcc
+    sys_msa.internal_write(0xB030, (uint16_t)(sys_ddm.getDDMVcc() * 1000.0f)); 
+    // Module Temperature
     if (sys_msa.msm_cur_state >= utils::cfpmsa::fsm::module_state::ms_LowPower) {
         static uint64_t last_time_check_alarm_module_temperature_a = 0;
-        app::msa::call_every(&last_time_check_alarm_module_temperature_a, 0.01f, check_alarm_module_temperature_a); // DDM temp
+        app::msa::call_every(&last_time_check_alarm_module_temperature_a, 0.01f, check_alarm_module_temperature_a); 
     }
-
+    //SIOP
     if (task_fsm.is_txOffOrAbove()) {
         // sys_msa.internal_write(0xB5CF, (int16_t)(sys_ddm.siopCal() * 100.0f));
         int16_t siop_dbm = (int16_t)(sys_ddm.siopCalTotal() * 100.0f);
@@ -245,17 +245,18 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
     } else {
         sys_msa.internal_write(0xB5CF, -40 * 100);
     }
-
+    // Module TX/RX POWER
     if (task_fsm.is_txOffOrAbove()) {
-        check_alarm_laser_tx_power_c();
+        check_alarm_laser_tx_power_c(); //
         check_alarm_laser_rx_power_b();
     }
-
+    // BIAS Voltage by imc
     if (task_fsm.is_TxOff() || task_fsm.is_Ready()) {
         check_alarm_modulator_bias_b();
     }
-
+    // ITLA 
     if (task_fsm.is_txOffOrAbove()) {
+        // TX/RX Temperature
         if (!itla.read_is_untrusted()) {
             uint32_t uInt32Value = itla.read(oc::itla::ITLA::CMD_CTEMP_R);
             if (uInt32Value == ITLA_RETURN_ERROR) {
@@ -268,11 +269,11 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
                 check_alarm_laser_rx_temperature_b(uInt16Value);
             }
         }
-
+        // TEC DIODE CURRENT
         check_alarm_laser_rx_bias_current_b();
-
+        // Laser Temperature
         itla.getCaseTemperatures();
-        sys_ddm.checkLaserTemperature(((int16_t)sys_msa.read(0x9094)) / 256.0f); // monitor laser case temperature instead of laser TEC temperature B340
+        sys_ddm.checkLaserTemperature(((int16_t)sys_msa.read(0x904A)) / 256.0f); // monitor laser case temperature instead of laser TEC temperature B340
     }
 }
 
@@ -370,7 +371,7 @@ void handle_alarm_warning_uint(uint16_t current_value, uint16_t high_alarm, uint
         status_addr, status_bit_high_alarm, status_bit_high_warn, status_bit_low_warn, status_bit_low_alarm,
         latch_addr, latch_bit_high_alarm, latch_bit_high_warn, latch_bit_low_warn, latch_bit_low_alarm);
 }
-
+//TX Power TX_MPD
 void check_alarm_laser_tx_power_c() {
     int16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
     int16_t int16Value;
@@ -495,7 +496,7 @@ void check_alarm_laser_rx_temperature_b(uint16_t uInt16Value) {
                              0xB190, 7, 6, 5, 4,
                              0xB1C0, 7, 6, 5, 4);
 }
-
+//TEC DIODE CURRENT
 void check_alarm_laser_rx_bias_current_b() {
     uint16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
 
@@ -530,7 +531,8 @@ void check_alarm_laser_rx_bias_current_b() {
     uint16_t current_diode = uInt32Value & 0xffff; // unit: 0.1ma
     uint16_t current_diode_01ma = current_diode;
 
-    sys_msa.internal_write(0x90c8, current_tec);
+    // sys_msa.internal_write(0x90c8, current_tec);
+    sys_msa.internal_write(0X9049, current_tec);
     sys_msa.internal_write(0xB360, current_diode);
     sys_msa.internal_write(0xB370, current_diode);
 
@@ -539,6 +541,7 @@ void check_alarm_laser_rx_bias_current_b() {
                               0xB1C0, 15, 14, 13, 12);
 }
 
+//RxPower
 void check_alarm_module_rx_power_b() {
     uint16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
     uint16_t uInt16Value;
@@ -691,24 +694,7 @@ void monitor_components_dsp() {
     #endif        
     }
 }
-#if 0
-void check_fsm_point(){
-    static uint64_t last_point_time = 0;
-    static uint64_t last_point = 0;
-    if(task_fsm.point()>=100 &&task_fsm.point()<186){
-        if(task_fsm.point() == last_point){
-            if (abs(sys_hrc.current() - last_point_time) > 20 * utils::clock::hrc::TICKS_PER_S) {
-                task_fsm.to_state(&utils::cfpmsa::fsm::state_HighPowerUp, false);
-                return;
-            }
-        }
-        if (task_fsm.point() !=last_point){
-            last_point = task_fsm.point();
-            last_point_time = sys_hrc.current();
-        }
-    }
-}
-#endif
+
 #if 0
 void adjust_macom_cdm_drv_gain() {
     int16_t idx, diff, delta;
@@ -1148,7 +1134,7 @@ uint16_t glb_alrm_summary() {
     }
 
     // SIOP alarm enable & latch
-    if (sys_msa.read(0x90EA) & sys_msa.read(0x927B)) {
+    if (sys_msa.read(0x90EA) & sys_msa.read(0x9097)) {
         b018val.bit.vendorSpecificFaws_RO = 1;
     }
 
@@ -1293,9 +1279,9 @@ void POLLING_SLOW::spin() {
             // IPHI_GetLineOpticalChannelMonitorsAll_rsp_t _pm_buf;
             // IPHI_GetLineOpticalChannelMonitorsAll_rsp_t *rsp; //  = &_pm_buf;
             // rsp = dsp_canopus.GetLineOpticalChannelMonitorsAll((IPHI_GetLineOpticalChannelMonitorsAll_rsp_t*)&_pm_buf);
-            IPHI_GetTemperature_rsp_t _poll_slow_buf;
-            IPHI_GetTemperature_rsp_t *rsp;
-            rsp = dsp_canopus.GetTemperature(IPHI_TEMPERATURE_SENSOR_ID_HRX_2, IPHI_TEMPERATURE_SENSOR_ID_LRX, IPHI_TEMPERATURE_SENSOR_ID_LTX_V, IPHI_TEMPERATURE_SENSOR_ID_HTX_TOP_0, (IPHI_GetTemperature_rsp_t *)&_poll_slow_buf); // 2,8,10,11
+            canopus::IPHI_GetTemperature_rsp_t _poll_slow_buf;
+            canopus::IPHI_GetTemperature_rsp_t *rsp;
+            rsp = dsp_canopus.GetTemperature(CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_HRX_2, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_LRX, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_LTX_V, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_HTX_TOP_0, (canopus::IPHI_GetTemperature_rsp_t *)&_poll_slow_buf); // 2,8,10,11
         }
         continue;
 #endif
@@ -1314,10 +1300,7 @@ void POLLING_SLOW::spin() {
             static uint64_t last_time_monitor_components_abc = 0;
             app::msa::call_every(&last_time_monitor_components_abc, 3.0f, monitor_components_abc);
         }
-#if 0
-        static uint64_t last_time_check_point_highpwrup = 0;
-        app::msa::call_every(&last_time_check_point_highpwrup, 2.0f, check_fsm_point);
-#endif
+
         if (ec::dsp::dsp_is_ready() && task_fsm.is_txOffOrAbove()) { // dsp ready, faws type b&c
             static uint64_t last_time_getDSPTemperature = 0;
             if (!app::msa::MSA::DISABLE_DSP_TEMP()) {
@@ -1326,17 +1309,19 @@ void POLLING_SLOW::spin() {
 
             static uint64_t last_time_getOtnAlarms = 0;
             if (!app::msa::MSA::DISABLE_OTN_ALARMS()) {
-                app::msa::call_every(&last_time_getOtnAlarms, 0.01f, sys_ddm.getOtnAlarms);
+                app::msa::call_every(&last_time_getOtnAlarms, 0.01f, sys_ddm.getAllAlarms);
             }
 
-#if HAS_ETHERNET
-            static uint64_t last_time_getEthernetAlarms = 0;
-            if (!app::msa::MSA::DISABLE_ETHERNET_ALARMS()) {
-                app::msa::call_every(&last_time_getEthernetAlarms, 0.01f, sys_ddm.getEthernetAlarms);
-            }
-#endif
+// #if HAS_ETHERNET
+//             static uint64_t last_time_getEthernetAlarms = 0;
+//             if (!app::msa::MSA::DISABLE_ETHERNET_ALARMS()) {
+//                 app::msa::call_every(&last_time_getEthernetAlarms, 0.01f, sys_ddm.getEthernetAlarms);
+//             }
+// #endif
+#if 0
             static uint64_t last_time_monitor_components_dsp = 0;
             app::msa::call_every(&last_time_monitor_components_dsp, 1.0f, monitor_components_dsp);
+#endif
         }
 
         if (task_fsm.is_txOffOrAbove()) {

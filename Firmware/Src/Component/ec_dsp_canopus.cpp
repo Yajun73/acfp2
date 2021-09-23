@@ -363,12 +363,17 @@ void Canopus_DSP::dsp_bring_up() {
 #endif
 
 #if HAS_QUICK_LOF
-    //if (!sys_ddm.is_ZR_Mode()) {
+    if (!sys_ddm.is_ZR_Mode()) {
+        // clear all maps first
         for (int channel = 0; channel < 4; channel++) {
             for (int map_level = 0; map_level < 4; map_level++) {
                 SetOtnOhpHardwareAlarmsInterfacesConfig(channel, map_level, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             }
+            SetOtnGmpHardwareAlarmsInterfacesConfig(channel, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0);
+            SetFlexOHardwareAlarmsInterfacesConfig(channel, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0);
+
         }
+        // set map begin
         SetOtnHardwareAlarmsInterfacesConfig(0, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer A, 1:ingress, otu_dlof, SSF0 -> p0.3 PLAI3
         SetOtnHardwareAlarmsInterfacesConfig(1, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer B, 1:ingress, otu_dlof, SSF1 -> p1.2 PLAI6
         SetOtnHardwareAlarmsInterfacesConfig(2, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer C, 1:ingress, otu_dlof, SSF2 -> p1.3 PLAI7
@@ -384,7 +389,7 @@ void Canopus_DSP::dsp_bring_up() {
         NVIC_DisableIRQ(PLA0_IRQn);         //DISable in debug
     #endif
         // DISABLE IRQ when leaving READY
-    //}
+    }
 
 #endif //end of QUICK-LOF
     state(9);
@@ -481,8 +486,8 @@ uint8_t Canopus_DSP::step_config_dsp() {
                        line_modulation, bcd_mode, ltx_osr, lrx_osr, 0,
                        signal_type, line_mapping, host_modulation);
 
-#if HAS_OTUC1
-    regv = sys_msa.read(0x9013);
+#if (HAS_OTUC1 && 0)
+    regv = sys_msa.read(0x9013);  //app::msa::MSA::internal_write(0x9013, (uint16_t)sys_ddm.vga);
     if (regv >> 2 & 1) {
         SetFlexoGroupConfigWrapper(regv);
     }
@@ -976,7 +981,7 @@ bool Canopus_DSP::SetLineIngressFleCdRange(int32_t min_cd, int32_t max_cd) {
     res_release();
     return true;
 }
-
+#if 0
 void Canopus_DSP::SetLineIngressFleCdRangeWrapper() { // on-demand
     int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
     int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
@@ -990,7 +995,7 @@ void Canopus_DSP::SetLineIngressFleCdRangeWrapper() { // on-demand
         dsp_canopus.SetLineIngressFleCdRange(rsp->min_cd, max_cd);
     }
 }
-
+#endif 
 canopus::IPHI_GetLineIngressFleCdRange_rsp_t *Canopus_DSP::GetLineIngressFleCdRange() {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
@@ -1042,20 +1047,8 @@ bool Canopus_DSP::SetLineIngressLosConfig(uint8_t lane, uint8_t signal_dn, uint8
     res_release();
     return true;
 }
+
 void Canopus_DSP::SetLineIngressAgcConfigWrapper() {
-    // uint8_t sig_ref[4];
-    // uint8_t los_thres[4];
-
-    // sig_ref[0] = sys_msa.read(0x9078) & 0xff;
-    // sig_ref[1] = sys_msa.read(0x9078) >> 8;
-    // sig_ref[2] = sys_msa.read(0x9079) & 0xff;
-    // sig_ref[3] = sys_msa.read(0x9079) >> 8;
-
-    // los_thres[0] = sys_msa.read(0x907e) & 0xff;
-    // los_thres[1] = sys_msa.read(0x907e) >> 8;
-    // los_thres[2] = sys_msa.read(0x907f) & 0xff;
-    // los_thres[3] = sys_msa.read(0x907f) >> 8;
-
     for (int lane = 0; lane < 4; lane++) {
         SetLineIngressAgcConfig(lane, sys_ddm.ddm_other_inram.signal_reference, 256, 511, 0, 1);
         SetLineIngressLosConfig(lane, sys_ddm.los_thres, sys_ddm.los_thres + 2, 66, 1, 1);

@@ -353,8 +353,8 @@ void Deneb_DSP::dsp_bring_up() {
     ControlTask(28, 1);
     ControlTask(31, 1);
     // SetOpticalMonitorTriggerSource(0, 0);
-    SetOpticalMonitorTriggerSource(CANOPUS_IPHI_OPTICAL_TRIGGER_SOURCE_OPTICAL_TRIGGER_SOURCE__MANUAL_TRIGGER, 0);
-    SetPerformanceMonitorTriggerSource(CANOPUS_IPHI_PM_TRIGGER_SOURCE_PM_TRIGGER_SOURCE__MANUAL_TRIGGER);
+    SetOpticalMonitorTriggerSource(DENEB_IPHI_OPTICAL_TRIGGER_SOURCE_OPTICAL_TRIGGER_SOURCE__MANUAL_TRIGGER, 0);
+    SetPerformanceMonitorTriggerSource(DENEB_IPHI_PM_TRIGGER_SOURCE_PM_TRIGGER_SOURCE__MANUAL_TRIGGER);
 
 
 #ifdef HAS_DSP_DELAY      
@@ -363,20 +363,19 @@ void Deneb_DSP::dsp_bring_up() {
 #endif
 
 #if HAS_QUICK_LOF
-    //if (!sys_ddm.is_ZR_Mode()) {
-        // clear all maps first
+    if (!sys_ddm.is_ZR_Mode()) {
         for (int channel = 0; channel < 4; channel++) {
             for (int map_level = 0; map_level < 4; map_level++) {
-                SetOtnOhpHardwareAlarmsInterfacesConfig(channel, map_level, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
+                SetOtnOhpHardwareAlarmsInterfacesConfig(channel, map_level, DENEB_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
             }
-            SetOtnGmpHardwareAlarmsInterfacesConfig(channel, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0);
-            SetFlexOHardwareAlarmsInterfacesConfig(channel, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0);
+            SetOtnGmpHardwareAlarmsInterfacesConfig(channel, DENEB_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0);
+            SetFlexOHardwareAlarmsInterfacesConfig(channel, DENEB_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0);
         }
         // set map begin
-        SetOtnHardwareAlarmsInterfacesConfig(0, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer A, 1:ingress, otu_dlof, SSF0 -> p0.3 PLAI3
-        SetOtnHardwareAlarmsInterfacesConfig(1, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer B, 1:ingress, otu_dlof, SSF1 -> p1.2 PLAI6
-        SetOtnHardwareAlarmsInterfacesConfig(2, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer C, 1:ingress, otu_dlof, SSF2 -> p1.3 PLAI7
-        SetOtnHardwareAlarmsInterfacesConfig(3, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer D, 1:ingress, otu_dlof, SSF3 -> p3.3 PLAI15
+        SetOtnHardwareAlarmsInterfacesConfig(0, DENEB_IPHI_DIRECTION_DIRECTION__INGRESS, DENEB_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer A, 1:ingress, otu_dlof, SSF0 -> p0.3 PLAI3
+        SetOtnHardwareAlarmsInterfacesConfig(1, DENEB_IPHI_DIRECTION_DIRECTION__INGRESS, DENEB_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer B, 1:ingress, otu_dlof, SSF1 -> p1.2 PLAI6
+        SetOtnHardwareAlarmsInterfacesConfig(2, DENEB_IPHI_DIRECTION_DIRECTION__INGRESS, DENEB_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer C, 1:ingress, otu_dlof, SSF2 -> p1.3 PLAI7
+        SetOtnHardwareAlarmsInterfacesConfig(3, DENEB_IPHI_DIRECTION_DIRECTION__INGRESS, DENEB_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer D, 1:ingress, otu_dlof, SSF3 -> p3.3 PLAI15
 
         // SetGpio(0, IPHI_GPIO_DIRECTION_OUTPUT, IPHI_GPIO_STATUS_LOW); // GPIO0 -> p1.3 
         // SetGpio(1, IPHI_GPIO_DIRECTION_OUTPUT, IPHI_GPIO_STATUS_LOW); // GPIO1 -> p3.3 
@@ -388,7 +387,7 @@ void Deneb_DSP::dsp_bring_up() {
         NVIC_DisableIRQ(PLA0_IRQn);         //DISable in debug
     #endif
         // DISABLE IRQ when leaving READY
-    //}
+    }
 
 #endif //end of QUICK-LOF
     state(9);
@@ -536,7 +535,9 @@ uint8_t Deneb_DSP::step_config_dsp() {
     SetHostEgressLanePolarity(sys_ddm.ddm_other_inram.host_engress_lane_polarity);
 
 
+#if 0
     SetLineIngressFleCdRangeWrapper();
+#endif
     for (uint8_t lane = 0; lane < 8; lane++) {
         SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye, sys_ddm.high_eye);
     }
@@ -580,18 +581,18 @@ void Deneb_DSP::avs() {
         avs_query_finished = false;
     } else {
         rsp = dsp_deneb.ControlAvs(0, sys_ddm.avs_step, current_vddc_mv, 0, 2 * sys_ddm.ddm_other_inram.avs_ratio / 10, 0, (deneb::IPHI_ControlAvs_rsp_t*)&_poll_slow_buf); // query avs
-        if (rsp->AVSStatus != CANOPUS_IPHI_CONTROL_AVS_STATUS_AVS_FINISHED) {
+        if (rsp->AVSStatus != DENEB_IPHI_CONTROL_AVS_STATUS_AVS_FINISHED) {
             return;
         }
         avs_query_finished = true;
         switch (rsp->Flag) {
-        case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_GOOD:
+        case DENEB_IPHI_CONTROL_AVS_FLAG_AVS_GOOD:
 #ifdef DEBUG
             utils::debug::printf("good \n");
 #endif
             sys_msa.internal_write_bit(0x901E, 1, 1);
             break;
-        case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
+        case DENEB_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
 #ifdef DEBUG
             utils::debug::printf("decrease,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
 #endif
@@ -599,7 +600,7 @@ void Deneb_DSP::avs() {
                 ltc3884.write_word(bd::dsp::LTC3884::VOUT_COMMAND, ltc3884.vout_val - avs_step_dac);
             }
             break;
-        case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_HIGH:
+        case DENEB_IPHI_CONTROL_AVS_FLAG_AVS_HIGH:
 #ifdef DEBUG
             utils::debug::printf("increase,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
 #endif
@@ -977,7 +978,7 @@ bool Deneb_DSP::SetLineIngressFleCdRange(int32_t min_cd, int32_t max_cd) {
     res_release();
     return true;
 }
-
+#if 0
 void Deneb_DSP::SetLineIngressFleCdRangeWrapper() { // on-demand
     int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
     int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
@@ -991,7 +992,7 @@ void Deneb_DSP::SetLineIngressFleCdRangeWrapper() { // on-demand
         dsp_deneb.SetLineIngressFleCdRange(rsp->min_cd, max_cd);
     }
 }
-
+#endif 
 deneb::IPHI_GetLineIngressFleCdRange_rsp_t *Deneb_DSP::GetLineIngressFleCdRange() {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
@@ -1044,19 +1045,6 @@ bool Deneb_DSP::SetLineIngressLosConfig(uint8_t lane, uint8_t signal_dn, uint8_t
     return true;
 }
 void Deneb_DSP::SetLineIngressAgcConfigWrapper() {
-    // uint8_t sig_ref[4];
-    // uint8_t los_thres[4];
-
-    // sig_ref[0] = sys_msa.read(0x9078) & 0xff;
-    // sig_ref[1] = sys_msa.read(0x9078) >> 8;
-    // sig_ref[2] = sys_msa.read(0x9079) & 0xff;
-    // sig_ref[3] = sys_msa.read(0x9079) >> 8;
-
-    // los_thres[0] = sys_msa.read(0x907e) & 0xff;
-    // los_thres[1] = sys_msa.read(0x907e) >> 8;
-    // los_thres[2] = sys_msa.read(0x907f) & 0xff;
-    // los_thres[3] = sys_msa.read(0x907f) >> 8;
-
     for (int lane = 0; lane < 4; lane++) {
         SetLineIngressAgcConfig(lane, sys_ddm.ddm_other_inram.signal_reference, 256, 511, 0, 1);
         SetLineIngressLosConfig(lane, sys_ddm.los_thres, sys_ddm.los_thres + 2, 66, 1, 1);
@@ -2213,6 +2201,39 @@ bool Deneb_DSP::SetCoreOfecTestPatternCheckerConfig(uint8_t signal_type, uint8_t
     deneb::IPHI_SetCoreOfecTestPatternCheckerConfig_arg_t *arg = (deneb::IPHI_SetCoreOfecTestPatternCheckerConfig_arg_t *)&arg_;
     arg->header.Length = 0xc;
     arg->header.Command = 0x2A2;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->signal_type = signal_type;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetLineOfecFramedTestPatternGeneratorConfig(uint8_t signal_type, uint32_t prbs_seed, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineOfecFramedTestPatternGeneratorConfig_arg_t *arg = (deneb::IPHI_SetLineOfecFramedTestPatternGeneratorConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x2A0;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->signal_type = signal_type;
+    arg->prbs_seed = prbs_seed;
+    arg->enable = enable;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
+bool Deneb_DSP::SetLineOfecFramedTestPatternCheckerConfig(uint8_t signal_type, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetLineOfecFramedTestPatternCheckerConfig_arg_t *arg = (deneb::IPHI_SetLineOfecFramedTestPatternCheckerConfig_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x2A0;
     arg->header.Tag = 0;
     arg->header.MaxResponse = 4;
     arg->header.Reserved = 0;
