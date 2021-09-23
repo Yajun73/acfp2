@@ -1,5 +1,6 @@
-./.idea
-./.vscode
+.vscode/*
+.idea/*
+.idea/*/
 Release/*/
 Webview/*.bin
 Webview/*.zip

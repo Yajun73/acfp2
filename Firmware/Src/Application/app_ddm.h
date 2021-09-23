@@ -181,6 +181,8 @@ typedef struct __attribute__((__packed__)) {
     float tia_peaking_xq;
     float tia_peaking_yi;
     float tia_peaking_yq;
+    float tia_peaking_min;
+    float tia_peaking_max;
     uint16_t avs_ratio;
     //Siop polynomial fit coeff
     double gc_x6Param;
@@ -213,6 +215,8 @@ typedef struct __attribute__((__packed__)) {
     DDM_OSNR_CALIB osnr_calib[4];
     //SOA
     uint16_t soa_default_current;
+    double soa_fit_coeff_a2;
+    double soa_fit_coeff_a1;
 
 }DDM_OTHER_V1;
 

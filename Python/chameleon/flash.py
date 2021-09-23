@@ -9,7 +9,9 @@ class Flash:
     # bin format
     NPSBF_BLOCK_SIZE = 0x100  #256
     # mcu-flash
+    MCU_FLASH_PAGE_SIZE = 0x2000
     INACTIVE_IMAGE_BASE = 0x80000
+    FW_CODE_PAGE_NUM = 60
     MAX_MAIN_CODE_SIZE = 0x78000 # 60*8k=480k=0x78000 the old is 0x1d800: 118k
     MAX_MAIN_CODE_ADDR = MAX_MAIN_CODE_SIZE + INACTIVE_IMAGE_BASE # 0xf8000, the old is 0x3d800
     VERSION_BASE_ADDR = 0x1e4   # 0x1ec -0x8
@@ -45,7 +47,7 @@ class Flash:
     SECTOR_COUNT = 2 * 1024
     SIZE = SECTOR_SIZE * SECTOR_COUNT
 
-    MCU_FLASH_PAGE_SIZE = 2048
+
 
     DSP_FW_START_ADDR = 0x0             # 0x0 - 0x200000
     DSP_FW_START_ADDR_2ND = 0x200000    # OLD is 0x600000 - 0x800000
@@ -552,8 +554,8 @@ class Flash:
         self.mem_mass_erase(1) # 0:bank A (0x0 - 0x20000), 1:bank B (0x20000 - 0x40000)
 
     def mem_page_erase_bank_b(self):
-        addr = 0x20000 # image B start addr = 0x20000, total 64 pages = 128K
-        for i in range(0, 64):
+        addr = Flash.INACTIVE_IMAGE_BASE
+        for i in range(0, Flash.FW_CODE_PAGE_NUM): # Image B: 0 - 59 page
             self.mem_erase(addr)     
             addr += Flash.MCU_FLASH_PAGE_SIZE 
             print('i=', i)

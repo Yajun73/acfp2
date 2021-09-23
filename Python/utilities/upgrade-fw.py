@@ -14,14 +14,13 @@ python upgrade-fw.py --nvr NVR-chameleon.xlsx -p COM3
 python upgrade-fw.py -nvr ../../Release/NVR/A1219610055-NVR-template.xlsx -p COM13
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/module-config-template.xlsx -p COM13
-python upgrade-fw.py --newcfg ../../Release/CFG/aCFP2_DCO_ConfigTab_v1_common.xlsx -p COM3
+python upgrade-fw.py --cfg ../../Release/CFG/A0921700001aCFP2_ConfigTab_2021-09-19_230415.xlsx -p COM3
 python upgrade-fw.py --oldconfig config-template-single-16qam-33.xlsx -p COM3
 python upgrade-fw.py --oldconfig config-template-single-qpsk-33.xlsx -p COM3
 python upgrade-fw.py --clearcfg -p COM3
 python upgrade-fw.py --clearnvr -p COM3
 python upgrade-fw.py --eraseimageb -p COM3
 python upgrade-fw.py --exportcfg ../tmp/demo.xlsx -p COM3
-python upgrade-fw.py --exportnewcfg ../tmp/demo.xlsx -p COM3
 python upgrade-fw.py --activatex -p COM3
 python upgrade-fw.py --activate -p COM3
 
@@ -259,11 +258,6 @@ if __name__ == '__main__':
                         action='store',
                         default = False,
                         help='download Config table')
-    parser.add_argument('-newcfg',
-                        '--newcfg',
-                        action='store',
-                        default = False,
-                        help='download New Config table')
     parser.add_argument('-nvr',
                         '--nvr',
                         action='store',
@@ -303,10 +297,6 @@ if __name__ == '__main__':
                         action='store_true',
                         default = False,
                         help='Clear new config talbe')
-    parser.add_argument('--clearnewcfg',
-                        action='store_true',
-                        default = False,
-                        help='Clear new config talbe')
     parser.add_argument('--clearnvr',
                         action='store_true',
                         default = False,
@@ -319,10 +309,7 @@ if __name__ == '__main__':
                         action='store',
                         default = False,
                         help='Export new config talbe to PC')
-    parser.add_argument('--exportnewcfg',
-                        action='store',
-                        default = False,
-                        help='Export new config talbe to PC')
+
     arguments = parser.parse_args()
 
     epoch = time.time()
