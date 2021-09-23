@@ -20,7 +20,7 @@ from chameleon.itla import ITLA
 
 b = Broker()
 ##Port = input("inpurt port:")
-Port = '17'
+Port = '42'
 b.port = 'COM' + Port
 
 dsp = Canopus(b)
@@ -158,7 +158,7 @@ def DspPowerOn():
 
 def DSPConfig():
     CheckDspApiRes(ca.SetHostBallMap([0,1,2,3],[0,1,2,3]))
-    CheckDspApiRes(ca.SetTransceiverMode(0,1,20,0,4,18000,1,1,0,[5,0,5,0],[7,0,7,0],1))
+    CheckDspApiRes(ca.SetTransceiverMode(0,6,40,48,8,7200,0,2,0,[5,5,5,5],[7,7,7,7],0))
 
 def test():
     Dac = Aout(b,'PH_XI_DAC')
@@ -166,27 +166,23 @@ def test():
         print(Dac.aval,Dac.dval,sep = '\t')
 
 def HostTest():
-##    ca.SetHostUnframedTestPatternGeneratorConfig(1,0,0,0)
-##    ca.SetHostUnframedTestPatternGeneratorConfig(2,0,0,0)
-##    ca.SetHostUnframedTestPatternCheckerConfig(1,0,0,0)
-##    ca.SetHostUnframedTestPatternCheckerConfig(2,0,0,0)
-    
-    ca.SetHostEgressLanePolarity(0b11111011)
-    ca.SetHostIngressLanePolarity(0b10011001)
-    
-    #2,3 [-70,500,30]
-    lane = 5
-    ca.SetHostIngressFilterCoefficients(lane,[-40,400,10],1000,2000)
-    ca.RelinkHostEgress(lane)
-    time.sleep(5)
-    print(ca.GetHostPulseResponse(lane))
-    print(ca.GetHostRxStatus(lane))
-    print(ca.GetErrorCorrectionStatistics(2,2))
-
-def ILTATemps():
-    itla.read(0x58)
+    enable = 0
     for i in range(4):
-        print(itla.read(0xB))
+        ca.SetHostUnframedTestPatternGeneratorConfig(i,0,0,enable)
+        ca.SetHostUnframedTestPatternCheckerConfig(i,0,0,enable)
+##    
+##    ca.SetHostEgressLanePolarity(0b11111011)
+##    ca.SetHostIngressLanePolarity(0b10011001)
+    
+##    #2,3 [-70,500,30]
+##    lane = 5
+##    ca.SetHostIngressFilterCoefficients(lane,[-40,400,10],1000,2000)
+##    ca.RelinkHostEgress(lane)
+##    time.sleep(5)
+##    print(ca.GetHostPulseResponse(lane))
+##    print(ca.GetHostRxStatus(lane))
+##    print(ca.GetErrorCorrectionStatistics(2,2))
+
 
 def AbcPidSet():
     vals = (1e-6,2.5e-6,0,-1000.0,1000.0)
@@ -210,6 +206,9 @@ def TECMonitor():
         print('CaseTemp:%2.3f TEC_TEMP:%2.3f Tec_V:%1.4f Tec_I:%1.4f'%(CaseTemp,TEC_TEMP.aval,TEC_V,TEC_I),sep = '\t')
         time.sleep(1)
 
+##HostTest()
+
+
 ##TECMonitor()
         
 
@@ -226,10 +225,7 @@ def TECMonitor():
 ##    ca.SetLineEgressLowSrFilterCoefficients(i,coeff)
 
 ##AbcPidSet()
-##ILTATemps()
-##HostTest()
 
-##ModulePowerUp()
 ##DspPowerOn()
 ##DSPConfig()
 ##ITLAInit()
