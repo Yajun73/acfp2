@@ -59,7 +59,7 @@
 namespace utils {
 namespace ctrl {
 
-
+/* APC CTRL LOOP*/
 void APC::active(bool state) {
     if (state == active()) { 
         return;
@@ -71,16 +71,26 @@ void APC::active(bool state) {
     period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
     app::msa::MSA::internal_write_bit(0x9008, 5, 0);    
     app::msa::MSA::internal_write(0x907b, state ? 1 : 0);
+    apc_soa.active(state);
     utils::PID::active(state);
+
     #ifdef DEBUG
     _start_ticks = sys_hrc.current();
     #endif
 }
 
 void APC::target(float value) {
-    float output = sys_ddm.get_voa_by_target(value);
+    //initialize output-y()
+    float delta = sys_ddm.ddm_other_inram.TxPowerTargetDefault > value ? 
+                    sys_ddm.ddm_other_inram.TxPowerTargetDefault - value : 0;
+    float att_target = 0.4f + delta;
+    apc_soa.target(att_target);
+    utils::rtos::delay(10);
+    // float output = sys_ddm.get_voa_by_target(value);
+    float voa_output = sys_ddm.get_voa_by_att(att_target);
     // _dac.aval(output); 
-    if (!sys_msa.is_TX_DISs()) _dac.aval(output);     
+    if (!sys_msa.is_TX_DISs()) _dac.aval(voa_output);  
+    //set target-x()   
     utils::PID::target(value);
     #ifdef DEBUG
     _start_ticks = sys_hrc.current();
@@ -168,6 +178,129 @@ APC::APC()
     // gain(0.05, 0.0, 0.0);
     // gain(0.03, 0.0, 0.0);
     gain(0.025, 0.015, 0.0);
+    integral_range(-100.0, 100.0);
+    _stage = COARSE_STAGE;
+}
+
+/* APC SOA CTRL LOOP*/
+void APC_SOA::active(bool state) {
+    if (state == active()) { 
+        return;
+    }
+    if (state && sys_msa.is_TX_DISs()) { 
+        return;
+    }
+    _stage = COARSE_STAGE;
+    period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
+    utils::PID::active(state);
+}
+
+//VOA_ATT Target
+void APC_SOA::target(float value) {
+    //initialize output-y()
+    float output = sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz);
+    if (!sys_msa.is_TX_DISs()) _dac_soa.aval(output);
+    //set target-x()     
+    utils::PID::target(value);
+}
+
+//VOA_ATT detect
+float APC_SOA::x(void) {
+    float voa_att = sys_ddm.linear_n(   sys_ddm.ddm_common_inram.txVoa_v, 
+                                        sys_ddm.ddm_common_inram.txVoa_a, 
+                                        _dac_voa.aval(), 
+                                        5, 
+                                        5, 
+                                        X_INCREASE);
+    _curr_dac_voa = _dac_voa.aval();
+    _curr_x = voa_att;
+    return voa_att;
+
+}
+
+void APC_SOA::y(float pid_out) {
+    static int i;
+    float output;
+    float diff = target() - x();
+    if (FINE_STAGE == _stage) /*FINE_STAGE*/{
+        if (fabs(diff) > 0.3f) {
+            _stage_cnt++;
+            if (_stage_cnt >= 4) {
+                _stage = COARSE_STAGE;
+                period(COARSE_TUNE_PERIOD);
+                // app::msa::MSA::internal_write_bit(0x9008, 5, 0);
+                _stage_cnt = 0;
+            } 
+        } else {
+            _stage_cnt = 0;
+        }
+        // auto fine_step = pid_out > 0 ? 0.001f : -0.001f;
+        float fine_step = 0.0f;
+#if 0
+        output = y() + fine_step;
+        if (output < 0.0f) {
+            output = 0.0f;
+        } else if (output > 0.6f) {
+            output = 0.6f;
+        }
+        // app::msa::MSA::internal_write(0x9308, (uint16_t)(output*1000)); //monitor
+        if (active() && !sys_msa.is_TX_DISs()) {
+            _dac_soa.aval(output); 
+        }
+#endif
+    } else /*COARSE_STAGE*/{
+        if (fabs(diff) <= 0.3f) {
+            _stage_cnt++;
+            if (_stage_cnt >= 4) {
+                _stage = FINE_STAGE;
+                period(FINE_TUNE_PERIOD);                
+                // app::msa::MSA::internal_write_bit(0x9008, 5, 1);    
+                _stage_cnt = 0;
+            }
+        } else {
+            _stage_cnt = 0;
+        }
+        output = y() + pid_out;  
+        if (output < 0.1f) {
+            output = 0.1f;
+        } else if (output > 0.5f) {
+            output = 0.5f;
+        }
+        // app::msa::MSA::internal_write(0x9308, (uint16_t)(output*1000)); //monitor
+        if (active() && !sys_msa.is_TX_DISs()) {
+            _dac_soa.aval(output); 
+        }               
+    } 
+   
+}
+
+float APC_SOA::y(void) {
+    _curr_y = _dac_soa.aval();
+    return _dac_soa.aval();
+}
+
+void APC_SOA::spin(void) {
+
+    while (true) {
+        utils::rtos::delay(_period);
+        service_incremental();
+    }
+}
+
+bool APC_SOA::isSteady() {
+    return _stage == FINE_STAGE;
+}
+
+APC_SOA::APC_SOA()
+    : utils::ActiveObject{"APC_SOA", osPriorityHigh, APC_SOA_STACKSIZE},
+      PID(),
+      _period{COARSE_TUNE_PERIOD}, 
+      _dac_voa{app::vio::AOUT::ID::TX_VOA_DAC},
+      _dac_soa{app::vio::AOUT::ID::SOA_DAC} {
+    y(0.0f);
+    // gain(0.05, 0.0, 0.0);
+    // gain(0.03, 0.0, 0.0);
+    gain(0.001, 0.001, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
 }

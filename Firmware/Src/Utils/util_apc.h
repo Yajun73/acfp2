@@ -96,7 +96,60 @@ class APC : public utils::PID, public utils::ActiveObject {
     static constexpr int APC_STACKSIZE = 5 * 256;
 };
 
+class APC_SOA : public utils::PID, public utils::ActiveObject {
+  constexpr static int FINE_TUNE_PERIOD = 500;
+  constexpr static int COARSE_TUNE_PERIOD = 50;
+  
+  public:
+    virtual float x(void) override;
+    virtual void y(float) override;
+    virtual float y(void) override;
+    
+    virtual void active(bool state) override;
+    virtual bool active(void) { return utils::PID::active(); }
+    virtual void target(float value);
+    virtual float target(void) { return utils::PID::target(); }
+
+
+    int period(void) { return _period; }
+    void period(int p) { _period = p; }
+
+    void spin(void);
+    bool isSteady();
+
+    APC_SOA();
+    ~APC_SOA() = default;
+
+    enum { COARSE_STAGE = 0, FINE_STAGE = 1 };
+    int stage() { return _stage; }
+    void stage(int s) { _stage = s; }
+
+  protected:
+    static const uint16_t DAC_FULL_SCALE = 0xFFF; // 4095 / 2.5V    
+    static constexpr float VREF = 2.5f;
+    static constexpr float VOLTAGE_NEUTRAL = VREF / 2.0f;
+
+  private:
+    app::vio::AOUT _dac_voa;
+    app::vio::AOUT _dac_soa;
+    float _curr_x;
+    float _curr_dac_voa;
+    float _curr_y;
+
+    int _period;
+
+    int _stage;
+    int _stage_cnt;    
+
+    #ifdef DEBUG
+    uint64_t _start_ticks;
+    #endif
+    static constexpr int APC_SOA_STACKSIZE = 5 * 256;
+};
+
+
 }   // namespace ctrl
 }   // namespace utils
 
 extern utils::ctrl::APC apc;
+extern utils::ctrl::APC_SOA apc_soa;

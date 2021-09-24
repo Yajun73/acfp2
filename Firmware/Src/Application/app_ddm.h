@@ -217,6 +217,7 @@ typedef struct __attribute__((__packed__)) {
     uint16_t soa_default_current;
     double soa_fit_coeff_a2;
     double soa_fit_coeff_a1;
+    double soa_fit_coeff_a0;
 
 }DDM_OTHER_V1;
 
@@ -296,6 +297,8 @@ class DDM {
     bool is_ZR_Mode();
     bool is_canopus();
     float get_voa_by_target(float x_dbm);
+    float get_voa_by_att(float voa_att);
+    float get_soa_by_frequency(float freq);
 
     static float dbm2mw(float dbm);
     static float mw2dbm(float mw);
@@ -326,12 +329,11 @@ class DDM {
     float getDDMVcc();
     float getDDMCaseTemperature();
     static void getDSPTemperature();
-    // static void getOtnAlarms();
-    // static void getEthernetAlarms();
     static void get_dsp_ism_status();
 
     void checkCaseTemperature(float temp);
     void checkLaserTemperature(float temp);
+
 
     //EQ Balance
     static constexpr uint16_t MAX_DDM_EQ_NUM = 12;  //array lengh of eq frequency in config-tab

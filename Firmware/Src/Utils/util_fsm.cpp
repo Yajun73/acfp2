@@ -408,7 +408,8 @@ void State_HighPowerUp::enter(void) {
     // imc_cdm_drv.squelch_all(true);
     app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
     soa_dac.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
-
+    soa_dac.aval(sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz));
+    
     imc_abc.service(0x3f);
     task_fsm.point(180);
     //tia shutdown

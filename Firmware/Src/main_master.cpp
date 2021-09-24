@@ -196,6 +196,7 @@ utils::cfpmsa::fsm::State_HighPowerDown utils::cfpmsa::fsm::state_HighPowerDown{
 utils::cfpmsa::fsm::FSM task_fsm;
 
 utils::ctrl::APC apc;
+utils::ctrl::APC_SOA apc_soa;
 
 #if TRACE_TONE_EN   
 utils::ctrl::TraceTone trace_tone;

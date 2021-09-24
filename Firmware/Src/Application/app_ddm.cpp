@@ -275,6 +275,42 @@ float DDM::get_voa_by_target(float x_dbm) {
     return 4.0f;
 }
 
+float DDM::get_voa_by_att(float voa_att) {
+
+    float voa_val = sys_ddm.linear_n(   sys_ddm.ddm_common_inram.txVoa_a,
+                                        sys_ddm.ddm_common_inram.txVoa_v, 
+                                        voa_att, 
+                                        5, 
+                                        5, 
+                                        X_INCREASE);
+    voa_val = voa_val + 0.2;   //add delta?
+    if (voa_val < 0.0f) {
+        voa_val = 0.0f;
+    } else if (voa_val > 7.0f) {
+        voa_val = 7.0f;
+    } 
+    return voa_val;
+}
+
+float DDM::get_soa_by_frequency(float freq) {
+    float soa_val =     ddm_other_inram.soa_fit_coeff_a2 * pow(freq,2)
+                    +   ddm_other_inram.soa_fit_coeff_a1 * pow(freq,1)
+                    +   ddm_other_inram.soa_fit_coeff_a0;
+    soa_val = soa_val/1000.0f;
+    /*
+    if (soa_val < 0.0f) {
+        soa_val = 0.0f;
+    } else if (soa_val > 0.6f) {
+        soa_val = 0.6f;
+    } 
+    */
+
+    if ((soa_val < 0.0f) || (soa_val > 0.6f))  {
+        soa_val = ddm_other_inram.soa_default_current/1000.0f;
+    }
+    return soa_val;
+}
+
 float DDM::getDDMTxPower() {
     app::vio::AIN tx_adc(app::vio::AIN::ID::TX_MPD_DC_ADC);
     float dbm = (float) (ddm_common_inram.txK * tx_adc.dval() + ddm_common_inram.txB);
@@ -1844,6 +1880,7 @@ void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
     rx_voa_turnon_vol = ddm_other_inram.rxvoa_vol[6] ==0xffffffff? 3.3f: ddm_other_inram.rxvoa_vol[6];
     
     los_thres = 5;
+    itla_thz = 193.6f; // default itla freq
     set_host_lane_use_flag();
     txPowerTarget = ddm_other_inram.TxPowerTargetDefault;
     app::msa::MSA::internal_write(0xb410, (int16_t)(txPowerTarget * 100));

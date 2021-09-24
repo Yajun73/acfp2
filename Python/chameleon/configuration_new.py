@@ -181,6 +181,7 @@ DSP_CFG_PARAMETERS = [
     ('default current', 566, 2, '<h', IS_INT, 'SOA', 'mA', 'D51B'),
     ('soa_fit_coeff_A2', 568, 8, '<d', IS_DOUBLE, '', '', 'D51C'),
     ('soa_fit_coeff_A1', 576, 8, '<d', IS_DOUBLE, '', '', 'D520'),
+    ('soa_fit_coeff_A0', 584, 8, '<d', IS_DOUBLE, '', '', 'D524'),
 
 ]
 
