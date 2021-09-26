@@ -153,7 +153,7 @@ uint16_t Canopus_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr) {
                              rspHeader->Info);
 #endif
 #if HAS_LOGGER
-        // logger.log_DSP(argHeader, rspHeader);
+        // logger.log_Canopus_DSP(argHeader, rspHeader);
 #endif
 
         if (rspHeader->Status != 3) {

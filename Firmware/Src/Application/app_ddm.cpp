@@ -1573,7 +1573,7 @@ float DDM::siopCalTotal() {
 #endif
 }
 
-//direction:0 array increase, 1:decrease
+//direction: array_x increase(0), decrease(1)
 template <typename T, typename U>
 T DDM::linear_n(U *x, T *y, U input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
     if(len > max_len) return -1;

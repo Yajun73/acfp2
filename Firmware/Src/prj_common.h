@@ -78,7 +78,7 @@
 #define HAS_TXDIS_INT    1
 #define HAS_LOWPWR_INT    1
 
-
+#define HAS_EFLASH      0
 #if defined(MCU_MAIN)
 #define HAS_LOGGER 0
 #elif defined(MCU_ABC)
@@ -114,9 +114,11 @@ constexpr uint8_t SWAP_TO_B = 2;
 extern uint16_t reset_state;
 
 #if defined(MCU_MAIN)
+#if HAS_EFLASH
 extern utils::rtos::mutex eflash_mutex;
 extern utils::rtos::mutex efelog_mutex;
 extern utils::rtos::mutex elog_mutex;
+#endif
 extern utils::rtos::mutex main_i2c0_mutex;
 extern utils::rtos::mutex main_i2c2_mutex;
 extern utils::rtos::mutex main_spi0_mutex;

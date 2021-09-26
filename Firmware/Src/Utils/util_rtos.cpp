@@ -48,6 +48,7 @@
 #include "ec_dsp.h"
 #include "ec_dsp_canopus.h"
 #include "ec_dsp_deneb.h"
+#include "util_log.h"
 #include "oc_itla.h"
 #include "wrap_s25fl064.h"
 namespace utils {
@@ -78,6 +79,7 @@ void thread::threadStartReleaseMutex(){
     if (a_cfp2::main_spi2_mutex.owner().id() == this_thread::id()) {
         a_cfp2::main_spi2_mutex.reCreate();
     }
+#if HAS_EFLASH
     if (wrap_eflash_mutex_owner_id() == this_thread::id()) {
         wrap_eflash_mutex_reCreate();
     }
@@ -87,12 +89,17 @@ void thread::threadStartReleaseMutex(){
     if (wrap_elog_mutex_owner_id() == this_thread::id()) {
         wrap_elog_mutex_reCreate();
     }
+#endif
 #if ITLA_MUTEX_EN
     if (itla.mutex_.owner().id() == this_thread::id()) {
         itla.mutex_.reCreate();
     }
 #endif
-
+#if HAS_LOGGER
+    if (logger.mutex_.owner().id() == this_thread::id()) {
+        logger.mutex_.reCreate();
+    }
+#endif
 #elif defined(MCU_ABC)
     if (a_cfp2::abc_i2c2_mutex.owner().id() == this_thread::id()) {
         a_cfp2::abc_i2c2_mutex.reCreate();
@@ -101,52 +108,55 @@ void thread::threadStartReleaseMutex(){
 
 }
 
-// void thread::waitThreadReleaseMutex(){
-// // acquires all mutexes before task start
-// // then releases all mutexes preventing recursively acquires in the following actions 
-// #if defined(MCU_MAIN)
-//     if (a_cfp2::main_i2c0_mutex.owner().id() == this_thread::id()) {
-//         a_cfp2::main_i2c0_mutex.acquire(osWaitForever);
-//         a_cfp2::main_i2c0_mutex.release();
-//     }
-//     if (a_cfp2::main_i2c2_mutex.owner().id() == this_thread::id()) {
-//         a_cfp2::main_i2c2_mutex.acquire(osWaitForever);
-//         a_cfp2::main_i2c2_mutex.release();
-//     }
-//     if (a_cfp2::main_spi0_mutex.owner().id() == this_thread::id()) {
-//         a_cfp2::main_spi0_mutex.acquire(osWaitForever);
-//         a_cfp2::main_spi0_mutex.release();
-//     }
-//     if (a_cfp2::main_spi2_mutex.owner().id() == this_thread::id()) {
-//         a_cfp2::main_spi2_mutex.acquire(osWaitForever);
-//         a_cfp2::main_spi2_mutex.release();
-//     }
-//     if (wrap_eflash_mutex_owner_id() == this_thread::id()) {
-//         wrap_eflash_mutexAcquire();
-//         wrap_eflash_mutexRelease();
-//     }
-//     if (wrap_efelog_mutex_owner_id() == this_thread::id()) {
-//         wrap_efelog_mutexAcquire();
-//         wrap_efelog_mutexRelease();
-//     }
-//     if (wrap_elog_mutex_owner_id() == this_thread::id()) {
-//         wrap_elog_mutexAcquire();
-//         wrap_elog_mutexRelease();
-//     }
-// #if ITLA_MUTEX_EN
-//     if (itla.mutex_.owner().id() == this_thread::id()) {
-//         itla.mutex_.acquire(osWaitForever);
-//         itla.mutex_.release();
-//     }
-// #endif
+#if 0
+void thread::waitThreadReleaseMutex(){
+// acquires all mutexes before task start
+// then releases all mutexes preventing recursively acquires in the following actions 
+#if defined(MCU_MAIN)
+    if (a_cfp2::main_i2c0_mutex.owner().id() == this_thread::id()) {
+        a_cfp2::main_i2c0_mutex.acquire(osWaitForever);
+        a_cfp2::main_i2c0_mutex.release();
+    }
+    if (a_cfp2::main_i2c2_mutex.owner().id() == this_thread::id()) {
+        a_cfp2::main_i2c2_mutex.acquire(osWaitForever);
+        a_cfp2::main_i2c2_mutex.release();
+    }
+    if (a_cfp2::main_spi0_mutex.owner().id() == this_thread::id()) {
+        a_cfp2::main_spi0_mutex.acquire(osWaitForever);
+        a_cfp2::main_spi0_mutex.release();
+    }
+    if (a_cfp2::main_spi2_mutex.owner().id() == this_thread::id()) {
+        a_cfp2::main_spi2_mutex.acquire(osWaitForever);
+        a_cfp2::main_spi2_mutex.release();
+    }
+    if (wrap_eflash_mutex_owner_id() == this_thread::id()) {
+        wrap_eflash_mutexAcquire();
+        wrap_eflash_mutexRelease();
+    }
+    if (wrap_efelog_mutex_owner_id() == this_thread::id()) {
+        wrap_efelog_mutexAcquire();
+        wrap_efelog_mutexRelease();
+    }
+    if (wrap_elog_mutex_owner_id() == this_thread::id()) {
+        wrap_elog_mutexAcquire();
+        wrap_elog_mutexRelease();
+    }
+#if ITLA_MUTEX_EN
+    if (itla.mutex_.owner().id() == this_thread::id()) {
+        itla.mutex_.acquire(osWaitForever);
+        itla.mutex_.release();
+    }
+#endif
 
-// #elif defined(MCU_ABC)
-//     if (a_cfp2::abc_i2c2_mutex.owner().id() == this_thread::id()) {
-//         a_cfp2::abc_i2c2_mutex.acquire(osWaitForever);
-//         a_cfp2::abc_i2c2_mutex.release();
-//     }
-// #endif
-// }
+#elif defined(MCU_ABC)
+    if (a_cfp2::abc_i2c2_mutex.owner().id() == this_thread::id()) {
+        a_cfp2::abc_i2c2_mutex.acquire(osWaitForever);
+        a_cfp2::abc_i2c2_mutex.release();
+    }
+#endif
+}
+
+#endif
 
 void mutex::reCreate(){
     osMutexDelete(id_);

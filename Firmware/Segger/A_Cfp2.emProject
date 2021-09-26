@@ -354,6 +354,8 @@
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash.c" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash_cfg.h" />
         <file file_name="../Libs/EasyLogger-2.2.0/easylogger/plugins/flash/elog_flash_port.c" />
+        <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+        <configuration Name="Main Release" build_exclude_from_build="Yes" />
         <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
       </folder>
@@ -371,6 +373,8 @@
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/src/ef_utils.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/port/ef_port.c" />
         <file file_name="../Libs/EasyFlash-4.1.0/easyflash/port/wrap_s25fl064.cpp" />
+        <configuration Name="Main Debug" build_exclude_from_build="Yes" />
+        <configuration Name="Main Release" build_exclude_from_build="Yes" />
         <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
       </folder>

@@ -139,9 +139,9 @@ class S25FL064 {
     // log 
 #if HAS_LOGGER
     static constexpr U32 LOG_DATA_BASE = 0x00780000;
-    static constexpr U32 LOG_DATA_SIZE = 0x8000; // 32k log data in total
-    static constexpr U32 LOG_INDEX_BASE = 0x00788000; // save record_idx
-    static constexpr U32 LOG_BOOT_COUNT = 0x00789000; // save boot count
+    static constexpr U32 LOG_DATA_SIZE = 0x8000;        // 32k log data in total,   8 Sector
+    static constexpr U32 LOG_INDEX_BASE = 0x00788000;   // save _log_index,         1 Sector
+    static constexpr U32 LOG_BOOT_COUNT = 0x00789000;   // save _boot_count,        1 Sector
 #endif
 
     // new Common parameters

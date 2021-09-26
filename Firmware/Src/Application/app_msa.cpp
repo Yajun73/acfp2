@@ -755,7 +755,7 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
     #if HAS_LOGGER
         logger.log_HTP(app::msa::FAULT_DSP_JUN_TEMP, 4, 123.45f);
     #endif        
-        task_fsm.goto_fault();
+        // task_fsm.goto_fault();
     }
 
     if ((val >> 4 & 1) == 1) { // bit 4            
@@ -2738,6 +2738,8 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     ph_yq_dac.aval(sys_ddm.ddm_other_inram.default_ph_yq_dac);
     ph_yp_dac.aval(sys_ddm.ddm_other_inram.default_ph_yp_dac);
 
+    app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
+    soa_dac.aval(sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz));   
     imc_abc.service(0x3f);
     // app::msa::MSA::wait_abc_is_ready(90); // old is 60
     app::msa::MSA::wait_itla_abc_is_ready(90); // old is 60

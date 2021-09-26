@@ -131,7 +131,7 @@ static const osMutexAttr_t GLOBAL_SPI_ATTR = {
 };
 utils::rtos::mutex a_cfp2::main_spi0_mutex{&GLOBAL_SPI_ATTR};
 utils::rtos::mutex a_cfp2::main_spi2_mutex{&GLOBAL_SPI_ATTR};
-
+#if HAS_EFLASH
 static const osMutexAttr_t GLOBAL_EFLASH_ATTR = {
    "EFLASH",                                 // human readable mutex name
    osMutexRecursive | osMutexPrioInherit,  // attr_bits
@@ -153,7 +153,7 @@ static const osMutexAttr_t GLOBAL_ELOG_ATTR = {
    0U                                      // size for control block
 };
 utils::rtos::mutex a_cfp2::elog_mutex{&GLOBAL_ELOG_ATTR};
-
+#endif 
 bd::dsp::LTC3884 ltc3884{i2cm2, a_cfp2::main_i2c2_mutex, 0x60};
 bd::aio::AD527X ad5272{i2cm2, a_cfp2::main_i2c2_mutex, 0x5e, false, 20000.0f};
 

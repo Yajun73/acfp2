@@ -643,7 +643,7 @@ void MZ_Controller_PID::y(F32 out) {
     { /*Method_DMA*/
         if (0 == _ph || 3 == _ph) 
         {
-            fFineStageThresh = 50.0;
+            fFineStageThresh = 100.0;   //50.0
             fFineStepThreshold = 0.001;
             fCoarStepThreshold = 0.0015;
         } 
