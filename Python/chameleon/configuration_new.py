@@ -374,7 +374,8 @@ class ConfigurationNew:
         stream = f.rb(Flash.CFG_FLAGS_ADDR, 1)
         self.download = struct.unpack('B', stream[0x0:0x1])[0]
         self.config = {}  
-        self.loadCommon()   
+        self.loadCommon()
+
         # self.loadOne('200G-QPSK', f.CFG_START_ADDR_200G_QPSK, DSP_CFG_PARAMETERS)
         for row in Flash.availModes:
             self.loadOne(row[0], row[1], DSP_CFG_PARAMETERS)
@@ -416,7 +417,7 @@ class ConfigurationNew:
         f = self.flash
         entryBytesCount = self.getParametersLength(entries)
         print("{},len = {}".format(title, entryBytesCount))
-        self.raw_data = f.rb(startAddr, entryBytesCount)
+        self.raw_data = f.rb_bulk(startAddr, entryBytesCount)
         self.config[title] = {}
         for entry in entries:
             # self.config[title][entry[0]] = struct.unpack(entry[3], self.raw_data[entry[1]:entry[1] + entry[2]])[0]

@@ -199,6 +199,19 @@ class Flash:
             # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
+    def rb_bulk(self, addr, len):
+        data = bytearray()
+        while len > 768: #ddb length: 512, reg[2] ~reg[511]: 510(uint16_t), 1020(uint8_t)(max len)
+            data += self.rb(addr,768)
+            # print(data)
+            addr +=768
+            len -=768
+            print("\rRead data length left ({})... ".format(len), end='', flush=True)
+        if len > 0:
+            data += self.rb(addr, len)
+            print("Read data complete")
+            # print(data)
+        return data
 
     def program(self, addr, data, bw = False):
         while not self._b.ddb_idle():

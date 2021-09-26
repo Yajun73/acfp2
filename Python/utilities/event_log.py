@@ -246,15 +246,15 @@ if __name__ == '__main__':
 
     if arguments.erase:
         print("Erasing Event Log Index Sector ... ", end='', flush=True)
-        f.erase_sector(Flash.LOG_INDEX_BASE // 4096)
+        f.erase_sector(Flash.LOG_INDEX_BASE // Flash.SECTOR_SIZE)
         print('Done.')
         print("Erasing Event Log boot count ... ", end='', flush=True)
-        f.erase_sector(Flash.LOG_BOOT_COUNT // 4096)
+        f.erase_sector(Flash.LOG_BOOT_COUNT // Flash.SECTOR_SIZE)
         print('Done.')
         print("Erasing Event Log Record Sectors ... ", end='', flush=True)
-        sector_number = Flash.LOG_DATA_SIZE // Flash.SECTOR_SIZE  # sector_number = 128
+        sector_number = Flash.LOG_DATA_SIZE // Flash.SECTOR_SIZE  # sector_number = 8
         for i in range(sector_number):
-            f.erase_sector(Flash.LOG_DATA_BASE // 4096 + i)
+            f.erase_sector(Flash.LOG_DATA_BASE // Flash.SECTOR_SIZE + i)
         print('Done.')
         exit(0)
 

@@ -49,39 +49,79 @@ namespace utils {
 namespace log {
 
 #if HAS_LOGGER && defined(MCU_MAIN)
-Recorder::Recorder() : _sem4{1, 1, nullptr} {
-    load();
+const osMutexAttr_t LOGGER_MUTEX_ATTR = {
+    "Logger",                             // human readable mutex name
+    osMutexRecursive | osMutexPrioInherit, // attr_bits
+    NULL,                                  // memory for control block
+    0U                                     // size for control block
+};
+
+Recorder::Recorder() : mutex_ {&LOGGER_MUTEX_ATTR} {
+    load();    
+}
+
+bool Recorder::res_acquire(uint32_t timeout_ms) {
+    osStatus_t mutexStatus;
+    mutexStatus = mutex_.acquire(timeout_ms);
+    return mutexStatus == osOK;
+}
+
+void Recorder::res_release() {
+    mutex_.release();
 }
 
 bool Recorder::load(void) {
-    // find out record_idx
-    uint32_t log_index;
+    // get _log_index and _log_index next save addr
     uint32_t entries[2];
     int i = 0;
-    for (; i < 1023; i++) {
-        s25fl064.hsread(bd::flash::S25FL064::LOG_INDEX_BASE + i * 4, (uint8_t *)entries, 8); // read 2 items each time 
+    for (; i < (INDEX_NUM_1SECTOR-1); i++) {
+        s25fl064.hsread(bd::flash::S25FL064::LOG_INDEX_BASE + i * INDEX_SIZE, (uint8_t *)entries, INDEX_SIZE*2); // read 2 items each time 
         if (0xffffffff == entries[0]) {
-            log_index = 0;
-            log_index_addr = 0;
+            _log_index = 0;
+            _log_index_addr = 0;
             break;
         } else if (0xffffffff == entries[1]) { // the next entry is 0xffffffff indicate that the previous entry is the last one
-            log_index = entries[0];
-            log_index_addr = (i + 1) * 4;
+            _log_index = entries[0] + 1;
+            _log_index_addr = (i + 1) * INDEX_SIZE;
             break;
         }
     }
-    if (1023 <= i) {
-        log_index = entries[1];
-        log_index_addr = 0;
+    if ((INDEX_NUM_1SECTOR-1) <= i) {  //all index in sector is valid
+        _log_index = entries[1] + 1;
+        _log_index_addr = 0;
     }
-    record_idx = log_index;
-
-    s25fl064.read(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&boot_count, 2);
-    boot_count++;
+    //add _boot_count
+    s25fl064.read(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, 2);
+    _boot_count++;
     s25fl064.erase_sector(bd::flash::S25FL064::LOG_BOOT_COUNT / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&boot_count, 2);
+    s25fl064.program(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, 2);
 
     return true;
+}
+
+bool Recorder::log_save(int log_index, event_log_t *log) {
+    return LOG_SIZE == s25fl064.program(    bd::flash::S25FL064::LOG_DATA_BASE 
+                                            + index2sector(log_index) * bd::flash::S25FL064::SECTOR_SIZE 
+                                            + index2offset_in_sector(log_index) * LOG_SIZE,  //sizeof(event_log_t) = 16
+                                            (uint8_t *)log, 
+                                            LOG_SIZE);    //sizeof(event_log_t) = 16
+}
+
+bool Recorder::log_rotate(void) {
+    return s25fl064.erase_sector(   bd::flash::S25FL064::LOG_DATA_BASE / bd::flash::S25FL064::SECTOR_SIZE  
+                                    + index2sector(_log_index));
+}
+
+bool Recorder::log_save_index(void) {
+    if (0 == _log_index_addr) {
+        s25fl064.erase_sector(bd::flash::S25FL064::LOG_INDEX_BASE / bd::flash::S25FL064::SECTOR_SIZE);
+    }
+    bool ret = (INDEX_SIZE == s25fl064.program( bd::flash::S25FL064::LOG_INDEX_BASE 
+                                                + _log_index_addr % bd::flash::S25FL064::SECTOR_SIZE, 
+                                                (uint8_t *)&_log_index, 
+                                                INDEX_SIZE));
+    _log_index_addr = (_log_index_addr + INDEX_SIZE) % bd::flash::S25FL064::SECTOR_SIZE;
+    return ret;
 }
 
 bool Recorder::log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uint32_t timeout) {
@@ -97,23 +137,23 @@ bool Recorder::log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uin
     log.header.level = level;
     log.header.type = type;
     log.header.id = type_id;
-    log.header.boot_count = boot_count;
+    log.header.boot_count = _boot_count;
     log.header.timestamp = timestamp;
     memcpy(&(log.record), info, sizeof(log.record)); // size = 8 bytes
 
-    if (_sem4.acquire(timeout) != osOK) {
-        return false;
+    if (!res_acquire(timeout)) {
+        return NULL;
     }
-    log_save(record_idx, &log);
-    record_idx++;    
-    if (0 == (record_idx % 256)) {
-        log_rotate();
+    log_save(_log_index, &log);
+    log_save_index(); 
+    _log_index++;    
+    if (0 == (_log_index % LOG_NUM_1SECTOR)) {
+        log_rotate(); // new log sector
     }
-    if (record_idx == 0xffffffff) { // for 0xffffffff is used to find out record_idx
-        record_idx = 0;
+    if (_log_index == 0xffffffff) { // for 0xffffffff is used to find out _log_index
+        _log_index = 0;
     }
-    log_save_index();
-    _sem4.release();
+    res_release();
 
     return true;
 }
@@ -154,32 +194,6 @@ bool Recorder::log_LTC(uint8_t cmd, uint16_t count, uint16_t dval, uint8_t is_wr
     log(utils::log::LEVEL_ASSERT, utils::log::TYPE_LTC, cmd, &data, osWaitForever);
 }
 
-// bool Recorder::log_AD5592(uint32_t count, uint16_t cmd, uint8_t is_u59, uint8_t is_write) {
-//     struct {
-//         uint32_t count;
-//         uint16_t cmd;
-//         uint8_t is_u59;
-//         uint8_t is_write;
-//     } info;
-//     info.count = count;
-//     info.cmd = cmd;
-//     info.is_u59 = is_u59;
-//     info.is_write = is_write;
-//     log(utils::log::LEVEL_ASSERT, utils::log::TYPE_AD5592, cmd, &info, osWaitForever);
-// }
-
-// bool Recorder::log_DIO(uint8_t type_id, uint32_t count, uint8_t state, uint8_t is_write) {
-//     struct {
-//         uint32_t count;
-//         uint16_t state;
-//         uint8_t is_write;
-//     } info;
-//     info.count = count;
-//     info.state = state;
-//     info.is_write = is_write;
-//     log(utils::log::LEVEL_ASSERT, utils::log::TYPE_DIO, type_id, &info, osWaitForever);
-// }
-
 bool Recorder::log_OTHER(uint8_t type_id, uint16_t count, uint16_t dval) {
     union {
         uint64_t room;
@@ -194,7 +208,7 @@ bool Recorder::log_OTHER(uint8_t type_id, uint16_t count, uint16_t dval) {
     log(utils::log::LEVEL_ASSERT, utils::log::TYPE_OTHER, type_id, &data, osWaitForever);
 }
 
-bool Recorder::log_DSP(ArgHeader *argHeader, RspHeader *rspHeader) {
+bool Recorder::log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader) {
     struct {
         uint16_t arg_length;
         uint16_t arg_command;
@@ -220,23 +234,32 @@ bool Recorder::log_DSP(ArgHeader *argHeader, RspHeader *rspHeader) {
     }
 }
 
-bool Recorder::log_save(int, event_log_t *log) {
-    return 16 == s25fl064.program(bd::flash::S25FL064::LOG_DATA_BASE + index2sector(record_idx) * 4096 + index2offset_in_sector(record_idx) * 16,
-                                  (uint8_t *)log, 16);
-}
+bool Recorder::log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::deneb::RspHeader *rspHeader) {
+    struct {
+        uint16_t arg_length;
+        uint16_t arg_command;
+        uint16_t rsp_length;
+        uint8_t rsp_status;
+        uint8_t rsp_info;
+    } info;
+    info.arg_length = argHeader->Length;
+    info.arg_command = argHeader->Command;
+    info.rsp_length = rspHeader->Length;
+    info.rsp_status = rspHeader->Status;
+    info.rsp_info = rspHeader->Info;
+    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
 
-bool Recorder::log_rotate(void) {
-    return s25fl064.erase_sector(bd::flash::S25FL064::LOG_DATA_BASE / 4096 + index2sector(record_idx));
-}
-
-bool Recorder::log_save_index(void) {
-    if (0 == log_index_addr) {
-        s25fl064.erase_sector(bd::flash::S25FL064::LOG_INDEX_BASE / 4096);
+    if (rspHeader->Length == 4) { // for the Set API, log the request parameters
+        uint8_t blocks = (argHeader->Length + 7) / 8; // 8 bytes per block
+        uint8_t *ptr = (uint8_t *)argHeader;
+        for (int i = 0; i < blocks; i++) {
+            log(utils::log::LEVEL_ASSERT, utils::log::TYPE_DSP, i + 1, ptr, osWaitForever); // other frames
+            ptr += 8;
+            if (i > 4) break;
+        }
     }
-    bool ret = (4 == s25fl064.program(bd::flash::S25FL064::LOG_INDEX_BASE + log_index_addr % 4096, (uint8_t *)&record_idx, 4));
-    log_index_addr = (log_index_addr + 4) % 4096;
-    return ret;
 }
+
 #endif
 
 } // namespace log
