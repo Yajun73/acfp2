@@ -60,9 +60,14 @@ class Flash:
     NVR3_4_TABLE_START_ADDR = 0x442100 # 0x307100
 
     NVR_FLAGS_ADDR = 0x443000
-    NVR_DATA_CRC = NVR_FLAGS_ADDR + 0   # old is 0x307200
-    NVR_DATA_FLAG = NVR_DATA_CRC + 4    # old is 0x307204
+    NVR_DATA_CRC = NVR_FLAGS_ADDR + 0           # CRC32, 4 BYTE
+    NVR_DATA_FLAG = NVR_DATA_CRC + 4            # 1 BYTE
+    USERNVR_DATA_CRC = NVR_DATA_FLAG + 1        # CRC16, 2 BYTE
+    USERNVR_DATA_LEN = USERNVR_DATA_CRC + 2     # 2 BYTE
+    USERNVR_DATA_FLAG = USERNVR_DATA_LEN + 2    # 1 BYTE
+
     NVR_DLD_FLAG_VAL = 0x5a
+    USERNVR_DLD_FLAG_VAL = 0x6a
 
     VENDOR_NVR_ADDR = 0x444000
     USER_NVR_ADDR = 0x445000
@@ -181,7 +186,7 @@ class Flash:
             # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
-    def rb(self, addr, len):
+    def rb(self, addr, len):  # addr should be n*256
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x03)
@@ -201,15 +206,16 @@ class Flash:
 
     def rb_bulk(self, addr, len):
         data = bytearray()
-        while len > 768: #ddb length: 512, reg[2] ~reg[511]: 510(uint16_t), 1020(uint8_t)(max len)
-            data += self.rb(addr,768)
+        block_size = 3 * self.PAGE_SIZE
+        while len > block_size: #ddb length: 512, reg[2] ~reg[511]: 510(uint16_t), 1020(uint8_t)(max len),768 =3*self.PAGE_SIZE
+            data += self.rb(addr,block_size)
             # print(data)
-            addr +=768
-            len -=768
-            print("\rRead data length left ({})... ".format(len), end='', flush=True)
+            addr +=block_size
+            len -=block_size
+            print("\rRead bulk data length left ({})... ".format(len), end='', flush=True)
         if len > 0:
             data += self.rb(addr, len)
-            print("Read data complete")
+            print("Read bulk data complete")
             # print(data)
         return data
 
@@ -228,6 +234,24 @@ class Flash:
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
+
+    def program_bulk(self, addr, data, bw = False):
+        len_data = len(data)
+        data_send = bytearray()
+        block_size = 3*self.PAGE_SIZE # 768 =3*256
+        # block_size = self.PAGE_SIZE  # test
+        i = 0
+        while len_data > block_size:  # 768 =3*self.PAGE_SIZE
+            data_send = data[block_size*i : block_size*(i+1)]
+            self.program(addr,data_send)
+            addr += block_size
+            len_data -= block_size
+            i +=1
+            print("\rProgram bulk data length left ({})... ".format(len_data), end='', flush=True)
+        if len_data > 0:
+            data_send = data[block_size * i: block_size * i + len_data]
+            self.program(addr, data_send)
+            print("Program bulk data complete")
 
     def program_from_host(self, addr, length, bw = False):
         self._b.mdio_write(0x9c02, 0x04)
@@ -321,17 +345,16 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    # def nvr_crccal_flgaset(self, val):
+    # def nvr_crccal_flgaset(self):
     #     while not self._b.ddb_idle():
     #         pass
-    #     self._b.mdio_write(0x9c03, val)
     #     self._b.mdio_write(0x9c02, 0x0B)
-    #     self._b.mdio_write(0x9c01, 2)
+    #     self._b.mdio_write(0x9c01, 1)
     #     self._b.mdio_write(0x9c00, 0x0f06)
     #     while self._b.ddb_cip():
     #         pass
 
-    def nvr_crccal_flgaset(self):
+    def nvr_dld_flg_set(self):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x0B)
@@ -340,7 +363,22 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    def cfg_table_crccal_flgaset(self):
+    def nvr_crccal_flg_write(self, flag, crc):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0b)
+        self._b.mdio_write(0x9c03, flag)
+        self._b.mdio_write(0x9c04, crc & 0xffff)  # Little endian
+        self._b.mdio_write(0x9c05, (crc >> 16) & 0xffff)
+        self._b.mdio_write(0x9c01, 4)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
+    def nvr_crccal_flg_clear(self):
+        self.nvr_crccal_flg_write(0xff, 0xffffffff)
+
+    def usernvr_dld_flg_set(self):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x0c)
@@ -349,7 +387,22 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    def cfg_new_table_crccal_flgaset(self):
+    def user_nvr_crccal_flg_write(self, flag, len_data, crc16):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0c)
+        self._b.mdio_write(0x9c03, flag)
+        self._b.mdio_write(0x9c04, len_data & 0xffff)   # Little endian
+        self._b.mdio_write(0x9c05, crc16 & 0xffff)      # Little endian
+        self._b.mdio_write(0x9c01, 4)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
+    def user_nvr_crccal_flg_clear(self):
+        self.user_nvr_crccal_flg_write(0xff, 0xff, 0xffffffff)
+
+    def cfg_new_table_crccal_flg_set(self):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x0a)
@@ -357,6 +410,17 @@ class Flash:
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
+
+    def cfg_new_table_crccal_flg_clear(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0a)
+        self._b.mdio_write(0x9c03, 0xff)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
 
     def wren(self):
         self.command(b'\x06')

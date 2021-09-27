@@ -636,23 +636,30 @@ void restore_from_b410(int16_t val) {
 
 /*0x9000 - 0x9100*/
 bool cb_9000(uint16_t val, uint16_t oldVal) {
-    if (!sys_msa.vendorNvrPasswordVerified) {
+    if (!sys_msa.anyNvrPasswordIsVerified()) {
         return false;
     }
-    
-    if ((val >> 1 & 1) == 1) { // bit 1 reload common from flash    
-        sys_ddm.load_cfg_common_to_mcu_ram();
+
+    if ((val >> 6 & 1) == 1) { // bit 6 store other regs to flash    
+        sys_msa.save_user_nvr();
     }
-    if ((val >> 2 & 1) == 1) { // bit 2 store common regs to flash    
-        sys_ddm.store_cfg_common_to_exflash();
+    if ((val >> 5 & 1) == 1) { // bit 5 reload usernvr regs from flash    
+        sys_msa.restore_user_nvr();
+    }
+
+    if ((val >> 4 & 1) == 1) { // bit 4 store other regs to flash    
+        sys_ddm.store_cfg_other_to_exflash();
     }
     if ((val >> 3 & 1) == 1) { // bit 3 reload other from flash    
         sys_ddm.load_cfg_other_to_mcu_ram();
     }
-    if ((val >> 4 & 1) == 1) { // bit 4 store other regs to flash    
-        sys_ddm.store_cfg_other_to_exflash();
+    if ((val >> 2 & 1) == 1) { // bit 2 store common regs to flash    
+        sys_ddm.store_cfg_common_to_exflash();
     }
-    MSA::internal_write(0x9000, sys_msa.vendorNvrPasswordVerified << 0);
+    if ((val >> 1 & 1) == 1) { // bit 1 reload common from flash    
+        sys_ddm.load_cfg_common_to_mcu_ram();
+    }
+    MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
     return true;
 }
 
@@ -2890,7 +2897,7 @@ uint16_t MSA::_vendor_0x9800[VENDOR_0x9800_SIZE] __attribute__((section(".state_
 
 uint8_t MSA::_v807f __attribute__((section(".state_hitless")));
 uint8_t MSA::_v81ff __attribute__((section(".state_hitless")));
-uint16_t MSA::_v9f02 = 0;
+// uint16_t MSA::_v9f02 = 0;
 
 MSA::MSA() {
     // _cfp_nvr_ptr = (uint8_t *)0x3E000;
@@ -2922,95 +2929,55 @@ void MSA::regs_init() {
     // internal_bits_write(0x9008, 0b111, 0b111);
     internal_write_bit(0x9008, 0, 1);
 
-    if (!is_hitless) {
-        // for the registers which has no relational config item
-        internal_write(0xb00b, pmInterval << 4); // bit13 TX FEC, BIT12 RX FEC, BIT4-9 PM INTERVAL
+    // for the registers which has no relational config item
+    internal_write(0xb00b, pmInterval << 4); // bit13 TX FEC, BIT12 RX FEC, BIT4-9 PM INTERVAL
 
-        internal_write(0xb007, 0x0001);
-        internal_write(0xb008, 0x0003);
-        internal_write(0xb009, 0x0002);
-        internal_write(0xb00a, 0x0001);
-        internal_write(0xb011, 0x0200);
-        internal_write(0xb012, 0x0200);
-        sys_msa.theB011ValOld = 0x0200;
-        sys_msa.theB012ValOld = 0x0200;
-        sys_msa.theB014ValOld = 0;
-        sys_msa.the9F02ValOld = 0;
-        internal_write(0xb028, 0x006a);
-        internal_write(0xb029, 0xa7f8);
-        internal_write(0xb02a, 0x0062);
-        internal_write(0xb02b, 0x0fff);
-        internal_write(0xb02c, 0x00ff);
-        internal_write(0xb04d, 2 << 8); // MDIO upgrade ready time = 2 * 5 seconds
+    internal_write(0xb007, 0x0001);
+    internal_write(0xb008, 0x0003);
+    internal_write(0xb009, 0x0002);
+    internal_write(0xb00a, 0x0001);
+    internal_write(0xb011, 0x0200);
+    internal_write(0xb012, 0x0200);
+    sys_msa.theB011ValOld = 0x0200;
+    sys_msa.theB012ValOld = 0x0200;
+    sys_msa.theB014ValOld = 0;
+    internal_write(0xb028, 0x006a);
+    internal_write(0xb029, 0xa7f8);
+    internal_write(0xb02a, 0x0062);
+    internal_write(0xb02b, 0x0fff);
+    internal_write(0xb02c, 0x00ff);
+    internal_write(0xb04d, 2 << 8); // MDIO upgrade ready time = 2 * 5 seconds
 
-        for (i = 0; i < 16; i++) {
-            internal_write(0xb1e0 + i, 0xffff);
-        }
-        for (i = 0; i < 16; i++) {
-            internal_write(0xb1f0 + i, 0xffff);
-        }
-        for (i = 0; i < 16; i++) {
-            internal_write(0xb200 + i, 0xe0dc);
-        }
-
-        val = MSA::get_grid_by_nvr() << 13 | 1; // 0xA001
-        for (i = 0; i < 16; i++) {
-            internal_write(0xb400 + i, val); // TX Channel Control, default A001, 6.25G CH=1 190.7125THz
-            internal_write(0xb420 + i, val); // RX Channel Control, same as TX
-        }
-        for (i = 0; i < 16; i++) {
-            internal_write(0xb620 + i, 0x0001);
-        }
-
-        val = 0;
-        mcu::gpio::Pin tx_dis(mcu::gpio::ID::TX_DIS);
-        if (mcu::gpio::State::HIGH == tx_dis.state()) {
-            val |= 1 << 5;
-        }
-        mcu::gpio::Pin low_pwr(mcu::gpio::ID::LOW_PWR_MAIN);
-        if (mcu::gpio::State::HIGH == low_pwr.state()) {
-            val |= 1 << 4;
-        }
-        internal_write(0xb010, val);
-        
-    } else {
-        internal_write(0xB051, 0);
-        if (0 == read(0x9078))
-            internal_write(0x9078, 0x1818);
-        if (0 == read(0x9079))
-            internal_write(0x9079, 0x1818);
-        if (0 == read(0x907e))
-            internal_write(0x907e, 0x0505);
-        if (0 == read(0x907f))
-            internal_write(0x907f, 0x0505);
+    for (i = 0; i < 16; i++) {
+        internal_write(0xb1e0 + i, 0xffff);
+    }
+    for (i = 0; i < 16; i++) {
+        internal_write(0xb1f0 + i, 0xffff);
+    }
+    for (i = 0; i < 16; i++) {
+        internal_write(0xb200 + i, 0xe0dc);
     }
 
-    internal_write(0x9216, uint16_t(100 * 256));  // DSP temperature high fault threshold      
-    internal_write(0x9217, uint16_t(98 * 256));  // DSP temperature high alarm threshold      
-    internal_write(0x9218, uint16_t(95 * 256));  // DSP temperature high warning threshold      
-    internal_write(0x9219, uint16_t(0 * 256));  // DSP temperature low warning threshold      
-    internal_write(0x921A, uint16_t(-3 * 256));  // DSP temperature low alarm threshold      
-    internal_write(0x921B, uint16_t(-5 * 256));  // DSP temperature low fault threshold      
-    internal_write(0x921C, uint16_t(82 * 256));  // DSP temperature high fault threshold      
-    internal_write(0x921D, uint16_t(80 * 256));  // DSP temperature high alarm threshold      
-    internal_write(0x921E, uint16_t(75 * 256));  // DSP temperature high warning threshold      
-    internal_write(0x921F, uint16_t(-5 * 256));  // DSP temperature low warning threshold      
-    internal_write(0x9220, uint16_t(-10 * 256));  // DSP temperature low alarm threshold      
-    internal_write(0x9221, uint16_t(-12 * 256));  // DSP temperature low fault threshold   
+    val = MSA::get_grid_by_nvr() << 13 | 1; // 0xA001
+    for (i = 0; i < 16; i++) {
+        internal_write(0xb400 + i, val); // TX Channel Control, default A001, 6.25G CH=1 190.7125THz
+        internal_write(0xb420 + i, val); // RX Channel Control, same as TX
+    }
+    for (i = 0; i < 16; i++) {
+        internal_write(0xb620 + i, 0x0001);
+    }
 
-#if 0
-    MSA::internal_write_uint32(0x9052, utils::version::Active_version(), pdBIG_ENDIAN); // 0x9052, 0x9053
-    MSA::internal_write_uint32(0x9054, utils::version::Inactive_version(), pdBIG_ENDIAN); // 0x9054, 0x9055   
-
-    uint8_t image_A_build = utils::version::image_A_version() >> 0 & 0xff;
-    uint8_t image_B_build = utils::version::image_B_version() >> 0 & 0xff;
-    internal_write(0x905E, image_B_build << 8 | image_A_build);
-
-    MSA::internal_write_uint32(0x9056, utils::version::image_A_version(), pdBIG_ENDIAN); // 0x9056, 0x9057
-    MSA::internal_write_uint32(0x9058, utils::version::image_B_version(), pdBIG_ENDIAN); // 0x9058, 0x9059   
-#endif
-
-    // refresh_b051();
+    val = 0;
+    mcu::gpio::Pin tx_dis(mcu::gpio::ID::TX_DIS);
+    if (mcu::gpio::State::HIGH == tx_dis.state()) {
+        val |= 1 << 5;
+    }
+    mcu::gpio::Pin low_pwr(mcu::gpio::ID::LOW_PWR_MAIN);
+    if (mcu::gpio::State::HIGH == low_pwr.state()) {
+        val |= 1 << 4;
+    }
+    internal_write(0xb010, val);
+        
 }
 
 /*****        Firmware Upgrade   Design     *****/
@@ -4002,11 +3969,7 @@ void MSA::word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
             _vendor_private[addr - VENDOR_PRIVATE_BASEADDR] = val;
             break;
         case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
-            if (addr == 0x9f02) {
-                _v9f02 = val;
-            } else {
-                _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] = val;
-            }
+            _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] = val;
             break;
         case REG_TYPE::VENDOR_0x9600 /* value */:
             _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR] = val;
@@ -4115,20 +4078,13 @@ void MSA::writeProcess(uint16_t addr, uint16_t val) {
             );           // mask bit which can not be write ;
         break;
     case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
-        if (addr == 0x9f02) {
-            _v9f02 = val;
-        } else {
-            if (addr == 0x9270 || addr == 0x9271) { // RW
-                regMask = 0x0000; 
-            } else {
-                regMask = 0xffff; // 0x9200 - 9400 is RO except 0x9270/9271
-            }
-            finalVal = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] =
-                ((val & (~regMask)) // get RW bit
-                | (_ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] &
-                    regMask) // mask RO bit
-                );           // mask bit which can not be write ;
-        }
+        regMask = 0xffff; // 0x9200 - 9400 is RO
+        finalVal = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] =
+            ((val & (~regMask)) // get RW bit
+            | (_ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] &
+                regMask) // mask RO bit
+            );           // mask bit which can not be write ;
+
         break;
     case REG_TYPE::VENDOR_0x9600 /* value */:
         regMask = addr<VENDOR_0x9600_BUFF_ADDR? 0x0000: 0xffff; 
@@ -4253,10 +4209,10 @@ uint16_t MSA::read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no c
             }
             break;
         case REG_TYPE::USER_NVR /* value */:
-            ret = sys_msa.userNvrPasswordVerified ? _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0;
+            ret = _user_nvr[addr - CFP_USER_NVR_BASEADDR];
             break;
         case REG_TYPE::VENDOR_NVR /* value */:
-            ret = sys_msa.anyNvrPasswordIsVerified() ? _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR] : 0;
+            ret = _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR];
             break;
         case REG_TYPE::MODULE_VR1 /* value */:
             ret = _module_vr1[addr - MODULE_VR1_BASEADDR]; // if (addr >= 0xB000 && addr <= 0xB003)
@@ -4283,11 +4239,7 @@ uint16_t MSA::read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no c
             ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
             break;
         case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
-            if (addr == 0x9f02) {
-                ret = _v9f02;
-            } else {
-                ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
-            }
+            ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
             break;
         case REG_TYPE::VENDOR_0x9600 /* value */:
             ret = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];
@@ -4363,7 +4315,7 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         }
         break;
     case REG_TYPE::USER_NVR /* value */:
-        ret = sys_msa.userNvrPasswordVerified ? _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0xffff;
+        ret = sys_msa.anyNvrPasswordIsVerified() ?  _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0xffff;
         break;
     case REG_TYPE::VENDOR_NVR /* value */:
         ret = sys_msa.anyNvrPasswordIsVerified() ? _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR] : 0xffff;
@@ -4422,33 +4374,11 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             return utils::version::image_B_version() & 0xffff;
         } else
 #endif        
-        // if (0x9070 == addr) {
-        //     sys_msa.multi_word_flag(ID_9070, true);
-        // } else if (0x9071 == addr) {
-        //     sys_msa.multi_word_flag(ID_9070, false);
-        // } else if (0x9050 == addr) {
-        //     sys_msa.multi_word_flag(ID_9050, true);
-        // } else if (0x9051 == addr) {
-        //     sys_msa.multi_word_flag(ID_9050, false);
-        // }
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;
     case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
-        // if (0x9292 == addr) {
-        //     sys_msa.multi_word_flag(ID_9292, true);
-        // } else if (0x9293 == addr) {
-        //     sys_msa.multi_word_flag(ID_9292, false);
-        // } else if (0x9294 == addr) {
-        //     sys_msa.multi_word_flag(ID_9294, true);
-        // } else if (0x9295 == addr) {
-        //     sys_msa.multi_word_flag(ID_9294, false);
-        // }
-        if (0x9f02 == addr) {
-            ret = _v9f02;
-        } else {        
-            ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
-        }
+        ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
         break;
     case REG_TYPE::VENDOR_0x9600 /* value */:
         ret = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];

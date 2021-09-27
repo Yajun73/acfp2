@@ -692,7 +692,6 @@ void State_HighPowerDown::enter(void) {
     sys_msa.theB011ValOld = 0x0200;
     sys_msa.theB012ValOld = 0x0200;
     sys_msa.theB014ValOld = 0;
-    sys_msa.the9F02ValOld = 0;
 
     fsmp_->to_state(&state_LowPower);
 }

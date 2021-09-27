@@ -12,6 +12,7 @@ python upgrade-fw.py -b ../../Release/0x01020102/MERGE_0x01020102_o_dsp.bin -p C
 python upgrade-fw.py --copy -p COM3
 python upgrade-fw.py --nvr NVR-chameleon.xlsx -p COM3
 python upgrade-fw.py -nvr ../../Release/NVR/A1219610055-NVR-template.xlsx -p COM13
+python upgrade-fw.py -usernvr ../../Release/NVR/A0219620002-NVR-2021-09-26-13-48-21.xlsx -p COM3
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/module-config-template.xlsx -p COM13
 python upgrade-fw.py --cfg ../../Release/CFG/A0921700001aCFP2_ConfigTab_2021-09-19_230415.xlsx -p COM3
@@ -258,16 +259,41 @@ if __name__ == '__main__':
                         action='store',
                         default = False,
                         help='download Config table')
+    parser.add_argument('--clearcfg',
+                        action='store_true',
+                        default = False,
+                        help='Clear new config talbe')
+    parser.add_argument('--exportcfg',
+                        action='store',
+                        default = False,
+                        help='Export new config talbe to PC')
     parser.add_argument('-nvr',
                         '--nvr',
                         action='store',
                         default = False,
                         help='download NVR table')
-    # parser.add_argument('-oldcfg',
-    #                     '--oldconfig',
-    #                     action='store',
-    #                     default = False,
-    #                     help='download the old config table')
+    parser.add_argument('--clearnvr',
+                        action='store_true',
+                        default = False,
+                        help='Clear NVR talbe')
+    parser.add_argument('-usernvr',
+                        '--usernvr',
+                        action='store',
+                        default = False,
+                        help='download usernvr table')
+    parser.add_argument('--clearusernvr',
+                        action='store_true',
+                        default = False,
+                        help='Clear usernvr talbe')
+    parser.add_argument('-allnvr',
+                        '--allnvr',
+                        action='store',
+                        default = False,
+                        help='download allnvr table')
+    parser.add_argument('--clear_allnvr',
+                        action='store_true',
+                        default = False,
+                        help='Clear allnvr talbe')
     parser.add_argument('-r',
                         '--release',
                         action='store',
@@ -293,22 +319,11 @@ if __name__ == '__main__':
                         action='store_true',
                         default = False,
                         help='display current image key')    
-    parser.add_argument('--clearcfg',
-                        action='store_true',
-                        default = False,
-                        help='Clear new config talbe')
-    parser.add_argument('--clearnvr',
-                        action='store_true',
-                        default = False,
-                        help='Clear NVR talbe')
     parser.add_argument('--eraseimageb',
                         action='store_true',
                         default = False,
                         help='Erase Image B')
-    parser.add_argument('--exportcfg',
-                        action='store',
-                        default = False,
-                        help='Export new config talbe to PC')
+
 
     arguments = parser.parse_args()
 
@@ -543,139 +558,6 @@ if __name__ == '__main__':
         print('Upgrade done, time: {:.3f} s'.format(time.time() - epoch))        
         sys.exit(0)
 
-    # if arguments.oldconfig:
-    #     from openpyxl import load_workbook     
-    #     print('------- clear dual config table -------')      
-    #     flash.erase_sector_16k(Flash.CFG_START_ADDR_COMMON)           
-    #     print('-------download old config table-------')
-    #     print(arguments.oldconfig)        
-    #     filename = arguments.oldconfig        
-    #     wb = load_workbook(filename, data_only=True)
-    #     # DSP sheet Start
-    #     sheet_name = wb['DSP']
-    #     dspSrcDatas = []
-    #     for i in sheet_name['E']:
-    #         if(None != i.value):
-    #             dspSrcDatas.append(i.value)
-
-    #     dspByteCounts = []
-    #     for i in sheet_name['C']:
-    #         if(None != i.value):
-    #             dspByteCounts.append(i.value)
-
-    #     if len(dspSrcDatas) != len(dspByteCounts):
-    #         print("DSP byte length error!\r\n")
-    #         sys.exit(1)
-
-    #     dspDataStream = []
-    #     i = 0
-    #     length = len(dspSrcDatas)
-    #     while i < length:
-    #         data = int(dspSrcDatas[i])
-    #         if data < 0:
-    #             data = 256**dspByteCounts[i] + data  # completment buma
-
-    #         byteNum = 0
-    #         while byteNum < dspByteCounts[i]:
-    #             dspDataStream.append((data >> (byteNum*8))
-    #                                  & 0xFF)  # little endian
-    #             byteNum += 1
-    #         i += 1
-    #     print("dspDataStream: ", dspDataStream, )
-    #     print("dspDataStream len = ", len(dspDataStream))
-    #     i = 0
-    #     total = 0
-    #     while i < length:
-    #         total += dspByteCounts[i]
-    #         i += 1
-    #     #print("total len")
-    #     #print(total)
-    #     # DSP sheet End
-
-    #     # DAC Sheet Start
-    #     sheet_name = wb['DAC']
-    #     dacArr = []
-    #     target_sheetRow = sheet_name['E']
-    #     for i in target_sheetRow:
-    #         if (None != i.value) and ('Translate Val' != i.value):
-    #             dacArr.append(int(i.value))
-    #     dacStream = []
-    #     length = len(dacArr)
-    #     j = 0
-    #     while j < length:
-    #         dacStream.append(dacArr[j] & 0xFF)  # little endian
-    #         dacStream.append((dacArr[j] >> 8) & 0xFF)
-    #         j += 1
-    #     print("dacStream", dacStream)
-    #     print("dacStream len=", len(dacStream))
-
-    #     # DDM Sheet Start----------------------------------------------------------
-    #     pdata = pd.read_excel(filename, sheet_name="DDM", usecols=[1, 3])
-    #     pdata = pdata.dropna(how='any')
-    #     ddmStream = []
-    #     for index, row in pdata.iterrows():
-    #         # print('bytes=', row[0], 'value=', row[1])
-    #         bytes_count = int(row[0])
-    #         value = int(row[1])
-    #         if value < 0:
-    #             value = 256**bytes_count + value  # completment buma
-
-    #         byteNum = 0
-    #         while byteNum < bytes_count:
-    #             ddmStream.append((value >> (byteNum*8))
-    #                              & 0xFF)  # little endian
-    #             byteNum += 1
-
-    #     print("ddmStream: ", ddmStream)
-    #     print("ddmStream len = ", len(ddmStream))
-    #     # DDM Sheet end-------------------------------------------------------------
-        
-    #     #begin download
-    #     CFG_TABLE_START_ADDR = 0x300000
-    #     PAGE_SIZE = 256
-    #     stream = dspDataStream + dacStream + ddmStream
-    #     totalLen = len(stream)
-    #     flash = Flash(broker)
-    #     i = 0
-    #     while i < 4:
-    #         flash.erase_sector(
-    #             int(CFG_TABLE_START_ADDR / flash.SECTOR_SIZE) + i)
-    #         i += 1
-
-    #     addr = CFG_TABLE_START_ADDR
-    #     i = 0
-    #     while totalLen >= PAGE_SIZE:
-    #         sendStream = stream[i*PAGE_SIZE:(i+1)*PAGE_SIZE]
-    #         print("sendStream\r\n")
-    #         print(sendStream)
-    #         flash.program(addr, sendStream)
-    #         i += 1
-    #         totalLen -= PAGE_SIZE
-    #         addr += PAGE_SIZE
-    #         print("totalLen left %d\r\n" % totalLen)
-
-    #     if totalLen > 0:
-    #         sendStream = stream[i*PAGE_SIZE:(i*PAGE_SIZE + totalLen)]
-    #         print("sendStream\r\n")
-    #         print(sendStream)
-    #         flash.program(addr, sendStream)
-    #         print("final send %d\r\n" % totalLen)
-
-    #     print("write download flag to flash")
-    #     flash.cfg_table_crccal_flgaset()
-
-    #     print("Download config table completely.\r\n")
-    #     print('Programming Time: {:.3f} s'.format(time.time() - epoch))
-    #     sys.exit(0)
-        
-    # if arguments.cfg:
-    #     from chameleon.common import downloadConfigFile
-    #     print('------- download config table -------')
-    #     print(arguments.cfg)
-    #     downloadConfigFile(flash, arguments.cfg)
-    #     print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
-    #     sys.exit(0)
-
     if arguments.cfg:
         from chameleon.common import downloadNewConfigFile
         print('------- download config table -------')
@@ -684,11 +566,29 @@ if __name__ == '__main__':
         print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
+    if arguments.clearcfg:
+        print('------- clear config table -------')
+        flash.cfg_new_table_crccal_flg_clear()
+        flash.erase_sector_4k(Flash.CFG_ADDR_COMMON)
+        for row in Flash.availModes:
+            flash.erase_sector_4k(row[1])
+            print('clear', row[0], hex(row[1]), 'OK')
+        print('Clear config table: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+
+    if arguments.exportcfg:
+        from chameleon.configuration_new import ConfigurationNew
+        print(arguments.exportcfg)
+        cfg = ConfigurationNew(broker)
+        cfg.export(arguments.exportcfg)
+        print('export config table: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+
     if arguments.nvr:
-        from chameleon.common import downloadNVRFile        
+        from chameleon.common import downloadNVRFile
         print('------- download nvr table -------')
         print(arguments.nvr)
-        downloadNVRFile(flash, arguments.nvr)  
+        downloadNVRFile(flash, arguments.nvr)
         print('Download NVR table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
@@ -699,6 +599,34 @@ if __name__ == '__main__':
         print('Clear  Module NVR table: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
+    if arguments.usernvr:
+        from chameleon.common import downloadUserNVRFile
+        print('------- download usernvr table -------')
+        print(arguments.usernvr)
+        downloadUserNVRFile(flash, arguments.usernvr)
+        print('Download User-NVR table completely Time: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+
+    if arguments.clearusernvr:
+        from chameleon.common import eraseUserNVR
+        print('------- clear Module NVR table -------')
+        eraseUserNVR(flash)
+        print('Clear  Module NVR table: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+    if arguments.allnvr:
+        from chameleon.common import downloadAllNVRFile
+        print('------- download All(Module+User) table -------')
+        print(arguments.allnvr)
+        downloadAllNVRFile(flash, arguments.allnvr)
+        print('Download All(Module+User) NVR table completely Time: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+    if arguments.clear_allnvr:
+        from chameleon.common import eraseAllNVR
+        print('------- clear All(Module+User) NVR table -------')
+        eraseAllNVR(flash)
+        print('Clear All(Module+User) NVR table: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+
     if arguments.eraseimageb:        
         # print('------- mass erase image B -------')    
         # flash.mem_mass_erase_bank_b() 
@@ -707,34 +635,6 @@ if __name__ == '__main__':
         flash.mem_page_erase_bank_b() 
         imc.mem_page_erase_bank_b() 
         print('Erase image B: {:.3f} s'.format(time.time() - epoch))
-        sys.exit(0)
-
-    if arguments.clearcfg:        
-        from chameleon.common import downloadConfigFile        
-        print('------- clear config table -------')      
-        # flash.erase_sector_16k(Flash.CFG_START_ADDR_COMMON)
-        # flash.erase_sector_16k(Flash.CFG_START_ADDR_200G_QPSK)
-        # flash.erase_sector_16k(Flash.CFG_START_ADDR_16QAM_PS)
-        flash.erase_sector_4k(Flash.CFG_ADDR_COMMON)
-        for row in Flash.availModes:
-            flash.erase_sector_4k(row[1])        
-            print('clear', row[0], hex(row[1]), 'OK')            
-        print('Clear config table: {:.3f} s'.format(time.time() - epoch))
-        sys.exit(0)
-
-    # if arguments.exportcfg:
-    #     print(arguments.exportcfg)
-    #     cfg = Configuration(broker)
-    #     cfg.export(arguments.exportcfg)
-    #     print('export config table: {:.3f} s'.format(time.time() - epoch))
-    #     sys.exit(0)
-
-    if arguments.exportcfg:
-        from chameleon.configuration_new import ConfigurationNew
-        print(arguments.exportcfg)
-        cfg = ConfigurationNew(broker)
-        cfg.export(arguments.exportcfg)
-        print('export config table: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
     if arguments.keyinfo:

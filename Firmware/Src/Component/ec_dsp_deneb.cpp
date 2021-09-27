@@ -551,7 +551,6 @@ uint8_t Deneb_DSP::step_config_dsp() {
     // app::msa::cb_B011_func(sys_msa.read(0xB011), sys_msa.theB011ValOld);
     // app::msa::cb_B012_func(sys_msa.read(0xB012), sys_msa.theB012ValOld);
     // app::msa::cb_B014_func(sys_msa.read(0xB014), sys_msa.theB014ValOld);
-    // app::msa::cb_9F02_func(sys_msa.read(0x9F02), sys_msa.the9F02ValOld);
 
     state(8);
     return 0;

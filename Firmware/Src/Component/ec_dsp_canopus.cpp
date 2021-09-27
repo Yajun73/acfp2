@@ -495,6 +495,8 @@ uint8_t Canopus_DSP::step_config_dsp() {
     if (sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
         protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
     }
+    // PCS_MODE
+    // CDRANGE
     if(1 == sys_ddm.ddm_other_inram.ltx_osr) {
         uint8_t lane;
         for (lane = 0; lane < 4; lane++) {
@@ -552,7 +554,6 @@ uint8_t Canopus_DSP::step_config_dsp() {
     // app::msa::cb_B011_func(sys_msa.read(0xB011), sys_msa.theB011ValOld);
     // app::msa::cb_B012_func(sys_msa.read(0xB012), sys_msa.theB012ValOld);
     // app::msa::cb_B014_func(sys_msa.read(0xB014), sys_msa.theB014ValOld);
-    // app::msa::cb_9F02_func(sys_msa.read(0x9F02), sys_msa.the9F02ValOld);
 
     state(8);
     return 0;

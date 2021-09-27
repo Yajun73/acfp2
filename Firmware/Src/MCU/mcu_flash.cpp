@@ -95,7 +95,8 @@ void FLASH::write_64Bits_with_check(unsigned long lAddr, uint64_t udData) {
     } while (read_data != udData);
 }
 
-void FLASH::erase_standby() {
+// erase standby flash fw code and key1/2
+void FLASH::erase_standby() { 
     for (int i = 0; i < FW_CODE_PAGE_NUM; i++) {  // erase standby flash fw code, total 60pages, 480 Kbytes
         page_erase(INACTIVE_IMAGE_BASE + i * PAGE_SIZE);
     }
@@ -105,8 +106,9 @@ void FLASH::erase_standby() {
     // page_erase(INACTIVE_LAST_3rd_PAGE_ADDRESS);  //erase the third page from end   
 }
 
+// erase the whole inactive image, including code + last 4 pages
 void FLASH::erase_standby_all() {
-    mass_erase(1);  // erase the whole inactive image, including code + last 4 pages
+    mass_erase(1);  
     b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out  
 }
 
@@ -169,36 +171,6 @@ void FLASH::b1_Kernel_dld_timeout_write(uint32_t timeout){
         write_64Bits(B1_KERNEL_DLD_TIMEOUT_ADDR, timeout);
     }
 }
-
-// //No used, erase and write k1 of inactive image
-// void FLASH::k1b1_write(uint32_t val) {
-//     uint32_t k2b1temp =  *((uint32_t *)(K2B1_ADDR));
-//     page_erase(B1_KEYS_PAGE_ADDR);
-//     write_64Bits(K1B1_ADDR, val);
-//     write_64Bits(K2B1_ADDR, k2b1temp);
-// }
-// //No used, erase and write k2 of inactive image
-// void FLASH::k2b1_write(uint32_t val) {
-//     uint32_t k1b1temp = *((uint32_t *)(K1B1_ADDR));
-//     page_erase(B1_KEYS_PAGE_ADDR);
-//     write_64Bits(K1B1_ADDR, k1b1temp);
-//     write_64Bits(K2B1_ADDR, val);
-// }
-// //Commit, executed only when k2b0Val =0xffffffff(after trial run)
-// void FLASH::k2b0_write(uint32_t val) { 
-//     uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
-//     if (k2b0Val != 0xffffffff) {
-//         return;
-//     }
-//     write_64Bits(K2B0_ADDR, val); 
-// }
-
-// //Trial Run, erase and write k1,k2 of inactive image
-// void FLASH::keys_b1_write(uint32_t k1b1temp, uint32_t k2b1temp) {
-//     page_erase(B1_KEYS_PAGE_ADDR);
-//     write_64Bits(K1B1_ADDR, k1b1temp);
-//     write_64Bits(K2B1_ADDR, k2b1temp);
-// }
 
 //keys init while first downloaded
 uint8_t FLASH::keys_init_first_downloaded(bool force) {
@@ -289,56 +261,6 @@ void FLASH::write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint
     //     b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
     // }
 }
-
-// bool FLASH::current_is_trial_run() {
-//     return 0xFFFFFFFF == *(uint32_t *)K2B0_ADDR;
-// }
-
-// //Set trial run flag in flash
-// void FLASH::trial_run_first_flag_set(){
-//     write_flash_page_item(INACTIVE_LAST_3rd_PAGE_ADDRESS,
-//                             (uint8_t)(PAGE_L3rd_ID::IMAGE_TRIAL),
-//                             TRIAL_RUN_FLAG_VALUE,
-//                             (uint8_t)(PAGE_L3rd_ID::ID_MAX)); 
-// }
-// bool FLASH::trial_run_first_flag_get(){
-//     return TRIAL_RUN_FLAG_VALUE == *(uint32_t *)(TRIAL_RUN_FIRST_FLAG);
-// }
-// //block1, inactive block, fw info(length, crc32)
-// bool FLASH::inActive_fw_info_write(uint32_t length, uint32_t crcVal){
-//     page_erase(INACTIVE_LAST_2nd_PAGE_ADDRESS);
-//     write_64Bits(INACTIVE_IMAGE_SIZE_ADDRESS, length);
-//     write_64Bits(INACTIVE_IMAGE_CRC32_ADDRESS, crcVal);
-
-//     uint32_t inActiveLen = *((uint32_t *)(INACTIVE_IMAGE_SIZE_ADDRESS));
-//     uint32_t inActiveCrc = *((uint32_t *)(INACTIVE_IMAGE_CRC32_ADDRESS));
-
-//     if((inActiveLen == length) && (inActiveCrc == crcVal)){
-//         return true;
-//     }else{
-//         return false;
-//     }
-// }
-
-// bool FLASH::inactive_image_crc_check(){
-//     uint32_t inActiveCrc = *((uint32_t *)(INACTIVE_IMAGE_CRC32_ADDRESS));
-//     uint32_t inActiveLen = *((uint32_t *)(INACTIVE_IMAGE_SIZE_ADDRESS));
-//     if(inActiveCrc != checksum_crc32(INACTIVE_IMAGE_BASE,inActiveLen,128)){
-//         return false;//return error
-//     }
-//     return true;
-// }
-
-// void FLASH::write_no_hitless_flag(uint8_t image_num) { // force_no_hitless
-//     if (0 == image_num || 1 == image_num) {        
-//         uint32_t image_offset = INACTIVE_IMAGE_BASE * image_num;
-//         write_flash_page_item(ACTIVE_LAST_2nd_PAGE_ADDRESS + image_offset,(uint8_t)(PAGE_L2nd_ID::NO_HITLESS_FLAG),NO_HITLESS_FLAG_VALUE,(uint8_t)(PAGE_L2nd_ID::ID_MAX));
-//     }
-// }
-
-// bool FLASH::active_no_hitless_flag_check() {  // is_active_no_hitless(), no_hitless_flag
-//     return NO_HITLESS_FLAG_VALUE == *(uint32_t *)(ACTIVE_NO_HITLESS_FLAG_ADDRESS);
-// }
 
 void FLASH::image_size(IMAGE_NO image_num, uint32_t val){
     if(image_num == image_running_at()){

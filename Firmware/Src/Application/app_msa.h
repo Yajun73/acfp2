@@ -819,10 +819,6 @@ class MSA {
         return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnAlrm);
     }
 
-    // static inline bool ENABLEE_UPGRADE_OLD_FORMAT() {
-    //     return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_RSVD6);
-    // }
-
     static inline bool DISABLE_ETHERNET_ALARMS() {
         return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthAlrm);
     }
@@ -851,10 +847,6 @@ class MSA {
         return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDmaAbc); 
     }
 
-    // constexpr static int ID_9070 = 0;
-    // constexpr static int ID_9292 = 1;
-    // constexpr static int ID_9294 = 2;
-    // constexpr static int ID_9050 = 3;
 
     void set_multi_word_flag(uint16_t addr);
     bool check_multi_word_flag(uint16_t addr);
@@ -874,9 +866,6 @@ class MSA {
     uint16_t theB011ValOld;
     uint16_t theB012ValOld;
     uint16_t theB014ValOld;
-    uint16_t the9F02ValOld;
-
-
 
     uint16_t *_cfp_cfg_common_ptr;
     uint16_t *_cfp_cfg_other_ptr;
@@ -901,9 +890,9 @@ class MSA {
     static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
     static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];
     
-    static uint16_t _v9f02;
+    // static uint16_t _v9f02;
     uint32_t _multi_word_flags;
-    static uint8_t _v81ff, _v807f;
+    static uint8_t _v81ff, _v807f;  //NVRChecksum
 };
 
 

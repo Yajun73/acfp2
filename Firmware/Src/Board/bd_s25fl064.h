@@ -93,18 +93,21 @@ class S25FL064 {
     static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;      // image_state, addr_offset = 0, len =1
     // cfg-flag
     static constexpr U32 CFG_FLAGS_ADDR = 0x441000;     // cfg flags. 1 sector reserved, 0x441000 - 0x441fff
-    static constexpr U32 CFG_FLAG_NUM = 2;              // cfg flag total lens, bytes
+    static constexpr U32 CFG_FLAG_NUM = 1;              // cfg flag total lens, bytes
     static constexpr U8  CFG_DLD_FLAG_VAL = 0x5a;
     static constexpr U32 CFG_DLD_FLAG = 0;              // cfg downloaded flag offset = 0, len = 1
-    static constexpr U32 CFG_NEW_DLD_FLAG = 1;              // cfg downloaded flag offset = 0, len = 1
     // NVR
     static constexpr U32 NVR_DATA_ADDR = 0x442000;          // reserve 1 sector, from 0x442000, 4*128(0x200) nvr data
     // NVR-flag
     static constexpr U32 NVR_FLAGS_ADDR = 0x443000;        // NVR_DATA flags. 1 sector reserved, 0x443000 - 0x443fff
-    static constexpr U32 NVR_FLAG_NUM = 5;                 // NVR_DATA flags lens, bytes
+    static constexpr U32 NVR_FLAG_NUM = 10;                 // NVR_DATA flags lens, bytes
     static constexpr U8  NVR_DLD_FLAG_VAL = 0x5a;
-    static constexpr U32 NVR_DATA_CRC = 0;                      // NVR_DATA_CRC,    0x443000, offset = 0 len = 4 
-    static constexpr U32 NVR_DLD_FLAG = NVR_DATA_CRC + 4;       // NVR_DATA_downloaded FLAG offset,  0x443004, offset = 4 len =1
+    static constexpr U8  USERNVR_DLD_FLAG_VAL = 0x6a;
+    static constexpr U32 NVR_DATA_CRC = 0;                          // offset = 0 len = 4 
+    static constexpr U32 NVR_DLD_FLAG = NVR_DATA_CRC + 4;           // offset = 4 len = 1
+    static constexpr U32 USERNVR_DATA_CRC = NVR_DLD_FLAG + 1;       // offset = 5 len = 2(crc16)
+    static constexpr U32 USERNVR_DATA_LEN = USERNVR_DATA_CRC + 2;   // offset = 7 len = 2
+    static constexpr U32 USERNVR_DLD_FLAG = USERNVR_DATA_LEN + 2;   // offset = 9 len = 1
     // VENDOR NVR
     static constexpr U32 VENDOR_NVR_ADDR = 0x444000;        // reserve 1 sector, from 0x444000, len = 2*128(0x100)
     // USER NVR
@@ -203,6 +206,7 @@ class S25FL064 {
     uint32_t get_fw_stored_address();
     bool erase_stored_fw_image(uint32_t siz);
     bool check_nvr_crc();
+    bool check_usernvr_crc(uint16_t data_len);
     void msa_upgrade_flags_write(uint8_t val);
     void sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 sector_start_addr, U32 max_num);
     uint32_t get_mode_cfg_address(ec::dsp::dsp_mode mode);

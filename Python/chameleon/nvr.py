@@ -115,9 +115,10 @@ class NVR:
         crcAccum = CRC32(DEFAULT_CRC32_INIT_VALUE, data, 0x200)
         crcBuf = bytearray()
         crcBuf.extend(struct.pack('<I', crcAccum))  
-        self.flash.program(self.flash.NVR_DATA_CRC, bytearray(crcBuf))
-        print("write CRC to flash address:", hex(self.flash.NVR_DATA_CRC))
-        self.flash.nvr_crccal_flgaset() # let mcu check flash data and CRC
+        # self.flash.program(self.flash.NVR_DATA_CRC, bytearray(crcBuf))
+        # print("write CRC to flash address:", hex(self.flash.NVR_DATA_CRC))
+        # self.flash.nvr_crccal_flgaset() # let mcu check flash data and CRC
+        self.flash.nvr_crccal_flg_write(Flash.NVR_DLD_FLAG_VAL, crcBuf)
         time.sleep(3)
 
         self.crcInfo = self.readCrcInfo()

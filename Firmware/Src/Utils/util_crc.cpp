@@ -22,6 +22,22 @@ uint32_t Crc32(uint32_t crc, uint8_t *data, uint32_t len)
 	return ~crc;
 }
 
+uint16_t Crc16(uint16_t crc, uint8_t *data, uint16_t len)
+{
+	uint8_t *buffer = data;
+	crc = ~crc;
+	while(len--)
+	{
+		crc = crc ^ (*buffer++ << 8);
+		for( int bit = 0; bit < 8; bit++ )
+		{
+			if( crc & (1 << 15)) crc = (crc << 1) ^ CRC16_POLYNOMIAL;
+			else crc = (crc << 1);
+		}
+	}
+	return ~crc;
+}
+
 uint32_t Crc_Not(uint32_t crc_accum)
 {
 	return ~crc_accum;

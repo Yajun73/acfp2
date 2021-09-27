@@ -54,14 +54,14 @@ def CheckDspApiRes(Res):
     else:
         print('DSP API Communication Fail!')
 
-def SaveConfTab(Path):
-    b.MOD_LOPWR = 1
-    time.sleep(1)
-    from chameleon.common import downloadConfigFile
-    FileName = Path
-    downloadConfigFile(flash, FileName)
-    b.pin_set('MRST',0)
-    time.sleep(1)
+# def SaveConfTab(Path):
+#     b.MOD_LOPWR = 1
+#     time.sleep(1)
+#     from chameleon.common import downloadConfigFile
+#     FileName = Path
+#     downloadConfigFile(flash, FileName)
+#     b.pin_set('MRST',0)
+#     time.sleep(1)
 
 def PowerUp():     
     b.pin_set('MRST',1)
