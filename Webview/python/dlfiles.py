@@ -13,7 +13,7 @@ from Python.chameleon.broker import Broker
 # from Python.cfp2dco.eeprom import EEPROM
 from Python.chameleon.flash import Flash
 # from Python.chameleon.crc import Crc32
-from Python.chameleon.common import downloadConfigFile
+# from Python.chameleon.common import downloadConfigFile
 # import Python.utilities.calCrc
 
 from openpyxl import load_workbook
@@ -911,9 +911,9 @@ def btn_export_nvr_file():
     wb = load_workbook('NVR-chameleon-template.xlsx')
     print(wb.sheetnames)
 
-    # sheet1~4
+    # sheet1~6
     for sheet in (0,1,2,3,4,5):
-        print('##'*10 + "SHEET-" + str(sheet+1) + "##"*10)
+        print('##'*10 + "SHEET-" + str(sheet +1) + "##"*10)
         line = 0 
         for row in wb.worksheets[sheet].rows:
             line = line + 1
