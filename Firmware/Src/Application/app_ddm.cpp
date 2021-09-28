@@ -140,23 +140,23 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     .txVoa_amin = 0,
     .txVoa_a = {0,1,2,3,4},
     .txVoa_amax = 0,
-    .vb_k = 1.0, //vb_x_k,vb_y_k
-    .vb_b = 0.0, //vb_x_b,vb_y_b
+    .vb_k = -0.699257, //vb_x_k,vb_y_k
+    .vb_b = 144.7417, //vb_x_b,vb_y_b
     //Temperature protect
-    .temp_protect_en = 1,
+    .temp_protect_en = 0,
     .max_dsp_junction_temp = 100,
     .max_laser_case_temp = 82,
     .max_module_case_temp = 77,
     //SetHostIngressFilterCoefficients_NRZ
-    .nrz_low_eye = 0,
-    .nrz_high_eye = 0,
-    .nrz_host_ingress_filter_coefficients = {0},
+    .nrz_low_eye = 1000,
+    .nrz_high_eye = 2000,
+    .nrz_host_ingress_filter_coefficients = {{-50,380,15}},
     //SetHostIngressFilterCoefficients_PAM4
-    .pam4_low_eye = 0,
-    .pam4_high_eye = 0,
-    .pam4_host_ingress_filter_coefficients = {0},
+    .pam4_low_eye = 1000,
+    .pam4_high_eye = 2000,
+    .pam4_host_ingress_filter_coefficients = {{-50,380,15}},
     //EQ compensation
-    .num_of_EQ_freq = 10,
+    .num_of_EQ_freq = 0,
     .eq_balance ={{0,0,0}},
 
 };
@@ -164,100 +164,105 @@ DDM_COMMON_V1 ddm_common_v1_default ={
 DDM_OTHER_V1 ddm_other_v1_default = {
     .crc32_other = 0,
     //SetHostBallMap
-    .hrx_mapping = {0},
-    .htx_mapping = {0},
+    .hrx_mapping = {0,1,2,3},
+    .htx_mapping = {0,1,2,3},
     //SetTransceiverMode
     .path = 0,
-    .line_fec = 0,
-    .pilot_symbol_separation = 0,
+    .line_fec = 1,
+    .pilot_symbol_separation = 20,
     .line_shaping = 0,
-    .line_modulation = 0,
-    .bcd_mode = 0,
-    .ltx_osr = 0,
-    .lrx_osr = 0,
+    .line_modulation = 4,
+    .bcd_mode = 18000,
+    .ltx_osr = 1,
+    .lrx_osr = 1,
     .reference_clock = 0,
-    .signal_type = {0},
-    .line_mapping = {0},
+    .signal_type = {1,0,1,0},
+    .line_mapping = {6,0,6,0},
     .host_modulation = 0,
     //SetHostEgressLanePolarity
-    .host_engress_lane_polarity = 0,
+    .host_engress_lane_polarity = 251,
     //SetHostIngressLanePolarity
-    .host_ingress_lane_polarity = 0,
+    .host_ingress_lane_polarity = 153,
     //Rx los threshold
     .rxLosSrc = 0,
-    .rxLosAssert = 0,   // dbm
-    .rxLosDeassert = 0, // dbm
+    .rxLosAssert = -32,   // dbm
+    .rxLosDeassert = -30, // dbm
     //case temp
-    .temp_K = 0,
-    .temp_B = 0,
+    .temp_K = 0.97660628,
+    .temp_B = -10.2273,
     //SetLineEgressHighSrPulseShaping
-    .roll_off_factor = 0,
-    .pulse_shaping_filter = 0,
+    .roll_off_factor = 2,
+    .pulse_shaping_filter = 1,
     //SetLineEgressHighSrLaneAmplitude, SetLineEgressLowSrLaneAttenuation
-    .lane_amp_atte = 0,
+    .lane_amp_atte = 39321,
     //SetLineEgressHighSrLaneSkew, SetLineEgressLowSrLaneSkew
-    .lane_skew = {0},
+    .lane_skew = {0,-26,87,123},
     //SetLineEgressHighSrPreEmphasis, SetLineEgressLowSrFilterCoefficients
-    .high_low_sr_pre_emphasis_coeffs = {0},
+    .high_low_sr_pre_emphasis_coeffs = {-4,6,-28,120,-28,6,-4},
     //SetLineIngressSkew
-    .polarization_h_skew = 0,
-    .polarization_v_skew = 0,
+    .polarization_h_skew = -6,
+    .polarization_v_skew = 14,
     //SetLineIngressAgcConfig
-    .signal_reference = 0,
+    .signal_reference = 28,
     //CDM Driver
-    .Gain = {0},
-    .PeakingDetector = {0},
-    .PeakControl = 0,
-    .VDR_bias_vol = 0,
-    .tecTargetTemp = 0,
-    .vga = 0,
-    .TxPowerTargetDefault = 0,
-    .default_ph_xi_dac = 0,
-    .default_ph_xq_dac = 0,
-    .default_ph_xp_dac = 0,
-    .default_ph_yi_dac = 0,
-    .default_ph_yq_dac = 0,
-    .default_ph_yp_dac = 0,
-    .tia_oa_xi = 0,
-    .tia_oa_xq = 0,
-    .tia_oa_yi = 0,
-    .tia_oa_yq = 0,
-    .tia_peaking_xi = 0,
-    .tia_peaking_xq = 0,
-    .tia_peaking_yi = 0,
-    .tia_peaking_yq = 0,
-    .avs_ratio = 0,
+    .Gain = {100,100,100,100},
+    .PeakingDetector = {80,80,80,80},
+    .PeakControl = 20,
+    .VDR_bias_vol = 4.5,
+    .tecTargetTemp = 50,
+    .vga = 1200,
+    .TxPowerTargetDefault = -8,
+    .default_ph_xi_dac = 2.2,
+    .default_ph_xq_dac = 2.2,
+    .default_ph_xp_dac = 2.2,
+    .default_ph_yi_dac = 2.2,
+    .default_ph_yq_dac = 2.2,
+    .default_ph_yp_dac = 2.2,
+    .tia_oa_xi = 0.8,
+    .tia_oa_xq = 0.8,
+    .tia_oa_yi = 0.8,
+    .tia_oa_yq = 0.8,
+    .tia_peaking_xi = 0.4,
+    .tia_peaking_xq = 0.4,
+    .tia_peaking_yi = 0.4,
+    .tia_peaking_yq = 0.4,
+    .tia_ga_min = 0.4,
+    .tia_ga_max = 2.2,
+    .avs_ratio = 35,
     //Siop polynomial fit coeff
     .gc_x6Param = 0,
     .gc_x5Param = 0,
-    .gc_x4Param = 0, 
-    .gc_x3Param = 0,
-    .gc_x2Param = 0,
-    .gc_x1Param = 0,  
-    .gc_x0Param = 0,
+    .gc_x4Param = 12.0171633518973, 
+    .gc_x3Param = -59.1949505842963,
+    .gc_x2Param = 106.265631436303,
+    .gc_x1Param = -100.074526472469,  
+    .gc_x0Param = 24.7939559421314,
     //RX VOA loop
-    .rxvoa_att = {0},    
-    .rxvoa_vol = {0},
-    .rxvoa_siop_target = 0,
-    .siop_high_alarm = 0,
+    .rxvoa_att = {20.37, 13.21, 8.08, 4.32, 1.78, 0.4, 0},    
+    .rxvoa_vol = {0.9, 1.3, 1.7, 2.1 ,2.5, 2.9, 3.3},
+    .rxvoa_siop_target = -10,
+    .siop_high_alarm = 3,
     .siop_high_warning = 0,
-    .siop_low_warning = 0,
-    .siop_low_alarm = 0,
+    .siop_low_warning = -25,
+    .siop_low_alarm = -30,
     //Trace Tone ctrl
     .trace_tone_enable = 0,
     .mi_mode_sel = 0,
     .mi_loop_enable = 0,
-    .mi_target = 0,
-    .mi_target_error = 0,
-    .mi_coeff_k_5 = 0,
-    .mi_coeff_b_5 = 0,
-    .mi_coeff_k_10 = 0,
-    .mi_coeff_b_10 = 0,
+    .mi_target = 5,
+    .mi_target_error = 5,
+    .mi_coeff_k_5 = 0.2173,
+    .mi_coeff_b_5 = 0.0382,
+    .mi_coeff_k_10 = 0.236,
+    .mi_coeff_b_10 = 0.0734,
     //OSNR Monitor by MSE
     .num_calib = 0,
     .osnr_calib = {{0,{0}}},
     //SOA
     .soa_default_current = 400,
+    .soa_fit_coeff_a2 = 4.36484258098549,
+    .soa_fit_coeff_a1 = -1685.69395416758,
+    .soa_fit_coeff_a0 = 163152.9547,
 
 };
 
@@ -335,7 +340,8 @@ float DDM::getDDMRxPower() {
 
 float DDM::getDDMVcc() {
     app::vio::AIN mon_3v3(app::vio::AIN::ID::MCU1INTERNAL_IOVDD0);
-    return (float)(ddm_common_inram.vccK * float(mon_3v3.dval()) + ddm_common_inram.vccB); // unit: V
+    // return (float)(ddm_common_inram.vccK * float(mon_3v3.dval()) + ddm_common_inram.vccB); // unit: V
+    return (float)(ddm_common_inram.vccK * (double)mon_3v3.aval() + ddm_common_inram.vccB); // unit: V
 }
 
 float DDM::getDDMCaseTemperature() {
@@ -1627,7 +1633,7 @@ float DDM::get_min_osnr() {
 }
 
 float DDM::OSNR_calc() {
-    if (0xff != app::msa::MSA::read_sub(0x9007, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE)) {
+    if (0xff != app::msa::MSA::internal_read_sub(0x9007, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE)) {
         return 0;
     }
     int16_t ddm_osnr_calibnum = sys_ddm.ddm_other_inram.num_calib;
@@ -1719,16 +1725,11 @@ void DDM::initializeAll() {
                     &flag, 
                     1);
     sys_msa.nvrDownloaded = bd::flash::S25FL064::NVR_DLD_FLAG_VAL == flag;
-#if 0
+
     s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, 
                     &flag, 
                     1);
     sys_ddm.cfgTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
-#endif
-    s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_NEW_DLD_FLAG, 
-                    &flag, 
-                    1);
-    sys_ddm.cfgNewTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
 
     s25fl064.read(  bd::flash::S25FL064::CFG_ADDR_COMMON + bd::flash::S25FL064::cfg_version, 
                     (uint8_t *)&sys_ddm.cfg_version, 
@@ -1774,7 +1775,7 @@ void DDM::initializeCommon() {
     
     tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
     rxLosEn = true;
-    sys_msa.internal_write_bit(0x90B7, 2, dsp_is_S02() ? 1 : 0);
+    // sys_msa.internal_write_bit(0x90B7, 2, dsp_is_S02() ? 1 : 0);
 }
 
 
@@ -1901,7 +1902,7 @@ void DDM::load_cfg_common_to_mcu_ram() {
     memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
     memcpy((void*)&ddm_common_inram, &ddm_common_v1_default, struct_len);
     // update value if downloaded
-    if(sys_ddm.cfgNewTableDownloaded) {
+    if(sys_ddm.cfgTableDownloaded) {
         memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
         s25fl064.read(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, sizeof(DDM_COMMON_V1));
         #if 0 
@@ -1933,7 +1934,7 @@ void DDM::store_cfg_common_to_exflash() {
     utils::debug::printf("common params size = %d\n", struct_len);
 #endif
     s25fl064.erase_sector(bd::flash::S25FL064::CFG_ADDR_COMMON / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, struct_len);
+    s25fl064.program(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, sizeof(DDM_COMMON_V1));
 #ifdef DEBUG
     utils::debug::printf("common params store completed\n");
 #endif
@@ -1951,7 +1952,7 @@ void DDM::load_cfg_other_to_mcu_ram() {
     memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
     memcpy((void*)&ddm_other_inram, &ddm_other_v1_default, struct_len);
     // update value if downloaded
-    if(sys_ddm.cfgNewTableDownloaded) {
+    if(sys_ddm.cfgTableDownloaded) {
         memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
         uint32_t startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
         s25fl064.read(startAddr, (uint8_t *)&ddm_other_inram, sizeof(DDM_OTHER_V1));
@@ -2032,25 +2033,26 @@ template <typename T>
 bool DDM::cfg_val_arr_is_valid(uint8_t* val_ptr, T min, T max,  uint8_t data_type, uint8_t arr_len) {
     if(IS_DOUBLE == data_type) {
         double temp;
-        for(int i; i < arr_len; i++){
+        for(int i=0; i < arr_len; i++){
+
             memcpy((uint8_t*)&temp, val_ptr + i*sizeof(double), sizeof(double));
             if(temp < min || temp > max) return false;
         }
     } else if (IS_FLOAT32 == data_type) {
         float temp;
-        for(int i; i < arr_len; i++){
+        for(int i=0; i < arr_len; i++){
             memcpy((uint8_t*)&temp, val_ptr + i*sizeof(float), sizeof(float));
             if(temp < min || temp > max) return false;
         }
     } else if (IS_INT16 == data_type) {
         int16_t temp;
-        for(int i; i < arr_len; i++){
+        for(int i=0; i < arr_len; i++){
             memcpy((uint8_t*)&temp, val_ptr + i*sizeof(int16_t), sizeof(int16_t));
             if(temp < min || temp > max) return false;
         }
     } else if (IS_INT32 == data_type) {
         int32_t temp;
-        for(int i; i < arr_len; i++){
+        for(int i=0; i < arr_len; i++){
             memcpy((uint8_t*)&temp, val_ptr + i*sizeof(int32_t), sizeof(int32_t));
             if(temp < min || temp > max) return false;
         }

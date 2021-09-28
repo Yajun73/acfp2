@@ -631,7 +631,7 @@ class MSA {
     static constexpr int CFG_OTHER_BASEADDR = 0xD400;
     static constexpr int CFG_OTHER_SIZE = 0x400; // 0xD400 - 0xD800 
 
-    static constexpr int BULK_DATA_REDEFINE_OFFSET = 0x1;
+    static constexpr int BULK_DATA_REDEFINE_OFFSET = 0x1;  //map BULK_DATA_VR buff to sys_ddb._regs[1]
     //PRG_ALRM1-3 Source Select: Alarm Source Code(0xB008,0xB009,0xB00A)
     static constexpr uint8_t PRGALRM_NOT_ACTIVE = 0;
     static constexpr uint8_t PRGALRM_HIPWRON = 1;
@@ -675,7 +675,7 @@ class MSA {
     static MSA::REG_TYPE within(uint16_t addr);
     static void write_command_error(uint16_t addr, uint16_t val, uint16_t status, bool needAlarm);
     //external_write
-    static void write(uint16_t addr, uint16_t val);
+    static void external_write(uint16_t addr, uint16_t val);
     //internal_write
     static void internal_write(uint16_t addr, uint16_t val);
     static void internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val);
@@ -690,9 +690,9 @@ class MSA {
 
     //reg read
     // internal read
-    static uint16_t read(uint16_t addr); //internal read, no cor
-    static uint16_t read_sub(uint16_t addr, REG_TYPE regType); // internal read, no cor
-    static inline bool read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(read(addr) >> bit_idx & 1); }                      
+    static uint16_t internal_read(uint16_t addr); //internal read, no cor
+    static uint16_t internal_read_sub(uint16_t addr, REG_TYPE regType); // internal read, no cor
+    static inline bool internal_read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(internal_read(addr) >> bit_idx & 1); }                      
     static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
     //external_read
     static uint16_t external_read(uint16_t addr);
@@ -780,15 +780,15 @@ class MSA {
     static void wait_itla_abc_is_ready(uint8_t seconds);  
 
     static inline bool DISABLE_CRC_EN() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCrcEn);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCrcEn);
     }
 
     static inline bool DISABLE_CD_REPORT() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCdReport);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCdReport);
     }
 
     static inline bool DISABLE_POLLING() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisPoll);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisPoll);
     }
 
     static inline void DISABLE_POLLING(bool dis) {
@@ -796,11 +796,11 @@ class MSA {
     }
 
     static inline bool DISABLE_AVS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisAvs);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisAvs);
     }
 
     static inline bool DISABLE_PM() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisPm);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisPm);
     }
 
     static inline void DISABLE_PM(bool dis) {
@@ -808,53 +808,45 @@ class MSA {
     }
 
     static inline bool DISABLE_DSP_TEMP() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDspTemp);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDspTemp);
     }
 
     static inline bool DISABLE_OTN_PM() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnPm);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnPm);
     }
 
     static inline bool DISABLE_OTN_ALARMS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnAlrm);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnAlrm);
     }
 
-    // static inline bool ENABLEE_UPGRADE_OLD_FORMAT() {
-    //     return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_RSVD6);
-    // }
-
     static inline bool DISABLE_ETHERNET_ALARMS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthAlrm);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthAlrm);
     }
 
     static inline bool DISABLE_DDM_ICR_PI_LOOP() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisIcrLoop);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisIcrLoop);
     }
 
     static inline bool DISABLE_ETHERNET_PM() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthPM);
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthPM);
     }
 
     static inline bool FORCE_UPGRADE_WITHOUT_HITLESS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_NoHitless); 
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_NoHitless); 
     }
 
     static inline bool DISABLE_MONITOR_COMPONENTS() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisMonSlave); 
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisMonSlave); 
     }
 
     static inline bool DISABLE_SIOP_CTRL_LOOP() {
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisSiopCtrl); 
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisSiopCtrl); 
     }
 
     static inline bool DISABLE_ABC_DMA_MODE() { // False(0): Method_DMA  True(1): Method_GPT
-        return MSA::read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDmaAbc); 
+        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDmaAbc); 
     }
 
-    // constexpr static int ID_9070 = 0;
-    // constexpr static int ID_9292 = 1;
-    // constexpr static int ID_9294 = 2;
-    // constexpr static int ID_9050 = 3;
 
     void set_multi_word_flag(uint16_t addr);
     bool check_multi_word_flag(uint16_t addr);
@@ -874,17 +866,14 @@ class MSA {
     uint16_t theB011ValOld;
     uint16_t theB012ValOld;
     uint16_t theB014ValOld;
-    uint16_t the9F02ValOld;
-
-
 
     uint16_t *_cfp_cfg_common_ptr;
     uint16_t *_cfp_cfg_other_ptr;
     
   private:
-    void writeProcess(uint16_t addr, uint16_t val);
-    static void word_write(uint16_t addr, uint16_t val);
-    static void word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType);
+    void external_write_sub(uint16_t addr, uint16_t val);
+    static void internal_word_write(uint16_t addr, uint16_t val);
+    static void internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType);
 
     uint8_t *_cfp_nvr_ptr;
 
@@ -901,9 +890,9 @@ class MSA {
     static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
     static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];
     
-    static uint16_t _v9f02;
+    // static uint16_t _v9f02;
     uint32_t _multi_word_flags;
-    static uint8_t _v81ff, _v807f;
+    static uint8_t _v81ff, _v807f;  //NVRChecksum
 };
 
 

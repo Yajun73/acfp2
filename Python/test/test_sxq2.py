@@ -36,6 +36,7 @@ from chameleon.nvr import NVR
 from chameleon.canopus_enum import *
 from chameleon.i2c1 import I2C1
 from chameleon.ltc import LTC
+from chameleon.eventlog import EventLog
 SER_PORT = 'COM3'
 
 b = Broker()
@@ -79,6 +80,7 @@ from chameleon.itla import ITLA
 from chameleon.abc import ABC
 from chameleon.apc import APC
 from chameleon.log import Log
+from chameleon.eventlog import EventLog
 
 b = Broker()
 b.port='COM3'
@@ -93,6 +95,7 @@ itla = ITLA(b)
 abc=ABC(b)
 ca = CanopusApi(dsp)
 log = Log(b)
+elog = EventLog(b)
 
 umod_spi_rstn = DPin(b, 'UMOD_SPI_RST')
  

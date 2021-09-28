@@ -650,22 +650,18 @@ class Broker(serial.Serial):
 
     def reload_common_cfg_regs_from_exflash(self):
         self.enter_vendor_password()
-        # self.mdio_write_bit(0x900a, 8, 1)
         self.mdio_write_bit(0x9000, 1, 1)
 
     def store_common_cfg_regs_to_exflash(self):
         self.enter_vendor_password()
-        # self.mdio_write_bit(0x900a, 9, 1)
         self.mdio_write_bit(0x9000, 2, 1)
 
     def reload_other_cfg_regs_from_exflash(self):
         self.enter_vendor_password()
-        # self.mdio_write_bit(0x900a, 10, 1)
         self.mdio_write_bit(0x9000, 3, 1)
 
     def store_other_cfg_regs_to_exflash(self):
         self.enter_vendor_password()
-        # self.mdio_write_bit(0x900a, 11, 1)
         self.mdio_write_bit(0x9000, 4, 1)
 
     def mdio_hex(self, start_addr, len=1, step=1, width=0x10):
@@ -849,6 +845,7 @@ class Broker(serial.Serial):
         self.mdio_write_bit(0x9016, 12, disable)
         time.sleep(1)
 
+
     def reset_ddb(self):
         self.enter_vendor_password()
         self.mdio_write_bit(0x900a, 8, 1)
@@ -889,3 +886,10 @@ class Broker(serial.Serial):
         rx = self.readline()
         self.close()
         return int(str(rx).split('>')[1].split('\\')[0], 16)
+
+    def get_module_sn(self):
+        module_sn_str = ''
+        for reg in range(0x8044, 0x8044 + 16):
+            ret = self.mdio_read(reg)
+            module_sn_str = module_sn_str + chr(ret)
+        return module_sn_str.split(' ')[0]

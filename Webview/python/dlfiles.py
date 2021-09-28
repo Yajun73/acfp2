@@ -13,7 +13,7 @@ from Python.chameleon.broker import Broker
 # from Python.cfp2dco.eeprom import EEPROM
 from Python.chameleon.flash import Flash
 # from Python.chameleon.crc import Crc32
-from Python.chameleon.common import downloadConfigFile
+# from Python.chameleon.common import downloadConfigFile
 # import Python.utilities.calCrc
 
 from openpyxl import load_workbook
@@ -913,7 +913,7 @@ def btn_export_nvr_file():
 
     # sheet1~6
     for sheet in (0,1,2,3,4,5):
-        print('##'*10 + "SHEET-" + str(sheet) + "##"*10)
+        print('##'*10 + "SHEET-" + str(sheet +1) + "##"*10)
         line = 0 
         for row in wb.worksheets[sheet].rows:
             line = line + 1
@@ -923,7 +923,11 @@ def btn_export_nvr_file():
                 row[2].value = hex(b.mdio_read( int('0x' + str(row[0].value), 16) ) )[2:].upper()
                 print(row[0].value, '--->', row[2].value)
 
-    filename1 = str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx'
+    # filename1 = str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx'
+    file_dir = "../../Release/NVR/"
+    if not (os.path.exists(file_dir)):
+        os.makedirs(file_dir)
+    filename1 = os.path.join(file_dir,str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx')
     wb.save(filename = filename1)
 
     print("win32com.client.Dispatch ....")
@@ -940,7 +944,8 @@ def btn_export_nvr_file():
     xlApp.quit()
 
     print("win32com.client.Dispatch end...")
-    return '\\CFP2-DCO-chameleon\\Webview\\python\\' + filename1
+    return filename1
+    # return '\\CFP2-DCO-chameleon\\Webview\\python\\' + filename1
 
 
 def verify_data():

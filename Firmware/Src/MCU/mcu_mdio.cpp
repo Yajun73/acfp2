@@ -127,7 +127,7 @@ void MDIO_Int_Handler(void) {
         if (app::debug::DDB::within(adr)) {
             app::debug::DDB::write(adr, val);
         } else if (app::msa::MSA::REG_TYPE::INVALID_REG != app::msa::MSA::within(adr)) {
-            app::msa::MSA::write(adr, val);
+            app::msa::MSA::external_write(adr, val);
         } else {
             app::msa::MSA::write_command_error(adr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_COMMAND_NOT_VALID, true);   
         }

@@ -19,7 +19,7 @@ import os
 import time
 import json
 sys.path.append("..")
-
+import datetime
 from .broker import Broker
 from .flash import Flash
 from .version import Version
@@ -115,9 +115,10 @@ class NVR:
         crcAccum = CRC32(DEFAULT_CRC32_INIT_VALUE, data, 0x200)
         crcBuf = bytearray()
         crcBuf.extend(struct.pack('<I', crcAccum))  
-        self.flash.program(self.flash.NVR_DATA_CRC, bytearray(crcBuf))
-        print("write CRC to flash address:", hex(self.flash.NVR_DATA_CRC))
-        self.flash.nvr_crccal_flgaset() # let mcu check flash data and CRC
+        # self.flash.program(self.flash.NVR_DATA_CRC, bytearray(crcBuf))
+        # print("write CRC to flash address:", hex(self.flash.NVR_DATA_CRC))
+        # self.flash.nvr_crccal_flgaset() # let mcu check flash data and CRC
+        self.flash.nvr_crccal_flg_write(Flash.NVR_DLD_FLAG_VAL, crcBuf)
         time.sleep(3)
 
         self.crcInfo = self.readCrcInfo()
@@ -131,6 +132,47 @@ class NVR:
     def erase(self):
         self.flash.erase_sector(int(Flash.NVR1_2_TABLE_START_ADDR / Flash.SECTOR_SIZE))
 
+    # def export(self, filename='nvr.xlsx'):
+    #     print("not support!")
+    #     pass
+
     def export(self, filename='nvr.xlsx'):
-        print("not support!")
-        pass
+        from openpyxl import load_workbook
+        # print('btn_export_nvr_file.............................')
+        dt = datetime.datetime.now()
+        dt_str = dt.strftime("%Y-%m-%d-%H-%M-%S")
+
+        module_sn_str = self._b.get_module_sn()
+
+        wb = load_workbook('NVR-chameleon-template.xlsx')
+        print(wb.sheetnames)
+
+        # sheet1~4
+        for sheet in range(6):
+            print('##' * 10 + "SHEET-" + str(sheet+1) + "##" * 10)
+            line = 0
+            for row in wb.worksheets[sheet].rows:
+                line = line + 1
+                if line > 3 and row[0].value != None:
+                    # print(row[0].value, '--->', row[2].value)
+                    # row[2].value = 'CE'
+                    row[2].value = hex(self._b.mdio_read(int('0x' + str(row[0].value), 16)))[2:].upper()
+                    print(row[0].value, '--->', row[2].value)
+
+        file_dir = "../../Release/NVR/"
+        if not (os.path.exists(file_dir)):
+            os.makedirs(file_dir)
+        filename = os.path.join(file_dir,str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx')
+        wb.save(filename=filename)
+
+        print("export Nvr{}".format(filename))
+        # because openpyxl does not evalute the formula, so just use MS EXCEL to calculate the formula(open and save)
+        # https://groups.google.com/forum/#!topic/openpyxl-users/TWbBZjLj8Q0
+        import win32com.client
+        import pythoncom
+        pythoncom.CoInitialize()
+        xlApp = win32com.client.Dispatch('Excel.Application')
+        # xlBook = xlApp.Workbooks.Open(r'C:\hbhe\project\zte\Python\xxx.xlsx', ReadOnly = False)
+        xlBook = xlApp.Workbooks.Open(os.path.abspath(filename), ReadOnly=False)
+        xlBook.Save()
+        xlApp.quit()

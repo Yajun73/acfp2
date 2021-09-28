@@ -23,6 +23,8 @@ from .flash import Flash
 from .crc32 import insertCrc32Ahead
 from .crc32 import CRC32
 from .crc32 import DEFAULT_CRC32_INIT_VALUE
+from .crc32 import CRC16
+from .crc32 import DEFAULT_CRC16_INIT_VALUE
 #SHEET collumn definition
 COL_API = 'A'
 COL_ItemName = 'B'
@@ -78,7 +80,7 @@ def getSheetDataStreamNew(wb, sheetName):
         if item == IS_DOUBLE and itemsByteLenList[index] != 8:
             print("error,item in row[{}] len = {}, type={}, do not match".format(index+2,itemsByteLenList[index],TYPE_STR[item]))
             sys.exit(1)
-    print("data format check passed")
+    print("{}: data format check passed".format(sheetName))
 
     sheetDataStream = bytearray()
 
@@ -136,26 +138,26 @@ def getSheetDataStream(wb, sheetName):
     # print("dataStream len = ", len(dspDataStream), "\r\n")
     return dspDataStream
 
-def downloadConfigFile(flash, filename):
-    from openpyxl import load_workbook      
-    wb = load_workbook(filename, data_only=True)
-    streams = {}    
-    streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStream(wb, 'Common')]
-    # streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStreamNew(wb, 'Common')]
-    # print(streams['Common'])
-    # sys.exit(0)
-    for row in Flash.availModes:
-        if row[0] in wb.sheetnames:
-            streams[row[0]] = [row[1], getSheetDataStream(wb, row[0])] # [cfg_addr, datastream]
-            # streams[row[0]] = [row[1], getSheetDataStreamNew(wb, row[0])]  # [cfg_addr, datastream]
-    for title in streams: # one sheet per cycle
-        print(title, hex(streams[title][0]))
-        # print(streams[title])   
-        addr = streams[title][0]
-        data = streams[title][1]                 
-        flash.writeConfigStreamToFlash(addr, data)    
-    print("write download flag to flash \r\n")
-    flash.cfg_table_crccal_flgaset()
+# def downloadConfigFile(flash, filename):
+#     from openpyxl import load_workbook
+#     wb = load_workbook(filename, data_only=True)
+#     streams = {}
+#     streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStream(wb, 'Common')]
+#     # streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStreamNew(wb, 'Common')]
+#     # print(streams['Common'])
+#     # sys.exit(0)
+#     for row in Flash.availModes:
+#         if row[0] in wb.sheetnames:
+#             streams[row[0]] = [row[1], getSheetDataStream(wb, row[0])] # [cfg_addr, datastream]
+#             # streams[row[0]] = [row[1], getSheetDataStreamNew(wb, row[0])]  # [cfg_addr, datastream]
+#     for title in streams: # one sheet per cycle
+#         print(title, hex(streams[title][0]))
+#         # print(streams[title])
+#         addr = streams[title][0]
+#         data = streams[title][1]
+#         flash.writeConfigStreamToFlash(addr, data)
+#     print("write download flag to flash \r\n")
+#     flash.cfg_table_crccal_flg_set()
 
 def downloadNewConfigFile(flash, filename):
     from openpyxl import load_workbook
@@ -174,71 +176,231 @@ def downloadNewConfigFile(flash, filename):
         data = streams[title][1]
         flash.writeNewConfigStreamToFlash(addr, data)
     print("write download flag to flash")
-    flash.cfg_new_table_crccal_flgaset()
+    flash.cfg_new_table_crccal_flg_set()
     print("download config-tab completed")
 
 def downloadNVRFile(flash, filename):
-    from openpyxl import load_workbook    
+    from openpyxl import load_workbook
     wb = load_workbook(filename, data_only=True)
     nvr1 = wb['Sheet1']
     nvr2 = wb['Sheet2']
     nvr3 = wb['Sheet3']
     nvr4 = wb['Sheet4']
+    nvr_sheet = [nvr1, nvr2, nvr3, nvr4]
+    NVR = []
 
-    NVR1 = []
-    NVR2 = []
-    NVR3 = []
-    NVR4 = []
-    i = 0
-    while i < 0x80:
-        NVR1.append(nvr1['D%d' % (4 + i)].value)
-        NVR2.append(nvr2['D%d' % (4 + i)].value)
-        NVR3.append(nvr3['D%d' % (4 + i)].value)
-        NVR4.append(nvr4['D%d' % (4 + i)].value)
-        i += 1
+    for idx, sheet in enumerate(nvr_sheet):
+        i = 0
+        while i < 0x80:
+            NVR.append(sheet['D%d' % (4 + i)].value)
+            i += 1
 
-    print("NVR1:", NVR1)
-    print("NVR2:", NVR2)
-    print("NVR3:", NVR3)
-    print("NVR4:", NVR4)
-    crcAccum = DEFAULT_CRC32_INIT_VALUE
-    crcAccum = CRC32(crcAccum, NVR1, 0x80)
-    crcAccum = CRC32(crcAccum, NVR2, 0x80)
-    crcAccum = CRC32(crcAccum, NVR3, 0x80)
-    crcAccum = CRC32(crcAccum, NVR4, 0x80)
-    print('crcAccum=', hex(crcAccum))
-    crcBuf = bytearray()
-    crcBuf.extend(struct.pack('<I', crcAccum))  
-    
+    print("NVR:", NVR)
+    crcAccum_nvr = CRC32(DEFAULT_CRC32_INIT_VALUE, NVR, 0x200)
+
+    print('crcAccum_nvr=', hex(crcAccum_nvr))
+    # sys.exit(0)
+    sheetDataStream_nvr = bytearray()
+    for i, value in enumerate(NVR):
+        sheetDataStream_nvr.extend(struct.pack('<B', value))
+
     nvrdataSector = int(Flash.NVR1_2_TABLE_START_ADDR / Flash.SECTOR_SIZE)
-    print("nvrdataSector:{:#x}".format(nvrdataSector))
-    nvrflagSector = int(Flash.NVR_FLAGS_ADDR / Flash.SECTOR_SIZE)
-    print("nvrflagSector:{:#x}".format(nvrflagSector))
+    print("erased nvr sector:{:#x}".format(nvrdataSector))
     flash.erase_sector(nvrdataSector)
-    print("erased sector:{:#x}".format(nvrdataSector))
-    flash.erase_sector(nvrflagSector)
-    print("erased sector:{:#x}".format(nvrflagSector))
+    print("clear nvr download flag and crc val")
+    flash.nvr_crccal_flg_clear()
 
-    flash.program(Flash.NVR1_2_TABLE_START_ADDR, bytearray(NVR1 + NVR2))
-    print("programed page1 at flash address: ", hex(Flash.NVR1_2_TABLE_START_ADDR))
-    flash.program(Flash.NVR3_4_TABLE_START_ADDR, bytearray(NVR3 + NVR4))
-    print("programed page2 at flash address: ", hex(Flash.NVR3_4_TABLE_START_ADDR))
-    flash.program(Flash.NVR_DATA_CRC, bytearray(crcBuf))
-    print("programed crc at flash address:", hex(Flash.NVR_DATA_CRC))
-    flash.nvr_crccal_flgaset()
+    print("programed nvr")
+    flash.program_bulk(Flash.NVR1_2_TABLE_START_ADDR, sheetDataStream_nvr)
+
+    print("programed nvr crc32 and set download flag")
+    flash.nvr_crccal_flg_write(Flash.NVR_DLD_FLAG_VAL, crcAccum_nvr)
+
     time.sleep(3)
-    stream = flash.rb(Flash.NVR_DATA_CRC, 0x100)
+    stream = flash.rb(Flash.NVR_FLAGS_ADDR, 0x100)
+    # print(stream)
     rsp = {}
-    rsp['crcAccum'] = struct.unpack('<I', stream[0x0:0x4])[0]
-    rsp['flag'] = struct.unpack('B', stream[0x4:0x5])[0]
-    print("exflash: crcAccum = {:#x}, nvrFlag = {:#x}".format(rsp['crcAccum'], rsp['flag']))    
-    if (rsp['crcAccum'] == crcAccum and rsp['flag'] == Flash.NVR_DLD_FLAG_VAL):
+    rsp['crcAccum_nvr'] = struct.unpack('<I', stream[0x0:0x4])[0]
+    rsp['flag_nvr'] = struct.unpack('B', stream[0x4:0x5])[0]
+    # rsp['crcAccum_usernvr'] = struct.unpack('<H', stream[0x5:0x7])[0]
+    # rsp['crcAccum_usernvr_len'] = struct.unpack('<H', stream[0x7:0x9])[0]
+    # rsp['flag_usernvr'] = struct.unpack('B', stream[0x9:0xa])[0]
+    print("crcAccum_nvr = {:#x}, flag_nvr = {:#x}".format(rsp['crcAccum_nvr'], rsp['flag_nvr']))
+    # print("crcAccum_usernvr = {:#x}, flag_usernvr = {:#x}".format(rsp['crcAccum_usernvr'], rsp['flag_usernvr']))
+
+    if (rsp['crcAccum_nvr'] == crcAccum_nvr and rsp['flag_nvr'] == Flash.NVR_DLD_FLAG_VAL):
         print("NVR CRC OK")
     else:
-        print("NVR CRC failed, please download again.")          
+        print("NVR CRC failed, please download again.")
+
+def downloadUserNVRFile(flash, filename):
+    from openpyxl import load_workbook
+    wb = load_workbook(filename, data_only=True)
+    user_nvr1 = wb['Sheet5']
+    user_nvr2 = wb['Sheet6']
+    usernvr_sheet = [user_nvr1,user_nvr2]
+    User_NVR = []
+    len_user_nvr = 0
+
+    for idx, sheet in enumerate(usernvr_sheet):
+        i = 0
+        while i < 0x80:
+            User_NVR.append(sheet['D%d' % (4 + i)].value)
+            if i == 0xA and idx == 0:
+                len_user_nvr = user_nvr1['D%d' % (4 + i)].value
+            i += 1
+
+    print("len_user_nvr:", len_user_nvr)
+    User_NVR = User_NVR[:len_user_nvr]
+    print("User_NVR:{}, len:{}".format(User_NVR, len(User_NVR)))
+    if len_user_nvr > 128:
+        print("invalid len:{}".format(len_user_nvr))
+        sys.exit(1)
+    crcAccum_user = CRC16(DEFAULT_CRC16_INIT_VALUE, User_NVR, len_user_nvr-2)
+
+    print('crcAccum_user=', hex(crcAccum_user))
+    # sys.exit(0)
+
+    sheetDataStream_user = bytearray()
+    for i,value in enumerate(User_NVR):
+        sheetDataStream_user.extend(struct.pack('<B', value))
+    sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 0) & 0xff))
+    sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 8) & 0xff))
+
+    user_nvr_data_sector = int(Flash.USER_NVR_ADDR / Flash.SECTOR_SIZE)
+    print("erased user_nvr_data_sector:{:#x}".format(user_nvr_data_sector))
+    flash.erase_sector(user_nvr_data_sector)
+    print("clear user nvr download flag")
+    flash.user_nvr_crccal_flg_clear()
+
+    print("programed user nvr")
+    flash.program_bulk(Flash.USER_NVR_ADDR, sheetDataStream_user)
+
+    print("programed user nvr crc16 and set download flag")
+    flash.user_nvr_crccal_flg_write(Flash.USERNVR_DLD_FLAG_VAL, len_user_nvr-2, crcAccum_user)
+
+    time.sleep(3)
+    stream = flash.rb(Flash.NVR_FLAGS_ADDR, 0x100)
+    # print(stream)
+    rsp = {}
+    # rsp['crcAccum_nvr'] = struct.unpack('<I', stream[0x0:0x4])[0]
+    # rsp['flag_nvr'] = struct.unpack('B', stream[0x4:0x5])[0]
+    rsp['crcAccum_usernvr'] = struct.unpack('<H', stream[0x5:0x7])[0]
+    rsp['crcAccum_usernvr_len'] = struct.unpack('<H', stream[0x7:0x9])[0]
+    rsp['flag_usernvr'] = struct.unpack('B', stream[0x9:0xa])[0]
+    # print("crcAccum_nvr = {:#x}, flag_nvr = {:#x}".format(rsp['crcAccum_nvr'], rsp['flag_nvr']))
+    print("crcAccum_usernvr = {:#x}, flag_usernvr = {:#x}".format(rsp['crcAccum_usernvr'], rsp['flag_usernvr']))
+
+    if (rsp['crcAccum_usernvr'] == crcAccum_user and rsp['flag_usernvr'] == Flash.USERNVR_DLD_FLAG_VAL):
+        print("USER NVR CRC OK")
+    else:
+        print("USER NVR CRC failed, please download again.")
+
+def downloadAllNVRFile(flash, filename):
+    from openpyxl import load_workbook
+    wb = load_workbook(filename, data_only=True)
+    nvr1 = wb['Sheet1']
+    nvr2 = wb['Sheet2']
+    nvr3 = wb['Sheet3']
+    nvr4 = wb['Sheet4']
+    user_nvr1 = wb['Sheet5']
+    user_nvr2 = wb['Sheet6']
+    nvr_sheet = [nvr1,nvr2,nvr3,nvr4]
+    usernvr_sheet = [user_nvr1,user_nvr2]
+    NVR = []
+    User_NVR = []
+    len_user_nvr = 0
+    for idx, sheet in enumerate(nvr_sheet):
+        i = 0
+        while i < 0x80:
+            NVR.append(sheet['D%d' % (4 + i)].value)
+            i += 1
+    for idx, sheet in enumerate(usernvr_sheet):
+        i = 0
+        while i < 0x80:
+            User_NVR.append(sheet['D%d' % (4 + i)].value)
+            if i == 0xA and idx == 0:
+                len_user_nvr = user_nvr1['D%d' % (4 + i)].value
+            i += 1
+
+    print("NVR:", NVR)
+    print("len_user_nvr:", len_user_nvr)
+    User_NVR = User_NVR[:len_user_nvr]
+    print("User_NVR:{}, len:{}".format(User_NVR, len(User_NVR)))
+    if len_user_nvr > 128:
+        print("invalid len:{}".format(len_user_nvr))
+        sys.exit(1)
+    crcAccum_nvr = CRC32(DEFAULT_CRC32_INIT_VALUE, NVR, 0x200)
+    crcAccum_user = CRC16(DEFAULT_CRC16_INIT_VALUE, User_NVR, len_user_nvr-2)
+
+    print('crcAccum_nvr=', hex(crcAccum_nvr))
+    print('crcAccum_user=', hex(crcAccum_user))
+    # sys.exit(0)
+    sheetDataStream_nvr = bytearray()
+    for i,value in enumerate(NVR):
+        sheetDataStream_nvr.extend(struct.pack('<B', value))
+
+    sheetDataStream_user = bytearray()
+    for i,value in enumerate(User_NVR):
+        sheetDataStream_user.extend(struct.pack('<B', value))
+    sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 0) & 0xff))
+    sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 8) & 0xff))
+
+    nvrdataSector = int(Flash.NVR1_2_TABLE_START_ADDR / Flash.SECTOR_SIZE)
+    print("erased nvr sector:{:#x}".format(nvrdataSector))
+    flash.erase_sector(nvrdataSector)
+    print("clear nvr download flag and crc val")
+    flash.nvr_crccal_flg_clear()
+
+    user_nvr_data_sector = int(Flash.USER_NVR_ADDR / Flash.SECTOR_SIZE)
+    print("erased user_nvr_data_sector:{:#x}".format(user_nvr_data_sector))
+    flash.erase_sector(user_nvr_data_sector)
+    print("clear user nvr download flag")
+    flash.user_nvr_crccal_flg_clear()
+
+    print("programed nvr")
+    flash.program_bulk(Flash.NVR1_2_TABLE_START_ADDR, sheetDataStream_nvr)
+    print("programed user nvr")
+    flash.program_bulk(Flash.USER_NVR_ADDR, sheetDataStream_user)
+
+    print("programed nvr crc32 and set download flag")
+    flash.nvr_crccal_flg_write(Flash.NVR_DLD_FLAG_VAL, crcAccum_nvr)
+    print("programed user nvr crc16 and set download flag")
+    flash.user_nvr_crccal_flg_write(Flash.USERNVR_DLD_FLAG_VAL, len_user_nvr-2, crcAccum_user)
+
+    time.sleep(3)
+    stream = flash.rb(Flash.NVR_FLAGS_ADDR, 0x100)
+    # print(stream)
+    rsp = {}
+    rsp['crcAccum_nvr'] = struct.unpack('<I', stream[0x0:0x4])[0]
+    rsp['flag_nvr'] = struct.unpack('B', stream[0x4:0x5])[0]
+    rsp['crcAccum_usernvr'] = struct.unpack('<H', stream[0x5:0x7])[0]
+    rsp['crcAccum_usernvr_len'] = struct.unpack('<H', stream[0x7:0x9])[0]
+    rsp['flag_usernvr'] = struct.unpack('B', stream[0x9:0xa])[0]
+    print("crcAccum_nvr = {:#x}, flag_nvr = {:#x}".format(rsp['crcAccum_nvr'], rsp['flag_nvr']))
+    print("crcAccum_usernvr = {:#x}, flag_usernvr = {:#x}".format(rsp['crcAccum_usernvr'], rsp['flag_usernvr']))
+
+    if (rsp['crcAccum_nvr'] == crcAccum_nvr and rsp['flag_nvr'] == Flash.NVR_DLD_FLAG_VAL):
+        print("NVR CRC OK")
+    else:
+        print("NVR CRC failed, please download again.")
+
+    if (rsp['crcAccum_usernvr'] == crcAccum_user and rsp['flag_usernvr'] == Flash.USERNVR_DLD_FLAG_VAL):
+        print("USER NVR CRC OK")
+    else:
+        print("USER NVR CRC failed, please download again.")
+
+def eraseAllNVR(flash):
+    eraseModuleNVR(flash)
+    eraseUserNVR(flash)
 
 def eraseModuleNVR(flash):
+    flash.nvr_crccal_flg_clear()
     flash.erase_sector(int(flash.NVR1_2_TABLE_START_ADDR / flash.SECTOR_SIZE))
+
+def eraseUserNVR(flash):
+    flash.user_nvr_crccal_flg_clear()
+    flash.erase_sector(int(flash.USER_NVR_ADDR / flash.SECTOR_SIZE))
 
 def dumpHexOld(prompt, arr):
     s = prompt + ' '.join(format(b, '02x') for b in arr)

@@ -166,7 +166,7 @@ void State_Initialize::enter(void) {
     app::vio::DIO prg_cntl2(app::vio::DIO::ID::PRG_CNTL2);
     app::vio::DIO prg_cntl3(app::vio::DIO::ID::PRG_CNTL3);
     uint8_t hostCoolingCapability = (prg_cntl3.state() << 1) | prg_cntl2.state();
-    // sys_msa.HW_interlock = hostCoolingCapability < ((sys_msa.read(0x8001) >> 6) & 0x3) ? 1 : 0;
+    // sys_msa.HW_interlock = hostCoolingCapability < ((sys_msa.internal_read(0x8001) >> 6) & 0x3) ? 1 : 0;
     sys_msa.HW_interlock = false;//  for debug
     // utils::debug::printf("hostCoolingCapability=%d, powerClass=%d\n", hostCoolingCapability, r807e.bit.extendedPowerClass);
     app::msa::MSA::set_status_latch_bit(0xB01D, 13, 0xB023, 13, sys_msa.HW_interlock ? 1 : 0, false);
@@ -566,7 +566,7 @@ void State_Ready::enter(void) {
     pm_timer.enable();
 
 #if TRACE_TONE_EN
-    uint16_t regv = sys_msa.read(0x9072);    
+    uint16_t regv = sys_msa.internal_read(0x9072);    
     if (sys_ddm.ddm_other_inram.trace_tone_enable) {
         if (sys_ddm.ddm_other_inram.mi_mode_sel) {
             trace_tone.target(sys_ddm.ddm_other_inram.mi_target);
@@ -590,7 +590,7 @@ void State_Ready::enter(void) {
 #endif
 
     uint64_t lastTime = sys_hrc.current();
-    while ((sys_msa.read(0x9008) >> 5 & 1) == 0) {
+    while ((sys_msa.internal_read(0x9008) >> 5 & 1) == 0) {
         utils::rtos::delay(1);
         if (sys_hrc.current() - lastTime > 3 * utils::clock::hrc::TICKS_PER_S) {
             break;
@@ -692,7 +692,6 @@ void State_HighPowerDown::enter(void) {
     sys_msa.theB011ValOld = 0x0200;
     sys_msa.theB012ValOld = 0x0200;
     sys_msa.theB014ValOld = 0;
-    sys_msa.the9F02ValOld = 0;
 
     fsmp_->to_state(&state_LowPower);
 }

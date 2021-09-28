@@ -9,6 +9,7 @@ cfg.export('demo.xlsx')
 '''
 import sys
 import os
+import datetime
 sys.path.append("..")
 
 from .broker import Broker
@@ -374,7 +375,8 @@ class ConfigurationNew:
         stream = f.rb(Flash.CFG_FLAGS_ADDR, 1)
         self.download = struct.unpack('B', stream[0x0:0x1])[0]
         self.config = {}  
-        self.loadCommon()   
+        self.loadCommon()
+
         # self.loadOne('200G-QPSK', f.CFG_START_ADDR_200G_QPSK, DSP_CFG_PARAMETERS)
         for row in Flash.availModes:
             self.loadOne(row[0], row[1], DSP_CFG_PARAMETERS)
@@ -416,7 +418,7 @@ class ConfigurationNew:
         f = self.flash
         entryBytesCount = self.getParametersLength(entries)
         print("{},len = {}".format(title, entryBytesCount))
-        self.raw_data = f.rb(startAddr, entryBytesCount)
+        self.raw_data = f.rb_bulk(startAddr, entryBytesCount)
         self.config[title] = {}
         for entry in entries:
             # self.config[title][entry[0]] = struct.unpack(entry[3], self.raw_data[entry[1]:entry[1] + entry[2]])[0]
@@ -495,4 +497,11 @@ class ConfigurationNew:
         xlApp.quit()
 
     def export(self, filename='demo.xlsx'):
+        dt = datetime.datetime.now()
+        dt_str = dt.strftime("%Y-%m-%d-%H-%M-%S")
+        module_sn_str = self._b.get_module_sn()
+        file_dir = "../../Release/CFG/"
+        if not (os.path.exists(file_dir)):
+            os.makedirs(file_dir)
+        filename = os.path.join(file_dir, str(module_sn_str).strip() + '-CFG-' + dt_str + '.xlsx')
         self.exportAll(filename)

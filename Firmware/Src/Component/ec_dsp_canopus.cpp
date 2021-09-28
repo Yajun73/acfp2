@@ -450,7 +450,7 @@ uint8_t Canopus_DSP::step_start_dsp() {
 uint8_t Canopus_DSP::step_config_dsp() {
     utils::rtos::delay(1);  
 
-    // if (is_hitless && sys_msa.read(0x9020) == 0 && sys_msa.read(0x9021) == 0 && sys_msa.read(0x9022) == 0 && sys_msa.read(0x9023) == 0) { // just avoid goto fault when upgrade from 2.d.39 to 2.d.3c which used 9014,9015,9020-9023
+    // if (is_hitless && sys_msa.internal_read(0x9020) == 0 && sys_msa.internal_read(0x9021) == 0 && sys_msa.internal_read(0x9022) == 0 && sys_msa.internal_read(0x9023) == 0) { // just avoid goto fault when upgrade from 2.d.39 to 2.d.3c which used 9014,9015,9020-9023
     //     sys_ddm.loadRegisterFromConfig(true);
     // }
 
@@ -487,7 +487,7 @@ uint8_t Canopus_DSP::step_config_dsp() {
                        signal_type, line_mapping, host_modulation);
 
 #if (HAS_OTUC1 && 0)
-    regv = sys_msa.read(0x9013);  //app::msa::MSA::internal_write(0x9013, (uint16_t)sys_ddm.vga);
+    regv = sys_msa.internal_read(0x9013);  //app::msa::MSA::internal_write(0x9013, (uint16_t)sys_ddm.vga);
     if (regv >> 2 & 1) {
         SetFlexoGroupConfigWrapper(regv);
     }
@@ -495,6 +495,8 @@ uint8_t Canopus_DSP::step_config_dsp() {
     if (sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
         protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
     }
+    // PCS_MODE
+    // CDRANGE
     if(1 == sys_ddm.ddm_other_inram.ltx_osr) {
         uint8_t lane;
         for (lane = 0; lane < 4; lane++) {
@@ -549,10 +551,9 @@ uint8_t Canopus_DSP::step_config_dsp() {
 
     sys_ddm.set_host_lane_use_flag();
 
-    // app::msa::cb_B011_func(sys_msa.read(0xB011), sys_msa.theB011ValOld);
-    // app::msa::cb_B012_func(sys_msa.read(0xB012), sys_msa.theB012ValOld);
-    // app::msa::cb_B014_func(sys_msa.read(0xB014), sys_msa.theB014ValOld);
-    // app::msa::cb_9F02_func(sys_msa.read(0x9F02), sys_msa.the9F02ValOld);
+    // app::msa::cb_B011_func(sys_msa.internal_read(0xB011), sys_msa.theB011ValOld);
+    // app::msa::cb_B012_func(sys_msa.internal_read(0xB012), sys_msa.theB012ValOld);
+    // app::msa::cb_B014_func(sys_msa.internal_read(0xB014), sys_msa.theB014ValOld);
 
     state(8);
     return 0;
@@ -983,8 +984,8 @@ bool Canopus_DSP::SetLineIngressFleCdRange(int32_t min_cd, int32_t max_cd) {
 }
 #if 0
 void Canopus_DSP::SetLineIngressFleCdRangeWrapper() { // on-demand
-    int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
-    int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
+    int32_t min_cd = (sys_msa.internal_read(0x9017) << 16) | sys_msa.internal_read(0x9018);
+    int32_t max_cd = (sys_msa.internal_read(0x9019) << 16) | sys_msa.internal_read(0x901A);
     if (min_cd != 0 && max_cd != 0) {
         dsp_canopus.SetLineIngressFleCdRange(min_cd, max_cd);
     } else if (min_cd != 0) {

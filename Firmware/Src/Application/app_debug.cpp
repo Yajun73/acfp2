@@ -637,29 +637,7 @@ int DDB::flash() {
 
     } break;
 #endif
-    case 0x0a /*new_cfg table crc cal, download flag setting*/: {
-        uint8_t success = bd::flash::S25FL064::CFG_DLD_FLAG_VAL;
-        // s25fl064.program(bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, &success, 1);
-        s25fl064.sector_flags_write(    bd::flash::S25FL064::CFG_NEW_DLD_FLAG,
-                                        &success,
-                                        1,
-                                        bd::flash::S25FL064::CFG_FLAGS_ADDR,
-                                        bd::flash::S25FL064::CFG_FLAG_NUM);
-    } break;
-
-    case 0x0b /*nvr table crc cal, flag setting, nvr_crccal_flgaset */: {
-        if (s25fl064.check_nvr_crc()) {
-            uint8_t success = bd::flash::S25FL064::NVR_DLD_FLAG_VAL;
-            // s25fl064.program(   bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG,
-            //                     &success, 1);
-            s25fl064.sector_flags_write(    bd::flash::S25FL064::NVR_DLD_FLAG,
-                                            &success,
-                                            1,
-                                            bd::flash::S25FL064::NVR_FLAGS_ADDR,
-                                            bd::flash::S25FL064::NVR_FLAG_NUM);
-        }
-    } break;
-    case 0x0c /*cfg table crc cal, download flag setting*/: {
+    case 0x0a /*new_cfg table download flag setting*/: {
         uint8_t success = bd::flash::S25FL064::CFG_DLD_FLAG_VAL;
         // s25fl064.program(bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, &success, 1);
         s25fl064.sector_flags_write(    bd::flash::S25FL064::CFG_DLD_FLAG,
@@ -668,6 +646,80 @@ int DDB::flash() {
                                         bd::flash::S25FL064::CFG_FLAGS_ADDR,
                                         bd::flash::S25FL064::CFG_FLAG_NUM);
     } break;
+
+    case 0x0b /*nvr table crc cal, download flag setting */: {
+        if(1==_regs[1]) /*flag set*/ {
+            if (s25fl064.check_nvr_crc()) {
+                uint8_t success = bd::flash::S25FL064::NVR_DLD_FLAG_VAL;
+                // s25fl064.program(   bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG,
+                //                     &success, 1);
+                s25fl064.sector_flags_write(    bd::flash::S25FL064::NVR_DLD_FLAG,
+                                                &success,
+                                                1,
+                                                bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                                bd::flash::S25FL064::NVR_FLAG_NUM);
+            }
+        } else if(4 ==_regs[1]) /*flag and crc write*/  {
+
+            uint32_t crc32 = _regs[4] | (_regs[5] << 16);
+            uint8_t flag;
+            s25fl064.sector_flags_write(bd::flash::S25FL064::NVR_DATA_CRC,
+                                        (uint8_t*)&crc32,
+                                        4,
+                                        bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                        bd::flash::S25FL064::NVR_FLAG_NUM);
+
+            if((uint8_t)(_regs[3] & 0xff) == bd::flash::S25FL064::NVR_DLD_FLAG_VAL) {
+                flag = s25fl064.check_nvr_crc()? bd::flash::S25FL064::NVR_DLD_FLAG_VAL : 0xff;
+            } else {
+                flag = (uint8_t)(_regs[3] & 0xff);
+            }
+            s25fl064.sector_flags_write(    bd::flash::S25FL064::NVR_DLD_FLAG,
+                                            &flag,
+                                            1,
+                                            bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                            bd::flash::S25FL064::NVR_FLAG_NUM);
+        }
+        
+
+    } break;
+    case 0x0c /*user nvr table crc cal, download flag setting */: {
+        if(1==_regs[1]) /*flag set*/ {
+            uint8_t success = bd::flash::S25FL064::USERNVR_DLD_FLAG_VAL;
+
+            s25fl064.sector_flags_write(    bd::flash::S25FL064::USERNVR_DLD_FLAG,
+                                            &success,
+                                            1,
+                                            bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                            bd::flash::S25FL064::NVR_FLAG_NUM);
+        } else if(4 ==_regs[1]) /*flag and crc write*/  {
+            uint16_t len_data = _regs[4];
+            uint16_t crc16 = _regs[5];
+            uint8_t flag;
+            s25fl064.sector_flags_write(bd::flash::S25FL064::USERNVR_DATA_CRC,
+                                        (uint8_t *)(&crc16),
+                                        2,
+                                        bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                        bd::flash::S25FL064::NVR_FLAG_NUM);
+
+            s25fl064.sector_flags_write(bd::flash::S25FL064::USERNVR_DATA_LEN,
+                                        (uint8_t *)(&len_data),
+                                        2,
+                                        bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                        bd::flash::S25FL064::NVR_FLAG_NUM);
+            if((uint8_t)(_regs[3] & 0xff) == bd::flash::S25FL064::USERNVR_DLD_FLAG_VAL) {
+                flag = s25fl064.check_usernvr_crc(len_data)? bd::flash::S25FL064::USERNVR_DLD_FLAG_VAL : 0xff;
+            } else {
+                flag = (uint8_t)(_regs[3] & 0xff);
+            }
+            s25fl064.sector_flags_write(    bd::flash::S25FL064::USERNVR_DLD_FLAG,
+                                            &flag,
+                                            1,
+                                            bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                            bd::flash::S25FL064::NVR_FLAG_NUM);
+        }
+    } break;
+
     case 0x0d /* check_dsp_crc */: {
         uint32_t len, crc_in_header, revision;
         // uint32_t start_addr = s25fl064.get_fw_start_address();

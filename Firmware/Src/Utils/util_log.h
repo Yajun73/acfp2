@@ -52,41 +52,35 @@ namespace utils {
 namespace log {
 
 enum OTHER_ID : uint8_t {
-OTHER_TYPE_RESET_I2C_TX,
-OTHER_TYPE_RESET_I2C_RX,
-OTHER_TYPE_RESET_I2C_RRX,
+    OTHER_TYPE_RESET_I2C_TX,
+    OTHER_TYPE_RESET_I2C_RX,
+    OTHER_TYPE_RESET_I2C_RRX,
 
-OTHER_TYPE_RESET_SPI_TX,
-OTHER_TYPE_RESET_SPI_RX,
-OTHER_TYPE_RESET_SPI_XIC,
+    OTHER_TYPE_RESET_SPI_TX,
+    OTHER_TYPE_RESET_SPI_RX,
+    OTHER_TYPE_RESET_SPI_XIC,
 
-OTHER_TYPE_RESET_UART_TX,
-OTHER_TYPE_RESET_UART_RX,
+    OTHER_TYPE_RESET_UART_TX,
+    OTHER_TYPE_RESET_UART_RX,
 
-// OTHER_TYPE_RESET_PCAL6416,
-// OTHER_TYPE_RESET_PCAL6416_FAIL,
-OTHER_TYPE_RESET_LTC3884,
-OTHER_TYPE_RESET_LTC3884_FAIL,
-OTHER_TYPE_AD527X_TX,
-OTHER_TYPE_RESET_AD5272,
-OTHER_TYPE_RESET_AD5272_FAIL,
-OTHER_TYPE_RESET_AD5274,
-OTHER_TYPE_RESET_AD5274_FAIL,
+    OTHER_TYPE_RESET_LTC3884,
+    OTHER_TYPE_RESET_LTC3884_FAIL,
+    OTHER_TYPE_AD527X_TX,
+    OTHER_TYPE_RESET_AD5272,
+    OTHER_TYPE_RESET_AD5272_FAIL,
+    OTHER_TYPE_RESET_AD5274,
+    OTHER_TYPE_RESET_AD5274_FAIL,
 
-OTHER_TYPE_RESET_AD5592,
-OTHER_TYPE_RESET_AD5592_FAIL,
+    OTHER_TYPE_RESET_AD5592,
+    OTHER_TYPE_RESET_AD5592_FAIL,
 
-OTHER_TYPE_RESET_ITLA,
-OTHER_TYPE_RESET_ITLA_FAIL,
+    OTHER_TYPE_RESET_ITLA,
+    OTHER_TYPE_RESET_ITLA_FAIL,
 
-OTHER_TYPE_GET_ETHERNET_PM_FAIL,
-ID_MAX
+    OTHER_TYPE_GET_ETHERNET_PM_FAIL,
+    ID_MAX
 };
 
-extern uint16_t boot_count;
-extern uint32_t log_index;
-
-// log total size = 0x80000(512k)(bytes) = 128(sectors) * 4096(bytes) = 128(sectors)* 256(record count) * 16(bytes) 
 enum {
     LEVEL_ASSERT = 0,
     LEVEL_ERROR,
@@ -129,6 +123,13 @@ struct event_log_t { // 16 bytes per record
     } record; // 8 bytes
 };
 
+// log total size = 0x8000(32k bytes) = 8 sector
+// log count-size = 256 * 8 = 2048
+static constexpr uint16_t LOG_SIZE = 16;            // bytes
+static constexpr uint16_t LOG_NUM_1SECTOR = 256;    // 256 = 4096/16
+static constexpr uint16_t INDEX_SIZE = 4;           // bytes
+static constexpr uint16_t INDEX_NUM_1SECTOR = 1024; // 1024 = 4096/4
+
 #if HAS_LOGGER && defined(MCU_MAIN)
 class Recorder {
   public:
@@ -157,32 +158,38 @@ class Recorder {
     }
 
     inline __attribute__((always_inline)) size_t index2sector(size_t index) {
-        size_t sector_index = (size_t)(index / 256);
-        return sector_index % 128;
+        size_t sector_index = (size_t)(index / LOG_NUM_1SECTOR);
+        return sector_index % 8;
     }
 
     inline __attribute__((always_inline)) size_t index2offset_in_sector(size_t index) {
-        return index % 256;
+        return index % LOG_NUM_1SECTOR;
     }
 
     bool log_HTP(uint8_t type_id, uint32_t count, float aval);
     bool log_AIN(uint8_t type_id, uint32_t count, float aval);
-    bool log_DSP(ArgHeader *argHeader, RspHeader *rspHeader);
+    bool log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader);
+    bool log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::deneb::RspHeader *rspHeader);
     bool log_LTC(uint8_t cmd, uint16_t count, uint16_t dval, uint8_t is_write);
-    bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0);    
+    bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0); 
+
+    utils::rtos::mutex mutex_;
+
   private:
-    uint16_t boot_count;
-    uint32_t log_index_addr;
-    uint32_t record_idx;
+    uint16_t _boot_count;
+    uint32_t _log_index_addr;
+    uint32_t _log_index;
+
 
     bool enabled = true;
     uint32_t log_type_mask = 0x3ff;
     uint8_t log_level = LEVEL_DEBUG;
 
-    utils::rtos::semaphore _sem4;
+    bool res_acquire(uint32_t timeout);
+    void res_release();
 
     bool load(void);
-    bool log_save(int, event_log_t *log);
+    bool log_save(int log_index, event_log_t *log);
     bool log_rotate(void);
     bool log_save_index(void);
 
@@ -194,7 +201,8 @@ class Recorder {
 //  public:
 //    bool log_HTP(uint8_t type_id, uint32_t count, float aval) {} 
 //    bool log_AIN(uint8_t type_id, uint32_t count, float aval) {}
-//    bool log_DSP(ArgHeader *argHeader, RspHeader *rspHeader) {}
+//    bool log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader) {}
+//    bool log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::deneb::RspHeader *rspHeader) {}
 //    bool log_LTC(uint8_t cmd, uint16_t count, uint16_t dval, uint8_t is_write) {}
 //    bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0) {}   
 //};

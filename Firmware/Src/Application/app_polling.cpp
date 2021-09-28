@@ -249,10 +249,10 @@ void check_alarm_siop(int16_t siop_dbm) {
         return;
     }
     int16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
-    // highAlarmTh = (int16_t)MSA::read(0x9276); // LSB = 0.01 dbm
-    // highWarningTh = (int16_t)MSA::read(0x9277);
-    // lowWarningTh = (int16_t)MSA::read(0x9278);
-    // lowAlarmTh = (int16_t)MSA::read(0x9279);
+    // highAlarmTh = (int16_t)MSA::internal_read(0x9276); // LSB = 0.01 dbm
+    // highWarningTh = (int16_t)MSA::internal_read(0x9277);
+    // lowWarningTh = (int16_t)MSA::internal_read(0x9278);
+    // lowAlarmTh = (int16_t)MSA::internal_read(0x9279);
     highAlarmTh = sys_ddm.ddm_other_inram.siop_high_alarm;
     highWarningTh = sys_ddm.ddm_other_inram.siop_high_warning;
     lowWarningTh = sys_ddm.ddm_other_inram.siop_low_alarm;
@@ -318,7 +318,7 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
         check_alarm_laser_rx_bias_current_b();
         // Laser Temperature
         itla.getCaseTemperatures();
-        sys_ddm.checkLaserTemperature(((int16_t)sys_msa.read(0x904A)) / 256.0f); // monitor laser case temperature instead of laser TEC temperature B340
+        sys_ddm.checkLaserTemperature(((int16_t)sys_msa.internal_read(0x904A)) / 256.0f); // monitor laser case temperature instead of laser TEC temperature B340
     }
 }
 
@@ -504,7 +504,7 @@ void check_alarm_modulator_bias_b() {
     }
 
     for (uint8_t i = 0; i < 4; i++) {
-        uint16Value = sys_msa.read(0xB3A0 + i * 0x10); // 0xB3A0(XI), 0xB3B0(XQ), 0xB3C0(YI), 0xB3D0(YQ)
+        uint16Value = sys_msa.internal_read(0xB3A0 + i * 0x10); // 0xB3A0(XI), 0xB3B0(XQ), 0xB3C0(YI), 0xB3D0(YQ)
         if (uint16Value > uint16ValueMax) {
             uint16ValueMax = uint16Value; // unit: 2mv
         }
@@ -749,7 +749,7 @@ void adjust_macom_cdm_drv_gain() {
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
     imc_cdm_drv.drv_type(); // recognize driver type
     if (oc::cdm::CDM::MACOM_DRV == oc_cdm.drvType) {
-        float temperature = sys_msa.read(0xB02F) / 256.0f;
+        float temperature = sys_msa.internal_read(0xB02F) / 256.0f;
 
         for (idx = 0; idx < 4; idx++) {
             diff = sys_ddm.ddm_other_inram.PeakingDetector[idx] - imc_cdm_drv.peak_detector(idx);
@@ -779,7 +779,7 @@ void check_alarm_module_temperature_a() {
         sys_ddm.checkCaseTemperature((float)(int16Value / 256.0f));
     }
 
-    // if (task_fsm.is_Ready() && (sys_msa.read(0x9016) & (1 << 15))) {
+    // if (task_fsm.is_Ready() && (sys_msa.internal_read(0x9016) & (1 << 15))) {
     //   static uint64_t last_time_adjust_macom_cdm_drv_gain = 0;
     //   app::msa::call_every(&last_time_adjust_macom_cdm_drv_gain, 60.0f, adjust_macom_cdm_drv_gain);
     // }
@@ -864,8 +864,8 @@ void fill_b600() {
         canopus::IPHI_GetHostEgressLaneStatus_rsp_t *rsp; //  = (const IPHI_GetHostEgressLaneStatus_rsp_t*)&_rsp;
         for (uint8_t lane = 0; lane < 8; lane++) {
             if (sys_ddm.host_ingress_lane_use_flag[lane]) {
-                hostFaultStatus.word = sys_msa.read(0xB600 + lane);
-                hostFaultLatch.word = sys_msa.read(0xB610 + lane);
+                hostFaultStatus.word = sys_msa.internal_read(0xB600 + lane);
+                hostFaultLatch.word = sys_msa.internal_read(0xB610 + lane);
                 rsp = dsp_canopus.GetHostEgressLaneStatus(lane, (canopus::IPHI_GetHostEgressLaneStatus_rsp_t *)&_poll_slow_buf);
                 if (rsp != NULL) {
                     if (0 == rsp->is_clk_locked && 0 == hostFaultStatus.bit.txHostLOL) {
@@ -901,8 +901,8 @@ void faws_type_b_scan() {
     // MODULE_GENERAL_STATUS
     B01DVAL moduleGeneralStatus;
     B023VAL moduleGeneralStatusLatch;
-    moduleGeneralStatus.word = sys_msa.read(0xB01D);
-    moduleGeneralStatusLatch.word = sys_msa.read(0xB023);
+    moduleGeneralStatus.word = sys_msa.internal_read(0xB01D);
+    moduleGeneralStatusLatch.word = sys_msa.internal_read(0xB023);
 
     moduleGeneralStatus.bit.outOfAlignment_RO = 0;
     if (sys_msa.rxLosStaus) {
@@ -976,8 +976,8 @@ uint16_t host_lane_fault_status_summary() {
     uint16_t hostLaneFaultStatusSum = 0;
 
     for (int i = 0; i < 8; i++) {
-        uint16_t hostLaneFaultStatusLatch = sys_msa.read(0xB610 + i);
-        uint16_t hostLaneFaultStatusEnable = sys_msa.read(0xB620 + i);
+        uint16_t hostLaneFaultStatusLatch = sys_msa.internal_read(0xB610 + i);
+        uint16_t hostLaneFaultStatusEnable = sys_msa.internal_read(0xB620 + i);
         if (hostLaneFaultStatusLatch & hostLaneFaultStatusEnable) {
             hostLaneFaultStatusSum |= 1 << i;
         }
@@ -989,8 +989,8 @@ uint16_t host_lane_fault_status_summary() {
 //Network Lane Fault Status Summary B01A
 uint16_t network_lane_fault_status_summary() {
     uint16_t networkLaneFaultStatusSum = 0;
-    uint16_t networkLaneFaultStatusLatch = sys_msa.read(0xB1D0);
-    uint16_t networkLaneFaultStatusEnable = sys_msa.read(0xB200);
+    uint16_t networkLaneFaultStatusLatch = sys_msa.internal_read(0xB1D0);
+    uint16_t networkLaneFaultStatusEnable = sys_msa.internal_read(0xB200);
     if (networkLaneFaultStatusLatch & networkLaneFaultStatusEnable) {
         networkLaneFaultStatusSum = 1;
     }
@@ -1002,8 +1002,8 @@ uint16_t network_lane_fault_status_summary() {
 //Network Lane Alarm Warning1 B019
 uint16_t network_lane_alrm_warning1_summary() {
     uint16_t networkLaneAlrmWarning1Sum = 0;
-    uint16_t networkLaneAlrmWarning1Latch = sys_msa.read(0xB1B0);
-    uint16_t networkLaneAlrmWarning1Enable = sys_msa.read(0xB1E0);
+    uint16_t networkLaneAlrmWarning1Latch = sys_msa.internal_read(0xB1B0);
+    uint16_t networkLaneAlrmWarning1Enable = sys_msa.internal_read(0xB1E0);
     if (networkLaneAlrmWarning1Latch & networkLaneAlrmWarning1Enable) {
         networkLaneAlrmWarning1Sum = 1;
     }
@@ -1016,8 +1016,8 @@ uint16_t network_lane_alrm_warning1_summary() {
 uint16_t network_lane_alrm_warning2_summary() {
     uint16_t networkLaneAlrmWarning2Sum = 0;
 
-    uint16_t networkLaneAlrmWarning2Latch = sys_msa.read(0xB1C0);
-    uint16_t networkLaneAlrmWarning2Enable = sys_msa.read(0xB1F0);
+    uint16_t networkLaneAlrmWarning2Latch = sys_msa.internal_read(0xB1C0);
+    uint16_t networkLaneAlrmWarning2Enable = sys_msa.internal_read(0xB1F0);
     if (networkLaneAlrmWarning2Latch & networkLaneAlrmWarning2Enable) {
         networkLaneAlrmWarning2Sum = 1;
     }
@@ -1033,8 +1033,8 @@ uint16_t network_host_alarm_status_summary() {
 
     uint16_t hostLaneTxOtnStatusSum = 0;
     for (int i = 0; i < 8; i++) { //QPSK Lane 10
-        uint16_t hostLaneTxOtnStatusLatch = sys_msa.read(0xB710 + i);
-        uint16_t hostLaneTxOtnStatusEnable = sys_msa.read(0xB720 + i);
+        uint16_t hostLaneTxOtnStatusLatch = sys_msa.internal_read(0xB710 + i);
+        uint16_t hostLaneTxOtnStatusEnable = sys_msa.internal_read(0xB720 + i);
         if (hostLaneTxOtnStatusLatch & hostLaneTxOtnStatusEnable) {
             hostLaneTxOtnStatusSum |= 1 << i;
         }
@@ -1045,8 +1045,8 @@ uint16_t network_host_alarm_status_summary() {
 
     uint16_t hostLaneTxAlignStatusSum = 0;
     for (int i = 0; i < 8; i++) { //QPSK Lane 10
-        uint16_t hostLaneTxAlignStatusLatch = sys_msa.read(0xB660 + i);
-        uint16_t hostLaneTxAlignStatusEnable = sys_msa.read(0xB670 + i);
+        uint16_t hostLaneTxAlignStatusLatch = sys_msa.internal_read(0xB660 + i);
+        uint16_t hostLaneTxAlignStatusEnable = sys_msa.internal_read(0xB670 + i);
         if (hostLaneTxAlignStatusLatch & hostLaneTxAlignStatusEnable) {
             hostLaneTxAlignStatusSum |= 1 << i;
         }
@@ -1057,8 +1057,8 @@ uint16_t network_host_alarm_status_summary() {
 
     uint16_t hostLaneRxAlignStatusSum = 0;
     for (int i = 0; i < 8; i++) { //QPSK Lane 10
-        uint16_t hostLaneRxAlignStatusLatch = sys_msa.read(0xB6A0 + i);
-        uint16_t hostLaneRxAlignStatusEnable = sys_msa.read(0xB6B0 + i);
+        uint16_t hostLaneRxAlignStatusLatch = sys_msa.internal_read(0xB6A0 + i);
+        uint16_t hostLaneRxAlignStatusEnable = sys_msa.internal_read(0xB6B0 + i);
         if (hostLaneRxAlignStatusLatch & hostLaneRxAlignStatusEnable) {
             hostLaneRxAlignStatusSum |= 1 << i;
         }
@@ -1068,8 +1068,8 @@ uint16_t network_host_alarm_status_summary() {
     }
 
     uint16_t networkLaneRxOtnStatusSum = 0;
-    uint16_t networkLaneRxOtnStatusLatch = sys_msa.read(0xB590);
-    uint16_t networkLaneRxOtnStatusEnable = sys_msa.read(0xB5A0);
+    uint16_t networkLaneRxOtnStatusLatch = sys_msa.internal_read(0xB590);
+    uint16_t networkLaneRxOtnStatusEnable = sys_msa.internal_read(0xB5A0);
     if (networkLaneRxOtnStatusLatch & networkLaneRxOtnStatusEnable) {
         networkLaneRxOtnStatusSum = 1;
     }
@@ -1079,8 +1079,8 @@ uint16_t network_host_alarm_status_summary() {
     }
 
     uint16_t networkLaneRxAlignmentStatusSum = 0;
-    uint16_t networkLaneRxAlignmentStatusLatch = sys_msa.read(0xB260);
-    uint16_t networkLaneRxAlignmentStatusEnable = sys_msa.read(0xB270);
+    uint16_t networkLaneRxAlignmentStatusLatch = sys_msa.internal_read(0xB260);
+    uint16_t networkLaneRxAlignmentStatusEnable = sys_msa.internal_read(0xB270);
     if (networkLaneRxAlignmentStatusLatch & networkLaneRxAlignmentStatusEnable) {
         networkLaneRxAlignmentStatusSum = 1;
     }
@@ -1089,8 +1089,8 @@ uint16_t network_host_alarm_status_summary() {
     }
 
     uint16_t networkLaneTxAlignmentStatusSum = 0;
-    uint16_t networkLaneTxAlignmentStatusLatch = sys_msa.read(0xB200);
-    uint16_t networkLaneTxAlignmentStatusEnable = sys_msa.read(0xB230);
+    uint16_t networkLaneTxAlignmentStatusLatch = sys_msa.internal_read(0xB200);
+    uint16_t networkLaneTxAlignmentStatusEnable = sys_msa.internal_read(0xB230);
     if (networkLaneTxAlignmentStatusLatch & networkLaneTxAlignmentStatusEnable) {
         networkLaneTxAlignmentStatusSum = 1;
     }
@@ -1127,26 +1127,26 @@ uint16_t glb_alrm_summary() {
         b018val.bit.networkLaneAlrmWarning1Sum_RO = 1;
     }
 
-    uint16_t moduleAlarmWarning2Latch = sys_msa.read(0xB026);
-    uint16_t moduleAlarmWarning2Enable = sys_msa.read(0xB02C);
+    uint16_t moduleAlarmWarning2Latch = sys_msa.internal_read(0xB026);
+    uint16_t moduleAlarmWarning2Enable = sys_msa.internal_read(0xB02C);
     if (moduleAlarmWarning2Latch & moduleAlarmWarning2Enable) {
         b018val.bit.moduleAlrmWarning2Sum_RO = 1;
     }
 
-    uint16_t moduleAlarmWarning1Latch = sys_msa.read(0xB025);
-    uint16_t moduleAlarmWarning1Enable = sys_msa.read(0xB02B);
+    uint16_t moduleAlarmWarning1Latch = sys_msa.internal_read(0xB025);
+    uint16_t moduleAlarmWarning1Enable = sys_msa.internal_read(0xB02B);
     if (moduleAlarmWarning1Latch & moduleAlarmWarning1Enable) {
         b018val.bit.moduleAlrmWarning1Sum_RO = 1;
     }
 
-    uint16_t moduleGeneralStatusLatch = sys_msa.read(0xB023);
-    uint16_t moduleGeneralStatusEnable = sys_msa.read(0xB029);
+    uint16_t moduleGeneralStatusLatch = sys_msa.internal_read(0xB023);
+    uint16_t moduleGeneralStatusEnable = sys_msa.internal_read(0xB029);
     if (moduleGeneralStatusLatch & moduleGeneralStatusEnable) {
         b018val.bit.moduleGeneralStaSum_RO = 1;
     }
 
-    uint16_t moduleStateLatch = sys_msa.read(0xB022);
-    uint16_t moduleStateEnable = sys_msa.read(0xB028);
+    uint16_t moduleStateLatch = sys_msa.internal_read(0xB022);
+    uint16_t moduleStateEnable = sys_msa.internal_read(0xB028);
     if (moduleStateLatch & moduleStateEnable) {
         b018val.bit.moduleStateSum_RO = 1;
     }
@@ -1159,32 +1159,32 @@ uint16_t glb_alrm_summary() {
         b018val.bit.networkHostAlrmSum_RO = 1;
     }
 
-    uint16_t modExtendFuncStateLatch = sys_msa.read(0xB054);
-    uint16_t modExtendFuncStateEnable = sys_msa.read(0xB057);
+    uint16_t modExtendFuncStateLatch = sys_msa.internal_read(0xB054);
+    uint16_t modExtendFuncStateEnable = sys_msa.internal_read(0xB057);
     if (modExtendFuncStateLatch & modExtendFuncStateEnable) {
         b018val.bit.modExtendFuncStatusSum_RO = 1;
     }
 
     // moduleFaultSum_RO
-    uint16_t moduleFaultLatch = sys_msa.read(0xB024);
-    uint16_t moduleFaultEnable = sys_msa.read(0xB02A);
+    uint16_t moduleFaultLatch = sys_msa.internal_read(0xB024);
+    uint16_t moduleFaultEnable = sys_msa.internal_read(0xB02A);
     if (moduleFaultLatch & moduleFaultEnable) {
         b018val.bit.moduleFaultSum_RO = 1;
     }
 
     // softGlbAlrmTestSta_RO
-    b010Val.word = sys_msa.read(0xB010);
+    b010Val.word = sys_msa.internal_read(0xB010);
     if (b010Val.bit.softGlbAlrmTest_RW) {
         b018val.bit.softGlbAlrmTestSta_RO = 1;
     }
 
     // SIOP alarm enable & latch
-    if (sys_msa.read(0x90EA) & sys_msa.read(0x9097)) {
+    if (sys_msa.internal_read(0x90EA) & sys_msa.internal_read(0x9097)) {
         b018val.bit.vendorSpecificFaws_RO = 1;
     }
 
     app::vio::DIO glb_alrm(app::vio::DIO::ID::GLB_ALRM_N);
-    b029Val.word = sys_msa.read(0xB029);
+    b029Val.word = sys_msa.internal_read(0xB029);
     has_alm = sys_msa.INIT_DONE && b029Val.bit.glbAlrmMatsterEn_RW && (b018val.word & (~(1 << 15)));
     if (has_alm) {
         glb_alrm.state(app::vio::DIO::State::LOW);
@@ -1382,7 +1382,7 @@ void POLLING_SLOW::spin() {
         }
 
         static uint64_t last_time_avs = 0;
-        app::msa::call_every(&last_time_avs, (sys_msa.read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, ec::dsp::avs);
+        app::msa::call_every(&last_time_avs, (sys_msa.internal_read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, ec::dsp::avs);
 #if defined (DEBUG_RTOS) && 0     
         static uint64_t last_time_print_rtostask = 0;
         app::msa::call_every(&last_time_print_rtostask, 2.0f, app::debug::DDB::print_RtosTask_status);

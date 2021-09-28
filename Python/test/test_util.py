@@ -437,45 +437,45 @@ class cfpTest(unittest.TestCase):
         self.caseB()
         pass
 
-    def est_export_config(self):
-        from chameleon.common import downloadConfigFile
-        filename = "../tmp/tmp-{}.xlsx".format(time.strftime("%Y%m%d%H%M%S"))
-        cfg.exportAll(filename)
-
-        cfg.loadAll()
-        i = 1
-        for title in cfg.config:
-            for key in cfg.config[title]:
-                cfg.config[title][key] = i & 0x7f
-                if (key == 'txPowerTargetDefaultVoa'):
-                    cfg.config[title][key] = 2.345
-                i += 1
-        cfg.config['Common']['dsp_mode'] = 2
-        cfg.saveAll()
-
-        cfg.exportAll('../tmp/test.xlsx')
-        downloadConfigFile(flash, '../tmp/test.xlsx')
-        power_cycle(1)
-
-        cfg.loadAll()
-        i = 1
-        for title in cfg.config:
-            print('---' + title + '---')
-            for key in cfg.config[title]:
-                # print(key, cfg.config[title][key])
-                if (key == 'crc32_common' or key == 'crc32_other' or key == 'dsp_mode'):
-                    pass
-                else:
-                    if (key == 'txPowerTargetDefaultVoa'):
-                        self.assertEqual(cfg.config[title][key], 2.345)
-                    else:
-                        self.assertEqual(cfg.config[title][key], i & 0x7f)
-                i += 1
-
-        downloadConfigFile(flash, filename)
-        power_cycle(1)
-
-        return
+    # def est_export_config(self):
+    #     from chameleon.common import downloadConfigFile
+    #     filename = "../tmp/tmp-{}.xlsx".format(time.strftime("%Y%m%d%H%M%S"))
+    #     cfg.exportAll(filename)
+    #
+    #     cfg.loadAll()
+    #     i = 1
+    #     for title in cfg.config:
+    #         for key in cfg.config[title]:
+    #             cfg.config[title][key] = i & 0x7f
+    #             if (key == 'txPowerTargetDefaultVoa'):
+    #                 cfg.config[title][key] = 2.345
+    #             i += 1
+    #     cfg.config['Common']['dsp_mode'] = 2
+    #     cfg.saveAll()
+    #
+    #     cfg.exportAll('../tmp/test.xlsx')
+    #     downloadConfigFile(flash, '../tmp/test.xlsx')
+    #     power_cycle(1)
+    #
+    #     cfg.loadAll()
+    #     i = 1
+    #     for title in cfg.config:
+    #         print('---' + title + '---')
+    #         for key in cfg.config[title]:
+    #             # print(key, cfg.config[title][key])
+    #             if (key == 'crc32_common' or key == 'crc32_other' or key == 'dsp_mode'):
+    #                 pass
+    #             else:
+    #                 if (key == 'txPowerTargetDefaultVoa'):
+    #                     self.assertEqual(cfg.config[title][key], 2.345)
+    #                 else:
+    #                     self.assertEqual(cfg.config[title][key], i & 0x7f)
+    #             i += 1
+    #
+    #     downloadConfigFile(flash, filename)
+    #     power_cycle(1)
+    #
+    #     return
 
     def est_export_config_temp(self):
         filename = "t-{}.xlsx".format(time.strftime("%Y%m%d%H%M%S"))

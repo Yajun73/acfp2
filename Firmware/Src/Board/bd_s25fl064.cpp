@@ -410,6 +410,31 @@ bool S25FL064::check_nvr_crc() {
     return crcRes == crcAccum;
 }
 
+bool S25FL064::check_usernvr_crc(uint16_t data_len) {
+    if (data_len >256) return false;
+    uint16_t crcAccum = DEFAULT_CRC16_INIT_VALUE;
+    uint16_t crcRes;
+    uint8_t buf[64];
+    for (int i = 0; i < 4; i++) {
+        if(data_len > 64) {
+            read(bd::flash::S25FL064::USER_NVR_ADDR + i * 64, buf, 64);
+            crcAccum = Crc16(crcAccum, buf, 64);
+        } else {
+            read(bd::flash::S25FL064::USER_NVR_ADDR + i * 64, buf, data_len);
+            crcAccum = Crc16(crcAccum, buf, data_len);
+            break;
+        }
+        data_len -=64;
+    }
+    // read(bd::flash::S25FL064::NVR_DATA_CRC, (uint8_t *)&crcRes, 4);
+    read(NVR_FLAGS_ADDR + USERNVR_DATA_CRC, (uint8_t *)&crcRes, 2);
+#ifdef DEBUG    
+    utils::debug::printf("crcRes: 0x%x, crcAccum: 0x%x\n",crcRes,crcAccum);
+#endif
+    return crcRes == crcAccum;
+}
+
+
 uint32_t S25FL064::crc32(uint32_t start_addr, size_t len) {
     uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;
     uint8_t buf[256];
@@ -451,7 +476,7 @@ void S25FL064::sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 secto
 // #if !HAS_S25FL064
 //     return;
 // #endif
-    if(count > max_num){
+    if((flag_offset + count) > max_num){
         return;
     }
     // uint8_t buf[max_num]; // 
