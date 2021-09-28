@@ -3,7 +3,7 @@
 	<meta charset="utf-8">
 	<link href="./assets/bootstrap.min.css" rel="stylesheet">
 	<link href="./assets/webview.css" rel="stylesheet">
-	<title>Webview - FW Download</title>
+	<title>FW Download</title>
 </head>
 <body>
 
