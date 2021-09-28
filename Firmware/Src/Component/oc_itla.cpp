@@ -102,8 +102,8 @@ uint32_t ITLA::send_and_recv() {
 }
 
 bool ITLA::read_is_untrusted() {
-    // return task_fsm.is_Ready() && (sys_msa.read(0x9008) >> 3 & 0b111) != 0b111;
-    return task_fsm.is_Ready() && (sys_msa.read(0x9008) >> 3 & 0b11) != 0b11; // can read after itla and abc is locked
+    // return task_fsm.is_Ready() && (sys_msa.internal_read(0x9008) >> 3 & 0b111) != 0b111;
+    return task_fsm.is_Ready() && (sys_msa.internal_read(0x9008) >> 3 & 0b11) != 0b11; // can read after itla and abc is locked
 }
 
 uint32_t ITLA::read(uint8_t regaddr) {
@@ -309,13 +309,13 @@ void ITLA::Initialize() {
     write(oc::itla::ITLA::CMD_FCF2_R, min100MHz);
     write(oc::itla::ITLA::CMD_FCF3_R, minMHz_67);
     task_fsm.point(152);
-    app::msa::cb_B400_sub(sys_msa.read(0xb400), sys_msa.read(0xb400));
+    app::msa::cb_B400_sub(sys_msa.internal_read(0xb400), sys_msa.internal_read(0xb400));
 
     sys_ddm.itla_default_power =  read(oc::itla::ITLA::CMD_OPSH);
     write(oc::itla::ITLA::CMD_PWR, sys_ddm.itla_default_power);
     utils::rtos::delay(100);
     task_fsm.point(153);
-    write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, sys_msa.read(0xb430));
+    write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, sys_msa.internal_read(0xb430));
     task_fsm.point(154);
     itla_dis.state(app::vio::DIO::State::HIGH);
     task_fsm.point(155);

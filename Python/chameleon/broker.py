@@ -886,3 +886,10 @@ class Broker(serial.Serial):
         rx = self.readline()
         self.close()
         return int(str(rx).split('>')[1].split('\\')[0], 16)
+
+    def get_module_sn(self):
+        module_sn_str = ''
+        for reg in range(0x8044, 0x8044 + 16):
+            ret = self.mdio_read(reg)
+            module_sn_str = module_sn_str + chr(ret)
+        return module_sn_str.split(' ')[0]

@@ -10,12 +10,13 @@ python upgrade-fw.py -b ../../Release/20d14/MERGE_20d14_o_dsp.bin -p COM3
 python upgrade-fw.py -b ../../Release/0x01020101/MERGE_0x01020101_o_dsp.bin -p COM13
 python upgrade-fw.py -b ../../Release/0x01020102/MERGE_0x01020102_o_dsp.bin -p COM13
 python upgrade-fw.py --copy -p COM3
-python upgrade-fw.py --nvr NVR-chameleon.xlsx -p COM3
-python upgrade-fw.py -nvr ../../Release/NVR/A1219610055-NVR-template.xlsx -p COM13
+python upgrade-fw.py --nvr NVR-chameleon.xlsx -p COM3 exportnvr
+python upgrade-fw.py --exportnvr 1.xlsx -p COM3
+python upgrade-fw.py -nvr ../../Release/NVR/A0219620002-NVR-2021-09-28-13-50-10.xlsx -p COM3
 python upgrade-fw.py -usernvr ../../Release/NVR/A0219620002-NVR-2021-09-26-13-48-21.xlsx -p COM3
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/module-config-template.xlsx -p COM13
-python upgrade-fw.py --cfg ../../Release/CFG/A0921700001aCFP2_ConfigTab_2021-09-19_230415.xlsx -p COM3
+python upgrade-fw.py --cfg ../../Release/CFG/A0921700001aCFP2_ConfigTab_2021-09-23_sample.xlsx -p COM3
 python upgrade-fw.py --oldconfig config-template-single-16qam-33.xlsx -p COM3
 python upgrade-fw.py --oldconfig config-template-single-qpsk-33.xlsx -p COM3
 python upgrade-fw.py --clearcfg -p COM3
@@ -267,15 +268,16 @@ if __name__ == '__main__':
                         action='store',
                         default = False,
                         help='Export new config talbe to PC')
-    parser.add_argument('-nvr',
-                        '--nvr',
+
+    parser.add_argument('-modulenvr',
+                        '--modulenvr',
                         action='store',
                         default = False,
-                        help='download NVR table')
-    parser.add_argument('--clearnvr',
+                        help='download modulenvr table')
+    parser.add_argument('--clearmodulenvr',
                         action='store_true',
                         default = False,
-                        help='Clear NVR talbe')
+                        help='Clear modulenvr talbe')
     parser.add_argument('-usernvr',
                         '--usernvr',
                         action='store',
@@ -285,15 +287,22 @@ if __name__ == '__main__':
                         action='store_true',
                         default = False,
                         help='Clear usernvr talbe')
-    parser.add_argument('-allnvr',
-                        '--allnvr',
+    parser.add_argument('-nvr',
+                        '--nvr',
                         action='store',
                         default = False,
-                        help='download allnvr table')
-    parser.add_argument('--clear_allnvr',
+                        help='download NVR table')
+    parser.add_argument('-clearnvr',
+                        '--clearnvr',
                         action='store_true',
                         default = False,
-                        help='Clear allnvr talbe')
+                        help='Clear NVR talbe')
+    parser.add_argument('-exportnvr',
+                        '--exportnvr',
+                        action='store',
+                        default = False,
+                        help='Export new nvr talbe to PC')
+
     parser.add_argument('-r',
                         '--release',
                         action='store',
@@ -584,7 +593,7 @@ if __name__ == '__main__':
         print('export config table: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
-    if arguments.nvr:
+    if arguments.modulenvr:
         from chameleon.common import downloadNVRFile
         print('------- download nvr table -------')
         print(arguments.nvr)
@@ -592,7 +601,7 @@ if __name__ == '__main__':
         print('Download NVR table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
-    if arguments.clearnvr:        
+    if arguments.clearmodulenvr:
         from chameleon.common import eraseModuleNVR        
         print('------- clear Module NVR table -------')    
         eraseModuleNVR(flash)  
@@ -613,18 +622,29 @@ if __name__ == '__main__':
         eraseUserNVR(flash)
         print('Clear  Module NVR table: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
-    if arguments.allnvr:
+
+    if arguments.nvr:
         from chameleon.common import downloadAllNVRFile
         print('------- download All(Module+User) table -------')
-        print(arguments.allnvr)
-        downloadAllNVRFile(flash, arguments.allnvr)
+        print(arguments.nvr)
+        downloadAllNVRFile(flash, arguments.nvr)
         print('Download All(Module+User) NVR table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
-    if arguments.clear_allnvr:
+
+    if arguments.clearnvr:
         from chameleon.common import eraseAllNVR
         print('------- clear All(Module+User) NVR table -------')
         eraseAllNVR(flash)
         print('Clear All(Module+User) NVR table: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+
+    if arguments.exportnvr:
+        from chameleon.nvr import NVR
+        print('------- export nvr table -------')
+        print(arguments.exportnvr)
+        nvr = NVR(broker)
+        nvr.export(arguments.exportnvr)
+        print('Download NVR table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
     if arguments.eraseimageb:        

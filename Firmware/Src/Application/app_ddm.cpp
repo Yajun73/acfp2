@@ -340,7 +340,8 @@ float DDM::getDDMRxPower() {
 
 float DDM::getDDMVcc() {
     app::vio::AIN mon_3v3(app::vio::AIN::ID::MCU1INTERNAL_IOVDD0);
-    return (float)(ddm_common_inram.vccK * float(mon_3v3.dval()) + ddm_common_inram.vccB); // unit: V
+    // return (float)(ddm_common_inram.vccK * float(mon_3v3.dval()) + ddm_common_inram.vccB); // unit: V
+    return (float)(ddm_common_inram.vccK * (double)mon_3v3.aval() + ddm_common_inram.vccB); // unit: V
 }
 
 float DDM::getDDMCaseTemperature() {
@@ -1632,7 +1633,7 @@ float DDM::get_min_osnr() {
 }
 
 float DDM::OSNR_calc() {
-    if (0xff != app::msa::MSA::read_sub(0x9007, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE)) {
+    if (0xff != app::msa::MSA::internal_read_sub(0x9007, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE)) {
         return 0;
     }
     int16_t ddm_osnr_calibnum = sys_ddm.ddm_other_inram.num_calib;
@@ -1774,7 +1775,7 @@ void DDM::initializeCommon() {
     
     tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
     rxLosEn = true;
-    sys_msa.internal_write_bit(0x90B7, 2, dsp_is_S02() ? 1 : 0);
+    // sys_msa.internal_write_bit(0x90B7, 2, dsp_is_S02() ? 1 : 0);
 }
 
 

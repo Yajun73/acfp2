@@ -949,7 +949,7 @@ bool cb_9016(uint16_t val, uint16_t oldVal) {
 bool cb_9018(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
         if (ec::dsp::dsp_is_ready()) {
-            int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
+            int32_t min_cd = (sys_msa.internal_read(0x9017) << 16) | sys_msa.internal_read(0x9018);
             canopus::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
             rsp = dsp_canopus.GetLineIngressFleCdRange();
             if (rsp != NULL) {
@@ -958,7 +958,7 @@ bool cb_9018(uint16_t val, uint16_t oldVal) {
         }
     } else /*DENEB DSP*/{ 
         if (dsp_deneb.isReady()) {
-            int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
+            int32_t min_cd = (sys_msa.internal_read(0x9017) << 16) | sys_msa.internal_read(0x9018);
             deneb::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
             rsp = dsp_deneb.GetLineIngressFleCdRange();
             if (rsp != NULL) {
@@ -972,7 +972,7 @@ bool cb_9018(uint16_t val, uint16_t oldVal) {
 bool cb_901A(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
         if (ec::dsp::dsp_is_ready()) {
-            int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
+            int32_t max_cd = (sys_msa.internal_read(0x9019) << 16) | sys_msa.internal_read(0x901A);
             canopus::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
             rsp = dsp_canopus.GetLineIngressFleCdRange();
             if (rsp != NULL) {
@@ -981,7 +981,7 @@ bool cb_901A(uint16_t val, uint16_t oldVal) {
         }
     } else /*DENEB DSP*/{ 
         if (dsp_deneb.isReady()) {
-            int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
+            int32_t max_cd = (sys_msa.internal_read(0x9019) << 16) | sys_msa.internal_read(0x901A);
             deneb::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
             rsp = dsp_deneb.GetLineIngressFleCdRange();
             if (rsp != NULL) {
@@ -1133,7 +1133,7 @@ bool cb_9006(uint16_t val, uint16_t oldVal) {
         return false;
     }
     // if (IPHI_HOST_MODULATION_HM_NRZ == sys_ddm.host_modulation) 
-    if (CANOPUS_IPHI_HOST_MODULATION_HM_NRZ == HOST_MODULATION(sys_msa.read(0x900B)))
+    if (CANOPUS_IPHI_HOST_MODULATION_HM_NRZ == HOST_MODULATION(sys_msa.internal_read(0x900B)))
     {
         if (0x0002 != val && 0x0200 != val) {
             MSA::internal_write(0x9006, oldVal);
@@ -1145,9 +1145,9 @@ bool cb_9006(uint16_t val, uint16_t oldVal) {
     sys_ddm.dsp_use_channel_2 = dsp_use_channel_2;
 
     uint16_t value;
-    value = sys_msa.read(0x9005);
+    value = sys_msa.internal_read(0x9005);
     cb_9005(value, value);
-    value = sys_msa.read(0x9000);
+    value = sys_msa.internal_read(0x9000);
     cb_9000(value, value);
 
     // sys_ddm.set_host_lane_use_flag();
@@ -1156,7 +1156,7 @@ bool cb_9006(uint16_t val, uint16_t oldVal) {
 
 bool cb_900B(uint16_t val, uint16_t oldVal) {
     uint8_t format = (val >> 8) & 0x0f; // bit 8-11
-    uint16_t old_9006_value = sys_msa.read(0x9006);
+    uint16_t old_9006_value = sys_msa.internal_read(0x9006);
 
 
     if (sys_ddm.dsp_is_S02()) { 
@@ -1231,7 +1231,7 @@ bool cb_9013(uint16_t val, uint16_t oldVal) {
 
 bool cb_9018(uint16_t val, uint16_t oldVal) {
     if (ec::dsp::dsp_is_ready()) {
-        int32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
+        int32_t min_cd = (sys_msa.internal_read(0x9017) << 16) | sys_msa.internal_read(0x9018);
         IPHI_GetLineIngressFleCdRange_rsp_t *rsp = dsp_canopus.GetLineIngressFleCdRange();
         dsp_canopus.SetLineIngressFleCdRange(min_cd, rsp->max_cd);
     }
@@ -1240,7 +1240,7 @@ bool cb_9018(uint16_t val, uint16_t oldVal) {
 
 bool cb_901A(uint16_t val, uint16_t oldVal) {
     if (ec::dsp::dsp_is_ready()) {
-        int32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
+        int32_t max_cd = (sys_msa.internal_read(0x9019) << 16) | sys_msa.internal_read(0x901A);
         IPHI_GetLineIngressFleCdRange_rsp_t *rsp = dsp_canopus.GetLineIngressFleCdRange();
         dsp_canopus.SetLineIngressFleCdRange(rsp->min_cd, max_cd);
     }
@@ -1291,8 +1291,8 @@ bool cb_902F(uint16_t val, uint16_t oldVal) {
         if (val & 0x1) { // bit 0
             dsp_canopus.SetLineIngressFleCdRange(0, 0); // disable CD
         } else if (0 == (val & 0x1)) {
-            uint32_t min_cd = (sys_msa.read(0x9017) << 16) | sys_msa.read(0x9018);
-            uint32_t max_cd = (sys_msa.read(0x9019) << 16) | sys_msa.read(0x901A);
+            uint32_t min_cd = (sys_msa.internal_read(0x9017) << 16) | sys_msa.internal_read(0x9018);
+            uint32_t max_cd = (sys_msa.internal_read(0x9019) << 16) | sys_msa.internal_read(0x901A);
             dsp_canopus.SetLineIngressFleCdRange(min_cd, max_cd);
         }
     }
@@ -1330,7 +1330,7 @@ bool cb_902F(uint16_t val, uint16_t oldVal) {
 
 #if HAS_OTUC1
     if (val >> 5 & 1) { // bit 5, SetFlexoGroupConfig
-        dsp_canopus.SetFlexoGroupConfigWrapper(sys_msa.read(0x9062));
+        dsp_canopus.SetFlexoGroupConfigWrapper(sys_msa.internal_read(0x9062));
         sys_msa.internal_write_bit(0x902F, 5, 0);
     }
 #endif
@@ -1449,11 +1449,11 @@ bool cb_9075(uint16_t val, uint16_t oldVal) {
 
     if (val & (1 << 3 /* write bit */)) {
         channel = val & 0x3;
-        gid = ((val >> 4) & 0xf) << 16 | sys_msa.read(0x9076);
+        gid = ((val >> 4) & 0xf) << 16 | sys_msa.internal_read(0x9076);
         pid = val >> 8;
-        avail = sys_msa.read(0x9077);
+        avail = sys_msa.internal_read(0x9077);
         for (int i = 0; i < 8; i++)
-            phy_map[i] = (sys_msa.read(0x90D0 + 2 * i) << 16) | (sys_msa.read(0x90D1 + 2 * i));
+            phy_map[i] = (sys_msa.internal_read(0x90D0 + 2 * i) << 16) | (sys_msa.internal_read(0x90D1 + 2 * i));
 
         dsp_canopus.SetFlexOOhpSourceMode(channel, phy_map, gid, pid, avail);
         dsp_canopus.SetFlexOOhpSinkFieldsExpected(channel, phy_map, gid, pid);
@@ -1606,11 +1606,11 @@ bool cb_90E0(uint16_t val, uint16_t oldVal) {
             sys_msa.internal_write(0x90E0, oldVal);
             return false;
         }
-        sys_ddm.host_ingress_filter_coefficients[lane][0] = sys_msa.read(0x90E1);
-        sys_ddm.host_ingress_filter_coefficients[lane][1] = sys_msa.read(0x90E2);
-        sys_ddm.host_ingress_filter_coefficients[lane][2] = sys_msa.read(0x90E3);
-        sys_ddm.low_eye[lane] = sys_msa.read(0x90E4);
-        sys_ddm.high_eye[lane] = sys_msa.read(0x90E5);
+        sys_ddm.host_ingress_filter_coefficients[lane][0] = sys_msa.internal_read(0x90E1);
+        sys_ddm.host_ingress_filter_coefficients[lane][1] = sys_msa.internal_read(0x90E2);
+        sys_ddm.host_ingress_filter_coefficients[lane][2] = sys_msa.internal_read(0x90E3);
+        sys_ddm.low_eye[lane] = sys_msa.internal_read(0x90E4);
+        sys_ddm.high_eye[lane] = sys_msa.internal_read(0x90E5);
         if (ec::dsp::dsp_is_ready()) {
             dsp_canopus.SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye[lane], sys_ddm.high_eye[lane]);
         } 
@@ -1654,12 +1654,12 @@ bool cb_90E6(uint16_t val, uint16_t oldVal) {
     if (val & (1 << 7 /* write config bit */)) {
         channel = val & 0x7;
         direction = (val >> 3) & 0x3;
-        mac_ethertype = bit_rotate(sys_msa.read(rw_start_addr));//todo bit flip
-        mac_ethertype_mask = bit_rotate(sys_msa.read(rw_start_addr + 1));
-        mac_source_address = (bit_rotate(sys_msa.read(rw_start_addr + 4)) << 32) | (bit_rotate(sys_msa.read(rw_start_addr + 3)) << 16) | bit_rotate(sys_msa.read(rw_start_addr + 2));
-        mac_source_address_mask = (bit_rotate(sys_msa.read(rw_start_addr + 7)) << 32) | (bit_rotate(sys_msa.read(rw_start_addr + 6)) << 16) | bit_rotate(sys_msa.read(rw_start_addr + 5));
-        mac_destination_address = (bit_rotate(sys_msa.read(rw_start_addr + 10)) << 32) | (bit_rotate(sys_msa.read(rw_start_addr + 9)) << 16) | bit_rotate(sys_msa.read(rw_start_addr + 8));
-        mac_destination_address_mask = (bit_rotate(sys_msa.read(rw_start_addr + 13)) << 32) | (bit_rotate(sys_msa.read(rw_start_addr + 12)) << 16) | bit_rotate(sys_msa.read(rw_start_addr + 11));
+        mac_ethertype = bit_rotate(sys_msa.internal_read(rw_start_addr));//todo bit flip
+        mac_ethertype_mask = bit_rotate(sys_msa.internal_read(rw_start_addr + 1));
+        mac_source_address = (bit_rotate(sys_msa.internal_read(rw_start_addr + 4)) << 32) | (bit_rotate(sys_msa.internal_read(rw_start_addr + 3)) << 16) | bit_rotate(sys_msa.internal_read(rw_start_addr + 2));
+        mac_source_address_mask = (bit_rotate(sys_msa.internal_read(rw_start_addr + 7)) << 32) | (bit_rotate(sys_msa.internal_read(rw_start_addr + 6)) << 16) | bit_rotate(sys_msa.internal_read(rw_start_addr + 5));
+        mac_destination_address = (bit_rotate(sys_msa.internal_read(rw_start_addr + 10)) << 32) | (bit_rotate(sys_msa.internal_read(rw_start_addr + 9)) << 16) | bit_rotate(sys_msa.internal_read(rw_start_addr + 8));
+        mac_destination_address_mask = (bit_rotate(sys_msa.internal_read(rw_start_addr + 13)) << 32) | (bit_rotate(sys_msa.internal_read(rw_start_addr + 12)) << 16) | bit_rotate(sys_msa.internal_read(rw_start_addr + 11));
         dsp_canopus.SetEthernetPacketTrapConfig(channel, direction, mac_source_address, mac_source_address_mask, 
                                                 mac_destination_address, mac_destination_address_mask, mac_ethertype, 
                                                 mac_ethertype_mask);
@@ -1747,7 +1747,7 @@ void cb_9F02_func(uint16_t regval, uint16_t oldVal) {
         sys_msa.internal_write(0x9214, 0);
         sys_msa.internal_write(0x9215, 0);
     }
-    sys_msa.the9F02ValOld = sys_msa.read(0x9F02);
+    sys_msa.the9F02ValOld = sys_msa.internal_read(0x9F02);
 }
 
 bool cb_9F02(uint16_t regval, uint16_t oldVal) { // Host Lane Control like b014
@@ -2071,11 +2071,11 @@ bool cb_9610(uint16_t val, uint16_t oldVal) {
     } else if ((val >> 8) == 0) /*Write*/{
         #if 0
         //refresh global params
-        sys_ddm.host_ingress_filter_coefficients[lane][0] = sys_msa.read(0x960B);
-        sys_ddm.host_ingress_filter_coefficients[lane][1] = sys_msa.read(0x960C);
-        sys_ddm.host_ingress_filter_coefficients[lane][2] = sys_msa.read(0x960D);
-        sys_ddm.low_eye = sys_msa.read(0x960E);
-        sys_ddm.high_eye = sys_msa.read(0x960F);
+        sys_ddm.host_ingress_filter_coefficients[lane][0] = sys_msa.internal_read(0x960B);
+        sys_ddm.host_ingress_filter_coefficients[lane][1] = sys_msa.internal_read(0x960C);
+        sys_ddm.host_ingress_filter_coefficients[lane][2] = sys_msa.internal_read(0x960D);
+        sys_ddm.low_eye = sys_msa.internal_read(0x960E);
+        sys_ddm.high_eye = sys_msa.internal_read(0x960F);
         if (ec::dsp::dsp_is_ready()) {
             if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
                 dsp_canopus.SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye, sys_ddm.high_eye);
@@ -2088,11 +2088,11 @@ bool cb_9610(uint16_t val, uint16_t oldVal) {
         int16_t coefficients[8][3];
         uint16_t low_eye;
         uint16_t high_eye;
-        coefficients[lane][0] = sys_msa.read(0x960B);
-        coefficients[lane][1] = sys_msa.read(0x960C);
-        coefficients[lane][2] = sys_msa.read(0x960D);
-        low_eye = sys_msa.read(0x960E);
-        low_eye = sys_msa.read(0x960F);
+        coefficients[lane][0] = sys_msa.internal_read(0x960B);
+        coefficients[lane][1] = sys_msa.internal_read(0x960C);
+        coefficients[lane][2] = sys_msa.internal_read(0x960D);
+        low_eye = sys_msa.internal_read(0x960E);
+        low_eye = sys_msa.internal_read(0x960F);
         if (ec::dsp::dsp_is_ready()) {
             if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
                 dsp_canopus.SetHostIngressFilterCoefficients(lane, coefficients[lane], low_eye, high_eye);
@@ -2148,7 +2148,7 @@ bool cb_D44B(uint16_t val, uint16_t oldVal) {
 bool cb_B001(uint16_t val, uint16_t oldVal) {
     uint16_t b000;
     uint32_t password, password_input;
-    b000 = sys_msa.read(0xB000);
+    b000 = sys_msa.internal_read(0xB000);
     password_input = ((b000 << 16) | val);
     if (password_input <= 0x7FFFFFFF) {
         s25fl064.read(bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR,
@@ -2175,7 +2175,7 @@ bool cb_B004(uint16_t val, uint16_t oldVal) {
     if (2 == (val & 0x3)) {   // 0x22, save user password
         if (val & (1 << 5)) { // execute save user password
             uint32_t newPassword =
-                (sys_msa.read(0xB002) << 16) | (sys_msa.read(0xB003));
+                (sys_msa.internal_read(0xB002) << 16) | (sys_msa.internal_read(0xB003));
             if (newPassword <= 0x7FFFFFFF) {
                 if (sys_msa.anyNvrPasswordIsVerified()) {
                     s25fl064.erase_sector(
@@ -2349,7 +2349,7 @@ void cb_B011_func(uint16_t regval, uint16_t oldVal) { // on-demand
         }
 
     }
-    sys_msa.theB011ValOld = sys_msa.read(0xB011);
+    sys_msa.theB011ValOld = sys_msa.internal_read(0xB011);
 }
 
 bool cb_B011(uint16_t regval, uint16_t oldVal) { // Network Lane TX Control // on-demand
@@ -2366,7 +2366,7 @@ bool cb_B011(uint16_t regval, uint16_t oldVal) { // Network Lane TX Control // o
 
 void cb_B012_func(uint16_t regval, uint16_t oldVal) { // on-demand
     uint8_t prbsVal[4] = {0, 3, 5, 7};
-    uint8_t lpbk_mode = sys_msa.read(0x9060); // host far
+    uint8_t lpbk_mode = sys_msa.internal_read(0x9060); // host far
     if ((regval ^ oldVal) & (1 << 10)) {
         // #ifdef DEBUG
         //                 utils::debug::printf("cb_B012_func 1111 \n");
@@ -2400,7 +2400,7 @@ void cb_B012_func(uint16_t regval, uint16_t oldVal) { // on-demand
             sys_msa.networkCheckerEn = regval >> 14 & 1;
         }
     }
-    sys_msa.theB012ValOld = sys_msa.read(0xB012);
+    sys_msa.theB012ValOld = sys_msa.internal_read(0xB012);
 }
 
 bool cb_B012(uint16_t regval, uint16_t oldVal) { // Network Lane RX Control // on-demand
@@ -2451,7 +2451,7 @@ void cb_B014_func(uint16_t regval, uint16_t oldVal) { // on-demand
             prbsVal[regval >> 5 & 0b11], regval >> 7 & 1);
     }
 
-    uint8_t lpbk_mode = sys_msa.read(0x9061); // line far
+    uint8_t lpbk_mode = sys_msa.internal_read(0x9061); // line far
 
     if (regval >> 10 & 1) { // bit10: loopback enable
         dsp_canopus.SetLoopbackMode(lpbk_mode, sys_ddm.dsp_use_channel_1, 1);
@@ -2480,7 +2480,7 @@ void cb_B014_func(uint16_t regval, uint16_t oldVal) { // on-demand
     }
     sys_msa.rxSquelchOnLOL = (regval >> 8 & 1) ? true : false; // set the flag to active dsp rx lol, mute ingress host lanes in faws
 
-    sys_msa.theB014ValOld = sys_msa.read(0xB014);
+    sys_msa.theB014ValOld = sys_msa.internal_read(0xB014);
 }
 
 bool cb_B014(uint16_t regval, uint16_t oldVal) { // Host Lane Control // on-demand
@@ -2512,7 +2512,7 @@ static uint16_t remaining_cycles;
 void upload_send_block() {
     static uint8_t try_count = 0;
 
-    if (((sys_msa.read(0xB04A) >> 11) & 0b11) == 1) { // CRC error, retry
+    if (((sys_msa.internal_read(0xB04A) >> 11) & 0b11) == 1) { // CRC error, retry
         upload_rest_len = last_upload_rest_len;
         upload_offset = last_upload_offset;
         try_count++;
@@ -2576,13 +2576,13 @@ bool cb_B04A(uint16_t regval, uint16_t oldVal) {
     } else if (regval & (1 << 15)) { // start
         sys_msa.internal_write_bit(0xB04A, 15, 0); // self clear
         upload_is_started = true;
-        upload_block_size = sys_msa.read(0xB04B) & 0x7fff;
+        upload_block_size = sys_msa.internal_read(0xB04B) & 0x7fff;
         if (upload_block_size > 0x80 || upload_block_size == 0) {
             upload_block_size = 0x80;
         }
         upload_type = regval & 0xf;
         if (upload_type == UPLOAD_TYPE_CONSTELLATION) { // if upload constellation
-            upload_n_cycles = sys_msa.read(0x90EF) + 1;        
+            upload_n_cycles = sys_msa.internal_read(0x90EF) + 1;        
             uint8_t signal_source = regval >> 4 & 0xf;
             if (signal_source < 1 || signal_source > 6) {
                 upload_is_started = false;
@@ -2985,7 +2985,7 @@ void MSA::regs_init() {
 // upgrade bulk data trigger
 bool cb_B04C(uint16_t regval, uint16_t oldVal) {
     B04CVAL b04cVal;
-    b04cVal.word = sys_msa.read(0xB04c);
+    b04cVal.word = sys_msa.internal_read(0xB04c);
     if (1 == b04cVal.bit.upgradeBlockReady_RWSC) { // block ready
         sys_msa.fw_block_done();
 
@@ -3232,7 +3232,7 @@ uint8_t MSA::fw_download_start() {
     utils::debug::printf("fw_download_start() \n");
 #endif
     // B051VAL b051Val;
-    // b051Val.word = sys_msa.read(0xB051);
+    // b051Val.word = sys_msa.internal_read(0xB051);
     // if (b051Val.bit.imgRunning_RO != b051Val.bit.imgCommitted_RO) {
     //     sys_msa.internal_write(0x90B9, 10);
     //     internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
@@ -3318,7 +3318,7 @@ void MSA::fw_block_done() {
             internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::FAILED << 14);
             // sys_msa.internal_write(0x90B9, 80);
 #ifdef DEBUG
-            utils::debug::printf("npsbf_format_is_invalid, 0xb051 = 0x%x, block_done() return\n",read(0xb051));
+            utils::debug::printf("npsbf_format_is_invalid, 0xb051 = 0x%x, block_done() return\n",internal_read(0xb051));
 #endif
             return;
         }
@@ -3779,7 +3779,7 @@ uint32_t MSA::getNvrMaxLaserFrequency() {
 }
 
 uint8_t MSA::get_grid_by_nvr() {
-    uint8_t wdm_type = (MSA::read(0x8001) >> 1) & 0b111;
+    uint8_t wdm_type = (MSA::internal_read(0x8001) >> 1) & 0b111;
     if (wdm_type == 0b100)
         return 0b000;
     else if (wdm_type == 0b101)
@@ -3827,7 +3827,7 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
     } else if ((addr >= VENDOR_PRIVATE_BASEADDR) &&
                (addr < VENDOR_PRIVATE_BASEADDR + VENDOR_PRIVATE_SIZE)) {
         return REG_TYPE::VENDOR_PRIVATE;
-    } else if ((addr >= EXT_VENDOR_PRIVATE_BASEADDR && addr < EXT_VENDOR_PRIVATE_BASEADDR + EXT_VENDOR_PRIVATE_SIZE) || addr == 0x9f02) {
+    } else if ((addr >= EXT_VENDOR_PRIVATE_BASEADDR && addr < EXT_VENDOR_PRIVATE_BASEADDR + EXT_VENDOR_PRIVATE_SIZE)) {
         return REG_TYPE::EXT_VENDOR_PRIVATE;
     } else if ((addr >= VENDOR_0x9600_BASEADDR && addr < VENDOR_0x9600_BASEADDR + VENDOR_0x9600_SIZE)) {
         return REG_TYPE::VENDOR_0x9600;
@@ -3835,6 +3835,8 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
         return REG_TYPE::VENDOR_0x9700;
     } else if ((addr >= VENDOR_0x9800_BASEADDR && addr < VENDOR_0x9800_BASEADDR + VENDOR_0x9800_SIZE)) {
         return REG_TYPE::VENDOR_0x9800;
+    } else if ((addr >= CFG_COMMON_BASEADDR && addr < CFG_COMMON_BASEADDR + CFG_COMMON_SIZE)) {
+        return REG_TYPE::CFG_COMMON_PRIVATE;
     } else if ((addr >= CFG_OTHER_BASEADDR && addr < CFG_OTHER_BASEADDR + CFG_OTHER_SIZE)) {
         return REG_TYPE::CFG_OTHER_PRIVATE;
     } else {
@@ -3844,12 +3846,12 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
 
 // internal write, without regMask/RegCb
 void MSA::internal_write(uint16_t addr, uint16_t val) {
-    word_write(addr, val);
+    internal_word_write(addr, val);
 }
 
 void MSA::internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val) { // bits 1 for write
-    val = (read(addr) & (~bits)) | val;
-    word_write(addr, val);
+    val = (internal_read(addr) & (~bits)) | val;
+    internal_word_write(addr, val);
 }
 
 void MSA::internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val) { // idx: 0-15, val:0-1
@@ -3857,7 +3859,7 @@ void MSA::internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val) { // idx: 
 }
 
 bool MSA::set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way) {
-    uint16_t val = read(status_addr);
+    uint16_t val = internal_read(status_addr);
     bool has_latch = false;
     status_bit_value = status_bit_value ? 1 : 0;
     MSA::internal_write_bit(status_addr, status_bit_idx, status_bit_value);
@@ -3933,12 +3935,12 @@ void MSA::internal_write_float(uint16_t start_addr, float data, uint8_t endian) 
     }
 }
 
-void MSA::word_write(uint16_t addr, uint16_t val) {
+void MSA::internal_word_write(uint16_t addr, uint16_t val) { // internal write, without regMask/RegCb
     REG_TYPE regType = within(addr);
-    word_write_sub(addr, val, regType);
+    internal_word_write_sub(addr, val, regType);
 }
 
-void MSA::word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
+void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
     if (REG_TYPE::INVALID_REG != regType) {
         switch (regType /* expression */) {
         case REG_TYPE::CFP_NVR /* value */:
@@ -3993,18 +3995,18 @@ void MSA::word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
 }
 
 // external write, with regMask/RegCb
-void MSA::write(uint16_t addr, uint16_t val) {
-    sys_msa.writeProcess(addr, val);
+void MSA::external_write(uint16_t addr, uint16_t val) {
+    sys_msa.external_write_sub(addr, val);
 }
 
-void MSA::writeProcess(uint16_t addr, uint16_t val) {
+void MSA::external_write_sub(uint16_t addr, uint16_t val) {
     REG_TYPE regType = within(addr);
     uint16_t regMask;
     uint16_t postion;
     uint16_t finalVal;
     uint16_t oldVal;
 
-    oldVal = MSA::read(addr);
+    oldVal = MSA::internal_read(addr);
     switch (regType /* expression */) {
     case REG_TYPE::CFP_NVR /* All RO  */:
         break;
@@ -4062,8 +4064,6 @@ void MSA::writeProcess(uint16_t addr, uint16_t val) {
     case REG_TYPE::VENDOR_PRIVATE /* value */: 
         if (addr >= 0x9080 && addr < 0x90d0) { // RO
             regMask = 0xffff;
-            // if (addr == 0x90c9) regMask = 0x0000; //RW, for ABC mode switch, debug, without pwd_verify 
-            // if ((addr == 0x90c9)&& sys_msa.vendorNvrPasswordVerified) regMask = 0x0000; //RW, for ABC mode switch ,with pwd_verify 
         } else if (addr >= 0x90d0 && addr < 0x90f0) { // RW
             regMask = 0x0000;
         } else if (addr >= 0x90f0 && addr < 0x9100) { // RO
@@ -4181,15 +4181,15 @@ void MSA::clear_all_9600_test_buffer() {
 }
 
 // internal read, no cor
-uint16_t MSA::read(uint16_t addr) { // internal read, no cor
+uint16_t MSA::internal_read(uint16_t addr) { // internal read, no cor
     REG_TYPE regType = within(addr);
     if (REG_TYPE::INVALID_REG == regType) {
         return 0xffff;
     }
-    return read_sub(addr, regType);
+    return internal_read_sub(addr, regType);
 }
 
-uint16_t MSA::read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no cor
+uint16_t MSA::internal_read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no cor
     // uint16_t ret = 0;
     uint16_t ret = 0xffff;
     switch (regType) {
@@ -4264,9 +4264,9 @@ uint16_t MSA::read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no c
 
 uint32_t MSA::internal_read_uint32(uint16_t start_addr, uint8_t endian) {
     if (endian == pdLITTLE_ENDIAN) {
-        return (sys_msa.read(start_addr + 1) << 16) | sys_msa.read(start_addr);        
+        return (sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr);        
     } else {
-        return (sys_msa.read(start_addr) << 16) | sys_msa.read(start_addr + 1);   
+        return (sys_msa.internal_read(start_addr) << 16) | sys_msa.internal_read(start_addr + 1);   
     }
 }
 
@@ -4315,10 +4315,12 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         }
         break;
     case REG_TYPE::USER_NVR /* value */:
-        ret = sys_msa.anyNvrPasswordIsVerified() ?  _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0xffff;
+        // ret = sys_msa.anyNvrPasswordIsVerified() ?  _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0xffff;
+        ret = _user_nvr[addr - CFP_USER_NVR_BASEADDR];
         break;
     case REG_TYPE::VENDOR_NVR /* value */:
-        ret = sys_msa.anyNvrPasswordIsVerified() ? _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR] : 0xffff;
+        ret = _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR];
+        // ret = sys_msa.anyNvrPasswordIsVerified() ? _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR] : 0xffff;
         break;
     case REG_TYPE::MODULE_VR1 /* value */:
         ret = (addr >= 0xB000 && addr <= 0xB003) ? 0xffff : _module_vr1[addr - MODULE_VR1_BASEADDR];
@@ -4468,9 +4470,9 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
         }
         break;
     case REG_TYPE::EXT_VENDOR_PRIVATE:
-        if (addr == 0x9097) {
-            _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] = 0;
-        }
+        // if (addr == 0x9097) {
+        //     _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] = 0;
+        // }
         break;
     default:
         break;
@@ -4478,8 +4480,8 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
 }
 
 uint16_t MSA::read_nvr_word(uint16_t addr) {
-    // return (MSA::read(addr) << 8) | MSA::read(addr + 1);
-    return (MSA::read_sub(addr, REG_TYPE::CFP_NVR) << 8) | MSA::read_sub(addr + 1, REG_TYPE::CFP_NVR);
+    // return (MSA::internal_read(addr) << 8) | MSA::internal_read(addr + 1);
+    return (MSA::internal_read_sub(addr, REG_TYPE::CFP_NVR) << 8) | MSA::internal_read_sub(addr + 1, REG_TYPE::CFP_NVR);
 }
 
 uint16_t MSA::external_read_nvr_word(uint16_t addr) {
@@ -4501,7 +4503,7 @@ void MSA::prgAlrm_process() {
 
 void MSA::prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t *last_state, bool *initialized) {
     B01DVAL b01dval;
-    b01dval.word = read(0xB01D);
+    b01dval.word = internal_read(0xB01D);
     uint8_t state;
     switch (prgAlrmSrc) {
     case PRGALRM_NOT_ACTIVE:
@@ -4534,7 +4536,7 @@ void MSA::prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, ui
     case PRGALRM_OOA:
         break;
     case PRGALRM_MODULE_WRITE_READY:
-        state = MSA::read(0xb050) >> 15 & 1;
+        state = MSA::internal_read(0xb050) >> 15 & 1;
         break;
 #if HAS_QUICK_LOF        
     case PRGALRM_RX_LOF:
@@ -5215,7 +5217,7 @@ void MSA::host_frame_tx_prbs_stat(void) {
 
 bool MSA::is_TX_DISs() {
     app::msa::B010VAL b010Val;
-    b010Val.word = read_sub(0xB010, REG_TYPE::MODULE_VR1);
+    b010Val.word = internal_read_sub(0xB010, REG_TYPE::MODULE_VR1);
     mcu::gpio::Pin txdis(mcu::gpio::ID::TX_DIS);
     if (txdis.state() == mcu::gpio::State::HIGH || b010Val.bit.softTxDis_RW) {
         return true;
@@ -5225,7 +5227,7 @@ bool MSA::is_TX_DISs() {
 
 bool MSA::is_MOD_LOPWRs() {
     app::msa::B010VAL b010Val;
-    b010Val.word = read(0xB010);
+    b010Val.word = internal_read(0xB010);
     mcu::gpio::Pin lowpwr_main(mcu::gpio::ID::LOW_PWR_MAIN);
     if (lowpwr_main.state() == mcu::gpio::State::HIGH || HW_interlock ||
         b010Val.bit.softLpwr_RW) {

@@ -271,15 +271,15 @@ class FSM : public utils::ActiveObject, public IFSM {
     }
 
     inline bool is_Ready_MSA(void) {
-        return app::msa::MSA::read(0xB016) == 0x20;
+        return app::msa::MSA::internal_read(0xB016) == 0x20;
     }
 
     inline bool is_TxTurnOn_MSA(void) {
-        return app::msa::MSA::read(0xB016) == (1 << 4);
+        return app::msa::MSA::internal_read(0xB016) == (1 << 4);
     }
 
     inline bool is_TxTurnOff_MSA(void) {
-        return app::msa::MSA::read(0xB016) == (1 << 7);
+        return app::msa::MSA::internal_read(0xB016) == (1 << 7);
     }
 
     inline bool is_TxTurnOnOrAbove_MSA(void) {
@@ -294,7 +294,7 @@ class FSM : public utils::ActiveObject, public IFSM {
         sys_msa.internal_write(0x927F, point);
     }
     inline __attribute__((always_inline)) uint16_t point(void){
-        return sys_msa.read_sub(0x927F, app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE);
+        return sys_msa.internal_read_sub(0x927F, app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE);
     }
 
  	void goto_fault(uint16_t err_code = 0);

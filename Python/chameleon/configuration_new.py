@@ -9,6 +9,7 @@ cfg.export('demo.xlsx')
 '''
 import sys
 import os
+import datetime
 sys.path.append("..")
 
 from .broker import Broker
@@ -496,4 +497,11 @@ class ConfigurationNew:
         xlApp.quit()
 
     def export(self, filename='demo.xlsx'):
+        dt = datetime.datetime.now()
+        dt_str = dt.strftime("%Y-%m-%d-%H-%M-%S")
+        module_sn_str = self._b.get_module_sn()
+        file_dir = "../../Release/CFG/"
+        if not (os.path.exists(file_dir)):
+            os.makedirs(file_dir)
+        filename = os.path.join(file_dir, str(module_sn_str).strip() + '-CFG-' + dt_str + '.xlsx')
         self.exportAll(filename)

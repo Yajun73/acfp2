@@ -80,7 +80,7 @@ def getSheetDataStreamNew(wb, sheetName):
         if item == IS_DOUBLE and itemsByteLenList[index] != 8:
             print("error,item in row[{}] len = {}, type={}, do not match".format(index+2,itemsByteLenList[index],TYPE_STR[item]))
             sys.exit(1)
-    print("data format check passed")
+    print("{}: data format check passed".format(sheetName))
 
     sheetDataStream = bytearray()
 

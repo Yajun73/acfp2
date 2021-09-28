@@ -696,13 +696,13 @@ int DDB::flash() {
             uint16_t len_data = _regs[4];
             uint16_t crc16 = _regs[5];
             uint8_t flag;
-            s25fl064.sector_flags_write(bd::flash::S25FL064::USERNVR_DATA_LEN,
+            s25fl064.sector_flags_write(bd::flash::S25FL064::USERNVR_DATA_CRC,
                                         (uint8_t *)(&crc16),
                                         2,
                                         bd::flash::S25FL064::NVR_FLAGS_ADDR,
                                         bd::flash::S25FL064::NVR_FLAG_NUM);
 
-            s25fl064.sector_flags_write(bd::flash::S25FL064::USERNVR_DATA_CRC,
+            s25fl064.sector_flags_write(bd::flash::S25FL064::USERNVR_DATA_LEN,
                                         (uint8_t *)(&len_data),
                                         2,
                                         bd::flash::S25FL064::NVR_FLAGS_ADDR,
