@@ -8,7 +8,7 @@
 	<link href="./assets/webview.css" rel="stylesheet">
 	<link href="./assets/bootstrap-switch/bootstrap-switch.min.css" rel="stylesheet">
 
-	<title>Webview - DDM</title>
+	<title>DDM</title>
 
 	<style type="text/css">
 		.display_resp1{

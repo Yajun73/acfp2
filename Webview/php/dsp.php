@@ -9,7 +9,7 @@
 	<link rel="stylesheet" href="./assets/resources/jspanel/jquery.jspanel.css"/>
 	<link href="./assets/toastr.min.css" rel="stylesheet">
 
-	<title>Webview - DSP</title>
+	<title>DSP</title>
 	<style type="text/css">
 		input {
 			font-size: 11px;

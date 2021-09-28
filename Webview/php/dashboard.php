@@ -12,7 +12,7 @@
                 padding-left: 1px;
         }
     </style>
-    <title>Webview - Dashboard</title>
+    <title>Dashboard</title>
 </head>
 
 <body>
