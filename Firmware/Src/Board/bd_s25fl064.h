@@ -89,7 +89,7 @@ class S25FL064 {
     static constexpr U32 DSP_HEADER_LEN = 0x100;  // little-endian, dsp_len: 4  bytes, dsp_crc32:4 bytes, dsp_revision:4 bytes
     //MSA Upgrade flags,  4k bytes 0x440000 - 0x440fff
     static constexpr U32 MSA_UPGRADE_FLAGS_ADDR = 0x440000;     // 1 sector reserved    0x440000 - 0x440fff
-    static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 2;             // MSA_UPGRADE_FLAGS len: 64 bytes
+    static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 1;             // MSA_UPGRADE_FLAGS len: 64 bytes
     static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;      // image_state, addr_offset = 0, len =1
     // cfg-flag
     static constexpr U32 CFG_FLAGS_ADDR = 0x441000;     // cfg flags. 1 sector reserved, 0x441000 - 0x441fff

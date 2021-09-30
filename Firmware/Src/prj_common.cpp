@@ -85,7 +85,7 @@ extern "C" void Trial_Run(void) {
     if(a_cfp2::trial_run_swap_flag){
         uint8_t cmd = a_cfp2::trial_run_swap_flag;
         a_cfp2::trial_run_swap_flag = 0;
-        if(mcu::flash::FLASH::STA_VALID_VALUE == *((uint32_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_VALID_ADDRESS))){
+        // if(mcu::flash::FLASH::STA_VALID_VALUE == *((uint32_t *)(mcu::flash::FLASH::INACTIVE_IMAGE_VALID_ADDRESS))){
             //Clears enabled caches
             pADI_CACHE->KEY = 0xF123F456;
             pADI_CACHE->SETUP &= ~BITM_CC_SETUP_CCEN;//disable icache
@@ -94,7 +94,7 @@ extern "C" void Trial_Run(void) {
             pADI_FLASH->FEEKEY = 0xF123F456;
 
             Swap_and_Reset(cmd);
-        }
+        // }
     }
 }
 

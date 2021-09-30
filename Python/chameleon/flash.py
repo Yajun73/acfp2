@@ -8,6 +8,7 @@ from .canopus import Canopus
 class Flash:
     # bin format
     NPSBF_BLOCK_SIZE = 0x100  #256
+    NPSBF_MAGIC_WORD = 0xACF22021
     # mcu-flash
     MCU_FLASH_PAGE_SIZE = 0x2000
     INACTIVE_IMAGE_BASE = 0x80000

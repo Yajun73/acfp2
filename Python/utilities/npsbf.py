@@ -59,7 +59,8 @@ if __name__ == '__main__':
 
     npsbf_header = bytearray()
     npsbf_header.extend(b'\x00'*Flash.NPSBF_BLOCK_SIZE)
-    npsbf_header[0:4] = struct.pack('<I', 0x20200505)
+    # npsbf_header[0:4] = struct.pack('<I', 0x20200505)
+    npsbf_header[0:4] = struct.pack('<I', Flash.NPSBF_MAGIC_WORD)
     npsbf_header[4:6] = struct.pack('<H', 0x0001)
     npsbf_valid_flags = 0
 

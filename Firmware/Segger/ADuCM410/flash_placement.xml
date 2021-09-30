@@ -33,8 +33,8 @@
     <ProgramSection alignment="8" size="__STACKSIZE_PROCESS__" load="No" name=".stack_process" />
   </MemorySegment>
   <MemorySegment name="SRAM0">
-    <ProgramSection alignment="4" load="No" name=".state_hitless" />
     <ProgramSection alignment="4" load="No" name=".state_trialrun" />
+    <ProgramSection alignment="4" load="No" name=".state_hitless" />
     <ProgramSection alignment="4" load="No" name=".state_run" />
     <ProgramSection alignment="4" load="No" name=".buffer" />
   </MemorySegment>

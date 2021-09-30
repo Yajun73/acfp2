@@ -184,7 +184,7 @@ class Upgrade:
             bin0 = f.read()
             npsbf_header = {}
             npsbf_header['identifier'] = struct.unpack('<I', bin0[0:4])[0]
-            if npsbf_header['identifier'] == 0x20200505:
+            if npsbf_header['identifier'] == Flash.NPSBF_MAGIC_WORD:
                 npsbf_header['is_new_format'] = 1
                 npsbf_header['valid_bits'] = struct.unpack('<H', bin0[6:8])[0]
                 # npsbf_header['main_revision'] = struct.unpack('<I', bin0[Flash.VERSION_BASE_ADDR+0x100:Flash.VERSION_BASE_ADDR+0x100+4])[0] # main version

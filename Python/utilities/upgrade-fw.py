@@ -2,49 +2,29 @@
 usage:
 python upgrade-fw.py -h
 python upgrade-fw.py -m chameleon-merged-fw-v247.bin
-python upgrade-fw.py -r 20d34 -p COM3
-python upgrade-fw.py -r 0x01020101 -p COM13
+python upgrade-fw.py -r 01010101 -p COM13
 
-python upgrade-fw.py -b ../../Release/20d14/chameleon-merged-fw-20d14.bin -p COM3
-python upgrade-fw.py -b ../../Release/20d14/MERGE_20d14_o_dsp.bin -p COM3
-python upgrade-fw.py -b ../../Release/0x01020101/MERGE_0x01020101_o_dsp.bin -p COM13
-python upgrade-fw.py -b ../../Release/0x01020102/MERGE_0x01020102_o_dsp.bin -p COM13
+python upgrade-fw.py -b ../../Release/1010101/MERGE_1010101_o_dsp.bin -p COM3
+python upgrade-fw.py -b ../../Release/1010102/MERGE_1010102_o_dsp.bin -p COM3
+python upgrade-fw.py --activatex -p COM3
+python upgrade-fw.py --activate -p COM3
 python upgrade-fw.py --copy -p COM3
-python upgrade-fw.py --nvr NVR-chameleon.xlsx -p COM3 exportnvr
-python upgrade-fw.py --exportnvr 1.xlsx -p COM3
+
 python upgrade-fw.py -nvr ../../Release/NVR/A0219620002-NVR-2021-09-28-13-50-10.xlsx -p COM3
+python upgrade-fw.py --exportnvr 1.xlsx -p COM3
+python upgrade-fw.py --clearnvr -p COM3
 python upgrade-fw.py -usernvr ../../Release/NVR/A0219620002-NVR-2021-09-26-13-48-21.xlsx -p COM3
+
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/aCFP2_DCO_ConfigTab_v1_template.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/A0921700001aCFP2_ConfigTab_2021-09-23_sample.xlsx -p COM3
-
-python upgrade-fw.py --clearcfg -p COM3
-python upgrade-fw.py --clearnvr -p COM3
-python upgrade-fw.py --eraseimageb -p COM3
 python upgrade-fw.py --exportcfg ../tmp/demo.xlsx -p COM3
-python upgrade-fw.py --activatex -p COM3
-python upgrade-fw.py --activate -p COM3
+python upgrade-fw.py --clearcfg -p COM3
 
-# ZTE
-python upgrade-fw.py -r 20d3c -p COM3
-python npsbf.py -m ../../Release/20d3c/chameleon-main-20d3c.bin -s ../../Release/20d3c/chameleon-slave-20d3c.bin -b ../../Release/20d3c/MERGE_20d3c_o_dsp.bin -w -v
-python npsbf.py -m ../../Release/20d3c/chameleon-main-20d3c.bin -s ../../Release/20d3c/chameleon-slave-20d3c.bin -d ../../Release/flash_image_normal_v0_14_9_0_N.bin -dr 0x000e0900 -b ../../Release/20d3c/MERGE_20d3c_w_dsp_14_9_0.bin -w -v
-python npsbf.py -m ../../Release/20d3c/chameleon-main-20d3c.bin -s ../../Release/20d3c/chameleon-slave-20d3c.bin -d ../../Release/flash_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -b ../../Release/20d3c/MERGE_20d3c_w_dsp_17_4_1.bin -w -v
-python npsbf.py -m ../../Release/20d3c/chameleon-main-20d3c.bin -s ../../Release/20d3c/chameleon-slave-20d3c.bin -d ../../Release/flash_image_normal_v0_18_2_0.bin -dr 0x00120200 -b ../../Release/20d3c/MERGE_20d3c_w_dsp_18_2_0.bin -w -v
+python upgrade-fw.py --eraseimageb -p COM3
 
-python upgrade-fw.py -b ../../Release/20d3c/MERGE_20d3c_o_dsp.bin -p COM3
-python upgrade-fw.py -b ../../Release/20d3c/MERGE_20d3c_w_dsp_14_9_0.bin -p COM3
-python upgrade-fw.py -b ../../Release/20d3c/chameleon-merged-fw-20d3c.bin --oldformat 1 -p COM3
 
-# FH
-python upgrade-fw.py -r 1020d1e -p COM3
-python npsbf.py -m ../../Release/1020d1e/chameleon-main-1020d1e.bin -s ../../Release/1020d1e/chameleon-slave-1020d1e.bin -b ../../Release/1020d1e/MERGE_1020d1e_o_dsp.bin -w -v
-python npsbf.py -m ../../Release/1020d1e/chameleon-main-1020d1e.bin -s ../../Release/1020d1e/chameleon-slave-1020d1e.bin -d ../../Release/flash_image_normal_v0_14_9_0_N.bin -dr 0x000e0900 -b ../../Release/1020d1e/MERGE_1020d1e_w_dsp_14_9_0.bin -w -v
-python npsbf.py -m ../../Release/1020d1e/chameleon-main-1020d1e.bin -s ../../Release/1020d1e/chameleon-slave-1020d1e.bin -d ../../Release/flash_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -b ../../Release/1020d1e/MERGE_1020d1e_w_dsp_17_4_1.bin -w -v
-python npsbf.py -m ../../Release/1020d1e/chameleon-main-1020d1e.bin -s ../../Release/1020d1e/chameleon-slave-1020d1e.bin -d ../../Release/flash_image_normal_v0_18_2_0.bin -dr 0x00120200 -b ../../Release/1020d1e/MERGE_1020d1e_w_dsp_18_2_0.bin -w -v
 
-python upgrade-fw.py -b ../../Release/1020d1e/MERGE_1020d1e_o_dsp.bin -p COM3
-python upgrade-fw.py -b ../../Release/1020d1e/MERGE_1020d1e_w_dsp_14_9_0.bin -p COM3
 
 '''
 import sys
@@ -657,10 +637,10 @@ if __name__ == '__main__':
         sys.exit(0)
 
     if arguments.keyinfo:
-        k1b0, = struct.unpack('<I', flash.mem_read(0x1dfe0,2))
-        k2b0, = struct.unpack('<I', flash.mem_read(0x1dfe8,2))
-        k1b1, = struct.unpack('<I', flash.mem_read(0x3dfe0,2))
-        k2b1, = struct.unpack('<I', flash.mem_read(0x3dfe8,2))
+        k1b0, = struct.unpack('<I', flash.mem_read(Flash.K1B0_ADDR,2))
+        k2b0, = struct.unpack('<I', flash.mem_read(Flash.K2B0_ADDR,2))
+        k1b1, = struct.unpack('<I', flash.mem_read(Flash.K1B1_ADDR,2))
+        k2b1, = struct.unpack('<I', flash.mem_read(Flash.K2B1_ADDR,2))
         print("running image, key1=", hex(k1b0), "key2=", hex(k2b0)) # if key2 == 0xffffffff means key1 is trial run, if key2==0 means key1 is normal
         print("another image, key1=", hex(k1b1), "key2=", hex(k2b1))
         sys.exit(0)

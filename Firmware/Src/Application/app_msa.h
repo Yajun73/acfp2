@@ -660,7 +660,7 @@ class MSA {
     // void rxlos_dis();
 
     MSA();
-    static constexpr uint32_t BIN_MAGIC_WORD = 0xACF22021;
+    static constexpr uint32_t NPSBF_MAGIC_WORD = 0xACF22021;
     void image_state(IMAGE_STATE);
     IMAGE_STATE image_state();
     bool image_state_is_SA();

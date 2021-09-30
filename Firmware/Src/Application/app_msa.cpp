@@ -3123,18 +3123,8 @@ void MSA::image_state_init(){
 #ifdef DEBUG
         utils::debug::printf("trial_run state init \n");
 #endif
-        //version check
-        // uint64_t s_ver = imc_upgrade.version();
-        // uint32_t s_ver_active = s_ver & 0xffffffff;
-        // uint32_t s_ver_inactive = s_ver >> 32;
-        // uint32_t m_ver_active = utils::version::Active_version(); 
-        // uint32_t m_ver_inactive = utils::version::Inactive_version();
-        // if (s_ver_active != m_ver_active) {
-        //     a_cfp2::trial_run_state_flag = false;
-        //     internal_bits_write(0xB051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
-        //     return; 
-        // }       
-        // internal_write(0xB051,0); //INIT 0xb051
+        //version check?
+
         mcu_flash.running_flag_set();
         mcu_flash.commit_flag_set();
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == active_img){ //RUN(A) from B
@@ -3339,7 +3329,8 @@ void MSA::fw_block_done() {
         utils::debug::printf("magic word:0x%x, 0x%x\n",sys_ddbg._regs[2],sys_ddbg._regs[3]);
 #endif
         //1st check nbsbf format by magic-word
-        if (0x0505 == sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET + 1] && 0x2020 == sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET + 2]) { // NeoPhotonics Standard Binary File Header Identifier                        
+        if ((uint16_t)(NPSBF_MAGIC_WORD & 0xffff) == sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET + 1] 
+            &&  (uint16_t)((NPSBF_MAGIC_WORD >> 16) & 0xffff)== sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET + 2]) { // NeoPhotonics Standard Binary File Header Identifier                        
             npsbf_format_is_valid = true;
             imc_flash.erase_standby();
             mcu_flash.erase_standby();
