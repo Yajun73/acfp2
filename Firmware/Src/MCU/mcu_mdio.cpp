@@ -84,8 +84,6 @@ void MDIO::Initialize() {
     MdSetup(&gMdioSetup); 
     NVIC_EnableIRQ(MDIO_IRQn);  //Enable MDIO interrupt source in NVIC.
 // set all ISRs priority
-    //Timebase, used by interface, highest
-    NVIC_SetPriority(GPT2_IRQn, 2);     // HRC,                     14
     //Interface
     //Interface with outside-client
     NVIC_SetPriority(MDIO_IRQn, 0);     // MDIO,                    17
@@ -101,7 +99,9 @@ void MDIO::Initialize() {
     NVIC_SetPriority(EINT7_IRQn, 2);    // TX DIS                   8
     NVIC_SetPriority(EINT9_IRQn, 2);    // LOW PWR,                 10
 
-    NVIC_SetPriority(PLA0_IRQn, 2);     // LOF                      30                                                 
+    NVIC_SetPriority(PLA0_IRQn, 2);     // LOF                      30   
+    //Timebase
+    NVIC_SetPriority(GPT2_IRQn, 2);     // HRC,                     14                                              
     //POLLING-ADC
     NVIC_SetPriority(SEQ_IRQn, 3);      // ADC sample&handle_rx_los 67
     //POLLING

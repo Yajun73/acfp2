@@ -1395,6 +1395,44 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;  
+    case 0x15: /* pid initialize all*/ {
+        if (_regs[1] == 27) {
+            typedef struct __attribute__((__packed__)) { 
+                float p;
+                float i;
+                float d;
+                float i_range;
+                float ditherAmp;
+                int16_t polarity;
+                int16_t theta;
+                int16_t fineThresh;
+            } DDM_ABC_PID;
+            DDM_ABC_PID abc_pid[2];
+            for(int j=0; j<2; j++) {
+                memcpy(&(abc_pid[j]), &_regs[0x03 + j*(sizeof(DDM_ABC_PID)/2)], sizeof(DDM_ABC_PID));
+            }
+            for(uint8_t i = 0; i < 6; i++) {
+                if (0 == i || 3 == i) /*parent*/ {   
+                    abc_mzms[i].fineThresh(abc_pid[0].fineThresh);         
+                    abc_mzms[i].theta(abc_pid[0].theta);
+                    abc_mzms[i].DitherAmp(abc_pid[0].ditherAmp);   //dither amp , unit mV
+                    abc_mzms[i].polarity(abc_pid[0].polarity);
+                    abc_mzms[i].gain(abc_pid[0].p, abc_pid[0].i, abc_pid[0].d);
+                    abc_mzms[i].integral_range(-1*abc_pid[0].i_range, abc_pid[0].i_range);
+                } else /*child*/ {    
+                    abc_mzms[i].fineThresh(abc_pid[1].fineThresh);           
+                    abc_mzms[i].theta(abc_pid[1].theta);
+                    abc_mzms[i].DitherAmp(abc_pid[1].ditherAmp);   //dither amp , unit mV
+                    abc_mzms[i].polarity(abc_pid[1].polarity);
+                    abc_mzms[i].gain(abc_pid[1].p, abc_pid[1].i, abc_pid[1].d);
+                    abc_mzms[i].integral_range(-1*abc_pid[1].i_range, abc_pid[1].i_range);
+                }
+            }
+            _regs[1] = 0;
+        } else {
+            return -1;
+        }
+    } break;
     }; //end of switch
     return 0;
 }

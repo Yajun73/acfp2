@@ -123,6 +123,7 @@ class APC_SOA : public utils::PID, public utils::ActiveObject {
     enum { COARSE_STAGE = 0, FINE_STAGE = 1 };
     int stage() { return _stage; }
     void stage(int s) { _stage = s; }
+    static constexpr float DEFAULT_ATT_TARGET = 0.4f;
 
   protected:
     static const uint16_t DAC_FULL_SCALE = 0xFFF; // 4095 / 2.5V    

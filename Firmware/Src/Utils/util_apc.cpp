@@ -83,7 +83,7 @@ void APC::target(float value) {
     //initialize output-y()
     float delta = sys_ddm.ddm_other_inram.TxPowerTargetDefault > value ? 
                     sys_ddm.ddm_other_inram.TxPowerTargetDefault - value : 0;
-    float att_target = 0.4f + delta;
+    float att_target = APC_SOA::DEFAULT_ATT_TARGET + delta;
     apc_soa.target(att_target);
     utils::rtos::delay(10);
     // float output = sys_ddm.get_voa_by_target(value);

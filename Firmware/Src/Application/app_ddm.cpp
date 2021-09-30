@@ -1557,16 +1557,16 @@ float DDM::siopCalTotal() {
     float ret = siopCal();
     app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
     float rx_power = getDDMRxPower();
-    if (rx_power < -29.0f) {
-        return -30;
-    }
-    if (GA_XI.aval() < 0.2f) {
-        return 0;
-    } else if (GA_XI.aval() > 1.6f) {
-        if (ret - rx_power > 2) {
-            return rx_power;
-        }
-    }
+    // if (rx_power < -29.0f) {
+    //     return -30;
+    // }
+    // if (GA_XI.aval() < 0.2f) {
+    //     return 0;
+    // } else if (GA_XI.aval() > 1.6f) {
+    //     if (ret - rx_power > 2) {
+    //         return rx_power;
+    //     }
+    // }
     ret += sys_ddm.siopCal_delta;
     // if (ret < -29.0f) {
     //     ret = -32.0f;
@@ -2066,7 +2066,7 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
         app::msa::init_900B();
     }
     if (overwrite_all) {
-        app::msa::init_9000();
+        // app::msa::init_9000();
         app::msa::init_9001();
         app::msa::init_9002();
         app::msa::init_9003();

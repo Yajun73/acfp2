@@ -222,6 +222,7 @@ void State_LowPower::enter(void) {
     sys_msa.internal_bits_write(0x9008, 0b111 << 3, 0);
     app::msa::MSA::internal_write_bit(0x9009, 1, 0);
     task_fsm.point(97);
+    // imc_abc.pid_initialize();
 
 #if 0
     if (!sys_msa.check_nvrs_checksum()) {
@@ -409,7 +410,9 @@ void State_HighPowerUp::enter(void) {
     app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
     // soa_dac.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
     soa_dac.aval(sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz));
-    
+
+    imc_abc.pid_initialize();
+    utils::rtos::delay(1);
     imc_abc.service(0x3f);
     task_fsm.point(180);
     //tia shutdown

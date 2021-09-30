@@ -113,24 +113,37 @@ mcu::uart::UART uart1{pADI_UART1};
 mcu::adc::ADC_Sequencer mcu_adc;
 mcu::dac::VDAC mcu_vdac;
 mcu::flash::FLASH mcu_flash;
-static const osMutexAttr_t GLOBAL_I2C_ATTR = {
-   "I2C",                                 // human readable mutex name
+static const osMutexAttr_t GLOBAL_I2C0_ATTR = {
+   "I2C0",                                 // human readable mutex name
    osMutexRecursive | osMutexPrioInherit,  // attr_bits
    NULL,                                   // memory for control block
    0U                                      // size for control block
 };
 
-utils::rtos::mutex a_cfp2::main_i2c0_mutex{&GLOBAL_I2C_ATTR};
-utils::rtos::mutex a_cfp2::main_i2c2_mutex{&GLOBAL_I2C_ATTR};
-
-static const osMutexAttr_t GLOBAL_SPI_ATTR = {
-   "SPI",                                 // human readable mutex name
+static const osMutexAttr_t GLOBAL_I2C2_ATTR = {
+   "I2C2",                                 // human readable mutex name
    osMutexRecursive | osMutexPrioInherit,  // attr_bits
    NULL,                                   // memory for control block
    0U                                      // size for control block
 };
-utils::rtos::mutex a_cfp2::main_spi0_mutex{&GLOBAL_SPI_ATTR};
-utils::rtos::mutex a_cfp2::main_spi2_mutex{&GLOBAL_SPI_ATTR};
+
+utils::rtos::mutex a_cfp2::main_i2c0_mutex{&GLOBAL_I2C0_ATTR};
+utils::rtos::mutex a_cfp2::main_i2c2_mutex{&GLOBAL_I2C2_ATTR};
+
+static const osMutexAttr_t GLOBAL_SPI0_ATTR = {
+   "SPI0",                                 // human readable mutex name
+   osMutexRecursive | osMutexPrioInherit,  // attr_bits
+   NULL,                                   // memory for control block
+   0U                                      // size for control block
+};
+static const osMutexAttr_t GLOBAL_SPI2_ATTR = {
+   "SPI2",                                 // human readable mutex name
+   osMutexRecursive | osMutexPrioInherit,  // attr_bits
+   NULL,                                   // memory for control block
+   0U                                      // size for control block
+};
+utils::rtos::mutex a_cfp2::main_spi0_mutex{&GLOBAL_SPI0_ATTR};
+utils::rtos::mutex a_cfp2::main_spi2_mutex{&GLOBAL_SPI2_ATTR};
 #if HAS_EFLASH
 static const osMutexAttr_t GLOBAL_EFLASH_ATTR = {
    "EFLASH",                                 // human readable mutex name

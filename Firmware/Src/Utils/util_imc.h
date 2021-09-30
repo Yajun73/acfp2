@@ -174,6 +174,8 @@ class IMC_ABC {
 
     void ServoMethod(uint8_t);
     uint16_t ServoMethod();
+
+    void pid_initialize();
     uint64_t service_start_ticks = 0;
 
 };

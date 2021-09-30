@@ -55,7 +55,7 @@ namespace app {
 namespace ddm {
 
 typedef struct __attribute__((__packed__)) { 
-    int16_t siop_re;
+    float siop_re;
     double mse_xparam[5];
 } DDM_OSNR_CALIB;
 
@@ -66,6 +66,16 @@ typedef struct __attribute__((__packed__)) {
     float x;            // x1
 } DDM_EQ_BALANCE;
 
+typedef struct __attribute__((__packed__)) { 
+    float p;
+    float i;
+    float d;
+    float i_range;
+    float ditherAmp;
+    int16_t polarity;
+    int16_t theta;
+    int16_t fineThresh;
+} DDM_ABC_PID;
 
 typedef struct __attribute__((__packed__)) {
     uint32_t crc32_common;
@@ -110,9 +120,11 @@ typedef struct __attribute__((__packed__)) {
     uint16_t pam4_low_eye;
     uint16_t pam4_high_eye;
     int16_t pam4_host_ingress_filter_coefficients[8][3];
+    //ABC pid Parames
+    DDM_ABC_PID abc_pid[2];  //0: parent 1: child
     //EQ compensation
     int16_t num_of_EQ_freq;
-    DDM_EQ_BALANCE eq_balance[12];
+    DDM_EQ_BALANCE eq_balance[30];
 }DDM_COMMON_V1;
 
 

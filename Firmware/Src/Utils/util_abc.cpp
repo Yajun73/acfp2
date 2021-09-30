@@ -633,11 +633,6 @@ F32 MZ_Controller_PID::x(void) {
 }
 
 void MZ_Controller_PID::y(F32 out) {    
-    float fFineStepThreshold = 0.0;
-    float fCoarStepThreshold = 0.0;
-    float fFineTuneStep = 0.0;
-    
-    float fFineStageThresh = 0.0;
 
     if(Servo::METHOD_DMA == abc_servo.ServoMethod())
     { /*Method_DMA*/
@@ -744,23 +739,23 @@ void ABC_Controller::spin(void) {
     
     for(uint8_t i = 0; i < 6; i++)
     {
-        if (0 == i || 3 == i)
-        {            
-            abc_mzms[i].theta(160);
-            abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
-            abc_mzms[i].polarity(1);
-            abc_mzms[i].gain(2e-5, 3.3e-5, 0);
-            abc_mzms[i].integral_range(-500.0f, 500.0f);
-        } 
-        else 
-        {            
-            abc_mzms[i].theta(55);
-            abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
-            abc_mzms[i].polarity(1);
-            abc_mzms[i].gain(1.5e-6, 2.5e-6, 0);
-            abc_mzms[i].integral_range(-15000.0f, 15000.0f);
-        }
-        //  abc_mzms[i].active(true);
+       if (0 == i || 3 == i) //parent
+       {            
+           abc_mzms[i].theta(160);
+           abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
+           abc_mzms[i].polarity(1);
+           abc_mzms[i].gain(2e-5, 3.3e-5, 0);
+           abc_mzms[i].integral_range(-500.0f, 500.0f);
+       } 
+       else    //child
+       {            
+           abc_mzms[i].theta(55);
+           abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
+           abc_mzms[i].polarity(1);
+           abc_mzms[i].gain(1.5e-6, 2.5e-6, 0);
+           abc_mzms[i].integral_range(-15000.0f, 15000.0f);
+       }
+       //  abc_mzms[i].active(true);
     }
 
     while (true)

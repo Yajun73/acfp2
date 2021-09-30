@@ -176,7 +176,10 @@ class MZ_Controller_PID : public utils::PID {
         _stage_cnt = 0;
         last_hrc_tick = 0;
         ucTestPh = 6;
-        // usVga = 4;
+        fFineStepThreshold = 0.0;
+        fCoarStepThreshold = 0.0;
+        fFineTuneStep = 0.0;
+        fFineStageThresh = 0;
     }
     ~MZ_Controller_PID() = default;
 
@@ -195,6 +198,9 @@ class MZ_Controller_PID : public utils::PID {
     int method(void) { return _method; }
     void method(int m) { _method = m; }
 
+    uint16_t fineThresh(void) { return fFineStageThresh; }
+    void fineThresh(uint16_t t) { fFineStageThresh = t; }
+
     void demod_now(float &i,float &q) {i = fDemod[0]; q = fDemod[1];}
     float curr_demod(void) { return _curr_demod; }
 
@@ -211,6 +217,10 @@ class MZ_Controller_PID : public utils::PID {
     virtual bool active(void) { return utils::PID::active(); }
     int get_ph() { return _ph; }
 
+    float fFineStepThreshold = 0.0;
+    float fCoarStepThreshold = 0.0;
+    float fFineTuneStep = 0.0;
+
   private:
     int _ph;
     int _ch;
@@ -224,6 +234,7 @@ class MZ_Controller_PID : public utils::PID {
     int _stage;
     int _stage_cnt;
     uint16_t ucVgaSet;
+    uint16_t fFineStageThresh;
     uint64_t last_hrc_tick;
 };
 

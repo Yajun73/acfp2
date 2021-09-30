@@ -158,12 +158,15 @@ bool cb_9611(uint16_t val, uint16_t oldVal);
 /*0xD400 - 0xD800  */
 bool cb_D44B(uint16_t val, uint16_t oldVal);
 
+/*0xD800 - 0xDA00  */
+bool cb_D800(uint16_t val, uint16_t oldVal);
+
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
 
 
-void init_9000();
+// void init_9000();
 void init_9001();
 void init_9002();
 void init_9003();
@@ -542,6 +545,7 @@ class MSA {
         VENDOR_0x9800,      //PerformanceMons_PMCycle
         CFG_COMMON_PRIVATE,
         CFG_OTHER_PRIVATE,
+        VENDOR_0xD800,
         INVALID_REG
     };
 
@@ -631,6 +635,9 @@ class MSA {
     static constexpr int CFG_OTHER_BASEADDR = 0xD400;
     static constexpr int CFG_OTHER_SIZE = 0x400; // 0xD400 - 0xD800 
 
+    static constexpr int VENDOR_0xD800_BASEADDR = 0xD800;
+    static constexpr int VENDOR_0xD800_SIZE = 0x200; // 0xD800 - 0xDA00 
+
     static constexpr int BULK_DATA_REDEFINE_OFFSET = 0x1;  //map BULK_DATA_VR buff to sys_ddb._regs[1]
     //PRG_ALRM1-3 Source Select: Alarm Source Code(0xB008,0xB009,0xB00A)
     static constexpr uint8_t PRGALRM_NOT_ACTIVE = 0;
@@ -653,7 +660,7 @@ class MSA {
     // void rxlos_dis();
 
     MSA();
-
+    static constexpr uint32_t BIN_MAGIC_WORD = 0xACF22021;
     void image_state(IMAGE_STATE);
     IMAGE_STATE image_state();
     bool image_state_is_SA();
@@ -867,8 +874,7 @@ class MSA {
     uint16_t theB012ValOld;
     uint16_t theB014ValOld;
 
-    uint16_t *_cfp_cfg_common_ptr;
-    uint16_t *_cfp_cfg_other_ptr;
+
     
   private:
     void external_write_sub(uint16_t addr, uint16_t val);
@@ -889,7 +895,11 @@ class MSA {
     static uint16_t _vendor_0x9600[VENDOR_0x9600_SIZE];
     static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
     static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];
-    
+
+    uint16_t *_cfp_cfg_common_ptr;
+    uint16_t *_cfp_cfg_other_ptr;
+
+    static uint16_t _vendor_0xD800[VENDOR_0xD800_SIZE];
     // static uint16_t _v9f02;
     uint32_t _multi_word_flags;
     static uint8_t _v81ff, _v807f;  //NVRChecksum

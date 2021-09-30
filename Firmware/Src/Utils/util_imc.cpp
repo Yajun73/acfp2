@@ -47,6 +47,7 @@
 #include "prj_common.h"
 #include "app_debug.h"
 #include "app_msa.h"
+#include "app_ddm.h"
 #include "mcu_gpio.h"
 #include "oc_cdm.h"
 #include "util_crc.h"
@@ -892,6 +893,34 @@ loop:
         sys_hrc.delay(1);
         goto loop;
     } 
+}
+
+void IMC_ABC::pid_initialize() {
+    imc_master.mutex_acquire();
+    uint16_t b[19];
+loop:
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x15);
+
+    for(int j=0; j<2; j++) {
+        memcpy(b, &sys_ddm.ddm_common_inram.abc_pid[j], sizeof(sys_ddm.ddm_common_inram.abc_pid[j]));
+        for(int i = 0; i<13; i++) {
+            imc_master.regw(0x9c03 + i+ j*13, b[i]);
+        }
+    }
+
+    imc_master.regw(0x9c01, 27); //last reg: 0x9c1c
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }  
 }
 
 void IMC_CDM_DRV::regw_noread(uint32_t regv) {
