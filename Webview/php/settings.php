@@ -5,7 +5,7 @@
 	<link rel="stylesheet" href="./assets/font-awesome.min.css">
 	<link href="./assets/webview.css" rel="stylesheet">
 	<link href="./assets/toastr.min.css" rel="stylesheet">
-	<title>Webview - Settings</title>
+	<title>Settings</title>
 </head>
 
 <body>

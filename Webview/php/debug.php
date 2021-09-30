@@ -4,7 +4,7 @@
 	<link href="./assets/bootstrap.min.css" rel="stylesheet">
 	<link rel="stylesheet" href="./assets/font-awesome.min.css">
 	<link href="./assets/webview.css" rel="stylesheet">
-	<title>Webview - Debug</title>
+	<title>Debug</title>
 </head>
 
 <body>
