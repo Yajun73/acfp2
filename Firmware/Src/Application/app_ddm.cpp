@@ -332,9 +332,11 @@ float DDM::getDDMTxPower() {
 float DDM::getDDMRxPower() {
     app::vio::AIN rx_adc(app::vio::AIN::ID::RX_MPD_ADC);
     float dbm = ddm_common_inram.rxK * rx_adc.dval() + ddm_common_inram.rxB; //  unit: dbm
-    if (dbm < ddm_other_inram.rxLosAssert - 2) {
+    // if (dbm < ddm_other_inram.rxLosAssert - 2) {
+    if (dbm < -35.5f) {
         return -40.0f;
     }
+
     return dbm;
 }
 

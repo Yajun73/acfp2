@@ -324,30 +324,28 @@ void ADC_Sequencer::siop_rxLosCheck(){
             if (sys_ddm.ddm_other_inram.rxLosSrc != 0 && sys_ddm.ddm_other_inram.rxLosSrc != 1) {
                 return;
             }
-            rxLosAssertAdc = (sys_ddm.ddm_other_inram.rxLosAssert - sys_ddm.ddm_common_inram.rxB) / sys_ddm.ddm_common_inram.rxK;
-            rxLosDeassertAdc = (sys_ddm.ddm_other_inram.rxLosDeassert - sys_ddm.ddm_common_inram.rxB) / sys_ddm.ddm_common_inram.rxK;
-            // rxLosAin = sys_ddm.ddm_other_inram.rxLosSrc == 0 ? 4 : 6; // 0: MPD, 1:SIOP PI_XI
-            // rxLosAin = sys_ddm.ddm_other_inram.rxLosSrc == 0 ? AIN8 : AIN9; // 0: RX_MPD_ADC, 1:SIOP(PI_XI)
+            // rxLosAssertAdc = (sys_ddm.ddm_other_inram.rxLosAssert - sys_ddm.ddm_common_inram.rxB) / sys_ddm.ddm_common_inram.rxK;
+            // rxLosDeassertAdc = (sys_ddm.ddm_other_inram.rxLosDeassert - sys_ddm.ddm_common_inram.rxB) / sys_ddm.ddm_common_inram.rxK;
             rxLos_id = sys_ddm.ddm_other_inram.rxLosSrc == 0 ? (int)ID::RX_MPD_ADC: (int)ID::PI_XI;
             initialized = true;
         }
 
-        uint16_t value;
+        // uint16_t value;
         static uint8_t rxLosAssertAdc_times = 0;
         static uint8_t rxLosDeassertAdc_times = 0;
-        uint32_t * adcResStart = (uint32_t *)ADI_ADC_BASE;
+        // uint32_t * adcResStart = (uint32_t *)ADI_ADC_BASE;
         // value = (adcResStart[rxLosAin] >> 4) & FULLSCALE;
-        value  = (adcResStart[ADC_CHANNEL[rxLos_id]] >> 4) & FULLSCALE;
-
+        // value  = (adcResStart[ADC_CHANNEL[rxLos_id]] >> 4) & FULLSCALE;
+        float value = mcu_adc.dval(rxLos_id)*sys_ddm.ddm_common_inram.rxK + sys_ddm.ddm_common_inram.rxB;
         if (sys_ddm.ddm_other_inram.rxLosSrc == 0) {
-            if (has_rx_los && value > rxLosDeassertAdc) {
+            if (has_rx_los && value > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;
                 if (rxLosDeassertAdc_times >= 3) {
                     has_rx_los = 0;
                     sys_msa.rxLosStaus = false;
                     handle_rx_los();
                 }
-            } else if (!has_rx_los && value < rxLosAssertAdc) {
+            } else if (!has_rx_los && value < sys_ddm.ddm_other_inram.rxLosAssert) {
                 rxLosAssertAdc_times++;
                 if (rxLosAssertAdc_times >= 3) {
                     has_rx_los = 1;
