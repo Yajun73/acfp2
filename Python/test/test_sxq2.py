@@ -161,6 +161,17 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+
+def boot():
+    slave_resetn = DPin(b,'INNER_RST2')
+    slave_resetn.state=0
+    time.sleep(1)
+    slave_resetn.state=1
+    # time.sleep(0.01)
+    ret = imc.regr_dld(8,24)
+    print(ret)
+    imc.regw_dld(0x07, b'\x0E\x06\x45\x00\x00\x00\x00\x00\xb5')
+
 def test_adc():
     b.disable_polling(True)
     time.sleep(5)

@@ -227,19 +227,20 @@ loop:
         goto loop;
     }
 }
-#if 1
+
 void IMC_Master::regw_dld(uint16_t reg_addr, const uint8_t *datap, size_t len) {
 #if !HAS_IMC
     return;
 #endif
-    uint8_t len_buf = len +2;
+    uint8_t addr_size = 1;
+    uint8_t len_buf = len + addr_size;
     // uint8_t buf[len_buf];
     uint8_t *buf = (uint8_t *)malloc(len_buf * sizeof(uint8_t));
     uint16_t timout_count_tx = 0;
 loop:
     buf[0] = reg_addr & 0xff;
     buf[1] = reg_addr >> 8;
-    memcpy(buf +2, datap,len);
+    memcpy(buf + addr_size, datap, len);
 
     if (mcu::i2c::I2C_RETURN_OK != _i2cm.tx(0x04, buf, len_buf)) {
 #ifdef DEBUG
@@ -256,19 +257,15 @@ loop:
 }
 
 void IMC_Master::regr_dld(uint16_t reg_addr, uint8_t *datap, size_t len) {
-    uint8_t buf1[2];
-    uint8_t buf2[len];
     uint16_t timout_count_tx = 0;
     uint16_t timout_count_rx = 0;
-
+    uint8_t buf[2];
+    uint8_t addr_size = 1;
 loop:
-    buf1[0] = reg_addr & 0xff;
-    buf1[1] = reg_addr >> 8;
+    buf[0] = reg_addr & 0xff;
+    buf[1] = reg_addr >> 8;
 
-    if (mcu::i2c::I2C_RETURN_OK != _i2cm.tx(0x04, buf1, 2)) {
-#ifdef DEBUG
-        utils::debug::printf("regr tx=-9,loop \n");
-#endif
+    if (mcu::i2c::I2C_RETURN_OK != _i2cm.tx(0x04, buf, addr_size)) {
         timout_count_tx++;
         if (timout_count_tx > IMC_TRY_COUNT) {
             return;
@@ -276,22 +273,19 @@ loop:
         goto loop;
     }
 
-    memset(buf2, 0, len);
 
-    if (mcu::i2c::I2C_RETURN_OK != _i2cm.rx(0x04, buf2, len)) {
-#ifdef DEBUG
-        utils::debug::printf("regr rx=-9,loop \n");
-#endif
+    if (mcu::i2c::I2C_RETURN_OK != _i2cm.rx(0x04, datap, len)) {
         timout_count_rx++;
         if (timout_count_rx > IMC_TRY_COUNT) {
             return;
         }
         goto loop;
     }
-    memcpy(datap,buf2,len);
+   
+
     return;
 }
-#endif
+
 
 void IMC_Master::crc_insert() {
     uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;

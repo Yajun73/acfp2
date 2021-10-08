@@ -144,10 +144,10 @@ void State_Initialize::enter(void) {
     sys_msa.INIT_DONE = false;
     //sys_hrc.wait_us(50 * 1000); // wait ABC i2c ready
     sys_hrc.wait_us(50*1000); // wait ABC i2c ready
-
+#if 0 //0:remove imc in lowpwr
     app::vio::DIO dsp_rst_n(app::vio::DIO::ID::DSP_RST_N);  //IMC
     dsp_rst_n.state(app::vio::DIO::State::LOW);
-
+#endif
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
     // tx_voa.aval(app::ddm::DDM::TX_VOA_SHUTDOWN);
     tx_voa.aval(sys_ddm.tx_voa_shutdown);
@@ -212,12 +212,13 @@ void State_LowPower::enter(void) {
     app::vio::AOUT drb(app::vio::AOUT::DRV_4V_DAC);
     drb.aval(4.2f);
     task_fsm.point(95);
-    auto ver = imc_upgrade.version();   //For debug
+#if 0 // 0:remove imc in lowpwr
+    auto ver = imc_upgrade.version();   
     task_fsm.point(96);
     // app::msa::MSA::internal_write_uint64(0x9001, ver, pdLITTLE_ENDIAN); // 0x9001, 0x9002, 0x9003, 0x9004
     // app::msa::MSA::internal_write_uint64(0x9001, ~ver, pdLITTLE_ENDIAN); // refresh abc main mcu image AB version, 0x9001/0x9002(A), 0x9003/0x9004(B)
     app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  
-
+#endif
     // clear bit3-5, the success flag of ITLA, ABC, APC
     sys_msa.internal_bits_write(0x9008, 0b111 << 3, 0);
     app::msa::MSA::internal_write_bit(0x9009, 1, 0);
@@ -269,6 +270,12 @@ void State_HighPowerUp::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 2); // B016, module state, high power up state
     sys_msa.internal_write_bit(0xb022, 2, 1);
     task_fsm.point(100);
+#if 0 // 1:move imc-version from State_LowPower to State_HighPowerUp, 0:disable now
+    auto ver = imc_upgrade.version();   
+    // app::msa::MSA::internal_write_uint64(0x9001, ver, pdLITTLE_ENDIAN); // 0x9001, 0x9002, 0x9003, 0x9004
+    // app::msa::MSA::internal_write_uint64(0x9001, ~ver, pdLITTLE_ENDIAN); // refresh abc main mcu image AB version, 0x9001/0x9002(A), 0x9003/0x9004(B)
+    // app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  
+#endif
     // imc_abc_mcu.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
     app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
     itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla

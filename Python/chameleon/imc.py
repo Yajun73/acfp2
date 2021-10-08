@@ -52,7 +52,7 @@ class IMC:
     def regr_dld(self, addr, len):
         while not self._b.ddb_idle():
             pass
-        self._b.mdio_write(0x9c02, 0x03)
+        self._b.mdio_write(0x9c02, 0x04)
         self._b.mdio_write(0x9c03, addr)
         self._b.mdio_write(0x9c04, len)
         self._b.mdio_write(0x9c01, 3)
