@@ -26,6 +26,7 @@ from chameleon.tracetone import TraceTone
 from chameleon.canopus_api_old import CanopusApi
 from chameleon.nvr import NVR
 from chameleon.common import dumpDict,dumpHex
+from chameleon.eventlog import EventLog
 
 import configparser
 cf = configparser.ConfigParser()
@@ -61,4 +62,5 @@ ver = Version(b)
 ca = CanopusApi(dsp)
 tt = TraceTone(b)
 nvr = NVR(b)
+elog = EventLog(b)
 b.enter_vendor_password()

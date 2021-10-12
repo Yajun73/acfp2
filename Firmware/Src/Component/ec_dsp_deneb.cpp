@@ -787,7 +787,22 @@ bool Deneb_DSP::SetLineEgressLowSrFilterCoefficients(uint8_t lane, int16_t *coef
     res_release();
     return true;
 }
- 
+
+deneb::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *Deneb_DSP::GetLineEgressLowSrFilterCoefficients(uint8_t lane) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_GetLineEgressLowSrFilterCoefficients_arg_t *arg = (deneb::IPHI_GetLineEgressLowSrFilterCoefficients_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x11D;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x14;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (deneb::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *)&rsp_;
+}
+
 bool Deneb_DSP::SetLineEgressLowSrLaneSkew(uint8_t lane, int16_t skew) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
@@ -1374,6 +1389,23 @@ deneb::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *Deneb_DSP::GetFlexOOhpSinkField
     res_release();
     return (deneb::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *)&rsp_;
 }
+
+bool Deneb_DSP::SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
+    deneb::IPHI_SetPcsMlgAlignmentMarkers_arg_t *arg = (deneb::IPHI_SetPcsMlgAlignmentMarkers_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x225;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->lane_marker = lane_marker;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
+}
+
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET
 

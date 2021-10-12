@@ -114,6 +114,7 @@ class Canopus_DSP : public DSP {
     // 4.0 Line Egress Interface
     bool SetLineEgressLowSrLaneAttenuation(uint8_t, uint16_t);
     bool SetLineEgressLowSrFilterCoefficients(uint8_t, int16_t *);
+    canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *GetLineEgressLowSrFilterCoefficients(uint8_t lane);
     bool SetLineEgressLowSrLaneSkew(uint8_t, int16_t);
     bool SetLineEgressHighSrLaneSkew(uint8_t lane, int16_t skew);
     bool SetLineEgressHighSrPulseShaping(uint8_t lane, uint8_t roll_off_factor, uint8_t pulse_shaping_filter);
@@ -174,6 +175,7 @@ class Canopus_DSP : public DSP {
     bool SetFlexOOhpSinkFieldsExpected(uint8_t channel, uint32_t *phy_map, uint32_t gid, uint8_t pid);
     canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *GetFlexOOhpSinkFieldsAccepted(uint8_t channel);
 
+    bool SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker);
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET
 

@@ -408,14 +408,6 @@ if __name__ == '__main__':
         shutil.copy(slave_bin, slaveBin) 
         shutil.copy(slave_map, slaveMap) 
 
-        # cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -b ../../Release/{}/MERGE_{}_o_dsp.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
-        # os.system(cmd)
-        # cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_14_9_0_N.bin -dr 0x000e0900 -b ../../Release/{}/MERGE_{}_w_dsp_14_9_0.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
-        # os.system(cmd)
-        # cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -b ../../Release/{}/MERGE_{}_w_dsp_17_4_1.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
-        # os.system(cmd)
-        # cmd = 'python npsbf.py -m ../../Release/{}/chameleon-main-{}.bin -s ../../Release/{}/chameleon-slave-{}.bin -d ../../Release/flash_image_normal_v0_18_2_0.bin -dr 0x00120200 -b ../../Release/{}/MERGE_{}_w_dsp_18_2_0.bin -w -v'.format(arguments.release, arguments.release, arguments.release, arguments.release, arguments.release, arguments.release)
-        # os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_o_dsp.bin".format(arguments.release)))
         # print(cmd)
         os.system(cmd)
@@ -627,12 +619,12 @@ if __name__ == '__main__':
         sys.exit(0)
 
     if arguments.eraseimageb:        
-        # print('------- mass erase image B -------')    
-        # flash.mem_mass_erase_bank_b() 
-        # imc.mem_mass_erase_bank_b() 
-        print('------- page erase image B -------')    
-        flash.mem_page_erase_bank_b() 
-        imc.mem_page_erase_bank_b() 
+        print('------- mass erase image B -------')
+        flash.mem_mass_erase_bank_b()
+        imc.mem_mass_erase_bank_b()
+        # print('------- page erase image B -------')
+        # flash.mem_page_erase_bank_b()
+        # imc.mem_page_erase_bank_b()
         print('Erase image B: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
@@ -645,19 +637,19 @@ if __name__ == '__main__':
         print("another image, key1=", hex(k1b1), "key2=", hex(k2b1))
         sys.exit(0)
         
-    if arguments.clearkey2:  # if always fail to start download, try to clear current image key2 (it maybe be 0xffffffff)
-        # clear main key2
-        key1, = struct.unpack('<I', flash.mem_read(0x1dfe0,2))        
-        flash.mem_erase(0x1dfe0)
-        flash.mem_write(0x1dfe0, struct.pack('<I', key1) + b'\x00'*12)
-
-        # clear slave key2        
-        key1, = struct.unpack('<I', imc.mem_read(0x1dfe0,2))
-        imc.mem_erase(0x1dfe0)
-        imc.mem_write(0x1dfe0, struct.pack('<I', key1) + b'\x00'*12)
-        
-        print("Clear current image key2 OK")
-        sys.exit(0)
+    # if arguments.clearkey2:  # if always fail to start download, try to clear current image key2 (it maybe be 0xffffffff)
+    #     # clear main key2
+    #     key1, = struct.unpack('<I', flash.mem_read(0x1dfe0,2))
+    #     flash.mem_erase(0x1dfe0)
+    #     flash.mem_write(0x1dfe0, struct.pack('<I', key1) + b'\x00'*12)
+    #
+    #     # clear slave key2
+    #     key1, = struct.unpack('<I', imc.mem_read(0x1dfe0,2))
+    #     imc.mem_erase(0x1dfe0)
+    #     imc.mem_write(0x1dfe0, struct.pack('<I', key1) + b'\x00'*12)
+    #
+    #     print("Clear current image key2 OK")
+    #     sys.exit(0)
 
     if arguments.clearimagestate:
         print(flash.read(Flash.MSA_UPGRADE_FLAGS_ADDR, 0x10))

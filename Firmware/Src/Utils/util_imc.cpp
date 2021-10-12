@@ -1505,6 +1505,26 @@ loop:
     }
 }
 
+void IMC_FLASH::erase_standby_all() {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x16);
+    imc_master.regw(0x9c03, 0x1); //bank =1
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f06);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }
+}
+
 void IMC_FLASH::write_words_flow(unsigned long lAddr, uint16_t *data, uint16_t len) {
     imc_master.mutex_acquire();
 loop:

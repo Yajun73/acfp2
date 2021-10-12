@@ -95,6 +95,7 @@ itla = ITLA(b)
 abc=ABC(b)
 ca = CanopusApi(dsp)
 log = Log(b)
+apc = APC(b)
 elog = EventLog(b)
 
 umod_spi_rstn = DPin(b, 'UMOD_SPI_RST')

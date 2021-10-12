@@ -804,7 +804,10 @@ int DDB::flash() {
     } break;
     case 0x16 /* MCU Flash Mass Erase */: {
         uint8_t bank = _regs[3];
-        mcu_flash.mass_erase(bank);
+        // mcu_flash.mass_erase(bank);
+        if(bank == 1) {
+            mcu_flash.erase_standby_all();
+        }
         _regs[1] = 0;
     } break;
     default:
@@ -917,7 +920,10 @@ int DDB::flash() {
     } break;
     case 0x16 /* MCU Flash Mass Erase */: {
         uint8_t bank = _regs[3];
-        mcu_flash.mass_erase(bank);
+        // mcu_flash.mass_erase(bank);
+        if(bank == 1) {
+            mcu_flash.erase_standby_all();
+        }
         _regs[1] = 0;
     } break;
 /*
@@ -1770,7 +1776,7 @@ int DDB::upgrade() {
             // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
             mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
         }
-        // mcu_flash.erase_standby();
+        mcu_flash.erase_standby_all();
         _regs[1] = 0;
     } break;
     case 2: { // block done

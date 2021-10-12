@@ -501,14 +501,11 @@ uint8_t Canopus_DSP::step_config_dsp() {
         uint8_t lane;
         for (lane = 0; lane < 4; lane++) {
             SetLineEgressHighSrPulseShaping(lane, sys_ddm.ddm_other_inram.roll_off_factor, sys_ddm.ddm_other_inram.pulse_shaping_filter);
-        // }
-        // for (lane = 0; lane < 4; lane++) {
+
             SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte);
-        // }
-        // for (lane = 0; lane < 4; lane++) {
+
             SetLineEgressHighSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
-        // }   
-        // for (lane = 0; lane < 4; lane++) {
+
             SetLineEgressHighSrPreEmphasis(lane,
                                             1,
                                         sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[0],
@@ -791,7 +788,22 @@ bool Canopus_DSP::SetLineEgressLowSrFilterCoefficients(uint8_t lane, int16_t *co
     res_release();
     return true;
 }
- 
+
+canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *Canopus_DSP::GetLineEgressLowSrFilterCoefficients(uint8_t lane) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetLineEgressLowSrFilterCoefficients_arg_t *arg = (canopus::IPHI_GetLineEgressLowSrFilterCoefficients_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x11D;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x14;
+    arg->header.Reserved = 0;
+    arg->lane = lane;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *)&rsp_;
+}
+
 bool Canopus_DSP::SetLineEgressLowSrLaneSkew(uint8_t lane, int16_t skew) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
@@ -1379,6 +1391,22 @@ canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *Canopus_DSP::GetFlexOOhpSinkF
     api(arg->header.Length, (uint8_t *)arg);
     res_release();
     return (canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *)&rsp_;
+}
+
+bool Canopus_DSP::SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetPcsMlgAlignmentMarkers_arg_t *arg = (canopus::IPHI_SetPcsMlgAlignmentMarkers_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x225;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->lane_marker = lane_marker;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;
 }
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET

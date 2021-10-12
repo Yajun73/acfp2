@@ -47,10 +47,13 @@ class Upgrade:
         return self._b.mdio_read(0xb04c) & 0x7fff  # 128 * uint16_t = 256 bytes
 
     def get_upgrade_command_status(self):
-        # print('get b051')
         status = self._b.mdio_read(0xB051) >> 14
         # print('get_upgrade_command_status: b051={:#x}'.format(self._b.mdio_read(0xB051)))
         return status
+
+    def get_upgrade_error_code(self):
+        err_code = self._b.mdio_read(0xb051) & 0x7f
+        return err_code
 
     def get_curr_running_info(self):
         feecon1, = struct.unpack('<I', self._flash.mem_read(Flash.FEECON1_ADDR, 2))
@@ -232,7 +235,7 @@ class Upgrade:
                 blockSize = self.get_max_upgrade_data_block_size() * 2  # 128 registers = 256 bytes
                 if (sendindex + blockSize) > len0:
                     blockSize = len0 - sendindex
-                print("sendindex:{:#x}, blockSize:{:#x},({}/{})".format(sendindex,blockSize,sendindex/blockSize,len0//blockSize))
+                print("\rsendindex:{:#x}, blockSize:{:#x},({}/{})\t".format(sendindex,blockSize, (int)(sendindex/blockSize) +1, len0//blockSize), end='')
                 data = bin0[sendindex:(sendindex + blockSize)]
 
                 self.wait_upgrade_data_block_is_ready()
@@ -250,26 +253,19 @@ class Upgrade:
                 stream = data
                 crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
                 self._b.mdio_write_nowait(0xbc01 + sendlen, crc32 >> 16)
-                # print("addr:{:#x},val:{:#x}".format(0xbc01 + sendlen, crc32 >> 16))
                 self._b.mdio_write_nowait(0xbc01 + sendlen + 1, crc32 & 0xffff)
-                # print("addr:{:#x},val:{:#x}".format(0xbc01 + sendlen + 1, crc32 & 0xffff))
-                # dumpHex('stream:', stream)
-                # print("stream:{:#x}:{:#x}: {:#x}:{:#x}".format(stream[0], stream[1], stream[-2], stream[-1]))
-                print('crc', hex(crc32))
+                print('crc: {:#x}\t'.format(crc32), end='')
 
                 self._b.mdio_write_nowait(0xbc00, sendlen)  # length
 
                 self._b.mdio_write(0xb04c, self._b.mdio_read(0xb04c) | (1 << 15))  # trigger moudle to read
-                # print("0xb04c:{:#x}".format(self._b.mdio_read(0xb04c)))
-                # sys.exit(0)
-                # self._b.mdio_write_wait_ready(timeout=120)
-                # print("0xb050:{:#x}".format(self._b.mdio_read(0xb050)))
+
                 self.wait_upgrade_data_block_is_ready()  # check block_done() is completed
 
                 # Check CRC
                 if self.get_upgrade_command_status() == self.UPGRADE_COMMAND_STATUS_FAILED:
-                    if (self._b.mdio_read(0xb051) & 0x7f) == self.UPGRADE_FAILURE_REASON_CRC_IMAGE_ERROR:
-                        print('CRC error, retry...')
+                    if self.get_upgrade_error_code() == self.UPGRADE_FAILURE_REASON_CRC_IMAGE_ERROR:
+                        print(' CRC error, retry...')
                         retry_count += 1
                         if retry_count > 3:
                             print('Abort for CRC error!')
@@ -277,11 +273,11 @@ class Upgrade:
                             return "Abort for CRC error!"
                         time.sleep(0.01)
                         continue
-                    if (self._b.mdio_read(0xb051) & 0x7f) == self.UPGRADE_FAILURE_REASON_BAD_IMAGE_ERROR:
-                        print('bad image error!')
+                    if self.get_upgrade_error_code() == self.UPGRADE_FAILURE_REASON_BAD_IMAGE_ERROR:
+                        print(' bad image error!')
                         return "Bad image erro error!"
-                    if (self._b.mdio_read(0xb051) & 0x7f) == self.UPGRADE_FAILURE_REASON_OTHER_ERROR:
-                        print('other error!')
+                    if self.get_upgrade_error_code() == self.UPGRADE_FAILURE_REASON_OTHER_ERROR:
+                        print(' other error!')
                         return "download error!"
                 retry_count = 0
 

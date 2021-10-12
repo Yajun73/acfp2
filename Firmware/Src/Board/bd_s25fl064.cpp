@@ -347,7 +347,7 @@ int S25FL064::trx(const uint8_t *tx_data, size_t tx_len, uint8_t *rx_data, size_
         _spi.rx(rx_data, rx_len);
     _cs.state(mcu::gpio::State::HIGH);
 }
-//app api
+//for dsp fw load
 uint32_t S25FL064::get_fw_start_address() {
 #if !HAS_S25FL064
     return 0;
@@ -357,7 +357,7 @@ uint32_t S25FL064::get_fw_start_address() {
     hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
     return key2 > key1 ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
 }
-
+// to store new dsp fw
 uint32_t S25FL064::get_fw_stored_address() {
 #if !HAS_S25FL064
     return 0;
@@ -365,12 +365,25 @@ uint32_t S25FL064::get_fw_stored_address() {
     int32_t key1, key2;
     hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
     hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
-    if (key2 > key1) {
-        return DSP_FW_START_ADDR;
-    } else {
-        return DSP_FW_START_ADDR_2ND;
-    }
+    if ((key1==0xffffffff) && (key2==0xffffffff)) return DSP_FW_START_ADDR;
+    return key2 > key1 ? DSP_FW_START_ADDR : DSP_FW_START_ADDR_2ND;
+    // return get_fw_start_address() == DSP_FW_START_ADDR_2ND ? DSP_FW_START_ADDR : DSP_FW_START_ADDR_2ND;
 }
+// erase to store new dsp fw
+bool S25FL064::erase_stored_fw_image(uint32_t siz) {
+#if !HAS_S25FL064
+    return 0;
+#endif
+    uint32_t start_addr = get_fw_stored_address();
+    // uint32_t start_addr = (get_fw_start_address() == DSP_FW_START_ADDR) ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
+    int start_sector = start_addr / SECTOR_SIZE;
+    int siz_sectors = (siz + SECTOR_SIZE - 1) / SECTOR_SIZE;
+    for (int i = 0; i < siz_sectors; i++) {
+        erase_sector(start_sector + i);
+    }
+    return true;
+}
+
 uint32_t S25FL064::get_mode_cfg_address(ec::dsp::dsp_mode mode) {
 #if !HAS_S25FL064
     return 0;
@@ -384,18 +397,7 @@ uint32_t S25FL064::get_mode_cfg_address(ec::dsp::dsp_mode mode) {
     }
     return mode_cfg_addr[0].cfg_addr;   //default mode
 }
-bool S25FL064::erase_stored_fw_image(uint32_t siz) {
-#if !HAS_S25FL064
-    return 0;
-#endif
-    uint32_t start_addr = (get_fw_start_address() == DSP_FW_START_ADDR) ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
-    int start_sector = start_addr / SECTOR_SIZE;
-    int siz_sectors = (siz + SECTOR_SIZE - 1) / SECTOR_SIZE;
-    for (int i = 0; i < siz_sectors; i++) {
-        erase_sector(start_sector + i);
-    }
-    return true;
-}
+
 
 bool S25FL064::check_nvr_crc() {
     uint32_t crcAccum = DEFAULT_CRC32_INIT_VALUE;

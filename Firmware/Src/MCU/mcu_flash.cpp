@@ -100,16 +100,24 @@ void FLASH::erase_standby() {
     for (int i = 0; i < FW_CODE_PAGE_NUM; i++) {  // erase standby flash fw code, total 60pages, 480 Kbytes
         page_erase(INACTIVE_IMAGE_BASE + i * PAGE_SIZE);
     }
-    page_erase(B1_KEYS_PAGE_ADDR);              // erase inactive image Keys,K1 K2
-    b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
-    page_erase(INACTIVE_LAST_2nd_PAGE_ADDRESS);  // erase inactive image flag
+    page_erase(INACTIVE_LAST_1st_PAGE_ADDRESS);              // erase inactive image Keys,K1 K2
+    b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);        // set kernel download time-out
+    page_erase(INACTIVE_LAST_2nd_PAGE_ADDRESS);             // erase inactive image flag
     // page_erase(INACTIVE_LAST_3rd_PAGE_ADDRESS);  //erase the third page from end   
 }
 
-// erase the whole inactive image, including code + last 4 pages
+// erase the whole inactive image, keep kernel-timeout and image state
 void FLASH::erase_standby_all() {
     mass_erase(1);  
-    b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out  
+    b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out 
+    #if MCUFLASH_STATE
+    uint8_t res = 0xff; 
+    res = *((uint8_t*)IMAGE_UPGRADE_STATE);
+    write_flash_page_item( INACTIVE_LAST_3rd_PAGE_ADDRESS, 
+                            (uint8_t)(PAGE_L3rd_ID::IMAGE_USTATE),
+                            (uint64_t)res,
+                            (uint8_t)(PAGE_L3rd_ID::ID_MAX)); 
+    #endif 
 }
 
 uint8_t FLASH::write_words_flow(unsigned long lAddr, uint16_t *src, uint16_t num) {
@@ -176,22 +184,21 @@ void FLASH::b1_Kernel_dld_timeout_write(uint32_t timeout){
 uint8_t FLASH::keys_init_first_downloaded(bool force) {
     uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
     uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
-    if( (
-        (!a_cfp2::trial_run_state_flag)
-        && (DEFAULT_U32VAL == k1b0Val || DEFAULT_U32VAL == k2b0Val)
-        ) || force) {
-        page_erase(B0_KEYS_PAGE_ADDR); //Erase inactive keys
+    if( ( (!a_cfp2::trial_run_state_flag)
+          && (DEFAULT_U32VAL == k1b0Val || DEFAULT_U32VAL == k2b0Val) ) 
+        || force) {
+        //init last_1st page
+        page_erase(ACTIVE_LAST_1st_PAGE_ADDRESS); //Erase inactive keys
         b1_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
         write_64Bits(K1B0_ADDR, 1);  // k1b0 
         write_64Bits(K2B0_ADDR, 0);  // k2b0
-
-        page_erase(B1_KEYS_PAGE_ADDR); //Erase inactive keys
-        mass_erase(1); //Erase flash 1, clear FLASH error
-        b0_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
-
+        //init last_2st page
         running_flag_set();
         commit_flag_set();
         valid_flag(image_running_at(), true);
+        //init standy
+        erase_standby_all();    //erace all but kernel timeout
+
 #ifdef DEBUG
         utils::debug::printf("image %d keys init, first downloaded\n", (uint8_t)image_running_at());
 #endif 
@@ -201,7 +208,6 @@ uint8_t FLASH::keys_init_first_downloaded(bool force) {
 }
 // g1_cfp2 implement
 void FLASH::copy_image(void) {  
-    // erase_standby(); //erace code
     erase_standby_all();    //erace all but kernel timeout
     uint64_t data;
     // uint32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
@@ -305,7 +311,7 @@ void FLASH::running_flag(IMAGE_NO image_num, bool en){     //image_num: 0:A ,1 :
     } 
 #endif // MCU_MAIN       
 }
-
+//running flag auto set
 void FLASH::running_flag_set() {
     IMAGE_NO active_img = image_running_at();
     valid_flag(active_img,true); //running should be valid
@@ -344,7 +350,7 @@ void FLASH::commit_flag(IMAGE_NO image_num, bool en){     //image_num: 0:A ,1 :B
     }
 #endif // MCU_MAIN
 }
-
+//commit flag auto set
 void FLASH::commit_flag_set(){ 
     IMAGE_NO commit_img = image_committed_at();
     IMAGE_NO active_img = image_running_at();
@@ -470,7 +476,7 @@ FLASH::IMAGE_NO FLASH::image_committed_at() {
         } else if(k1b0Val < k1b1Val) {
             commit_img = inactive_img;
         } else{     //k1b0Val = k1b1Val, re-initialize
-            keys_init_first_downloaded(true);
+            // keys_init_first_downloaded(true); //avoid recursion
             commit_img = active_img;
         }
     } else if(0==k2b0Val) {
@@ -478,7 +484,7 @@ FLASH::IMAGE_NO FLASH::image_committed_at() {
     } else if (0==k2b1Val) {
         commit_img = inactive_img;
     } else {            // k2b0Val !=0, k2b1Val !=0 , no commit image. re-initialize
-        keys_init_first_downloaded(true);
+        // keys_init_first_downloaded(true);  //avoid recursion
         commit_img = active_img;
     }
     return commit_img;
@@ -504,9 +510,7 @@ void FLASH::image_state_init(){
 #ifdef DEBUG
         utils::debug::printf("trial_run state init \n");
 #endif
-#ifdef MCU_MAIN
-        sys_msa.internal_write(0xB051,0); //INIT 0xb051
-#endif
+
         running_flag_set();
         commit_flag_set();
 #ifdef MCU_MAIN
@@ -538,18 +542,15 @@ void FLASH::image_state_init(){
 
     state_val.bit.state_Running_A = (uint16_t)(mcu::flash::FLASH::IMAGE_NO::IMAGE_A == active_img);
     state_val.bit.state_Running_B = (uint16_t)(mcu::flash::FLASH::IMAGE_NO::IMAGE_B == active_img);
-
     state_val.bit.state_Commited_A = (uint16_t)(mcu::flash::FLASH::IMAGE_NO::IMAGE_A == commit_img);
     state_val.bit.state_Commited_B = (uint16_t)(mcu::flash::FLASH::IMAGE_NO::IMAGE_B == commit_img);
-
     state_val.bit.state_Valid_A = valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A);
     state_val.bit.state_Valid_B = valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);
-
     state_val.bit.state_Version = utils::version::image_A_version()==utils::version::image_B_version()? 1: 0;
 #ifdef DEBUG
     utils::debug::printf("state_val = 0x%x \n", state_val.word);
 #endif    
-    switch(state_val.word)
+    switch(state_val.word & 0b1111111)
     {
     case 0b0000111:{
         sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA1);
@@ -560,8 +561,14 @@ void FLASH::image_state_init(){
     case 0b0101110:{
         sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA4);
     } break;
-    case 0b1100111:{
-        sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA5);
+    case 0b1100111:{ //same version maybe s3 or s5
+        if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SA5) {
+            sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA5); 
+        } else if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SA3) {
+            sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA3); 
+        } else {
+            sys_msa.image_state(app::msa::MSA::IMAGE_STATE::INIT);
+        }      
     } break;
     case 0b0111000:{
         sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB1);
@@ -573,7 +580,13 @@ void FLASH::image_state_init(){
         sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB4);
     } break;
     case 0b1111100:{
-        sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB5);
+        if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SB5) {
+            sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB5); 
+        } else if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SB3) {
+            sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB3); 
+        } else {
+            sys_msa.image_state(app::msa::MSA::IMAGE_STATE::INIT);
+        } 
     } break;
     default: //unknown err
         sys_msa.image_state(app::msa::MSA::IMAGE_STATE::INIT);
@@ -594,24 +607,25 @@ void FLASH::image_state_init(){
             imc_upgrade.commit_image_B(); 
         }
 
-        running_flag_set();
-        imc_flash.running_flag_set();
-        commit_flag_set();
-        imc_flash.commit_flag_set();   
+        // re-commit the active image
+        mcu_flash.commit_image(active_img);
+
+        mcu_flash.running_flag_set();
+        // imc_flash.running_flag_set();   //remove imc while initializing 
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == active_img){
             sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA1);            
             valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
             valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image            
             
-            imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
-            imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image
+            // imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: Valid
+            // imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,false);   // Image B: no image
         } else {
             sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB1);
             valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
             valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
 
-            imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
-            imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
+            // imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image B: Valid
+            // imc_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,false);   // Image A: no image
         }
     }
 #endif 

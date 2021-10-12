@@ -240,14 +240,14 @@ def downloadUserNVRFile(flash, filename):
     user_nvr2 = wb['Sheet6']
     usernvr_sheet = [user_nvr1,user_nvr2]
     User_NVR = []
-    len_user_nvr = 0
+    len_user_nvr = 118
 
     for idx, sheet in enumerate(usernvr_sheet):
         i = 0
         while i < 0x80:
             User_NVR.append(sheet['D%d' % (4 + i)].value)
-            if i == 0xA and idx == 0:
-                len_user_nvr = user_nvr1['D%d' % (4 + i)].value
+            # if i == 0xA and idx == 0:
+            #     len_user_nvr = user_nvr1['D%d' % (4 + i)].value
             i += 1
 
     print("len_user_nvr:", len_user_nvr)
@@ -256,7 +256,7 @@ def downloadUserNVRFile(flash, filename):
     if len_user_nvr > 128:
         print("invalid len:{}".format(len_user_nvr))
         sys.exit(1)
-    crcAccum_user = CRC16(DEFAULT_CRC16_INIT_VALUE, User_NVR, len_user_nvr-2)
+    crcAccum_user = CRC16(DEFAULT_CRC16_INIT_VALUE, User_NVR, len_user_nvr)
 
     print('crcAccum_user=', hex(crcAccum_user))
     # sys.exit(0)
@@ -277,7 +277,7 @@ def downloadUserNVRFile(flash, filename):
     flash.program_bulk(Flash.USER_NVR_ADDR, sheetDataStream_user)
 
     print("programed user nvr crc16 and set download flag")
-    flash.user_nvr_crccal_flg_write(Flash.USERNVR_DLD_FLAG_VAL, len_user_nvr-2, crcAccum_user)
+    flash.user_nvr_crccal_flg_write(Flash.USERNVR_DLD_FLAG_VAL, len_user_nvr, crcAccum_user)
 
     time.sleep(3)
     stream = flash.rb(Flash.NVR_FLAGS_ADDR, 0x100)
@@ -319,10 +319,10 @@ def downloadAllNVRFile(flash, filename):
         i = 0
         while i < 0x80:
             User_NVR.append(sheet['D%d' % (4 + i)].value)
-            if i == 0xA and idx == 0:
-                len_user_nvr = user_nvr1['D%d' % (4 + i)].value
+            # if i == 0xA and idx == 0:
+            #     len_user_nvr = user_nvr1['D%d' % (4 + i)].value
             i += 1
-
+    len_user_nvr = 118
     print("NVR:", NVR)
     print("len_user_nvr:", len_user_nvr)
     User_NVR = User_NVR[:len_user_nvr]
@@ -331,7 +331,7 @@ def downloadAllNVRFile(flash, filename):
         print("invalid len:{}".format(len_user_nvr))
         sys.exit(1)
     crcAccum_nvr = CRC32(DEFAULT_CRC32_INIT_VALUE, NVR, 0x200)
-    crcAccum_user = CRC16(DEFAULT_CRC16_INIT_VALUE, User_NVR, len_user_nvr-2)
+    crcAccum_user = CRC16(DEFAULT_CRC16_INIT_VALUE, User_NVR, len_user_nvr)
 
     print('crcAccum_nvr=', hex(crcAccum_nvr))
     print('crcAccum_user=', hex(crcAccum_user))
@@ -366,7 +366,7 @@ def downloadAllNVRFile(flash, filename):
     print("programed nvr crc32 and set download flag")
     flash.nvr_crccal_flg_write(Flash.NVR_DLD_FLAG_VAL, crcAccum_nvr)
     print("programed user nvr crc16 and set download flag")
-    flash.user_nvr_crccal_flg_write(Flash.USERNVR_DLD_FLAG_VAL, len_user_nvr-2, crcAccum_user)
+    flash.user_nvr_crccal_flg_write(Flash.USERNVR_DLD_FLAG_VAL, len_user_nvr, crcAccum_user)
 
     time.sleep(3)
     stream = flash.rb(Flash.NVR_FLAGS_ADDR, 0x100)

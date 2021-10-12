@@ -295,6 +295,9 @@ void State_HighPowerUp::enter(void) {
         return;
     }
 #endif
+    app::vio::DIO en_dsp_vdda12(app::vio::DIO::ID::EN_DSP_VDDA12); // add, EN_DSP_VDDA12 init high to avoid main-mcu self-reset while wrong download, so set low here
+    en_dsp_vdda12.state(app::vio::DIO::State::LOW);
+    utils::rtos::delay(10);
 
     mcu::gpio::Pin pin(mcu::gpio::ID::EN_PS);
     pin.state(mcu::gpio::State::HIGH);
