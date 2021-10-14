@@ -512,6 +512,9 @@ REG_CALLBACK reg_cb[] = {
     {0xD44B, cb_D44B},
 /*0xD800 - 0xDA00  */
     {0xD800, cb_D800},
+    {0xD801, cb_D801},
+    {0xD802, cb_D802}, 
+    {0xD803, cb_D803}, // test
 };
 
 /****** Register Initializing******/
@@ -657,10 +660,12 @@ bool cb_9000(uint16_t val, uint16_t oldVal) {
         utils::rtos::delay(10);
         sys_ddm.store_cfg_other_to_exflash();
     }
-    if ((val >> 1 & 1) == 1) { // bit 1 reload common from flash    
-        sys_ddm.load_cfg_common_to_mcu_ram();
-        utils::rtos::delay(10);
-        sys_ddm.load_cfg_other_to_mcu_ram();
+    if ((val >> 1 & 1) == 1) { // bit 1 reload common from flash
+        sys_ddm.initializeCommon();
+        sys_ddm.initializeOther(true, true);            // re-initialize ram-params and regs ,including 900B    
+        // sys_ddm.load_cfg_common_to_mcu_ram();
+        // utils::rtos::delay(10);
+        // sys_ddm.load_cfg_other_to_mcu_ram();
     }
     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
     return true;
@@ -760,75 +765,6 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         return false;
     }
 
-    if ((val >> 3 & 1) == 1) { // bit 3
-        utils::debug::write_log("test fault");
-    #if HAS_LOGGER
-        logger.log_HTP(app::msa::FAULT_DSP_JUN_TEMP, 4, 123.45f);
-    #endif        
-        // task_fsm.goto_fault();
-    }
-
-    if ((val >> 4 & 1) == 1) { // bit 4            
-        imc_flash.reset();  // reset slave
-        NVIC_SystemReset(); // reset main
-    }
-
-#ifdef DEBUG
-    if ((val >> 0 & 1) == 1) { // bit 0
-        utils::rtos::delay(1000 * 60);
-    }
-#endif
-
-#if 0
-    if ((val >> 1 & 1) != (oldVal >> 1 & 1)) {
-        if ((val >> 1 & 1) == 1) { // bit 1
-            task_polling.resume();
-        } else {
-            task_polling.suspend();
-        }
-    }
-
-    if ((val >> 2 & 1) != (oldVal >> 2 & 1)) {
-        if ((val >> 2 & 1) == 1) { // bit 2
-            task_pm.resume();
-        } else {
-            task_pm.suspend();
-        }
-    }
-
-    if ((val >> 5 & 1) != (oldVal >> 5 & 1)) {
-        if ((val >> 5 & 1) == 1) { // bit 5 for dsp mutex
-            dsp_canopus.res_acquire(WAIT);
-        } else {
-            dsp_canopus.res_release();
-        }
-    }
-
-    if ((val >> 6 & 1) != (oldVal >> 6 & 1)) {
-        if ((val >> 6 & 1) == 1) { // bit 6 for crash 
-            memset((char*)0, 0x5a, 0x100);
-        }
-    }
-#endif
-
-    if ((val >> 7 & 1) == 1) { // bit 7    
-        uint32_t addr = sys_msa.internal_read_uint32(COMMON_API_ADDR, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint32(COMMON_API_ADDR + 2, *((uint32_t*)addr), pdBIG_ENDIAN);
-    }
-#if 0
-    if ((val >> 8 & 1) == 1) { // bit 8 reload common from flash    
-        sys_ddm.load_cfg_common_to_mcu_ram();
-    }
-    if ((val >> 9 & 1) == 1) { // bit 8 store common regs to flash    
-        sys_ddm.store_cfg_common_to_exflash();
-    }
-    if ((val >> 10 & 1) == 1) { // bit 8 reload other from flash    
-        sys_ddm.load_cfg_other_to_mcu_ram();
-    }
-    if ((val >> 11 & 1) == 1) { // bit 8 store other regs to flash    
-        sys_ddm.store_cfg_other_to_exflash();
-    }
-#endif
     return true;
 }
 
@@ -2362,8 +2298,120 @@ bool cb_D800(uint16_t val, uint16_t oldVal) {
     }
     MSA::internal_write(0xD800, sys_msa.vendorNvrPasswordVerified << 0);
     return true;
+}
+// Switch of sub-task in polling/polling/pm/etc
+bool cb_D801(uint16_t val, uint16_t oldVal) {
+    if (!sys_msa.vendorNvrPasswordVerified) {
+        MSA::internal_write(0xD801,oldVal);
+        return false;
+    }
+
+    MSA::internal_write(0xD801, val);
     return true;
 }
+// Switch of PID task
+bool cb_D802(uint16_t val, uint16_t oldVal) {
+    if (!sys_msa.vendorNvrPasswordVerified) {
+        MSA::internal_write(0xD802,oldVal);
+        return false;
+    }
+    uint8_t object = (val >> 8) & 0xf;  //bit 15-8, select object
+    if(0 == object) {
+        MSA::internal_write(0xD802, oldVal);
+        return true;
+    } else if (1 == object) /*APC*/{
+        apc.active((val >> 0 & 1) == 1);
+    } else if (2 == object) /*APC-SOA*/{
+        apc_soa.active((val >> 0 & 1) == 1);
+    } else if (3 == object) /*ABC*/{
+        uint16_t cmd = (val >> 0 & 1) == 1 ? 0x3f: 0;
+        imc_abc.service(cmd);
+    }
+    MSA::internal_write(0xD802, val);
+    return true;
+}
+
+// Internal Test
+bool cb_D803(uint16_t val, uint16_t oldVal) { 
+    if (!sys_msa.vendorNvrPasswordVerified) {
+        return false;
+    }
+
+#ifdef DEBUG
+    if ((val >> 0 & 1) == 1) { // bit 0
+        utils::rtos::delay(1000 * 60);
+    }
+#endif
+#if 0
+    if ((val >> 1 & 1) != (oldVal >> 1 & 1)) {
+        if ((val >> 1 & 1) == 1) { // bit 1
+            task_polling.resume();
+        } else {
+            task_polling.suspend();
+        }
+    }
+
+    if ((val >> 2 & 1) != (oldVal >> 2 & 1)) {
+        if ((val >> 2 & 1) == 1) { // bit 2
+            task_pm.resume();
+        } else {
+            task_pm.suspend();
+        }
+    }
+#endif
+    if ((val >> 3 & 1) == 1) { // bit 3
+        utils::debug::write_log("test fault");
+    #if HAS_LOGGER
+        logger.log_HTP(app::msa::FAULT_DSP_JUN_TEMP, 4, 123.45f);
+    #endif        
+        task_fsm.goto_fault();
+    }
+
+    if ((val >> 4 & 1) == 1) { // bit 4            
+        imc_flash.reset();  // reset slave
+        NVIC_SystemReset(); // reset main
+    }
+
+#if 0
+
+    if ((val >> 5 & 1) != (oldVal >> 5 & 1)) {
+        if ((val >> 5 & 1) == 1) { // bit 5 for dsp mutex
+            dsp_canopus.res_acquire(WAIT);
+        } else {
+            dsp_canopus.res_release();
+        }
+    }
+
+    if ((val >> 6 & 1) != (oldVal >> 6 & 1)) {
+        if ((val >> 6 & 1) == 1) { // bit 6 for crash 
+            memset((char*)0, 0x5a, 0x100);
+        }
+    }
+#endif
+#if 0
+    if ((val >> 7 & 1) == 1) { // bit 7    
+        uint32_t addr = sys_msa.internal_read_uint32(COMMON_API_ADDR, pdBIG_ENDIAN);
+        sys_msa.internal_write_uint32(COMMON_API_ADDR + 2, *((uint32_t*)addr), pdBIG_ENDIAN);
+    }
+#endif
+#if 0
+    if ((val >> 8 & 1) == 1) { // bit 8 reload common from flash    
+        sys_ddm.load_cfg_common_to_mcu_ram();
+    }
+    if ((val >> 9 & 1) == 1) { // bit 8 store common regs to flash    
+        sys_ddm.store_cfg_common_to_exflash();
+    }
+    if ((val >> 10 & 1) == 1) { // bit 8 reload other from flash    
+        sys_ddm.load_cfg_other_to_mcu_ram();
+    }
+    if ((val >> 11 & 1) == 1) { // bit 8 store other regs to flash    
+        sys_ddm.store_cfg_other_to_exflash();
+    }
+#endif
+    MSA::internal_write(0xD803, 0);
+    return true;
+}
+
 /*****            MSA regs call-back function        *****/
 /*0xB000 - 0xB100*/
 bool cb_B001(uint16_t val, uint16_t oldVal) {
@@ -3350,47 +3398,43 @@ void MSA::image_state_init(){
     state_val.bit.state_Commited_B = (uint16_t)(mcu::flash::FLASH::IMAGE_NO::IMAGE_B == commit_img);
     state_val.bit.state_Valid_A = mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A);
     state_val.bit.state_Valid_B = mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);
-    state_val.bit.state_Version = utils::version::image_A_version()==utils::version::image_B_version()? 1: 0;//remove version judge
+    // state_val.bit.state_Version = utils::version::image_A_version()==utils::version::image_B_version()? 1: 0;//remove version judge
 #ifdef DEBUG
     utils::debug::printf("state_val = 0x%x \n", state_val.word);
 #endif    
-    switch(state_val.word & 0b1111111)
+    switch(state_val.word & 0b111111)
     {
-    case 0b0000111:{
+    case 0b000111:{
         image_state(IMAGE_STATE::SA1);
     } break;
-    case 0b0100111:{
-        image_state(IMAGE_STATE::SA3);
-    } break;
-    case 0b0101110:{
-        image_state(IMAGE_STATE::SA4);
-    } break;
-    case 0b1100111:{ //same version maybe s3 or s5
+    case 0b100111:{
+        // image_state(IMAGE_STATE::SA3);
         if(image_state() == IMAGE_STATE::SA5) {
             image_state(IMAGE_STATE::SA5); 
-        } else if(image_state() == IMAGE_STATE::SA3) {
+        } else if(image_state() == IMAGE_STATE::SA3 || image_state() == IMAGE_STATE::SA4/*BM high may cause to this state*/ ) {
             image_state(IMAGE_STATE::SA3); 
         } else {
             image_state(IMAGE_STATE::INIT);
-        }      
+        } 
     } break;
-    case 0b0111000:{
+    case 0b101110:{
+        image_state(IMAGE_STATE::SA4);/*BM high may cause to this state*/
+    } break;
+
+    case 0b111000:{
         image_state(IMAGE_STATE::SB1);
     } break;
-    case 0b0111100:{
-        image_state(IMAGE_STATE::SB3);
-    } break;
-    case 0b0110101:{
-        image_state(IMAGE_STATE::SB4);
-    } break;
-    case 0b1111100:{
+    case 0b111100:{
         if(image_state() == IMAGE_STATE::SB5) {
             image_state(IMAGE_STATE::SB5); 
-        } else if(image_state() == IMAGE_STATE::SB3) {
+        } else if(image_state() == IMAGE_STATE::SB3 || image_state() == IMAGE_STATE::SB4/*BM high may cause to this state*/ ) {
             image_state(IMAGE_STATE::SB3); 
         } else {
             image_state(IMAGE_STATE::INIT);
-        } 
+        }
+    } break;
+    case 0b110101:{
+        image_state(IMAGE_STATE::SB4);/*BM high may cause to this state*/
     } break;
     default: //unknown err
         image_state(IMAGE_STATE::INIT);
@@ -3427,22 +3471,7 @@ void MSA::image_state_init(){
 }
 
 
-static bool npsbf_dsp_included;
-static size_t npsbf_block_nr = 0;
-static bool npsbf_format_is_valid;
-static uint32_t npsbf_master_revision;
-static uint32_t npsbf_master_len;
-static uint16_t npsbf_master_blocks;
-static uint32_t npsbf_master_crc32;
-static uint32_t npsbf_slave_revision;
-static uint32_t npsbf_slave_len;
-static uint16_t npsbf_slave_blocks;
-static uint32_t npsbf_slave_crc32;
-static uint32_t npsbf_dsp_revision;
-static uint32_t npsbf_dsp_len;
-static uint16_t npsbf_dsp_blocks;
-static uint32_t npsbf_dsp_crc32;
-
+static NPSBF npsbf;
 
 uint8_t MSA::fw_download_start() {
     if (IMAGE_STATE::SA4 == image_state() || IMAGE_STATE::SB4 == image_state()) {
@@ -3453,16 +3482,13 @@ uint8_t MSA::fw_download_start() {
     utils::debug::printf("fw_download_start() \n");
 #endif
     //initialize upgrade_variables
-    npsbf_block_nr = 0;
-    npsbf_dsp_included = false;
-    npsbf_format_is_valid = false;
-    fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
+    memset(&npsbf, 0, sizeof(npsbf));
 
     imc_upgrade.upgrade_start();
     mcu_flash.erase_standby_all();
 
-    
-    memset(sys_ddbg._regs + BULK_DATA_REDEFINE_OFFSET, 0, 2 * (sys_ddbg.DDB_SIZE - BULK_DATA_REDEFINE_OFFSET)); // use sys_ddbg.regs buf for BC00 area
+    // memset(sys_ddbg._regs + BULK_DATA_REDEFINE_OFFSET, 0, 2 * (sys_ddbg.DDB_SIZE - BULK_DATA_REDEFINE_OFFSET)); // use sys_ddbg.regs buf for BC00 area
+    memset(REGS_MEMORY_ADDR(0xBC00), 0, 2 * (sys_ddbg.DDB_SIZE - BULK_DATA_REDEFINE_OFFSET)); // use sys_ddbg.regs buf for BC00 area
 
     //update the state and 0xb051
     if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
@@ -3486,16 +3512,20 @@ void MSA::fw_block_done() {
 #ifdef DEBUG
     utils::debug::printf("fw_block_done()\n");
 #endif
-    uint16_t len = sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET]; // little-endian, old
-    // uint16_t len = (sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET]>>8) | ((sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET] & 0xff) << 8); //big-endian
-    // 1. check upgrade data buf crc
+    // uint16_t len = sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET]; // little-endian, old
+    uint16_t len = internal_read_sub(0xBC00, REG_TYPE::BULK_DATA_VR); // little-endian
+    uint8_t error_code;
+    // 1. check upgrade data block crc(big-endian)
     if (!app::msa::MSA::DISABLE_CRC_EN()) {
         uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
-        crc_accum = Crc32_16bit(crc_accum, &(sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET + 1]), len);//calc origin little-endian crc
+        crc_accum = Crc32_16bit(crc_accum, REGS_MEMORY_ADDR(0xBC01), len);  //buck data block crc check
+        // crc_accum = Crc32_16bit(crc_accum, &(sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET + 1]), len);   //buck data block crc check
+
 #ifdef DEBUG
-        utils::debug::printf("npsbf_block_nr %d, crc_accum = 0x%x\n", npsbf_block_nr+1, crc_accum);
+        utils::debug::printf("npsbf.block_nr %d, crc_accum = 0x%x\n", npsbf.block_nr+1, crc_accum);
 #endif
-        if (((crc_accum & 0xFFFF) != sys_ddbg._regs[len + BULK_DATA_REDEFINE_OFFSET + 2]) || ((crc_accum >> 16) != sys_ddbg._regs[len + BULK_DATA_REDEFINE_OFFSET + 1])) {
+        // if (((crc_accum & 0xFFFF) != sys_ddbg._regs[len + BULK_DATA_REDEFINE_OFFSET + 2]) || ((crc_accum >> 16) != sys_ddbg._regs[len + BULK_DATA_REDEFINE_OFFSET + 1])) {
+        if (MSA::internal_read_uint32(0xBC01 + len, pdBIG_ENDIAN) != crc_accum) {
 #ifdef DEBUG
             utils::debug::printf("crc error, need retry\n");
 #endif
@@ -3504,111 +3534,173 @@ void MSA::fw_block_done() {
             return;
         }
 #ifdef DEBUG
-        utils::debug::printf("npsbf_block_nr %d :crc correct\n", npsbf_block_nr+1);
+        utils::debug::printf("npsbf.block_nr %d :crc correct\n", npsbf.block_nr+1);
 #endif        
         internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::NO_ERROR); // clear crc error
     }
-    // 2. swap upgrade data to little-endian
+    // 2. swap upgrade data(0xBC01~) to little-endian
     sys_ddbg.swap_big_endian_to_little(BULK_DATA_REDEFINE_OFFSET + 1, len);
 
-    // 3. 1st check nbsbf format by magic-word
-    if (0==npsbf_block_nr) {  // first block
-#ifdef DEBUG
-        utils::debug::printf("magic word:0x%x, 0x%x\n",sys_ddbg._regs[2],sys_ddbg._regs[3]);
-#endif
-        //1st check nbsbf format by magic-word
-        if ((uint16_t)(NPSBF_MAGIC_WORD & 0xffff) == sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET + 1] 
-            &&  (uint16_t)((NPSBF_MAGIC_WORD >> 16) & 0xffff)== sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET + 2]) { // NeoPhotonics Standard Binary File Header Identifier                        
-            npsbf_format_is_valid = true;
-            imc_flash.erase_standby_all();
+    // 3. check nbsbf header(block0)
+    if (0 == npsbf.block_nr) {  // first block(header)
+        // 3.1 get header info 
+        npsbf.header_identifier = MSA::internal_read_uint32(0xBC01, pdLITTLE_ENDIAN);
+        npsbf.header_revision = MSA::internal_read(0xBC03);
+        npsbf.header_component_valid_flags = MSA::internal_read(0xBC04);
+        uint16_t curr_block_start = 0;
+        uint16_t curr_block_end = 0;
+        for(uint8_t idx=0; idx< npsbf_component::IDX_MAX; idx++) {
+            if((npsbf.header_component_valid_flags >>idx) & 0x1) {
+                npsbf.components[idx].is_valid = 1;
+                npsbf.components[idx].revision = MSA::internal_read_uint32(0xBC05 + 6*idx, pdLITTLE_ENDIAN);
+                npsbf.components[idx].len = MSA::internal_read_uint32(0xBC07 + 6*idx, pdLITTLE_ENDIAN);
+                npsbf.components[idx].crc32 = MSA::internal_read_uint32(0xBC09 + 6*idx, pdLITTLE_ENDIAN);
+                curr_block_start = curr_block_end +1;
+                curr_block_end = curr_block_start + (uint16_t)((npsbf.components[idx].len + 255) /256) -1;
+                npsbf.components[idx].blocks_start = curr_block_start;
+                npsbf.components[idx].blocks_end = curr_block_end;
+                npsbf.max_block_size = curr_block_end;
+            }
+        }
+        //3.2 check bin valid
+        npsbf.format_is_valid = 1; //initial
+        if (npsbf.header_identifier != NPSBF_MAGIC_WORD) {
+            goto err;
+        }
+        if ((npsbf.components[npsbf_component::IDX_MAIN].is_valid ==1) 
+            && npsbf.components[npsbf_component::IDX_MAIN].len > mcu::flash::FLASH::MAX_DOWNLOAD_CODE_SIZE) {
+            goto err;
+        }
+        if ((npsbf.components[npsbf_component::IDX_SLAVE].is_valid ==1) 
+            && npsbf.components[npsbf_component::IDX_SLAVE].len > mcu::flash::FLASH::MAX_DOWNLOAD_CODE_SIZE) {
+            goto err;
+        }
+        if((npsbf.components[npsbf_component::IDX_DSP].is_valid ==1) 
+            && (npsbf.components[npsbf_component::IDX_DSP].len > 0x200000)) {
+            goto err;
+        }
+        if((npsbf.components[npsbf_component::IDX_ITLA].is_valid ==1) 
+            && (npsbf.components[npsbf_component::IDX_ITLA].len > 0x100000)) {
+            goto err;
+        }
+        #if 0
+        if((npsbf.components[npsbf_component::IDX_CONFIG].is_valid ==1) 
+            && (npsbf.components[npsbf_component::IDX_CONFIG].len > 0x100000)) {
+            goto err;
+        }
+        if((npsbf.components[npsbf_component::IDX_NVR].is_valid ==1) 
+            && (npsbf.components[npsbf_component::IDX_NVR].len > 0x100000)) {
+            goto err;
+        }
+        #endif
+        // 3.3 erase flash
+        //erase main-mcu
+        if(1 == npsbf.components[npsbf_component::IDX_MAIN].is_valid) {
             mcu_flash.erase_standby_all();
-#ifdef DEBUG
-            utils::debug::printf("erase_standby, npsbf_format_is_valid, npsbf_block_nr =%d\n",npsbf_block_nr);
-#endif
-        } else {
-            npsbf_format_is_valid = false;
-            internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
+        }
+        //erase slave-mcu
+        if(1 == npsbf.components[npsbf_component::IDX_SLAVE].is_valid) {
+            imc_flash.erase_standby_all();
+        }
+        //erase dsp
+        if(1 == npsbf.components[npsbf_component::IDX_DSP].is_valid) {
+            s25fl064.erase_stored_fw_image(npsbf.components[npsbf_component::IDX_DSP].len + bd::flash::S25FL064::DSP_HEADER_LEN); //bin and header[0x100]
+        }
+        //erase ITLA
+        if(1 == npsbf.components[npsbf_component::IDX_ITLA].is_valid) {
+        #if HAS_ITLA_DOWNLOAD
+            if (!itla.download_start()) {
+                // error_code = 63;
+                goto err;
+            } 
+        #endif
+        }
+        //erase config
+        if(1 == npsbf.components[npsbf_component::IDX_CONFIG].is_valid) {
+        }
+        //erase NVR
+        if(1 == npsbf.components[npsbf_component::IDX_NVR].is_valid) {
+        }
+    }
+
+    if (0 == npsbf.format_is_valid){
+        goto err;
+    }
+    // 4. download each component to flash by block(0x100)
+    if (1==npsbf.format_is_valid){
+        //main-mcu
+        if(1 == npsbf.components[npsbf_component::IDX_MAIN].is_valid 
+            && npsbf.block_nr >= npsbf.components[npsbf_component::IDX_MAIN].blocks_start
+            && npsbf.block_nr <= npsbf.components[npsbf_component::IDX_MAIN].blocks_end) { /*npsbf.block_nr: 1 ~ npsbf_master_blocks*/
+            
+            uint32_t stored_addr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE + (npsbf.block_nr - npsbf.components[npsbf_component::IDX_MAIN].blocks_start) * 0x100;
+            mcu_flash.write_words_flow(stored_addr, REGS_MEMORY_ADDR(0xBC01), 256 / 2);                    
+        }
+        //slave-mcu
+        if(1 == npsbf.components[npsbf_component::IDX_SLAVE].is_valid
+            && npsbf.block_nr >= npsbf.components[npsbf_component::IDX_SLAVE].blocks_start
+            && npsbf.block_nr <= npsbf.components[npsbf_component::IDX_SLAVE].blocks_end) { /*npsbf.block_nr: npsbf_master_blocks+1 ~ npsbf_master_blocks +npsbf_slave_blocks*/
+
+            while (1) {
+                if (imc_upgrade.block_done(256 / 2, REGS_MEMORY_ADDR(0xBC01))) {
+                    break;
+                }
+            }
+        }
+        //dsp
+        if(1 == npsbf.components[npsbf_component::IDX_DSP].is_valid
+            && npsbf.block_nr >= npsbf.components[npsbf_component::IDX_DSP].blocks_start
+            && npsbf.block_nr <= npsbf.components[npsbf_component::IDX_DSP].blocks_end) { 
+
+            uint32_t stored_addr = s25fl064.get_fw_stored_address();
+            stored_addr +=  bd::flash::S25FL064::DSP_HEADER_LEN + (npsbf.block_nr - npsbf.components[npsbf_component::IDX_DSP].blocks_start) * 0x100; //program from 0x100(reserved for header)
+            s25fl064.program(stored_addr, (uint8_t *)REGS_MEMORY_ADDR(0xBC01), 256);
+        }
+        //itla
+        if(1 == npsbf.components[npsbf_component::IDX_ITLA].is_valid
+            && npsbf.block_nr >= npsbf.components[npsbf_component::IDX_ITLA].blocks_start
+            && npsbf.block_nr <= npsbf.components[npsbf_component::IDX_ITLA].blocks_end) { 
+        #if HAS_ITLA_DOWNLOAD      
+            uint16_t rest_len;
+            if ((npsbf.block_nr - npsbf.components[npsbf_component::IDX_ITLA].blocks_start + 1) * 256 > npsbf.components[npsbf_component::IDX_ITLA].len) {
+                rest_len = npsbf.components[npsbf_component::IDX_ITLA].len % 256;                   
+            } else {
+                rest_len = 256;
+            }
+            if (!itla.download_block((uint8_t *)REGS_MEMORY_ADDR(0xBC01), rest_len)) {
+                // error_code = 95;
+                goto err;
+            }
+        #endif  
+        }
+        //config
+        if(1 == npsbf.components[npsbf_component::IDX_CONFIG].is_valid
+            && npsbf.block_nr >= npsbf.components[npsbf_component::IDX_CONFIG].blocks_start
+            && npsbf.block_nr <= npsbf.components[npsbf_component::IDX_CONFIG].blocks_end) { 
+        }
+        //nvr
+        if(1 == npsbf.components[npsbf_component::IDX_NVR].is_valid
+            && npsbf.block_nr >= npsbf.components[npsbf_component::IDX_NVR].blocks_start
+            && npsbf.block_nr <= npsbf.components[npsbf_component::IDX_NVR].blocks_end) { 
+        }
+        if(npsbf.block_nr > npsbf.max_block_size) { 
+            internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR);
             internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::FAILED << 14);
-#ifdef DEBUG
-            utils::debug::printf("npsbf_format_is_invalid, 0xb051 = 0x%x, block_done() return\n",internal_read(0xb051));
-#endif
             return;
         }
-    }
-    if (!npsbf_format_is_valid){
-        internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
-        internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::FAILED << 14);
-        return;
-    }
-    if (npsbf_format_is_valid){
 #ifdef DEBUG
-        utils::debug::printf("npsbf_block_nr=%d\n", npsbf_block_nr);
-#endif
-        if (0 == npsbf_block_nr) {
-
-            npsbf_master_revision = sys_ddbg._regs[8 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[8 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-            npsbf_master_len = sys_ddbg._regs[12 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[12 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-            npsbf_master_blocks = (uint16_t)((npsbf_master_len + 255) / 256);
-            npsbf_master_crc32 = sys_ddbg._regs[16 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[16 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-
-            npsbf_slave_revision = sys_ddbg._regs[20 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[20 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-            npsbf_slave_len = sys_ddbg._regs[24 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[24 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-            npsbf_slave_blocks = (uint16_t)((npsbf_slave_len + 255) / 256);
-            npsbf_slave_crc32 = sys_ddbg._regs[28 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[28 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-    #ifdef DEBUG
-            utils::debug::printf("npsbf_master_revision:0x%x, npsbf_master_len:0x%x, npsbf_master_blocks:0x%x\n",npsbf_master_revision,npsbf_master_len,npsbf_master_blocks);
-            utils::debug::printf("npsbf_slave_revision:0x%x, npsbf_slave_len:0x%x, npsbf_slave_blocks:0x%x\n",npsbf_slave_revision,npsbf_slave_len,npsbf_slave_blocks);
-    #endif
-            //2nd_check npsbf_format by header
-            if (npsbf_master_len > mcu::flash::FLASH::MAX_DOWNLOAD_CODE_SIZE || npsbf_slave_len > mcu::flash::FLASH::MAX_DOWNLOAD_CODE_SIZE) {
-                npsbf_format_is_valid = false;
-                internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
-                internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::FAILED << 14);
-                return;
-            }
-
-            npsbf_dsp_included = sys_ddbg._regs[6 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] & 0x0010 ? true : false;
-      
-            if (npsbf_dsp_included) {
-    #ifdef DEBUG
-                utils::debug::printf("npsbf_dsp_included\n");
-    #endif
-                npsbf_dsp_revision = sys_ddbg._regs[56 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[56 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-                npsbf_dsp_len = sys_ddbg._regs[60 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[60 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-                npsbf_dsp_blocks = (uint16_t)((npsbf_dsp_len + 255) / 256);
-                npsbf_dsp_crc32 = sys_ddbg._regs[64 / 2 + BULK_DATA_REDEFINE_OFFSET + 1] | (sys_ddbg._regs[64 / 2 + BULK_DATA_REDEFINE_OFFSET + 2] << 16);
-                s25fl064.erase_stored_fw_image(npsbf_dsp_len + 0x100); //bin and header[0x100]
-            }
-        } else if (1 <= npsbf_block_nr) {
-            if (npsbf_block_nr <= npsbf_master_blocks) { /*npsbf_block_nr: 1 ~ npsbf_master_blocks*/
-    #ifdef DEBUG
-                utils::debug::printf("main_mcu block%d write\n", npsbf_block_nr);
-    #endif
-                mcu_flash.write_words_flow(mcu::flash::FLASH::INACTIVE_IMAGE_BASE+(npsbf_block_nr - 1) * 256, sys_ddbg._regs + BULK_DATA_REDEFINE_OFFSET + 1, 256 / 2);
-            } else if (npsbf_block_nr <= (npsbf_master_blocks + npsbf_slave_blocks)) { /*npsbf_block_nr: npsbf_master_blocks+1 ~ npsbf_master_blocks +npsbf_slave_blocks*/
-    #ifdef DEBUG
-                utils::debug::printf("slave_mcu block%d write\n", npsbf_block_nr-npsbf_master_blocks);
-    #endif
-                while (1) {
-                    if (imc_upgrade.block_done(256 / 2, sys_ddbg._regs + BULK_DATA_REDEFINE_OFFSET + 1)) {
-                        break;
-                    }
-                }
-            } else if (npsbf_dsp_included) { /*npsbf_block_nr: npsbf_master_blocks + npsbf_slave_blocks + 1 ~ */
-    #ifdef DEBUG
-                utils::debug::printf("dsp block%d write\n", npsbf_block_nr - npsbf_master_blocks - npsbf_slave_blocks);
-    #endif
-                uint32_t stored_addr = s25fl064.get_fw_stored_address();
-                stored_addr +=  0x100 + (npsbf_block_nr - npsbf_master_blocks - npsbf_slave_blocks -1) * 0x100; //program from 0x100(reserved for header)
-                s25fl064.program(stored_addr, (uint8_t *)(sys_ddbg._regs + BULK_DATA_REDEFINE_OFFSET + 1), 256);
-            }
-        }
-#ifdef DEBUG
-        utils::debug::printf("npsbf_block_nr:%d finished\n", npsbf_block_nr);
+        utils::debug::printf("npsbf.block_nr:%d finished\n", npsbf.block_nr);
 #endif 
-        npsbf_block_nr++;
+        npsbf.block_nr++;
     }
     internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::COMPLETED << 14);
+    return;
+err:
+    // npsbf.format_is_valid = 0;
+    memset(&npsbf, 0, sizeof(npsbf));
+    // sys_msa.internal_write(0x90B9, error_code);
+    internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
+    internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::FAILED << 14);
     return;
 }
 
@@ -3622,7 +3714,7 @@ uint8_t MSA::fw_download_complete() {
 #ifdef DEBUG
     utils::debug::printf("fw_download_complete() \n");
 #endif
-    if (!npsbf_format_is_valid) {
+    if (0 == npsbf.format_is_valid) {
         internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED;
     }
@@ -3630,34 +3722,56 @@ uint8_t MSA::fw_download_complete() {
 
     if (!app::msa::MSA::DISABLE_CRC_EN()) {       
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
-            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, npsbf_master_crc32);
-            mcu_flash.image_size(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, npsbf_master_len);
+            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, npsbf.components[npsbf_component::IDX_MAIN].crc32);
+            mcu_flash.image_size(mcu::flash::FLASH::IMAGE_NO::IMAGE_B, npsbf.components[npsbf_component::IDX_MAIN].len);
         }else{
-            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, npsbf_master_crc32);
-            mcu_flash.image_size(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, npsbf_master_len);
+            mcu_flash.image_crc(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, npsbf.components[npsbf_component::IDX_MAIN].crc32);
+            mcu_flash.image_size(mcu::flash::FLASH::IMAGE_NO::IMAGE_A, npsbf.components[npsbf_component::IDX_MAIN].len);
         }
-        uint32_t main_crcAccum = mcu_flash.checksum_crc32(mcu::flash::FLASH::INACTIVE_IMAGE_BASE, npsbf_master_len, 256);
-#ifdef DEBUG
-        utils::debug::printf("main_crcAccum:0x%x,npsbf_master_crc32:0x%x \n",main_crcAccum,npsbf_master_crc32);
-#endif
-        bool mainMcuCrc = (npsbf_master_crc32 == main_crcAccum || npsbf_master_crc32 == ~main_crcAccum);
-        bool subMcuCrc = imc_upgrade.download_complete();
-        bool dspFwCrc = true;
-        if (npsbf_dsp_included) {
+        bool CrcCheck = true; // initialize
+        //main-mcu
+        if(1 == npsbf.components[npsbf_component::IDX_MAIN].is_valid) { /*npsbf.block_nr: 1 ~ npsbf_master_blocks*/
+            uint32_t main_crcAccum = mcu_flash.checksum_crc32(mcu::flash::FLASH::INACTIVE_IMAGE_BASE, npsbf.components[npsbf_component::IDX_MAIN].len, 256);
+    #ifdef DEBUG
+            utils::debug::printf("main_crcAccum:0x%x,npsbf_master_crc32:0x%x \n",main_crcAccum,npsbf.components[npsbf_component::IDX_MAIN].crc32);
+    #endif
+            bool mainMcuCrc = (npsbf.components[npsbf_component::IDX_MAIN].crc32 == main_crcAccum || npsbf.components[npsbf_component::IDX_MAIN].crc32 == ~main_crcAccum); 
+            CrcCheck &= mainMcuCrc;            
+        }
+        //slave-mcu
+        if(1 == npsbf.components[npsbf_component::IDX_SLAVE].is_valid) { /*npsbf.block_nr: npsbf_master_blocks+1 ~ npsbf_master_blocks +npsbf_slave_blocks*/
+            bool subMcuCrc = imc_upgrade.download_complete();
+            CrcCheck &= subMcuCrc; 
+        }
+        //dsp
+        if(1 == npsbf.components[npsbf_component::IDX_DSP].is_valid) { 
             uint32_t stored_addr = s25fl064.get_fw_stored_address();
-            uint32_t checksum = s25fl064.crc32(stored_addr + bd::flash::S25FL064::DSP_HEADER_LEN, npsbf_dsp_len);
-            dspFwCrc = (npsbf_dsp_crc32 == checksum || npsbf_dsp_crc32 == ~checksum);
+            uint32_t checksum = s25fl064.crc32(stored_addr + bd::flash::S25FL064::DSP_HEADER_LEN, npsbf.components[npsbf_component::IDX_DSP].len);
+            bool dspFwCrc = (npsbf.components[npsbf_component::IDX_DSP].crc32 == checksum || npsbf.components[npsbf_component::IDX_DSP].crc32 == ~checksum);
             if (dspFwCrc) {
-                s25fl064.program(stored_addr, (uint8_t *)&npsbf_dsp_len, sizeof(npsbf_dsp_len));
-                s25fl064.program(stored_addr + 4, (uint8_t *)&npsbf_dsp_crc32, sizeof(npsbf_dsp_crc32));
-                s25fl064.program(stored_addr + 8, (uint8_t *)&npsbf_dsp_revision, sizeof(npsbf_dsp_revision));
+                s25fl064.program(stored_addr, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].len, sizeof(npsbf.components[npsbf_component::IDX_DSP].len));
+                s25fl064.program(stored_addr + 4, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].crc32, sizeof(npsbf.components[npsbf_component::IDX_DSP].crc32));
+                s25fl064.program(stored_addr + 8, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].revision, sizeof(npsbf.components[npsbf_component::IDX_DSP].revision));
             }
+            CrcCheck &= dspFwCrc;
+        }
+        //itla
+        if(1 == npsbf.components[npsbf_component::IDX_ITLA].is_valid) {
+        #if HAS_ITLA_DOWNLOAD 
+            bool itlaFwCrc = itla.download_complete();
+            CrcCheck &= itlaFwCrc;
+        #endif
+        }
+        //config
+        if(1 == npsbf.components[npsbf_component::IDX_CONFIG].is_valid) { 
+        }
+        //nvr
+        if(1 == npsbf.components[npsbf_component::IDX_NVR].is_valid) { 
         }
 
-        npsbf_block_nr = 0;
-        npsbf_dsp_included = false;
+        memset(&npsbf, 0, sizeof(npsbf));
 
-        if ((!mainMcuCrc) || (!subMcuCrc) || (!dspFwCrc)) {
+        if (!CrcCheck) {
             internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::CRC_IMAGE_ERROR);
             if (IMAGE_STATE::SA2 == image_state()) {
                 image_state(IMAGE_STATE::SA1); 
@@ -3777,9 +3891,7 @@ uint8_t MSA::run_image_B() {
       
         sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
         MSA::internal_write(0xb016, 0);     // how to do if hitless?
-
-        // image_state(IMAGE_STATE::SA4);
-        // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Master: Image B: running   
+ 
         NVIC_SystemReset();
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
@@ -3917,9 +4029,11 @@ uint8_t MSA::fw_download_abort() {
 #endif
     // internal_write(0xB051, 0);
     // refresh_b051();
-    npsbf_block_nr = 0;
-    npsbf_dsp_included = false;
-    npsbf_format_is_valid = false;
+    // npsbf.block_nr = 0;
+    // npsbf_dsp_included = false;
+    // npsbf.format_is_valid = false;
+    memset(&npsbf, 0, sizeof(npsbf));
+
     if (IMAGE_STATE::SA2 == image_state()) {
         image_state(IMAGE_STATE::SA1);
     } else {
@@ -4316,6 +4430,9 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
         regMask = 0x0000;
+        if (addr >= 0xD801 && addr <= 0xD803) {
+            regMask = 0xFFFF;
+        }
         finalVal = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
         _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR] = finalVal; 

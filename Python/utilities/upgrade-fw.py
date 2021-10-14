@@ -365,12 +365,12 @@ if __name__ == '__main__':
         reset_addr = get_reset_code_addr(main_map)
         if (reset_addr != '0x00000000000001ec'):
             print('invalid main_reset_addr=', reset_addr)
-            sys.exit(0)
+            sys.exit(1)
 
         reset_addr = get_reset_code_addr(slave_map)
         if (reset_addr != '0x00000000000001ec'):
             print('invalid slave_reset_addr=', reset_addr)
-            sys.exit(0)
+            sys.exit(1)
 
         # ctors_end_addr = get_ctors_load_end_addr(main_map)
         # print("ctors_end_addr= {}".format(ctors_end_addr))
@@ -383,15 +383,18 @@ if __name__ == '__main__':
 
         if not os.path.exists(dir_name):
             os.makedirs(dir_name)
+        else:
+            shutil.rmtree(dir_name,True)
+            os.makedirs(dir_name)
         
         for filename in [mergeBin, mainBin, mainMap, slaveBin, slaveMap,]:
             if os.path.exists(filename):
                 os.remove(filename)        
         
-        status = package(main_bin, slave_bin, mergeBin)  
-        if status != 'Success!':
-            print('merge failed:', status)
-            sys.exit(0)
+        # status = package(main_bin, slave_bin, mergeBin)
+        # if status != 'Success!':
+        #     print('merge failed:', status)
+        #     sys.exit(0)
 
         package = Package()
         status = package.package_mainfile(main_bin, mainBin2Face)
@@ -408,16 +411,81 @@ if __name__ == '__main__':
         shutil.copy(slave_bin, slaveBin) 
         shutil.copy(slave_map, slaveMap) 
 
-        cmd = 'python npsbf.py -m {} -s {} -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_o_dsp.bin".format(arguments.release)))
+        cmd = 'python npsbf.py -m {} -s {} -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"Release_.bin"))
         # print(cmd)
         os.system(cmd)
-        cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_w_dsp_17_4_1.bin".format(arguments.release)))
+
+        # cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"Release_FW_{}_DSP_17_4_1.bin".format(arguments.release)))
+        # os.system(cmd)
+        # cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin -dr 0x01050000 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"Release_FW_{}_DSP_1_5_0_0.bin".format(arguments.release)))
+        # os.system(cmd)
+        # cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"Release_FW_{}_DSP_1_6_0_0.bin".format(arguments.release)))
+        # os.system(cmd)
+        cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin',
+                                                                            '0x01050000',
+                                                                            os.path.join(
+                                                                                dir_name,
+                                                                                "Release_.bin"))
         os.system(cmd)
-        cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin -dr 0x01050000 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_w_dsp_1_5_0_0.bin".format(arguments.release)))
-        os.system(cmd)
-        cmd = 'python npsbf.py -m {} -s {} -d ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"MERGE_{}_w_dsp_1_6_0_0.bin".format(arguments.release)))
+        cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
+                                                                            '0x01060000',
+                                                                            os.path.join(
+                                                                                dir_name,
+                                                                                "Release_.bin"))
         os.system(cmd)
 
+        cmd = 'python npsbf.py -m {} -s {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                                      '../../Release/itla_fw/ECL_nITLA_V10.03-2.ray',
+                                                                                      '0x0A030200',
+                                                                                      os.path.join(
+                                                                                          dir_name,
+                                                                                          "Release_.bin"))
+        os.system(cmd)
+        cmd = 'python npsbf.py -m {} -s {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                                      '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray',
+                                                                                      '0x0A030E00',
+                                                                                      os.path.join(
+                                                                                          dir_name,
+                                                                                          "Release_.bin"))
+        os.system(cmd)
+        cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin',
+                                                                                                   '0x01050000',
+                                                                                                   '../../Release/itla_fw/ECL_nITLA_V10.03-2.ray',
+                                                                                                   '0x0A030200',
+                                                                                                   os.path.join(
+                                                                                                       dir_name,
+                                                                                                       "Release_.bin"))
+        os.system(cmd)
+        cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
+                                                                                                   '0x01060000',
+                                                                                                   '../../Release/itla_fw/ECL_nITLA_V10.03-2.ray',
+                                                                                                   '0x0A030200',
+                                                                                                   os.path.join(
+                                                                                                       dir_name,
+                                                                                                       "Release_.bin"))
+        os.system(cmd)
+        cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin',
+                                                                                                   '0x01050000',
+                                                                                                   '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray',
+                                                                                                   '0x0A030E00',
+                                                                                                   os.path.join(
+                                                                                                       dir_name,
+                                                                                                       "Release_.bin"))
+        os.system(cmd)
+        cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
+                                                                                                   '0x01060000',
+                                                                                                   '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray',
+                                                                                                   '0x0A030E00',
+                                                                                                   os.path.join(
+                                                                                                       dir_name,
+                                                                                                       "Release_.bin"))
+        os.system(cmd)
         print('release time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
         

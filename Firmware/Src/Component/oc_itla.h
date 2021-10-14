@@ -70,10 +70,11 @@ class ITLA {
     bool wip(void);
     void wait_wip(uint16_t timeout_secs);
     bool read_is_untrusted();
+    uint32_t get_release();
 
     static const uint16_t DEFAULT_PWR = 1700; // 17dbm*100
     static const uint32_t DEFAULT_FCF = 190675; // 190.675THz
-
+#if 0
     static const uint8_t CMD_WIP = 0x0; // NOP
     static const uint8_t CMD_STATUS_F = 0x20;
     static const uint8_t CMD_CHANNEL = 0x30;
@@ -97,9 +98,48 @@ class ITLA {
     static const uint8_t CMD_CURRENTS_R = 0x57; // module currents
     static const uint8_t CMD_Module_Temperatures_R = 0x58; // case temperatures
     static const uint8_t CMD_AGE = 0x61;
+#endif
+    static const uint8_t CMD_WIP = 0x0; // NOP
+    static const uint8_t CMD_NOP = 0x0;
+    static const uint8_t CMD_EAR = 0x10;
+    static const uint8_t CMD_DLConfig = 0x14;
+    static const uint8_t CMD_DLStatus = 0x15;
+    static const uint8_t CMD_STATUS_F = 0x20;
+    static const uint8_t CMD_CHANNEL = 0x30;
+    static const uint8_t CMD_FTF = 0x62;
+    static const uint8_t CMD_PWR = 0x31;
+    static const uint8_t CMD_RESET_ENABLE = 0x32;
+    static const uint8_t CMD_GRID = 0x34;
+    static const uint8_t CMD_GRID2 = 0x66;
+    static const uint8_t CMD_FINE_TUNE_FREQUENCY = 0x62;
+    static const uint8_t CMD_FCF1_R = 0x35; // FIRST CHANNEL FREQUENCY1
+    static const uint8_t CMD_FCF2_R = 0x36; // FIRST CHANNEL FREQUENCY2
+    static const uint8_t CMD_FCF3_R = 0x67; // FIRST CHANNEL FREQUENCY3
+    static const uint8_t CMD_LF1_R = 0x40; // LASER FREQUENCY1
+    static const uint8_t CMD_LF2_R = 0x41; // LASER FREQUENCY2
+    static const uint8_t CMD_OPSL = 0x50; // OPTICAL POWR LOWEST
+    static const uint8_t CMD_OPSH = 0x51; // OPTICAL POWR HIGHEST
+    static const uint8_t CMD_LF3_R = 0x68; // LASER FREQUENCY3
+    static const uint8_t CMD_OOP_R = 0x42; // optical power encoded as dBm*100
+    static const uint8_t CMD_CTEMP_R = 0x43; // tec temperature (monitored by the temperature alarm) encoded as C*100.
+    static const uint8_t CMD_CURRENTS_R = 0x57; // module currents
+    static const uint8_t CMD_Module_Temperatures_R = 0x58; // case temperatures
+    static const uint8_t CMD_AGE = 0x61;
+    static const uint8_t CMD_FTFR = 0x4F; // max fine tune range
 
     void deInitialize();
     void reset();
+
+    bool is_pending() {
+        return read(oc::itla::ITLA::CMD_NOP) >> 8 & 0xff;
+    }
+#if HAS_ITLA_DOWNLOAD
+    void power_up();
+    void power_down();
+    bool download_start();
+    bool download_block(uint8_t *str, int16_t byte_len);
+    bool download_complete();
+#endif
 
 #if ITLA_MUTEX_EN
     utils::rtos::mutex mutex_;
@@ -129,6 +169,8 @@ class ITLA {
 
     uint8_t command_[4];
     uint8_t response_[4];
+
+    bool _ITLA_FW_START;
 };
 
 

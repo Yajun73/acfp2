@@ -230,24 +230,26 @@ class Broker(serial.Serial):
         return val & 0xff00 == 0x0200 or val == 0x0001
 
     def HAS_IMC_PIN(self):
-        return self.mdio_read(0x90B7) >> 3 & 1
+        return True
+        # return self.mdio_read(0x90B7) >> 3 & 1
 
     def HAS_FORWARD_DDB(self):
-        return self.mdio_read(0x90B7) >> 4 & 1
+        return True
+        # return self.mdio_read(0x90B7) >> 4 & 1
 
     def ddb_idle(self):
-        if self.HAS_IMC_PIN():
-            return not self.ddb_cip()
-        else:
-            return self.ddb_idle_old()
+        # if self.HAS_IMC_PIN():
+        return not self.ddb_cip()
+        # else:
+        #     return self.ddb_idle_old()
 
     def ddb_cip(self):
-        if self.HAS_IMC_PIN():
-            time.sleep(0.001)
-            val = self.mdio_read(0x9c00)
-            return val == (self.DDB_STATUS_CMD_IN_PROGRESS << 8 | self.DDB_CIP_MESSAGE_CMD_EXEC)  # 0x0203
-        else:
-            return self.ddb_cip_old()
+        # if self.HAS_IMC_PIN():
+        time.sleep(0.001)
+        val = self.mdio_read(0x9c00)
+        return val == (self.DDB_STATUS_CMD_IN_PROGRESS << 8 | self.DDB_CIP_MESSAGE_CMD_EXEC)  # 0x0203
+        # else:
+        #     return self.ddb_cip_old()
 
     def ddb_success(self):
         val = self.mdio_read(0x9c00)
@@ -837,21 +839,21 @@ class Broker(serial.Serial):
 
     def disable_pm(self, disable):
         self.enter_vendor_password()
-        self.mdio_write_bit(0x9016, 10, disable)
+        self.mdio_write_bit(0xD801, 10, disable)
         time.sleep(1)
 
     def disable_polling(self, disable):
         self.enter_vendor_password()
-        self.mdio_write_bit(0x9016, 12, disable)
+        self.mdio_write_bit(0xD801, 12, disable)
         time.sleep(1)
 
 
-    def reset_ddb(self):
-        self.enter_vendor_password()
-        self.mdio_write_bit(0x900a, 8, 1)
-        time.sleep(1)
-        self.mdio_write_bit(0x900a, 8, 0)
-        time.sleep(1)
+    # def reset_ddb(self):
+    #     self.enter_vendor_password()
+    #     self.mdio_write_bit(0x900a, 8, 1)
+    #     time.sleep(1)
+    #     self.mdio_write_bit(0x900a, 8, 0)
+    #     time.sleep(1)
 
     def mdio_set_phyaddr(self, addr):
         self.open()

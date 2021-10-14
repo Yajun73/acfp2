@@ -1495,7 +1495,40 @@ int DDB::laser() {
         utils::rtos::delay(10);
         itla.wait_wip(30);
         _regs[1] = 0;
-    } break;     
+    } break;
+    case 6: { // ITLA upgrade start
+        #if HAS_ITLA_DOWNLOAD
+        if (!itla.download_start()) {
+            return -1;
+        }
+        #endif
+        _regs[1] = 0;
+    } break;
+    case 7: { // ITLA upgrade download_block
+        #if HAS_ITLA_DOWNLOAD
+        size_t len = _regs[1] - 1;
+        if (!itla.download_block((uint8_t *)&_regs[3], len * 2)) {
+            return -1;
+        }
+        #endif
+        _regs[1] = 0;
+    } break;  
+    case 8: { // ITLA upgrade complete
+        #if HAS_ITLA_DOWNLOAD
+        if (!itla.download_complete()) {
+            return -1;
+        }
+        #endif
+        _regs[1] = 0;
+    } break;   
+    case 9: { // ITLA release
+        
+        uint32_t fw_ver =  itla.get_release();
+        _regs[2] = (fw_ver >> 16) & 0x00ff;
+        _regs[3] = (fw_ver >> 8) & 0x00ff;
+        _regs[4] = (fw_ver >> 0) & 0x00ff;
+        _regs[1] = 3;
+    } break;  
     default: {
         _regs[1] = 0;
     } break;

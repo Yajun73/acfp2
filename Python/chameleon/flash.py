@@ -7,6 +7,7 @@ from .canopus import Canopus
 
 class Flash:
     # bin format
+    NPSBF_HEADER_SIZE = 0x100  # 256
     NPSBF_BLOCK_SIZE = 0x100  #256
     NPSBF_MAGIC_WORD = 0xACF22021
     # mcu-flash
@@ -16,6 +17,7 @@ class Flash:
     MAX_MAIN_CODE_SIZE = 0x78000 # 60*8k=480k=0x78000 the old is 0x1d800: 118k
     MAX_MAIN_CODE_ADDR = MAX_MAIN_CODE_SIZE + INACTIVE_IMAGE_BASE # 0xf8000, the old is 0x3d800
     VERSION_BASE_ADDR = 0x1e4   # 0x1ec -0x8
+    RESET_HANDLER_ADDR = 0x1ec  # 0x1ec Reset_Handler
     K1B0_ADDR = 0x0007FFC0
     K2B0_ADDR = 0x0007FFC8
     K1B1_ADDR = 0x000FFFC0

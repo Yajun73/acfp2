@@ -546,47 +546,41 @@ void FLASH::image_state_init(){
     state_val.bit.state_Commited_B = (uint16_t)(mcu::flash::FLASH::IMAGE_NO::IMAGE_B == commit_img);
     state_val.bit.state_Valid_A = valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A);
     state_val.bit.state_Valid_B = valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);
-    state_val.bit.state_Version = utils::version::image_A_version()==utils::version::image_B_version()? 1: 0;
+    // state_val.bit.state_Version = utils::version::image_A_version()==utils::version::image_B_version()? 1: 0;
 #ifdef DEBUG
     utils::debug::printf("state_val = 0x%x \n", state_val.word);
 #endif    
-    switch(state_val.word & 0b1111111)
+    switch(state_val.word & 0b111111)
     {
-    case 0b0000111:{
+    case 0b000111:{
         sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA1);
     } break;
-    case 0b0100111:{
-        sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA3);
-    } break;
-    case 0b0101110:{
-        sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA4);
-    } break;
-    case 0b1100111:{ //same version maybe s3 or s5
+    case 0b100111:{
         if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SA5) {
             sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA5); 
-        } else if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SA3) {
+        } else if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SA3 || sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SA4/*BM high may cause to this state*/ ) {
             sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA3); 
         } else {
             sys_msa.image_state(app::msa::MSA::IMAGE_STATE::INIT);
-        }      
+        } 
     } break;
-    case 0b0111000:{
+    case 0b101110:{
+        sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SA4);
+    } break;
+    case 0b111000:{
         sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB1);
     } break;
-    case 0b0111100:{
-        sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB3);
-    } break;
-    case 0b0110101:{
-        sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB4);
-    } break;
-    case 0b1111100:{
+    case 0b111100:{
         if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SB5) {
             sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB5); 
-        } else if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SB3) {
+        } else if(sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SB3 || sys_msa.image_state() == app::msa::MSA::IMAGE_STATE::SB4/*BM high may cause to this state*/ ) {
             sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB3); 
         } else {
             sys_msa.image_state(app::msa::MSA::IMAGE_STATE::INIT);
         } 
+    } break;
+    case 0b110101:{
+        sys_msa.image_state(app::msa::MSA::IMAGE_STATE::SB4);
     } break;
     default: //unknown err
         sys_msa.image_state(app::msa::MSA::IMAGE_STATE::INIT);

@@ -246,4 +246,76 @@ class ITLA:
         self._b.mdio_write(0x9c01, 1) # payload size
         self._b.mdio_write(0x9c00, 0x0f09)
         while self._b.ddb_cip():
-            pass               
+            pass
+
+    def download_start(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 6) # sub cmd
+        self._b.mdio_write(0x9c01, 1) # payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass
+
+    def download_block(self, data):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x07)
+        length = int(len(data) / 2)
+        for i in range(length):
+            self._b.mdio_write(0x9c03 + i, (data[2*i + 1] << 8) | data[2*i])
+        if len(data) % 2:
+            self._b.mdio_write(0x9c03 + length,  data[2*length])
+            length += 1
+        self._b.mdio_write(0x9c01, length + 1)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
+    def download_complete(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 8) # sub cmd
+        self._b.mdio_write(0x9c01, 1) # payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass
+
+    def get_release(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 9) # sub cmd
+        self._b.mdio_write(0x9c01, 1) # payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass
+        len = self._b.mdio_read(0x9c01)
+        ret = "{:x}.{:x}.{:x}".format(self._b.mdio_read(0x9c02),self._b.mdio_read(0x9c03),self._b.mdio_read(0x9c04))
+        return ret
+    # usage: itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-14.ray')
+    def upgrade(self, data_file):
+        bin_itla = bytearray()
+        with open(data_file, 'rb') as fs:
+            bin = fs.read()
+            bin_itla.extend(bin)
+            byte_left = len(bin) % 2  # pad to double-byte
+            if byte_left:
+                bin_itla.extend(b'\xff')
+        self.download_start()
+        time.sleep(1)
+        len_data = len(bin_itla)
+        block_size = 0x100  # test
+        i = 0
+        while len_data > block_size:  # 768 =3*self.PAGE_SIZE
+            data_send = bin_itla[block_size*i : block_size*(i+1)]
+            self.download_block(data_send)
+            len_data -= block_size
+            print("\rUpgrade itla data block({}/{})... ".format(i, len(bin_itla)//block_size), end='', flush=True)
+            i += 1
+        if len_data > 0:
+            data_send = bin_itla[block_size * i: block_size * i + len_data]
+            self.download_block(data_send)
+            print("Upgrade itla data  complete")
+
+        self.download_complete()
+        print("Itla upgrade complete, release = {}".format(self.get_release()))

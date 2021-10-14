@@ -101,6 +101,7 @@
 #define HAS_EQ_BALANCE 1
 
 #define HAS_OSNR_CALIBRATION 1
+#define HAS_ITLA_DOWNLOAD 1
 #endif
 #define VGA_RATIO  5
 

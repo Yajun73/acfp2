@@ -175,7 +175,7 @@ class Upgrade:
         # print("wait_upgrade_data_block_is_ready: 0xb04c:{:#x}".format(self._b.mdio_read(0xb04c)))
         while (self._b.mdio_read(0xb04c) >> 15):  # Check Upgrade Data Block Ready
             if (time.time() - epoch) > 1:
-                print('Upgrade data block ready waiting ...')
+                # print('\r\t\t\t\t\tUpgrade data block ready waiting ...',end='')
                 epoch = time.time()
             if time.time() - epoch1 > 3600:  # hehbtest
                 print('wait b04c.bit15, timeout...')
@@ -252,11 +252,11 @@ class Upgrade:
                 stream = []
                 stream = data
                 crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
-                self._b.mdio_write_nowait(0xbc01 + sendlen, crc32 >> 16)
-                self._b.mdio_write_nowait(0xbc01 + sendlen + 1, crc32 & 0xffff)
+                self._b.mdio_write_nowait(0xbc01 + sendlen, crc32 >> 16)            # big-endian
+                self._b.mdio_write_nowait(0xbc01 + sendlen + 1, crc32 & 0xffff)     # big-endian
                 print('crc: {:#x}\t'.format(crc32), end='')
 
-                self._b.mdio_write_nowait(0xbc00, sendlen)  # length
+                self._b.mdio_write_nowait(0xbc00, sendlen)  # length, little-endian
 
                 self._b.mdio_write(0xb04c, self._b.mdio_read(0xb04c) | (1 << 15))  # trigger moudle to read
 
@@ -265,7 +265,7 @@ class Upgrade:
                 # Check CRC
                 if self.get_upgrade_command_status() == self.UPGRADE_COMMAND_STATUS_FAILED:
                     if self.get_upgrade_error_code() == self.UPGRADE_FAILURE_REASON_CRC_IMAGE_ERROR:
-                        print(' CRC error, retry...')
+                        print('\r CRC error, retry...', end='')
                         retry_count += 1
                         if retry_count > 3:
                             print('Abort for CRC error!')

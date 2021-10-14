@@ -1907,23 +1907,7 @@ void DDM::load_cfg_common_to_mcu_ram() {
     if(sys_ddm.cfgTableDownloaded) {
         memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
         s25fl064.read(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, sizeof(DDM_COMMON_V1));
-        #if 0 
-        DDM_COMMON_V1 *ddm_common_ram_ptr = &ddm_common_inram;
-        int index = 0;
-        for (; index < struct_len/8; index++) { // 8bytes
-            s25fl064.read(bd::flash::S25FL064::CFG_ADDR_COMMON + index * 8, (uint8_t *)&temp_8bytes, 8); // old is CFG_TABLE_START_ADDR
-            memcpy((void*)((char*)ddm_common_ram_ptr + index * 8),(uint8_t *)&temp_8bytes, 8);
-            // if (index * 8 > sizeof(DDM_COMMON_V1)) break;
-        }
-        if(struct_len % 8) {
-            int index2 = index * 8;
-            for (; index2 < struct_len; index2++) { // 1bytes
-                s25fl064.read(bd::flash::S25FL064::CFG_ADDR_COMMON + index2 * 1, (uint8_t *)&temp_1bytes, 1); // old is CFG_TABLE_START_ADDR
-                memcpy((void*)((char*)ddm_common_ram_ptr + index2*1),(uint8_t *)&temp_1bytes,1);
-                // if (index2 > sizeof(DDM_COMMON_V1)) break;
-            }            
-        }  
-        #endif      
+      
     }
 #ifdef DEBUG
     utils::debug::printf("common params load completed\n");
@@ -1957,24 +1941,7 @@ void DDM::load_cfg_other_to_mcu_ram() {
     if(sys_ddm.cfgTableDownloaded) {
         memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
         uint32_t startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
-        s25fl064.read(startAddr, (uint8_t *)&ddm_other_inram, sizeof(DDM_OTHER_V1));
-        #if 0
-        DDM_OTHER_V1 *ddm_other_ram_ptr = &ddm_other_inram; 
-        int index = 0;
-        for (; index < struct_len/8; index++) { // 8bytes
-            s25fl064.read(startAddr + index * 8, (uint8_t *)&temp_8bytes, 8); // old is CFG_TABLE_START_ADDR
-            memcpy((void*)((char*)ddm_other_ram_ptr + index * 8),(uint8_t *)&temp_8bytes, 8);
-            // if (index * 8 > sizeof(DDM_OTHER_V1)) break;
-        }
-        if(struct_len % 8) {
-            int index2 = index * 8;
-            for (; index2 < struct_len; index2++) { // 1bytes
-                s25fl064.read(startAddr + index2 * 1, (uint8_t *)&temp_1bytes, 1); // old is CFG_TABLE_START_ADDR
-                memcpy((void*)((char*)ddm_other_ram_ptr + index2*1),(uint8_t *)&temp_1bytes,1);
-                // if (index2 > sizeof(DDM_OTHER_V1)) break;
-            }            
-        }
-        #endif        
+        s25fl064.read(startAddr, (uint8_t *)&ddm_other_inram, sizeof(DDM_OTHER_V1));     
     }
 #ifdef DEBUG
     utils::debug::printf("other params load completed\n");

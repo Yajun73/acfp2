@@ -65,23 +65,23 @@ static constexpr uint8_t FLAG_9321_IMC_RRTXIP = 7; //Regr_Tx in Process
 static constexpr uint8_t FLAG_9321_IMC_RRRXIP = 8; //Regr_Rx in Process
 static constexpr uint8_t FLAG_9321_DSP_WHLIP = 9;   //DSP Wait high-level in Process
 
-//0x9016
-static constexpr uint8_t Bit_9016_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
-static constexpr uint8_t Bit_9016_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
-static constexpr uint8_t Bit_9016_DisMonSlave = 2;      //DISABLE_MONITOR_COMPONENTS
-static constexpr uint8_t Bit_9016_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
-static constexpr uint8_t Bit_9016_DisEthPM = 4;         //DISABLE_ETHERNET_PM
-static constexpr uint8_t Bit_9016_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
-static constexpr uint8_t Bit_9016_DisIcrLoop = 6;       //DISABLE_DDM_ICR_PI_LOOP
-static constexpr uint8_t Bit_9016_DisOtnAlrm = 7;       //DISABLE_OTN_ALARMS
-static constexpr uint8_t Bit_9016_DisOtnPm = 8;         //DISABLE_OTN_PM
-static constexpr uint8_t Bit_9016_DisDspTemp = 9;       //DISABLE_DSP_TEMP
-static constexpr uint8_t Bit_9016_DisPm = 10;           //DISABLE_PM
-static constexpr uint8_t Bit_9016_DisAvs = 11;          //DISABLE_AVS
-static constexpr uint8_t Bit_9016_DisPoll = 12;         //DISABLE_POLLING
-static constexpr uint8_t Bit_9016_DisCdReport = 13;     //DISABLE_CD_REPORT
-static constexpr uint8_t Bit_9016_DisCrcEn = 14;        //DISABLE_CRC_EN
-static constexpr uint8_t Bit_9016_RSVD15 = 15;      
+//0xD801 0xD801
+static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
+static constexpr uint8_t Bit_D801_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
+static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_COMPONENTS
+static constexpr uint8_t Bit_D801_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
+static constexpr uint8_t Bit_D801_DisEthPM = 4;         //DISABLE_ETHERNET_PM
+static constexpr uint8_t Bit_D801_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
+static constexpr uint8_t Bit_D801_DisIcrLoop = 6;       //DISABLE_DDM_ICR_PI_LOOP
+static constexpr uint8_t Bit_D801_DisOtnAlrm = 7;       //DISABLE_OTN_ALARMS
+static constexpr uint8_t Bit_D801_DisOtnPm = 8;         //DISABLE_OTN_PM
+static constexpr uint8_t Bit_D801_DisDspTemp = 9;       //DISABLE_DSP_TEMP
+static constexpr uint8_t Bit_D801_DisPm = 10;           //DISABLE_PM
+static constexpr uint8_t Bit_D801_DisAvs = 11;          //DISABLE_AVS
+static constexpr uint8_t Bit_D801_DisPoll = 12;         //DISABLE_POLLING
+static constexpr uint8_t Bit_D801_DisCdReport = 13;     //DISABLE_CD_REPORT
+static constexpr uint8_t Bit_D801_DisCrcEn = 14;        //DISABLE_CRC_EN
+static constexpr uint8_t Bit_D801_RSVD15 = 15;      
 
 //Regs MASK, Default value
 extern const uint16_t MODULE_VR1_MASK[];
@@ -165,6 +165,9 @@ bool cb_D44B(uint16_t val, uint16_t oldVal);
 
 /*0xD800 - 0xDA00  */
 bool cb_D800(uint16_t val, uint16_t oldVal);
+bool cb_D801(uint16_t val, uint16_t oldVal);
+bool cb_D802(uint16_t val, uint16_t oldVal);
+bool cb_D803(uint16_t val, uint16_t oldVal);
 
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
@@ -530,6 +533,51 @@ typedef union _AD_HOC_TYPE_U_ {
     } data_bit;
 } AD_HOC_TYPE_u;
 
+#define SUPPORT_COMPONENTS_COUNT 5 // main, slave, dsp, ITLA, config, ITLA_download
+#define COMPONENT_IDX_MAIN 0
+#define COMPONENT_IDX_SLAVE 1
+#define COMPONENT_IDX_DSP 4
+#define COMPONENT_IDX_ITLA 5
+#define COMPONENT_IDX_CONFIG 6
+#define COMPONENT_IDX_NVR 7
+
+
+#define REGS_MEMORY_ADDR(x) (sys_ddbg._regs + BULK_DATA_REDEFINE_OFFSET + (x) - 0xBC00)
+
+enum npsbf_component { 
+                IDX_MAIN = 0,
+                IDX_SLAVE,
+                IDX_DSP = 4,
+                IDX_ITLA,
+                IDX_CONFIG,
+                IDX_NVR, 
+                IDX_MAX,
+                };
+
+typedef struct {
+    uint8_t is_valid;
+    uint32_t revision;
+    uint32_t len;
+    uint32_t crc32;
+    uint32_t blocks_start;
+    uint32_t blocks_end; 
+    // uint32_t stored_addr;
+    // bool (*erase_stored_image)(void);
+} NPSBF_COMPONENT;
+
+typedef struct {
+    uint8_t format_is_valid;
+    uint32_t block_nr;
+    uint32_t max_block_size;
+
+    uint32_t header_identifier;
+    uint16_t header_revision;
+    uint16_t header_component_valid_flags;
+
+    NPSBF_COMPONENT components[npsbf_component::IDX_MAX];
+} NPSBF;
+
+
 class MSA {
   public:
     enum class REG_TYPE : uint8_t {
@@ -792,71 +840,71 @@ class MSA {
     static void wait_itla_abc_is_ready(uint8_t seconds);  
 
     static inline bool DISABLE_CRC_EN() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCrcEn);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisCrcEn);
     }
 
     static inline bool DISABLE_CD_REPORT() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisCdReport);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisCdReport);
     }
 
     static inline bool DISABLE_POLLING() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisPoll);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisPoll);
     }
 
     static inline void DISABLE_POLLING(bool dis) {
-        internal_write_bit(0x9016, Bit_9016_DisPoll, dis);
+        internal_write_bit(0xD801, Bit_D801_DisPoll, dis);
     }
 
     static inline bool DISABLE_AVS() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisAvs);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisAvs);
     }
 
     static inline bool DISABLE_PM() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisPm);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisPm);
     }
 
     static inline void DISABLE_PM(bool dis) {
-        internal_write_bit(0x9016, Bit_9016_DisPm, dis);
+        internal_write_bit(0xD801, Bit_D801_DisPm, dis);
     }
 
     static inline bool DISABLE_DSP_TEMP() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDspTemp);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisDspTemp);
     }
 
     static inline bool DISABLE_OTN_PM() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnPm);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisOtnPm);
     }
 
     static inline bool DISABLE_OTN_ALARMS() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisOtnAlrm);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisOtnAlrm);
     }
 
     static inline bool DISABLE_ETHERNET_ALARMS() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthAlrm);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisEthAlrm);
     }
 
     static inline bool DISABLE_DDM_ICR_PI_LOOP() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisIcrLoop);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisIcrLoop);
     }
 
     static inline bool DISABLE_ETHERNET_PM() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisEthPM);
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisEthPM);
     }
 
     static inline bool FORCE_UPGRADE_WITHOUT_HITLESS() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_NoHitless); 
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_NoHitless); 
     }
 
     static inline bool DISABLE_MONITOR_COMPONENTS() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisMonSlave); 
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisMonSlave); 
     }
 
     static inline bool DISABLE_SIOP_CTRL_LOOP() {
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisSiopCtrl); 
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisSiopCtrl); 
     }
 
     static inline bool DISABLE_ABC_DMA_MODE() { // False(0): Method_DMA  True(1): Method_GPT
-        return MSA::internal_read_sub(0x9016, REG_TYPE::VENDOR_PRIVATE) & (1 << Bit_9016_DisDmaAbc); 
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisDmaAbc); 
     }
 
 

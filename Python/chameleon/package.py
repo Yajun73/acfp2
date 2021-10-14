@@ -69,7 +69,7 @@ class Package:
             # origin bin
             bin = mainfile.read()
             length = len(bin)
-            print("file size={:#x},the limit is {:#x}\n".format(length, self.MAX_MAIN_CODE_SIZE))
+            # print("file size={:#x},the limit is {:#x}".format(length, self.MAX_MAIN_CODE_SIZE))
             if length > self.MAX_MAIN_CODE_SIZE:
                 print('mainfile code size is too large, file size ={},limit is{}\n'.format(length,self.MAX_MAIN_CODE_SIZE))
                 sys.exit(0)
@@ -98,17 +98,17 @@ class Package:
             MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #MAIN_KERNEL_TIMEOUT = 0x000000c8
             flash0_data.extend(MAIN_KERNEL_TIMEOUT)
             length = len(flash0_data)
-            print('mainfile block length after append key = ',hex(length))
+            # print('mainfile block length after append key = ',hex(length))
             # padding till MAX_MAIN_BLOCK_SIZE(0x80000)
             while length < self.MAX_MAIN_BLOCK_SIZE:
                 flash0_data.append(0xFF)
                 length = length + 1 
             length = len(flash0_data)
-            print('mainfile block length after append 0xff = ',hex(length))
+            # print('mainfile block length after append 0xff = ',hex(length))
             # BLOCK_B, COPY A_bin except KEY1/2
             # till MAX_MAIN_KEY1_ADDR
             flash0_data.extend(flash0_data[0:self.MAX_MAIN_KEY1_ADDR])
-            print('copy mainfile block A to block B the length before key after append = ',hex(len(flash0_data)))
+            # print('copy mainfile block A to block B the length before key after append = ',hex(len(flash0_data)))
             # modify key
             MAIN_K1B1 = b'\x05' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B1 = 0x00000005
             flash0_data.extend(MAIN_K1B1) 
@@ -118,16 +118,23 @@ class Package:
             MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #MAIN_KERNEL_TIMEOUT = 0x000000c8
             flash0_data.extend(MAIN_KERNEL_TIMEOUT)
             length = len(flash0_data)
-            print('mainfile block length after append key = ',hex(length))
+            # print('mainfile block length after append key = ',hex(length))
             # padding till MAX_MAIN_BLOCK_SIZE*2
             while length < (self.MAX_MAIN_BLOCK_SIZE*2):
                 flash0_data.append(0xFF)
                 length = length + 1 
             # length = len(flash0_data)
-            print('the whole length of {} after copy = {:#x}'.format(os.path.basename(packaged_file),len(flash0_data)))
+            # print('the whole length of {} after copy = {:#x}'.format(os.path.basename(packaged_file),len(flash0_data)))
         with open(packaged_file, 'wb') as packagedfile:
             packagedfile.write(flash0_data)
-        print("{} package done".format(os.path.basename(packaged_file)))
+        print("Succeed: {} package done, Image A(K1={}, K2={}),Image B(K1={}, K2={}), len={}".format(
+                                                                os.path.normpath(packaged_file),
+                                                                struct.unpack('<q', MAIN_K1B0)[0],
+                                                                struct.unpack('<q', MAIN_K2B0)[0],
+                                                                struct.unpack('<q', MAIN_K1B1)[0],
+                                                                struct.unpack('<q', MAIN_K2B1)[0],
+                                                                len(flash0_data),
+                                                                ))
         return "Success!"
 
     # abc_dimg.bin
@@ -147,7 +154,7 @@ class Package:
             # orgin bin
             bin = abcfile.read()
             length = len(bin)
-            print("file size={:#x},the limit is {:#x}\n".format(length, self.MAX_MAIN_CODE_SIZE))
+            # print("file size={:#x},the limit is {:#x}\n".format(length, self.MAX_MAIN_CODE_SIZE))
             if length > self.MAX_MAIN_CODE_SIZE:
                 print('abcfile code size is too large, file size ={},limit is{}\n'.format(length,self.MAX_MAIN_CODE_SIZE))
                 sys.exit(0)
@@ -174,15 +181,15 @@ class Package:
             SLAVE_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #SLAVE_KERNEL_TIMEOUT = 0x000000c8
             flash0_data.extend(SLAVE_KERNEL_TIMEOUT)
             length = len(flash0_data)
-            print('ABC file block length after append key=',hex(length))
+            # print('ABC file block length after append key=',hex(length))
             # append 0xff till MAX_MAIN_BLOCK_SIZE(0x80000,512k)
             while length < self.MAX_MAIN_BLOCK_SIZE:
                 flash0_data.append(0xFF)
                 length = length + 1 
-            print('ABC file block length after padding 0xff =',hex(len(flash0_data)))
+            # print('ABC file block length after padding 0xff =',hex(len(flash0_data)))
             # BLOCK_B, COPY A_bin except KEY1/2
             flash0_data.extend(flash0_data[0:self.MAX_MAIN_KEY1_ADDR])
-            print('copy ABC file block A to block B the length before key after append=',hex(len(flash0_data)))
+            # print('copy ABC file block A to block B the length before key after append=',hex(len(flash0_data)))
             # add key1/2
             ABC_K1B1 = b'\x03' + b'\x00'*3 + b'\x00'*4 #ABC_K1B1 = 0x00000003
             flash0_data.extend(ABC_K1B1) 
@@ -191,14 +198,22 @@ class Package:
             flash0_data.extend(b'\xff'*8)
             SLAVE_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #SLAVE_KERNEL_TIMEOUT = 0x000000c8
             flash0_data.extend(SLAVE_KERNEL_TIMEOUT)
-            print('ABC file block length after append key = ',hex(len(flash0_data)))
+            # print('ABC file block length after append key = ',hex(len(flash0_data)))
             # # padding till MAX_MAIN_BLOCK_SIZE*2
             while length < (self.MAX_MAIN_BLOCK_SIZE*2):
                 flash0_data.append(0xFF)
                 length = length + 1 
             # length = len(flash0_data)
-            print('the whole length of {} after copy = {:#x}'.format(os.path.basename(packaged_file),len(flash0_data)))
+            # print('the whole length of {} after copy = {:#x}'.format(os.path.basename(packaged_file),len(flash0_data)))
         with open(packaged_file, 'wb') as packagedfile:
             packagedfile.write(flash0_data)
-        print("{} package done".format(os.path.basename(packaged_file)))
+        # print("{} package done".format(os.path.basename(packaged_file)))
+        print("Succeed: {} package done, Image A(K1={}, K2={}),Image B(K1={}, K2={}), len={}".format(
+            os.path.normpath(packaged_file),
+            struct.unpack('<q', ABC_K1B0)[0],
+            struct.unpack('<q', ABC_K2B0)[0],
+            struct.unpack('<q', ABC_K1B1)[0],
+            struct.unpack('<q', ABC_K2B1)[0],
+            len(flash0_data),
+        ))
         return "Success!"

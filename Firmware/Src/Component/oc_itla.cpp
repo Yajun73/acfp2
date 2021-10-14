@@ -54,6 +54,7 @@
 #include "util_imc.h"
 #include "util_rtos.h"
 #include "util_log.h"
+#include <debugio.h>
 
 namespace oc {
 namespace itla {
@@ -375,6 +376,164 @@ void ITLA::getCaseTemperatures() {
     // sys_msa.internal_write(0x90b8, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
     // sys_msa.internal_write(0x9094, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
     sys_msa.internal_write(0x904A, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
+}
+
+#if HAS_ITLA_DOWNLOAD 
+
+void ITLA::power_up() {
+
+    mcu::gpio::Pin en_ps(mcu::gpio::ID::EN_PS);
+    en_ps.state(mcu::gpio::State::HIGH);
+    sys_hrc.delay(10);
+    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
+    sys_hrc.delay(100);
+    app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
+    itla_dis.state(app::vio::DIO::State::LOW);
+    sys_hrc.delay(10);
+    itla_dis.state(app::vio::DIO::State::HIGH);
+    sys_hrc.delay(10);
+}
+
+void ITLA::power_down() {
+    mcu::gpio::Pin en_ps(mcu::gpio::ID::EN_PS);
+    en_ps.state(mcu::gpio::State::LOW);
+    sys_hrc.delay(10);
+    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    itla_rst_n.state(app::vio::DIO::State::LOW);// Turn off itla
+}
+
+bool ITLA::download_start() {
+    if (task_fsm.is_LowPwr()) {
+        power_up();
+    }
+    sys_msa.DISABLE_POLLING(true); // stop poll to avoid reading itla
+    sys_hrc.delay(200);
+
+    write(CMD_DLConfig, 2); // abort current operation
+    sys_hrc.delay(5);
+    write(CMD_DLConfig, 0x3001); // Indicate the type of transfer coming and assert INIT_WRITE=1 and TYPE=3 (FW Version A2)
+    sys_hrc.delay(1000);         // Sleep for 1 second to enable the resident MONITOR to boot
+    uint8_t times = 0;
+    while (is_pending()) {
+        sys_hrc.delay(200);
+        if (++times > 10) {
+            if (task_fsm.is_LowPwr()) {
+                power_down();
+            }
+            sys_msa.DISABLE_POLLING(false);
+            return false;
+        }
+    }
+    _ITLA_FW_START = true;
+    return true;
+}
+// *str: data in little-endian , byte_len: sizeof byte
+bool ITLA::download_block(uint8_t *str, int16_t byte_len) {
+    if (!_ITLA_FW_START) {
+        return false;
+    }
+    uint16_t i = 0;
+    while (byte_len > 0) {
+        while (is_pending()) {
+            sys_hrc.delay(20);
+        }
+        uint16_t val = (str[i] << 8) | str[i + 1]; // val MUST be bigendian order
+        write(CMD_EAR, val);
+        i += 2;
+        byte_len -= 2;
+    }
+    return true;
+}
+
+bool ITLA::download_complete() {
+    _ITLA_FW_START = false;
+    write(CMD_DLConfig, 0x04); // Indicate to the module that the transfer is done by asserting DONE=1
+    sys_hrc.delay(10);
+    write(CMD_DLConfig, 0x10); // Indicate to the module to perform consistency check by asserting INIT_CHECK=1
+    while (is_pending()) {
+        sys_hrc.delay(100);
+    }
+    uint32_t res = read(CMD_DLStatus);
+    if (res == ITLA_RETURN_ERROR || (res & 0x01) == 0) { // check valid bit 
+#ifdef DEBUG
+        utils::debug::printf("download_complete,ret=%x \n", res);
+#endif    
+        if (task_fsm.is_LowPwr()) {
+            power_down();
+        }
+        sys_msa.DISABLE_POLLING(false);
+        return false;
+    }
+    write(CMD_DLConfig, 0x0320); // Set INIT_RUN=1 and RUNV=3 (same as TYPE in step#2)
+    sys_hrc.delay(500);
+    if (task_fsm.is_LowPwr()) {
+        power_down();
+    } else {
+        write(oc::itla::ITLA::CMD_RESET_ENABLE, 8); // enable
+    }
+    sys_msa.DISABLE_POLLING(false);
+    return true;
+}
+#endif
+
+uint8_t AsciiToHex(uint8_t cNum)
+{
+    if(cNum>='0'&&cNum<='9')
+    {
+         cNum -= '0';
+    }
+    else if(cNum>='A'&&cNum<='F')
+    {
+         cNum -= 'A';
+         cNum += 10;
+    }
+    else if(cNum>='a'&&cNum<='f')
+    {
+         cNum -= 'a';
+         cNum += 10;
+    } 
+    return cNum;
+}
+
+uint32_t ITLA::get_release() {
+    power_up();
+    sys_msa.DISABLE_POLLING(true); // stop poll to avoid reading itla
+    sys_hrc.delay(100);
+    uint16_t byteslen = read(0x6) & 0xFFFF;
+    uint8_t recv[50];
+    if(byteslen > 50) {
+        if (task_fsm.is_LowPwr()) {
+            power_down();
+        }
+        sys_msa.DISABLE_POLLING(false);
+        return -1;
+    } 
+    for(uint16_t i =0; i< byteslen;) {
+        uint16_t regval = read(0xB) & 0xFFFF;
+        recv[i] = (uint8_t)(regval >> 8);
+        if (i+1 < byteslen) {
+            recv[i + 1] = (uint8_t)(regval & 0xFF);
+        }  
+        i += 2;
+    }
+    char *p1 = strstr((const char*)recv,"FW");
+    uint8_t fw_hex[10];
+    // printf("%s\n", recv);
+    // *(p1+11) = '\0';
+    // printf("%s\n", p1+3);
+    for(uint8_t j=0;j<10;j++){
+        fw_hex[j]=AsciiToHex(*(p1+3+j));
+        // printf("%x ",fw_hex[j]);
+    }
+    // printf("\n");
+    uint32_t ret = (fw_hex[0]<<20)|(fw_hex[1]<<16)|(fw_hex[3]<<12) | (fw_hex[4] << 8)|(fw_hex[6]<<4) | fw_hex[7];
+    sys_hrc.delay(100);
+    if (task_fsm.is_LowPwr()) {
+        power_down();
+    }
+    sys_msa.DISABLE_POLLING(false);
+    return ret;
 }
 
 } // namespace itla
