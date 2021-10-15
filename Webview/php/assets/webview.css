@@ -71,3 +71,10 @@ select {
 textarea {
     border-radius: 6px;
 }
+
+.alert-danger {
+    color: #1563ff;
+    background-color: #ffffff;
+    border-color: #0051f3;
+}
+

@@ -53,7 +53,7 @@ $dac_items = [
 	['OA_YI', 'V'],
 	['OA_YQ', 'V'],
 
-	['SOA_DAC', 'V'],
+	['SOA_DAC', 'A'],
 	['RX_VOA_DAC', 'V'],
 
 	['TRACE_R', 'V'],
