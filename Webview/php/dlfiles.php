@@ -267,7 +267,7 @@
 			            // $("#verify_data_loading").hide();
 			            console.log(data);
 			            if (data == "ok")
-			                $("#cmd_btn_block_info").html("<font color=green><b>Successfully exported ! The file is saved in :</b><br> \\CFP2-DCO-chameleon\\Python\\utilities\\module-config-[SN]-[TIMESTAMP].xlsx </font>");
+			                $("#cmd_btn_block_info").html("<font color=green><b>Successfully exported ! The file is saved in :</b><br> \\CFP2-DCO-chameleon\\Release\\CFG\\ACFP2-module-config-[SN]-[TIMESTAMP].xlsx </font>");
 			            else
 			                $("#cmd_btn_block_info").html("<font color=red>Error!</font>");
 			        });

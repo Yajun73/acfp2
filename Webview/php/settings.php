@@ -208,7 +208,6 @@
 				<td class="alert alert-info" role="alert" colspan="3">
        
                     <b>Hint!</b><br>
-                    please wait ...<br>
                     If the working mode is changed, the module is ready for a while.
 				</td>
 			</tr>

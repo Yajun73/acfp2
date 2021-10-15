@@ -13,7 +13,77 @@
 		}
 		// var_dump($Debug);
 	?>
-	<nav class="navbar navbar-default navbar-fixed-top" id="CFP2-DCO">
+
+	<style type="text/css">
+		.navbar-default .navbar-nav>li>a {
+			color: #fff;
+			background-color: transparent;
+		}
+
+		.navbar-default .navbar-nav>li>a:focus, .navbar-default .navbar-nav>li>a:hover {
+			color: #fff;
+			background-color: red;
+		}
+
+		.navbar-default .navbar-brand {
+		    color: #fff;
+		    font-weight: normal;
+		    background-color: transparent;
+		}
+
+		.navbar-default .navbar-brand:focus, .navbar-default .navbar-brand:hover {
+		    color: #fff;
+		    font-weight: bold;
+		    background-color: transparent;
+		}
+
+		.navbar-default .navbar-nav>.open>a, .navbar-default .navbar-nav>.open>a:focus, .navbar-default .navbar-nav>.open>a:hover {
+		    color: #fff;
+		    background-color: transparent;
+		}
+
+		.dropdown-menu>li>a:focus, .dropdown-menu>li>a:hover {
+		    color: #fff;
+		    text-decoration: underline;
+		    font-weight: bold;
+		    background-color: #1563ff;
+		}
+
+		.dropdown-menu>li>a {
+		    color: #fff;
+		    text-decoration: none;
+		    font-weight: normal;
+		    background-color: #1563ff;
+		}	
+
+
+	.dropdown-menu {
+	    background-color: #1563ff;
+	}
+
+	.navbar-default .navbar-nav>.active>a, .navbar-default .navbar-nav>.active>a:focus, .navbar-default .navbar-nav>.active>a:hover {
+	    color: #fff;
+	    background-color: #0051f3;;
+	}		
+
+	a {
+		color: #1563ff;
+	}
+
+	.label-info[href]:focus, .label-info[href]:hover {
+	    background-color: #1563ff;
+	}
+
+
+	.alert-info {
+	    color: #1563ff;
+	    background-color: #fff;
+	    border-color: #0051f3;
+	    margin-right: 30px;
+	    margin-left: 30px;
+	}
+	</style>
+	<nav class="navbar navbar-default navbar-fixed-top" id="CFP2-DCO" style="background-color: #1563ff;">
 	<div class="container-fluid">
 		<!-- Brand and toggle get grouped for better mobile display -->
 		<div class="navbar-header">
