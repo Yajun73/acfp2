@@ -41,9 +41,9 @@ def init_dsp(dsp):
     dsp.SetOtuClientTestPatternCheckerConfig(2,1,7,1)
     dsp.SetOtuClientTestPatternCheckerConfig(0,2,7,1)
     dsp.SetOtuClientTestPatternCheckerConfig(2,2,7,1)
-    # b.mdio_write_bit(0x9016,13,1)
+    # b.mdio_write_bit(0xd801,13,1)
     b.enter_vendor_password()
-    b.mdio_write_bit(0x9016,10,1)
+    b.mdio_write_bit(0xd801,10,1)
     # b.mdio_write_bit(0x9000,0,2)
     # ca.ControlTask(26,0,[0]*4)
     # ca.ControlTask(27,0,[0]*4)
@@ -190,7 +190,7 @@ if __name__ == '__main__':
         #log_file.write(      'GetHostRxStatus(2),GetHostRxStatus(3),GetHostRxStatus(4),GetHostRxStatus(5),')
         #log_file.write(      'GetHostPulseResponse(2),GetHostPulseResponse(3),GetHostPulseResponse(4),GetHostPulseResponse(5)\n')
 
-        #b.mdio_write(0x9016,0x400)
+        #b.mdio_write(0xd801,0x400)
         #ca.ControlTask(20,0,[0]*4)
         #b.mdio_write(0x906a,0)
         i = 0
@@ -249,7 +249,7 @@ if __name__ == '__main__':
                 wait_for_ready(b, time_limit=900)  # seconds
                 print("Module is ready.")
                 
-                #b.mdio_write(0x9016,0x400)
+                #b.mdio_write(0xd801,0x400)
 
                 time.sleep(1)
                 init_dsp(dsp)
@@ -315,7 +315,7 @@ if __name__ == '__main__':
                         # ca.ControlTask(31,0,[0]*4)
                         #ca.ControlTask(20,0,[0]*4)
                         # time.sleep(90)
-                        #b.mdio_write(0x9016,0x400)
+                        #b.mdio_write(0xd801,0x400)
                         log_file.write('*module has been reset'+ ',' + str(Tup) + ','*35 + '\n')
                         module_restart_ts = time.time()
                     else:

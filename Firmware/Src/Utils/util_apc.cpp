@@ -70,7 +70,7 @@ void APC::active(bool state) {
     _stage = COARSE_STAGE;
     period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
     app::msa::MSA::internal_write_bit(0x9008, 5, 0);    
-    app::msa::MSA::internal_write(0x907b, state ? 1 : 0);
+    app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);
     apc_soa.active(state);
     utils::PID::active(state);
 
@@ -191,6 +191,7 @@ void APC_SOA::active(bool state) {
         return;
     }
     _stage = COARSE_STAGE;
+    app::msa::MSA::internal_write_bit(0xD802, 1, state ? 1 : 0);
     period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
     utils::PID::active(state);
 }

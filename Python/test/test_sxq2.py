@@ -147,7 +147,7 @@ hex(b.mdio_read(0xb016))
 hex(b.mdio_read(0x930a))        # imc_abc.stage_get_all()
 hex(b.mdio_read(0x92d4))        # imc_abc.stage_get_all(),huabin
 int(b.mdio_read(0x930b))/1000   # MZ_MPD1_DC_ADC
-b.mdio_read(0x927f)             # fsm.point()
+b.mdio_read(0xd80b)             # fsm.point()
 
 b.mdio_write(0xb400,0xa002)     # switch channel
 hex(b.mdio_read(0xb400))        #read channel
@@ -231,7 +231,7 @@ def high_powerup_test_log(mode=0):
     if not (os.path.exists(test_dir)):
         os.makedirs(test_dir)
     log_sum_file = open(os.path.join(test_dir, "log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
-    log_sum_file.write('cycle, fsm_point,0x9321_final, 0xb016_final,0x9008_final, 0x9007_final, locktime,mode\n')
+    log_sum_file.write('cycle, fsm_point,0xd809_final, 0xb016_final,0x9008_final, 0x9007_final, locktime,mode\n')
     while not err_flag:
 
         sys.stdout.write("cycle: {}\tmode:{}\t".format(cycle,MODE_LIST[mode_cycle]))
@@ -253,7 +253,7 @@ def high_powerup_test_log(mode=0):
             os.path.join(test_dir, "cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
         log_file.write('time, '
                        'fsm_point, '
-                       '0x9321,'
+                       '0xd809,'
                        '0x9322,'
                        '0xb016, '
                        '0x9008, '
@@ -266,8 +266,8 @@ def high_powerup_test_log(mode=0):
 
             log_file.write('{:.1f},{},{},{},{},{},{}\n'.format(
                 (time.time() - time_start),
-                b.mdio_read(0x927f),
-                hex(b.mdio_read(0x9321)),
+                b.mdio_read(0xd80b),
+                hex(b.mdio_read(0xd809)),
                 hex(b.mdio_read(0x9322)),
                 hex(b.mdio_read(0xb016)),
                 hex(b.mdio_read(0x9008)),
@@ -282,13 +282,13 @@ def high_powerup_test_log(mode=0):
                 "mode:{}\t"
                 "fsm_point={}\t"
                 "0x9008=0x{:x}\t"
-                "0x9321=0x{:x}\t"
+                "0xd809=0x{:x}\t"
                 "0xb016=0x{:x}\t"
                 "time_used = {:.1f}s".format( cycle,
                                             MODE_LIST[mode_cycle],
-                                            b.mdio_read(0x927f),
+                                            b.mdio_read(0xd80b),
                                             b.mdio_read(0x9008),
-                                            b.mdio_read(0x9321),
+                                            b.mdio_read(0xd809),
                                             b.mdio_read(0xb016),
                                             time.time() - time_start))
             sys.stdout.flush()
@@ -301,8 +301,8 @@ def high_powerup_test_log(mode=0):
         time.sleep(2)
         log_sum_file.write('{},{},{},{},{},{},{},{}\n'.format(
             cycle,
-            b.mdio_read(0x927f),
-            hex(b.mdio_read(0x9321)),
+            b.mdio_read(0xd80b),
+            hex(b.mdio_read(0xd809)),
             hex(b.mdio_read(0xb016)),
             hex(b.mdio_read(0x9008)),
             hex(b.mdio_read(0x9007)),
@@ -316,13 +316,13 @@ def high_powerup_test_log(mode=0):
             "mode:{}\t"
             "fsm_point={}\t"
             "0x9008=0x{:x}\t"
-            "0x9321=0x{:x}\t"
+            "0xd809=0x{:x}\t"
             "0xb016=0x{:x}\t"
             "time_used = {:.1f}s\n".format(cycle,
                                          MODE_LIST[mode_cycle],
-                                         b.mdio_read(0x927f),
+                                         b.mdio_read(0xd80b),
                                          b.mdio_read(0x9008),
-                                         b.mdio_read(0x9321),
+                                         b.mdio_read(0xd809),
                                          b.mdio_read(0xb016),
                                          time.time() - time_start))
         sys.stdout.flush()
@@ -337,13 +337,13 @@ def high_powerup_test():
     cycle = 0
     while True:
         print("cycle:{}".format(cycle), end='\t')
-        if b.wait_register_over(0x927f, 181, 100, 1) == b.WAIT_REGISTER_TIMEOUT:
+        if b.wait_register_over(0xd80b, 181, 100, 1) == b.WAIT_REGISTER_TIMEOUT:
             print("error")
             break
         # b.wait_register(0x9008, 0x3f, 180)
         # b.wait_register(0x9007, 0xff, 120, 1)
-        if b.mdio_read(0x9321)!=0:
-            print("0x9321:{}".format(b.mdio_read(0x9321)))
+        if b.mdio_read(0xd809)!=0:
+            print("0xd809:{}".format(b.mdio_read(0xd809)))
         b.btn_set_cfpwroff(1)
         time.sleep(2)
         b.btn_set_cfpwroff(0)

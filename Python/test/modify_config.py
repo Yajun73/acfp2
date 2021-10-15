@@ -154,7 +154,7 @@ def check_module_ready_nowait(op="power_cycle"):
 def wait_dsp_ready(dsp, timeout):
     start = time.time()
     i = 0
-    while b.mdio_read(0x9d7f) != 9:
+    while b.mdio_read(0xd80a) != 9:
         time.sleep(1)
         print('wait dsp ready...', i)
         i += 1
@@ -168,8 +168,8 @@ def wait_module_ready(timeout):
     i = 0
     while b.mdio_read(0xb016) != 0x20:  # ready
         time.sleep(1)
-        print('\rWait_module_ready, i={}, 9008={},9d7f={} ...'.format(
-            i, bin(b.mdio_read(0x9008)), b.mdio_read(0x9d7f)), end='')
+        print('\rWait_module_ready, i={}, 9008={},d80a={} ...'.format(
+            i, bin(b.mdio_read(0x9008)), b.mdio_read(0xd80a)), end='')
         if time.time() - epoch > timeout:
             print('module can not reach ready!')
             return False
@@ -345,7 +345,7 @@ def set_prbs_big_loop(ch1, ch2, status):
     for ch in [ch1, ch2]:
         set_prbs_big_loop_one_channel(ch, status)
     b.enter_vendor_password()        
-    b.mdio_write_bit(0x9016, 10, status)
+    b.mdio_write_bit(0xd801, 10, status)
 
 
 def bar(t):

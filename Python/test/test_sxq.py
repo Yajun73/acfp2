@@ -160,14 +160,14 @@ class cfpTest(unittest.TestCase):
             self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 60, 0),
                                 Broker.WAIT_REGISTER_TIMEOUT)  # Module Ready for MDIO Write
             print('0x908e=', bin(b.mdio_read(0x908e)))
-            print('0x9016=', bin(b.mdio_read(0x9016)))
+            print('0xd801=', bin(b.mdio_read(0xd801)))
             print("write alarm regs to log:")
             print_all_alarm_reg(b, cycle)
 
             b.mdio_write_bit(0x908e, 0, 0)  # enable polling again
             self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 60, 0), Broker.WAIT_REGISTER_TIMEOUT)
             print('0x908e=', bin(b.mdio_read(0x908e)))
-            print('0x9016=', bin(b.mdio_read(0x9016)))
+            print('0xd801=', bin(b.mdio_read(0xd801)))
             # sys.exit(0)
 
             b.mdio_write(0x9013, 1200)
@@ -1062,7 +1062,7 @@ def check_module_ready_nowait(op="power_cycle"):
 def wait_dsp_ready(dsp, timeout):
     start = time.time()
     i = 0
-    while b.mdio_read(0x9d7f) != 9:
+    while b.mdio_read(0xd80a) != 9:
         time.sleep(1)
         print('wait dsp ready...', i)
         i += 1
@@ -1076,7 +1076,7 @@ def wait_module_ready(timeout):
     i = 0
     while b.mdio_read(0xb016) != 0x20:  # ready
         time.sleep(1)
-        print('\rWait_module_ready, i={}, 9008={},9d7f={} ...'.format(i, bin(b.mdio_read(0x9008)), b.mdio_read(0x9d7f)),
+        print('\rWait_module_ready, i={}, 9008={},d80a={} ...'.format(i, bin(b.mdio_read(0x9008)), b.mdio_read(0xd80a)),
               end='')
         if time.time() - epoch > timeout:
             print('module can not reach ready!')
@@ -1367,7 +1367,7 @@ def set_prbs_big_loop_one_channel(ch, status):
 def set_prbs_big_loop(ch1, ch2, status):
     for ch in [ch1, ch2]:
         set_prbs_big_loop_one_channel(ch, status)
-    b.mdio_write_bit(0x9016, 10, status)
+    b.mdio_write_bit(0xd801, 10, status)
 
 
 def bar(t):

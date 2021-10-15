@@ -157,7 +157,8 @@ DSP::DSP(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::I
 
 void DSP::state(uint8_t state) {
     state_ = state;
-    app::debug::DDB::write(0x9d7f, state);
+    // app::debug::DDB::write(app::msa::DSP_STATE_ADDR, state);
+    app::msa::MSA::internal_write(app::msa::DSP_STATE_ADDR, state);
     app::msa::MSA::internal_write_bit(0x9009, 0, state == 9 ? 1 : 0);
 }
 

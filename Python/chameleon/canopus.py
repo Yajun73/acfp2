@@ -115,7 +115,7 @@ class Canopus:
         return rsp
 
     def state(self):
-        return self._b.mdio_read(0x9d7f)
+        return self._b.mdio_read(0xd80a)
 
     def isReady(self):
         return self.state() == 9

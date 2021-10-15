@@ -51,7 +51,6 @@
 #include "app_debug.h"
 
 #define MSM_VALID 1
-#define FSM_POINT_ADDR 0x927F
 
 namespace utils {
 namespace cfpmsa {
@@ -291,10 +290,11 @@ class FSM : public utils::ActiveObject, public IFSM {
     // }
 
     inline __attribute__((always_inline)) void point(uint16_t point) {
-        sys_msa.internal_write(0x927F, point);
+        sys_msa.internal_write(app::msa::FSM_POINT_ADDR, point);
     }
     inline __attribute__((always_inline)) uint16_t point(void){
-        return sys_msa.internal_read_sub(0x927F, app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE);
+        // return sys_msa.internal_read_sub(app::msa::FSM_POINT_ADDR, app::msa::MSA::REG_TYPE::VENDOR_0xD800);
+        return sys_msa.internal_read(app::msa::FSM_POINT_ADDR);
     }
 
  	void goto_fault(uint16_t err_code = 0);

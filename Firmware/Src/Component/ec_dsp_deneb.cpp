@@ -197,10 +197,10 @@ bool Deneb_DSP::is_highlevel(void) {
 bool Deneb_DSP::wait_highlevel_forever() {
     do {
         if (is_highlevel()) {
-            sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,0);//flag
+            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_DSP_WHLIP,0);//flag
             return true;
         }
-        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,1);//flag
+        sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_DSP_WHLIP,1);//flag
         // sys_hrc.wait_us(100 * 1000);
         utils::rtos::delay(1);  
     } while (1);
@@ -211,10 +211,10 @@ bool Deneb_DSP::wait_highlevel_forever() {
 bool Deneb_DSP::wait_highlevel() {
     do {
         if (is_highlevel()) {
-            sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,0);//flag
+            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_DSP_WHLIP,0);//flag
             return true;
         }
-        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,1);//flag
+        sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_DSP_WHLIP,1);//flag
         // sys_hrc.wait_us(50 * 1000);
         utils::rtos::delay(1);  
     } while (1);
@@ -225,10 +225,10 @@ bool Deneb_DSP::wait_highlevel() {
     uint64_t startTime = sys_hrc.current();
     do {
         if (is_highlevel()) {
-            sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,0);//flag
+            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_DSP_WHLIP,0);//flag
             return true;
         }
-        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_DSP_WHLIP,1);//flag
+        sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_DSP_WHLIP,1);//flag
         if(sys_hrc.gettime_diff(startTime) > HIGHLEVEL_WAIT_IN_SEC*sys_hrc.SEC_TICKS) {
             return false;
         }

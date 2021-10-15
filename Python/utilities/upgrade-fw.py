@@ -411,7 +411,7 @@ if __name__ == '__main__':
         shutil.copy(slave_bin, slaveBin) 
         shutil.copy(slave_map, slaveMap) 
 
-        cmd = 'python npsbf.py -m {} -s {} -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"Release_.bin"))
+        cmd = 'python npsbf.py -m {} -s {} -b {} -w -v'.format(mainBin, slaveBin, os.path.join(dir_name,"Release.bin"))
         # print(cmd)
         os.system(cmd)
 
@@ -426,14 +426,14 @@ if __name__ == '__main__':
                                                                             '0x01050000',
                                                                             os.path.join(
                                                                                 dir_name,
-                                                                                "Release_.bin"))
+                                                                                "Release.bin"))
         os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} -b {} -w -v'.format(mainBin, slaveBin,
                                                                             '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
                                                                             '0x01060000',
                                                                             os.path.join(
                                                                                 dir_name,
-                                                                                "Release_.bin"))
+                                                                                "Release.bin"))
         os.system(cmd)
 
         cmd = 'python npsbf.py -m {} -s {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
@@ -441,14 +441,14 @@ if __name__ == '__main__':
                                                                                       '0x0A030200',
                                                                                       os.path.join(
                                                                                           dir_name,
-                                                                                          "Release_.bin"))
+                                                                                          "Release.bin"))
         os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
                                                                                       '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray',
                                                                                       '0x0A030E00',
                                                                                       os.path.join(
                                                                                           dir_name,
-                                                                                          "Release_.bin"))
+                                                                                          "Release.bin"))
         os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
                                                                                                    '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin',
@@ -457,7 +457,7 @@ if __name__ == '__main__':
                                                                                                    '0x0A030200',
                                                                                                    os.path.join(
                                                                                                        dir_name,
-                                                                                                       "Release_.bin"))
+                                                                                                       "Release.bin"))
         os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
                                                                                                    '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
@@ -466,7 +466,7 @@ if __name__ == '__main__':
                                                                                                    '0x0A030200',
                                                                                                    os.path.join(
                                                                                                        dir_name,
-                                                                                                       "Release_.bin"))
+                                                                                                       "Release.bin"))
         os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
                                                                                                    '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin',
@@ -475,7 +475,7 @@ if __name__ == '__main__':
                                                                                                    '0x0A030E00',
                                                                                                    os.path.join(
                                                                                                        dir_name,
-                                                                                                       "Release_.bin"))
+                                                                                                       "Release.bin"))
         os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
                                                                                                    '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
@@ -484,7 +484,7 @@ if __name__ == '__main__':
                                                                                                    '0x0A030E00',
                                                                                                    os.path.join(
                                                                                                        dir_name,
-                                                                                                       "Release_.bin"))
+                                                                                                       "Release.bin"))
         os.system(cmd)
         print('release time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
@@ -539,7 +539,8 @@ if __name__ == '__main__':
             print("upgrade start from SA4/SB4 is forbidden, set the BM-Pin state to low and reboot")
 
         status = upgrade.start()
-        if status != True: # failed or timeout
+        # if status != True: # failed or timeout
+        if status != 'Success!':
             print('start failed:', status)
             sys.exit(0)
         print('start Success')
@@ -549,7 +550,7 @@ if __name__ == '__main__':
             print('download failed:', status)
             sys.exit(0)
         print('download Success!')
-        # broker.mdio_write_bit(0x9016, 6, 0) # disable old format
+        # broker.mdio_write_bit(0xd801, 6, 0) # disable old format
         
         status = upgrade.complete()
         if status != 'Success!':

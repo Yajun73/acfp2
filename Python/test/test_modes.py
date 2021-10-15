@@ -68,7 +68,7 @@ class TestMode(unittest.TestCase):
         while not 32 == self.b.mdio_read(0xb016):
             pass
         print('...{}s, done.'.format(time.time() - epoch))
-        self.b.mdio_write_bit(0x9016, 10, 1) # disable PM
+        self.b.mdio_write_bit(0xd801, 10, 1) # disable PM
         # self.dsp.SetLineEgressHighSrLaneSkew(0,0)
         # self.dsp.SetLineEgressHighSrLaneSkew(1,0)
         # self.dsp.SetLineEgressHighSrLaneSkew(2,0)
@@ -102,7 +102,7 @@ class TestMode(unittest.TestCase):
         print('Post-FEC BER ', resp['accum_uncorrected_codeword_count']/resp['accum_codeword_count'], 
             'Uncorrected Codeword: ', resp['accum_uncorrected_codeword_count'])
 
-        self.b.mdio_write_bit(0x9016, 10, 0) # enable PM
+        self.b.mdio_write_bit(0xd801, 10, 0) # enable PM
         self.dsp.SetPcsTestPatternGeneratorConfig(4,2,1,0)
         self.dsp.SetPcsTestPatternCheckerConfig(4,1,1,0)
 
@@ -162,7 +162,7 @@ class TestMode(unittest.TestCase):
         while not 32 == self.b.mdio_read(0xb016):
             pass
         print('...{}s, done.'.format(time.time() - epoch))
-        self.b.mdio_write_bit(0x9016, 10, 1) # disable PM
+        self.b.mdio_write_bit(0xd801, 10, 1) # disable PM
         # self.dsp.SetLineEgressHighSrLaneSkew(0,0)
         # self.dsp.SetLineEgressHighSrLaneSkew(1,0)
         # self.dsp.SetLineEgressHighSrLaneSkew(2,0)
@@ -214,7 +214,7 @@ class TestMode(unittest.TestCase):
         print('Channel3 Post-FEC BER ', resp['accum_prbs_error_count']/resp['accum_prbs_bit_count'], 
             'Error Bits: ', resp['accum_prbs_error_count'])
 
-        self.b.mdio_write_bit(0x9016, 10, 0) # enable PM
+        self.b.mdio_write_bit(0xd801, 10, 0) # enable PM
         self.dsp.SetOtuClientTestPatternGeneratorConfig(0, 2, 7, 0, 0)
         self.dsp.SetOtuClientTestPatternGeneratorConfig(1, 2, 7, 0, 0)
         self.dsp.SetOtuClientTestPatternGeneratorConfig(2, 2, 7, 0, 0)
@@ -269,7 +269,7 @@ class TestMode(unittest.TestCase):
         while not 32 == self.b.mdio_read(0xb016):
             pass
         print('...{}s, done.'.format(time.time() - epoch))
-        self.b.mdio_write_bit(0x9016, 10, 1) # disable PM
+        self.b.mdio_write_bit(0xd801, 10, 1) # disable PM
         # self.dsp.SetLineEgressHighSrLaneSkew(0,0)
         # self.dsp.SetLineEgressHighSrLaneSkew(1,0)
         # self.dsp.SetLineEgressHighSrLaneSkew(2,0)
@@ -297,7 +297,7 @@ class TestMode(unittest.TestCase):
         print('Channel Post-FEC BER ', resp['accum_prbs_error_count']/resp['accum_prbs_bit_count'], 
             'Error Bits: ', resp['accum_prbs_error_count'])
 
-        self.b.mdio_write_bit(0x9016, 10, 0) # enable PM
+        self.b.mdio_write_bit(0xd801, 10, 0) # enable PM
         self.dsp.SetOtuClientTestPatternGeneratorConfig(0, 2, 7, 0, 0)
         self.dsp.SetOtuClientTestPatternCheckerConfig(0, 1, 7, 0)
 
@@ -319,7 +319,7 @@ class TestMode(unittest.TestCase):
         while not 32 == self.b.mdio_read(0xb016):
             pass
         print(' done.')
-        self.b.mdio_write_bit(0x9016, 10, 1) # disable PM
+        self.b.mdio_write_bit(0xd801, 10, 1) # disable PM
         self.dsp.SetLineEgressHighSrLaneSkew(0,0)
         self.dsp.SetLineEgressHighSrLaneSkew(1,0)
         self.dsp.SetLineEgressHighSrLaneSkew(2,0)
@@ -346,7 +346,7 @@ class TestMode(unittest.TestCase):
         pass
 
     def Ethernet_DataPath(self):
-        self.b.mdio_write_bit(0x9016, 10, 1) # disable PM
+        self.b.mdio_write_bit(0xd801, 10, 1) # disable PM
 
         self.dsp.SetPcsTestPatternGeneratorConfig(0,2,2,1)
         self.dsp.SetPcsTestPatternGeneratorConfig(1,2,2,1)
@@ -399,7 +399,7 @@ class TestMode(unittest.TestCase):
             print("    Max BER       =",printBER(post_fec_d["max_uncorrected_codeword_count"],post_fec_d["max_codeword_count"]))
             print("    Min BER       =",printBER(post_fec_d["min_uncorrected_codeword_count"],post_fec_d["min_codeword_count"]))
         
-        self.b.mdio_write_bit(0x9016, 10, 0) # enable PM
+        self.b.mdio_write_bit(0xd801, 10, 0) # enable PM
         pass
 
     def test_EthDataPath(self):
@@ -423,7 +423,7 @@ class TestMode(unittest.TestCase):
         while not 32 == self.b.mdio_read(0xb016):
             pass
         print(' done.')
-        self.b.mdio_write_bit(0x9016, 10, 1) # disable PM
+        self.b.mdio_write_bit(0xd801, 10, 1) # disable PM
         self.dsp.SetLineEgressHighSrLaneSkew(0,0)
         self.dsp.SetLineEgressHighSrLaneSkew(1,0)
         self.dsp.SetLineEgressHighSrLaneSkew(2,0)

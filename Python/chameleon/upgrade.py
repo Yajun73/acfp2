@@ -103,7 +103,7 @@ class Upgrade:
         k1b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K1B1_ADDR, 2))
         k2b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B1_ADDR, 2))
 
-        # k1b0_s, = struct.unpack('<I', self._imc.mem_read(Flash.K1B0_ADDR, 2))
+        k1b0_s, = struct.unpack('<I', self._imc.mem_read(Flash.K1B0_ADDR, 2))
         # k2b0_s, = struct.unpack('<I', self._imc.mem_read(Flash.K2B0_ADDR, 2))
         # k1b1_s, = struct.unpack('<I', self._imc.mem_read(Flash.K1B1_ADDR, 2))
         # k2b1_s, = struct.unpack('<I', self._imc.mem_read(Flash.K2B1_ADDR, 2))
@@ -167,7 +167,12 @@ class Upgrade:
         if self._b.mdio_write_wait_ready(10) == False:
             print('start timeout!')
             return "Failed!"
-        return self.wait_cmd_complete()
+        # return self.wait_cmd_complete()
+        if self.wait_command_complete() == 'Complete':
+            return "Success!"
+        else:
+            return "Failed!"
+
 
     def wait_upgrade_data_block_is_ready(self):
         epoch = time.time()

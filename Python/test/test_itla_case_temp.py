@@ -52,8 +52,8 @@ class cfp2Test(unittest.TestCase):
         b.TX_DIS = 0    
         self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), b.WAIT_REGISTER_TIMEOUT) # wait to ready
         b.enter_vendor_password()
-        b.mdio_write_bit(0x9016, 10, 1) # close PM
-        b.mdio_write_bit(0x9016, 12, 1) # close Polling
+        b.mdio_write_bit(0xd801, 10, 1) # close PM
+        b.mdio_write_bit(0xd801, 12, 1) # close Polling
 
         log_name = os.path.splitext(os.path.basename(__file__))[0]
         log_file = open(('./' + log_name + "-{}.csv").format(time.strftime("%Y%m%d%H%M%S")), 'w')
@@ -81,8 +81,8 @@ class cfp2Test(unittest.TestCase):
 
         log_file.close()
         b.enter_vendor_password()        
-        b.mdio_write_bit(0x9016, 10, 0)
-        b.mdio_write_bit(0x9016, 12, 0)
+        b.mdio_write_bit(0xd801, 10, 0)
+        b.mdio_write_bit(0xd801, 12, 0)
 
 
 if __name__ == '__main__':

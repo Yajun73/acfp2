@@ -211,15 +211,15 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFFFF,
         0xFFFF, // 905E, little ver
         0xFFFF, // 905F, RW but self clear
-        0x0000, // 9060
-        0x0000, 
-        0x0000,
+        0xFFFF, // 9060
+        0xFFFF, 
+        0xFFFF,
         0xFFFF, // 9063
         0xFFFF, // 9064
         0xFFFF,
         0xFFFF,
         0xFFFF, // 9067
-        0x0000, // 9068
+        0xFFFF, // 9068
         0xFFFF, // 9069
         0xFFFF, // 906A
         0xFFFF,
@@ -229,20 +229,20 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFFFF, // 906F
         0xFFFF, // 9070
         0xFFFF, // 9071
-        0x0000, // 9072
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000,
-        0x0000, // 907F
+        0xFFFF, // 9072
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF,
+        0xFFFF, // 907F
 };
 
 
@@ -2315,17 +2315,19 @@ bool cb_D802(uint16_t val, uint16_t oldVal) {
         MSA::internal_write(0xD802,oldVal);
         return false;
     }
-    uint8_t object = (val >> 8) & 0xf;  //bit 15-8, select object
-    if(0 == object) {
-        MSA::internal_write(0xD802, oldVal);
+    if (val == oldVal) {
         return true;
-    } else if (1 == object) /*APC*/{
-        apc.active((val >> 0 & 1) == 1);
-    } else if (2 == object) /*APC-SOA*/{
-        apc_soa.active((val >> 0 & 1) == 1);
-    } else if (3 == object) /*ABC*/{
-        uint16_t cmd = (val >> 0 & 1) == 1 ? 0x3f: 0;
+    }
+
+    if ((val >> 2 & 1) != (oldVal >> 2 & 1)) { // bit 2 ABC.service    
+        uint16_t cmd = (val >> 2 & 1) == 1 ? 0x3f: 0;
         imc_abc.service(cmd);
+    }
+    if ((val >> 1 & 1) != (oldVal >> 1 & 1)) { // bit 1 SOA.service    
+        apc_soa.active((val >> 1 & 1) == 1);
+    }
+    if ((val >> 0 & 1) != (oldVal >> 0 & 1)) { // bit 0 APC&SOA.service    
+        apc.active((val >> 0 & 1) == 1);
     }
     MSA::internal_write(0xD802, val);
     return true;
@@ -3251,7 +3253,7 @@ void MSA::regs_init() {
     internal_write(0xb010, val);
 
     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
-    MSA::internal_write(0xD000, sys_msa.vendorNvrPasswordVerified << 0);
+    MSA::internal_write(0xD800, sys_msa.vendorNvrPasswordVerified << 0);
         
 }
 
@@ -4255,6 +4257,9 @@ void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType)
         case REG_TYPE::CFP_NVR /* value */:
             //_cfp_nvr[addr - CFP_NVR_BASEADDR] = val;
             break;
+        case REG_TYPE::USER_NVR /* All  */:
+            _user_nvr[addr - CFP_USER_NVR_BASEADDR] = val;
+            break;
         case REG_TYPE::MODULE_VR1 /* value */:
             _module_vr1[addr - MODULE_VR1_BASEADDR] = val;
             break;
@@ -4321,7 +4326,7 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
     case REG_TYPE::CFP_NVR /* All RO  */:
         break;
     case REG_TYPE::USER_NVR /* All  */:
-        if (userNvrPasswordVerified) {
+        if (anyNvrPasswordIsVerified()) {
             _user_nvr[addr - CFP_USER_NVR_BASEADDR] = val;
         }
         break;
@@ -4372,14 +4377,10 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         // finalVal = sys_ddbg._regs[addr - BULK1_DATA_VR_BASEADDR + BULK_DATA_REDEFINE_OFFSET] = val;
         break;
     case REG_TYPE::VENDOR_PRIVATE /* value */: 
-        if (addr >= 0x9080 && addr < 0x90d0) { // RO
-            regMask = 0xffff;
-        } else if (addr >= 0x90d0 && addr < 0x90f0) { // RW
-            regMask = 0x0000;
-        } else if (addr >= 0x90f0 && addr < 0x9100) { // RO
+        if (addr >= 0x9080) { // RO
             regMask = 0xffff;
         } else {
-            regMask = VENDOR_PRIVATE_MASK[addr - VENDOR_PRIVATE_BASEADDR];
+            regMask = VENDOR_PRIVATE_MASK[addr - VENDOR_PRIVATE_BASEADDR]; //0x9000 ~0x907f
         }
         finalVal = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR] =
             ((val & (~regMask)) // get RW bit
@@ -4415,23 +4416,24 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR] = finalVal;
         break;
     case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
-        regMask = 0x0000; 
+        regMask = sys_msa.vendorNvrPasswordVerified ? 0x0000 : 0xffff; 
 
         finalVal = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
         sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] = finalVal;
         break;
     case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
-        regMask = 0x0000; 
+        regMask = sys_msa.vendorNvrPasswordVerified ? 0x0000 : 0xffff; 
 
         finalVal = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
         sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR] = finalVal;
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
-        regMask = 0x0000;
-        if (addr >= 0xD801 && addr <= 0xD803) {
+        if (addr >= 0xD800 && addr <= 0xD803) { //RO
             regMask = 0xFFFF;
+        } else {
+            regMask = 0x0000;   //RW
         }
         finalVal = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
@@ -4600,15 +4602,15 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
     uint16_t ret = 0xffff;
     switch (regType) {
     case REG_TYPE::CFP_NVR:
-        // FW version format: customer.major.minor.build, for example, 1.2.13.19, 
+        // FW version format: major.minor.build.customer.little., for example, 2.13.19.1.0, 
         if (addr == 0x806c) {
-            return utils::version::image_A_version() >> 16 & 0xff; // image A, major (x) = 2 
+            return utils::version::image_A_version() >> 24 & 0xff; // image A, major (x) = 2 
         } else if (addr == 0x806d) {
-            return utils::version::image_A_version() >> 8 & 0xff; // image A, minor (y) = 13
+            return utils::version::image_A_version() >> 16 & 0xff; // image A, minor (y) = 13
         } else if (addr == 0x807b) {                                                                            
-            return utils::version::image_B_version() >> 16 & 0xff; // image B, major (x)
+            return utils::version::image_B_version() >> 24 & 0xff; // image B, major (x)
         } else if (addr == 0x807c) {
-            return utils::version::image_B_version() >> 8 & 0xff; // image B, minor (y)
+            return utils::version::image_B_version() >> 16 & 0xff; // image B, minor (y)
         } else if (addr == 0x807f) {
             return _v807f;
         } else if (addr == 0x81ff) {
@@ -4630,8 +4632,8 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         }
         break;
     case REG_TYPE::USER_NVR /* value */:
-        // ret = sys_msa.anyNvrPasswordIsVerified() ?  _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0xffff;
-        ret = _user_nvr[addr - CFP_USER_NVR_BASEADDR];
+        ret = sys_msa.anyNvrPasswordIsVerified() ?  _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0xffff;
+        // ret = _user_nvr[addr - CFP_USER_NVR_BASEADDR];
         break;
     case REG_TYPE::VENDOR_NVR /* value */:
         ret = _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR];
@@ -4659,38 +4661,21 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         ret = sys_ddbg._regs[addr - BULK1_DATA_VR_BASEADDR + BULK_DATA_REDEFINE_OFFSET];
         break;
     case REG_TYPE::VENDOR_PRIVATE /* value */:
-        // if (addr == 0x9000){
-        //     return sys_msa.vendorNvrPasswordVerified << 0;
-        // }
-        if (addr == 0x900E ) {
-            uint8_t image_A_build = utils::version::image_A_version() >> 0 & 0xff;
-            uint8_t image_B_build = utils::version::image_B_version() >> 0 & 0xff;
-            return (image_B_build << 8 | image_A_build);
-        }
-#if 0    
 
-        if (addr == 0x905E || addr == 0x900E ) {
-            uint8_t image_A_build = utils::version::image_A_version() >> 0 & 0xff;
-            uint8_t image_B_build = utils::version::image_B_version() >> 0 & 0xff;
+        if (0x900E == addr) {
+            uint8_t image_A_build = utils::version::image_A_version() >> 8 & 0xff;
+            uint8_t image_B_build = utils::version::image_B_version() >> 8 & 0xff;
             return (image_B_build << 8 | image_A_build);
-        } else if (0x9052 == addr) {
-            return utils::version::Active_version() >> 16;
-        } else if (0x9053 == addr) {
-            return utils::version::Active_version() & 0xffff;
-        } else if (0x9054 == addr) {
-            return utils::version::Inactive_version() >> 16;
-        } else if (0x9055 == addr) {
-            return utils::version::Inactive_version() & 0xffff;
-        } else if (0x9056 == addr) {
+        } else if (0xD804 == addr) {
             return utils::version::image_A_version() >> 16;
-        } else if (0x9057 == addr) {
+        } else if (0xD805 == addr) {
             return utils::version::image_A_version() & 0xffff;
-        } else if (0x9058 == addr) {
+        } else if (0xD806 == addr) {
             return utils::version::image_B_version() >> 16;
-        } else if (0x9059 == addr) {
+        } else if (0xD807 == addr) {
             return utils::version::image_B_version() & 0xffff;
-        } else
-#endif        
+        }
+       
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;

@@ -178,7 +178,7 @@ if __name__ == '__main__':
                     "CHA PRBS_BITs_Egress, CHA PRBS_ERRORs_Egress, "\
                     "CHC PRBS_BITs_Egress, CHC PRBS_ERRORs_Egress, "\
                     "Amplitude_HI, Amplitude_HQ, Amplitude_VI, Amplitude_VQ, Boot_time\n")
-    broker.mdio_write_bit(0x9016, 11, 1) # disable AVS                    
+    broker.mdio_write_bit(0xd801, 11, 1) # disable AVS
 
     for Cycle_time in range (0, 200, 1):
         print('Test Cycle:', Cycle_time)

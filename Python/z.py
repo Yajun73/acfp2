@@ -15,6 +15,7 @@ from chameleon.apc import APC
 from chameleon.abc import ABC
 from chameleon.itla import ITLA
 from chameleon.configuration import Configuration
+from chameleon.configuration_new import ConfigurationNew
 from chameleon.cdm import CDM
 from chameleon.canopus import Canopus
 from chameleon.ltc import LTC
@@ -50,7 +51,8 @@ imc = IMC(b)
 abc = ABC(b)
 apc = APC(b)
 itla = ITLA(b)
-cfg = Configuration(b)
+# cfg = Configuration(b)
+cfg = ConfigurationNew(b)
 cdm = CDM(b)
 dsp = Canopus(b)
 log = Log(b)

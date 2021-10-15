@@ -29,43 +29,8 @@ typedef struct
 	uint64_t	accum_prbs_bit_count;
 	uint64_t	accum_prbs_error_count;
 } PM_PRBS;
-//0xB01E
-static constexpr uint8_t FAULT_POWER_SUPPLY = 5;
-static constexpr uint8_t FAULT_DSP_JUN_TEMP = 7;
-static constexpr uint8_t FAULT_LASER_TEMP = 8;
-static constexpr uint8_t FAULT_CASE_TEMP = 9;
-static constexpr uint8_t FAULT_DSP_VCC = 10;
-static constexpr uint8_t FAULT_CDM_TEC = 11;
-// static constexpr uint8_t FAULT_CDM_REGW = 12;
-// static constexpr uint8_t FAULT_UART_ITLA = 13;
-// static constexpr uint8_t FAULT_SPI = 14;
-static constexpr uint8_t FAULT_OTHER = 15;
 
-//0x927D
-static constexpr uint8_t FAULT_OTHER_I2C = 1;
-static constexpr uint8_t FAULT_OTHER_SPI = 2;
-static constexpr uint8_t FAULT_OTHER_UART = 3;
-static constexpr uint8_t FAULT_OTHER_LTC_RW = 4;
-static constexpr uint8_t FAULT_OTHER_PCAL6416_RW = 5;
-static constexpr uint8_t FAULT_OTHER_SET_MAIN_5272_R = 6;
-static constexpr uint8_t FAULT_OTHER_SET_ABC_VGA_R = 7;
-static constexpr uint8_t FAULT_OTHER_UART_ITLA = 8;
-static constexpr uint8_t FAULT_OTHER_CDM_REGW = 9;
-static constexpr uint8_t FAULT_OTHER_SINGLE_CONFIG = 10;
-static constexpr uint8_t FAULT_OTHER_IMC = 11;
-
-//0x9321
-static constexpr uint8_t FLAG_9321_I2C = 0;
-static constexpr uint8_t FLAG_9321_I2C1_LTC_PCAL = 1;
-static constexpr uint8_t FLAG_9321_SPI = 2;
-static constexpr uint8_t FLAG_9321_IMC = 3;
-static constexpr uint8_t FLAG_9321_UART = 4;
-static constexpr uint8_t FLAG_9321_IMC_RWTXIP = 6; //Regw_Tx in Process
-static constexpr uint8_t FLAG_9321_IMC_RRTXIP = 7; //Regr_Tx in Process
-static constexpr uint8_t FLAG_9321_IMC_RRRXIP = 8; //Regr_Rx in Process
-static constexpr uint8_t FLAG_9321_DSP_WHLIP = 9;   //DSP Wait high-level in Process
-
-//0xD801 0xD801
+//0xD801, old is 0x9016
 static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
 static constexpr uint8_t Bit_D801_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
 static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_COMPONENTS
@@ -82,6 +47,49 @@ static constexpr uint8_t Bit_D801_DisPoll = 12;         //DISABLE_POLLING
 static constexpr uint8_t Bit_D801_DisCdReport = 13;     //DISABLE_CD_REPORT
 static constexpr uint8_t Bit_D801_DisCrcEn = 14;        //DISABLE_CRC_EN
 static constexpr uint8_t Bit_D801_RSVD15 = 15;      
+
+//0xB01E
+static constexpr uint8_t FAULT_POWER_SUPPLY = 5;
+static constexpr uint8_t FAULT_DSP_JUN_TEMP = 7;
+static constexpr uint8_t FAULT_LASER_TEMP = 8;
+static constexpr uint8_t FAULT_CASE_TEMP = 9;
+static constexpr uint8_t FAULT_DSP_VCC = 10;
+static constexpr uint8_t FAULT_CDM_TEC = 11;
+// static constexpr uint8_t FAULT_CDM_REGW = 12;
+// static constexpr uint8_t FAULT_UART_ITLA = 13;
+// static constexpr uint8_t FAULT_SPI = 14;
+static constexpr uint8_t FAULT_OTHER = 15;
+
+//0xD808
+static constexpr uint16_t FAULT_OTHER_CODE_ADDR = 0xD808; // old is 0x927d
+static constexpr uint8_t FAULT_OTHER_I2C = 1;
+static constexpr uint8_t FAULT_OTHER_SPI = 2;
+static constexpr uint8_t FAULT_OTHER_UART = 3;
+static constexpr uint8_t FAULT_OTHER_LTC_RW = 4;
+static constexpr uint8_t FAULT_OTHER_PCAL6416_RW = 5;
+static constexpr uint8_t FAULT_OTHER_SET_MAIN_5272_R = 6;
+static constexpr uint8_t FAULT_OTHER_SET_ABC_VGA_R = 7;
+static constexpr uint8_t FAULT_OTHER_UART_ITLA = 8;
+static constexpr uint8_t FAULT_OTHER_CDM_REGW = 9;
+static constexpr uint8_t FAULT_OTHER_SINGLE_CONFIG = 10;
+static constexpr uint8_t FAULT_OTHER_IMC = 11;
+
+//COM_STATUS_ADDR 0xD809
+static constexpr uint16_t COM_STATUS_ADDR = 0xD809; // communication status reg addr, old is 0x9321
+static constexpr uint8_t COM_STATUS_I2C = 0;
+static constexpr uint8_t COM_STATUS_I2C1_LTC_PCAL = 1;
+static constexpr uint8_t COM_STATUS_SPI = 2;
+static constexpr uint8_t COM_STATUS_IMC = 3;
+static constexpr uint8_t COM_STATUS_UART = 4;
+static constexpr uint8_t COM_STATUS_IMC_RWTXIP = 6; //Regw_Tx in Process
+static constexpr uint8_t COM_STATUS_IMC_RRTXIP = 7; //Regr_Tx in Process
+static constexpr uint8_t COM_STATUS_IMC_RRRXIP = 8; //Regr_Rx in Process
+static constexpr uint8_t COM_STATUS_DSP_WHLIP = 9;   //DSP Wait high-level in Process
+
+//DSP_STATE_ADDR
+static constexpr uint16_t DSP_STATE_ADDR = 0xD80A;  // old is 0x9d7F;
+//FSM_POINT_ADDR
+static constexpr uint16_t FSM_POINT_ADDR = 0xD80B;  //old is 0x927F;
 
 //Regs MASK, Default value
 extern const uint16_t MODULE_VR1_MASK[];
@@ -652,7 +660,7 @@ class MSA {
     static constexpr int EXT_VENDOR_PRIVATE_SIZE = 0x200; // 0x9200 - 0x9400
 
     static constexpr int VENDOR_0x9600_BASEADDR = 0x9600;  //Test Function
-    static constexpr int VENDOR_0x9600_BUFF_ADDR = 0x9630;  //Test Function BUFFER, before RW, after RO
+    static constexpr int VENDOR_0x9600_BUFF_ADDR = 0x9630;  //0x9630,Test Function BUFFER, before RW, after RO
     static constexpr int VENDOR_0x9600_SIZE = 0x100; // 0x9600 - 0x9700     
 
     static constexpr int VENDOR_0x9700_BASEADDR = 0x9700;   //Alarms&OpticalMons

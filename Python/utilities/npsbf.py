@@ -281,7 +281,7 @@ if __name__ == '__main__':
         if bin_master:
             if 'FW_' not in filename.upper():  # MERGE-FW_1.2.3.29-DSP_0.17.4.1-CFG_A1020600233.bin
                 prefix, extension = os.path.splitext(filename)
-                filename = prefix + 'FW_' + "{:#010X}".format(struct.unpack('<I', bin_master_version)[0])[2:] + extension
+                filename = prefix + '-FW_' + "{:#010X}".format(struct.unpack('<I', bin_master_version)[0])[2:] + extension
         if bin_dsp:
             if 'DSP_' not in filename.upper():  # MERGE-FW_1.2.3.29-DSP_0.17.4.1-CFG_A1020600233.bin
                 prefix, extension = os.path.splitext(filename)
@@ -294,11 +294,11 @@ if __name__ == '__main__':
         if bin_cfg:
             if 'CFG_' not in filename.upper():  # MERGE-FW_1.2.3.29-DSP_0.17.4.1-CFG_A1020600233.bin
                 prefix, extension = os.path.splitext(filename)
-                filename = prefix + '-CFG-' + arguments.sn + extension
+                filename = prefix + '-CFG_' + arguments.sn + extension
         if bin_nvr:
             if 'NVR_' not in filename.upper():  # MERGE-FW_1.2.3.29-DSP_0.17.4.1-CFG_A1020600233.bin
                 prefix, extension = os.path.splitext(filename)
-                filename = prefix + '-NVR-' + arguments.sn + extension
+                filename = prefix + '-NVR_' + arguments.sn + extension
         filename = os.path.normpath(filename)
 
         if arguments.write:

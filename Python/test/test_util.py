@@ -749,8 +749,8 @@ class cfpTest(unittest.TestCase):
         # from_lopwr_to_ready()
         # check_module_ready("hardware_low_power")
         # abc.service = 0x0
-        # b.mdio_write_bit(0x9016, 10, 1) #disable PM
-        # b.mdio_write_bit(0x9016, 12, 1) #disable POLLing
+        # b.mdio_write_bit(0xd801, 10, 1) #disable PM
+        # b.mdio_write_bit(0xd801, 12, 1) #disable POLLing
         time.sleep(2)
         for i in range(1):
             print(i)
@@ -1290,7 +1290,7 @@ class cfpTest(unittest.TestCase):
             b.TX_DIS = 0
             self.assertEqual(b.mdio_read(0x8000), 0x19)
             check_module_ready()
-            b.mdio_write_bit(0x9016,9,1)
+            b.mdio_write_bit(0xd801,9,1)
             epoch = time.time()
             while b.mdio_read(0xb016) != 0x40:  # fault
                 print('b016=', hex(b.mdio_read(0xb016)))
@@ -1894,7 +1894,7 @@ def check_module_ready_nowait(op="power_cycle"):
 
 def wait_dsp_is_ready():
     start = time.time()
-    while b.mdio_read(0x9d7f) != 9:
+    while b.mdio_read(0xd80a) != 9:
         time.sleep(1)
         print('wait dsp is ready...')
 
@@ -1942,7 +1942,7 @@ def wait_module_ready(timeout):
     while b.mdio_read(0xb016) != 0x20: # ready
         time.sleep(1)
         print('wait module ready...', i)
-        print('9008=',bin(b.mdio_read(0x9008)), '9d7f=', b.mdio_read(0x9d7f), '9007=', b.mdio_read(0x9007))
+        print('9008=',bin(b.mdio_read(0x9008)), 'd80a=', b.mdio_read(0xd80a), '9007=', b.mdio_read(0x9007))
         if time.time() - epoch > timeout:
             return False
         i += 1

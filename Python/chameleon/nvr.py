@@ -18,6 +18,7 @@ import sys
 import os
 import time
 import json
+
 sys.path.append("..")
 import datetime
 from .broker import Broker
@@ -28,7 +29,8 @@ from .common import dumpDict
 
 import struct
 # from chameleon.crc32 import insertCrc32Ahead
-from chameleon.crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE
+from .crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE
+
 
 class NVR:
     def __init__(self, broker):
@@ -42,33 +44,32 @@ class NVR:
         self.crcInfo = self.readCrcInfo()
 
     def showOne(self, nvrIndex):
-        print('NVR{:d}'.format(nvrIndex), end = ' ')
+        print('NVR{:d}'.format(nvrIndex), end=' ')
         for i in range(0x10):
-            print('{:0>2x}'.format(i), end =' ')
+            print('{:0>2x}'.format(i), end=' ')
         print('')
 
-        print('----', end = '-')
+        print('----', end='-')
         for i in range(0x10):
-            print("--", end = '-')
+            print("--", end='-')
         print('')
 
         for row in range(8):
-            print('{:0>4x}'.format(0x8000 + nvrIndex * 0x80 + row * 0x10), end =':')
+            print('{:0>4x}'.format(0x8000 + nvrIndex * 0x80 + row * 0x10), end=':')
             for col in range(0x10):
-                print('{:0>2x}'.format(self.data[nvrIndex * 0x80 + row * 0x10 + col]), end =' ')
+                print('{:0>2x}'.format(self.data[nvrIndex * 0x80 + row * 0x10 + col]), end=' ')
             print('')
         print('')
         print('')
 
-
-    def show(self, nvrIndex = 9):
+    def show(self, nvrIndex=9):
         if len(self.data) == 0:
             self.load()
-        if nvrIndex >= 0 and nvrIndex <=3:
+        if nvrIndex >= 0 and nvrIndex <= 3:
             self.showOne(nvrIndex)
         else:
             for i in range(4):
-                self.showOne(i)                    
+                self.showOne(i)
             dumpDict(self.crcInfo)
 
     def save(self):
@@ -92,19 +93,19 @@ class NVR:
         crcInfo = {}
         crcInfo['crcAccum'] = struct.unpack('<I', stream[0x0:0x4])[0]
         crcInfo['flag'] = struct.unpack('B', stream[0x4:0x5])[0]
-        return crcInfo   
+        return crcInfo
 
     def saveData(self, data):
-        data[0x7f] = self.calc_sheet_nvr_checksum(0x00, 0x7f)  #0x807f
-        data[0xff] = self.calc_sheet_nvr_checksum(0x80, 0xff)  #0x80ff
-        data[0x180] = self.calc_sheet_nvr_checksum(0x100, 0x180)  #0x8180
-        data[0x1ff] = self.calc_sheet_nvr_checksum(0x181, 0x1ff)  #0x81ff
-        
+        data[0x7f] = self.calc_sheet_nvr_checksum(0x00, 0x7f)  # 0x807f
+        data[0xff] = self.calc_sheet_nvr_checksum(0x80, 0xff)  # 0x80ff
+        data[0x180] = self.calc_sheet_nvr_checksum(0x100, 0x180)  # 0x8180
+        data[0x1ff] = self.calc_sheet_nvr_checksum(0x181, 0x1ff)  # 0x81ff
+
         NVR1 = data[0:0x80]
         NVR2 = data[0x80:0x100]
         NVR3 = data[0x100:0x180]
         NVR4 = data[0x180:0x200]
-        
+
         startSector = int(Flash.NVR1_2_TABLE_START_ADDR / self.flash.SECTOR_SIZE)
         self.flash.erase_sector(startSector)
         self.flash.program(Flash.NVR1_2_TABLE_START_ADDR, bytearray(NVR1 + NVR2))
@@ -114,7 +115,7 @@ class NVR:
 
         crcAccum = CRC32(DEFAULT_CRC32_INIT_VALUE, data, 0x200)
         crcBuf = bytearray()
-        crcBuf.extend(struct.pack('<I', crcAccum))  
+        crcBuf.extend(struct.pack('<I', crcAccum))
         # self.flash.program(self.flash.NVR_DATA_CRC, bytearray(crcBuf))
         # print("write CRC to flash address:", hex(self.flash.NVR_DATA_CRC))
         # self.flash.nvr_crccal_flgaset() # let mcu check flash data and CRC
@@ -126,8 +127,8 @@ class NVR:
             print("Save NVR OK")
             return True
         else:
-            print("Save NVR failed for invalid CRC") 
-            return False         
+            print("Save NVR failed for invalid CRC")
+            return False
 
     def erase(self):
         self.flash.erase_sector(int(Flash.NVR1_2_TABLE_START_ADDR / Flash.SECTOR_SIZE))
@@ -136,20 +137,20 @@ class NVR:
     #     print("not support!")
     #     pass
 
-    def export(self, filename='nvr.xlsx'):
+    def export(self, filename='demo.xlsx'):
         from openpyxl import load_workbook
         # print('btn_export_nvr_file.............................')
         dt = datetime.datetime.now()
         dt_str = dt.strftime("%Y-%m-%d-%H-%M-%S")
 
         module_sn_str = self._b.get_module_sn()
-
-        wb = load_workbook('NVR-chameleon-template.xlsx')
+        self._b.enter_vendor_password()
+        wb = load_workbook('../../Python/utilities/NVR-chameleon-template.xlsx')
         print(wb.sheetnames)
 
         # sheet1~4
         for sheet in range(6):
-            print('##' * 10 + "SHEET-" + str(sheet+1) + "##" * 10)
+            print('##' * 10 + "SHEET-" + str(sheet + 1) + "##" * 10)
             line = 0
             for row in wb.worksheets[sheet].rows:
                 line = line + 1
@@ -162,10 +163,10 @@ class NVR:
         file_dir = "../../Release/NVR/"
         if not (os.path.exists(file_dir)):
             os.makedirs(file_dir)
-        filename = os.path.join(file_dir,str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx')
+        filename = os.path.join(file_dir, 'ACFP2-' + str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx')
         wb.save(filename=filename)
 
-        print("export Nvr{}".format(filename))
+        print("export Nvr {}".format(filename))
         # because openpyxl does not evalute the formula, so just use MS EXCEL to calculate the formula(open and save)
         # https://groups.google.com/forum/#!topic/openpyxl-users/TWbBZjLj8Q0
         import win32com.client
@@ -176,3 +177,5 @@ class NVR:
         xlBook = xlApp.Workbooks.Open(os.path.abspath(filename), ReadOnly=False)
         xlBook.Save()
         xlApp.quit()
+
+        return filename

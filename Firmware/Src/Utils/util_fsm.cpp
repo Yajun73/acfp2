@@ -196,7 +196,7 @@ void State_LowPower::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 1);
     sys_msa.internal_write_bit(0xb022, 1, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
-    sys_msa.internal_write(0x9321, 0);        //clear 0x9321 flag
+    sys_msa.internal_write(app::msa::COM_STATUS_ADDR, 0);        //clear COM_STATUS_ADDR flag
     task_fsm.point(90);
     app::msa::glb_alrm_summary();  
     task_fsm.point(91);  
@@ -752,7 +752,7 @@ void FSM::goto_fault(uint16_t err_code) {
         return;
     }
     if (err_code) {
-        sys_msa.internal_write(0x927D, err_code);
+        sys_msa.internal_write(app::msa::FAULT_OTHER_CODE_ADDR, err_code);
     }
     logStop = true;
 #if HAS_LOGGER

@@ -135,7 +135,7 @@ void PM::spin() {
                     sys_ddm.PerformanceMonitor();
                     sys_ddm.TestPatternStat();
                     #ifdef DEBUG
-                        p.end(10, 0x9ce4, 0x9ce5);
+                        p.end(10, 0x9ce4, 0x9ce5); 
                     #endif
 
                     MSA::set_status_latch_bit(0xB01D, 2, 0xB023, 2, 1, false);

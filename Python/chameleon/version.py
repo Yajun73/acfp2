@@ -5,9 +5,10 @@ class Version:
     def __init__(self, broker):
         self._b = broker
         self._valid = False
-        self.refresh()
+        # self.refresh()
 
     def refresh(self):
+        # print('refresh')
         while not self._b.ddb_idle():
             pass
         #self._b.mdio_write(0x9c00, 0x0f01)
@@ -57,6 +58,8 @@ class Version:
 
     @property
     def val(self):
+        if not self._valid:
+            self.refresh()
         if self._valid:
             if self._a_image == 'INVALID':
                 a_image = 0x0

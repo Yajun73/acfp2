@@ -183,7 +183,7 @@ int I2C_BasicMaster::tx(const uint16_t addr, const uint8_t *datap, size_t len) {
 #if HAS_LOGGER
             logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_I2C_TX, count, addr);
 #endif
-            sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_I2C,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_I2C,1); //flag
 #endif 
             return I2C_RETURN_ERROR;
         }
@@ -211,7 +211,7 @@ int I2C_BasicMaster::rx(const uint16_t addr, uint8_t *datap, size_t len) {
 #if HAS_LOGGER
             logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_I2C_TX, count, addr);
 #endif
-            sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_I2C,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_I2C,1); //flag
 #endif
             reset();
             return I2C_RETURN_ERROR;
@@ -250,7 +250,7 @@ loop:
     #if HAS_LOGGER
             logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_I2C_RRX, count, addr);
     #endif
-            sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_I2C,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_I2C,1); //flag
     #endif 
             pmRead = false;
             slaveAddr = 0;

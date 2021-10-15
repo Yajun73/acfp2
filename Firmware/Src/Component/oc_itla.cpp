@@ -136,7 +136,7 @@ loop:
 #if defined(MCU_MAIN)
     if (ret == ITLA_RETURN_ERROR && regaddr!=CMD_RESET_ENABLE) {
         
-        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_UART,1); //flag
+        sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_UART,1); //flag
         if(retry_times>mcu::uart::UART_CHIP_TRY_COUNT){
 #if HAS_LOGGER
             logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA_FAIL, retry_times, regaddr);
@@ -193,7 +193,7 @@ loop:
 #if defined(MCU_MAIN)
     if (ret == ITLA_RETURN_ERROR && regaddr!=CMD_RESET_ENABLE) {
         
-        sys_msa.internal_write_bit(0x9321,app::msa::FLAG_9321_UART,1); //flag
+        sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_UART,1); //flag
         if(retry_times>mcu::uart::UART_CHIP_TRY_COUNT){
 #if HAS_LOGGER
             logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA_FAIL, retry_times, regaddr);

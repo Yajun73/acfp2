@@ -249,10 +249,7 @@ void check_alarm_siop(int16_t siop_dbm) {
         return;
     }
     int16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
-    // highAlarmTh = (int16_t)MSA::internal_read(0x9276); // LSB = 0.01 dbm
-    // highWarningTh = (int16_t)MSA::internal_read(0x9277);
-    // lowWarningTh = (int16_t)MSA::internal_read(0x9278);
-    // lowAlarmTh = (int16_t)MSA::internal_read(0x9279);
+
     highAlarmTh = sys_ddm.ddm_other_inram.siop_high_alarm;
     highWarningTh = sys_ddm.ddm_other_inram.siop_high_warning;
     lowWarningTh = sys_ddm.ddm_other_inram.siop_low_alarm;

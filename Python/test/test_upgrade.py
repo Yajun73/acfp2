@@ -163,7 +163,7 @@ class TestChameleon(unittest.TestCase):
             self.tDataPath()
 
     def tDataPath(self):
-        self.b.mdio_write_bit(0x9016, 10, 1)
+        self.b.mdio_write_bit(0xd801, 10, 1)
 
         v9006 = self.b.mdio_read(0x9006)
         chA = v9006 >> 8
@@ -210,7 +210,7 @@ class TestChameleon(unittest.TestCase):
         dsp.SetOtuClientTestPatternCheckerConfig(chA, 1, 7, 0) 
         dsp.SetOtuClientTestPatternCheckerConfig(chB, 1, 7, 0)
 
-        self.b.mdio_write_bit(0x9016, 10, 0)
+        self.b.mdio_write_bit(0xd801, 10, 0)
         
     def est_SwitchChannel(self):
         v9006 = self.b.mdio_read(0x9006)

@@ -558,14 +558,17 @@ class ConfigurationNew:
         wb.save(filename)
 
         print('exportAll', os.path.abspath(filename))
-        # because openpyxl does not evalute the formula, so just use MS EXCEL to calculate the formula(open and save) 
+        # because openpyxl does not evalute the formula, so just use MS EXCEL to calculate the formula(open and save)
         # https://groups.google.com/forum/#!topic/openpyxl-users/TWbBZjLj8Q0
         import win32com.client
+        import pythoncom
+        pythoncom.CoInitialize()
         xlApp = win32com.client.Dispatch('Excel.Application')
         # xlBook = xlApp.Workbooks.Open(r'C:\hbhe\project\zte\Python\xxx.xlsx', ReadOnly = False)
-        xlBook = xlApp.Workbooks.Open(os.path.abspath(filename), ReadOnly = False)
+        xlBook = xlApp.Workbooks.Open(os.path.abspath(filename), ReadOnly=False)
         xlBook.Save()
         xlApp.quit()
+        return filename
 
     def export(self, filename='demo.xlsx'):
         dt = datetime.datetime.now()
@@ -574,5 +577,5 @@ class ConfigurationNew:
         file_dir = "../../Release/CFG/"
         if not (os.path.exists(file_dir)):
             os.makedirs(file_dir)
-        filename = os.path.join(file_dir, str(module_sn_str).strip() + '-CFG-' + dt_str + '.xlsx')
+        filename = os.path.join(file_dir, 'ACFP2-'+ str(module_sn_str).strip() + '-CFG-' + dt_str + '.xlsx')
         self.exportAll(filename)

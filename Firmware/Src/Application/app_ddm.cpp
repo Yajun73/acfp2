@@ -131,8 +131,8 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     .rx_pwr_c_en = 0,
     .rx_pwr_c_ddmpower = {-6.5f,-7.1f,-7.2f},
     //VCC linefit coeffs
-    .vccK = 0.0000757,
-    .vccB = 0.0888635,
+    .vccK = 0.9638,
+    .vccB = 0.1833,
     //Tx VOA Att sweep
     .txVoa_vmin = 0,
     .txVoa_v = {1,2,2.5,3,5},

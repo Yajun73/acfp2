@@ -586,7 +586,7 @@ class cfpTest(unittest.TestCase):
                         "register2414DC,DSP,caseTemp,9008,9009,lasercasetemp,lasertectemp,VCC,\n")
         log_sum_file = open("PowerOFF_stress_sum_{}-{}-{}-{}.csv".format(get_module_sn(), get_module_dsp(), get_module_fw(),
                                                                 time.strftime("%Y%m%d%H%M%S")), 'w')
-        log_sum_file.write("cycle, ready_time,0x9321\n")
+        log_sum_file.write("cycle, ready_time,0xd809\n")
         log_sum_file.flush()
         for j in range(1000):
             
@@ -598,7 +598,7 @@ class cfpTest(unittest.TestCase):
             log_sum_file.write("{},{},{}\n".format(
                 j,
                 readyTime,
-                b.mdio_read(0x9321),
+                b.mdio_read(0xd809),
             ))
             log_sum_file.flush()
 
@@ -1220,8 +1220,8 @@ class cfpTest(unittest.TestCase):
         chanA=0
         chanB=2
         # Give interface for verify traffic via DSP
-        b.mdio_write_bit(0x9016, 10, 1)
-        b.mdio_write_bit(0x9016, 12, 1)
+        b.mdio_write_bit(0xd801, 10, 1)
+        b.mdio_write_bit(0xd801, 12, 1)
         # b.mdio_write(0x907d, 0x62)
         # dsp.SetHostIngressLanePolarity(0x62)
         time.sleep(1)
@@ -1482,8 +1482,8 @@ class cfpTest(unittest.TestCase):
         dsp.SetOtuClientTestPatternCheckerConfig(chanB,1,7,0)
         dsp.SetOtuClientTestPatternCheckerConfig(chanA,2,7,0)
         dsp.SetOtuClientTestPatternCheckerConfig(chanB,2,7,0) 
-        b.mdio_write_bit(0x9016, 10, 0)
-        b.mdio_write_bit(0x9016, 12, 0)
+        b.mdio_write_bit(0xd801, 10, 0)
+        b.mdio_write_bit(0xd801, 12, 0)
 
 
 
@@ -1870,12 +1870,12 @@ def check_module_ready(op="power_cycle"):
             time.sleep(1)    
     if not sflag:
 
-        print("0x9321:{}".format(b.mdio_read(0x9321)))
+        print("0xd809:{}".format(b.mdio_read(0xd809)))
         raise ValueError("can't enter ready in 190s")
     else:
         runval= float(endval -begval)
-        if b.mdio_read(0x9321)!=0:
-            print("0x9321:{}".format(b.mdio_read(0x9321)))
+        if b.mdio_read(0xd809)!=0:
+            print("0xd809:{}".format(b.mdio_read(0xd809)))
         print("The timing from %s to module ready is: "%op, runval)
     return  runval
 
@@ -1919,7 +1919,7 @@ def Collect_relate_info():
     modinfo["module_tx_indicator"]=b.mdio_read(0x9008)
     modinfo["dsp_vdd"]=dsp._vdd.aval
     modinfo["dsp_state"]=dsp.get_ism_status()
-    modinfo["dsp_start_state"]=b.mdio_read(0x9d7f)
+    modinfo["dsp_start_state"]=b.mdio_read(0xd80a)
     return modinfo
     
 def check_dsp_status():

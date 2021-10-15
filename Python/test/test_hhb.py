@@ -771,7 +771,8 @@ class cfpTest(unittest.TestCase):
         upgrade_epoch = time.time()
         upgrade = Upgrade(b)
         status = upgrade.start()
-        self.assertEqual(status, True)   
+        # self.assertEqual(status, True)
+        self.assertEqual(status, 'Success!')
         print('start Success')
             
         status = upgrade.download(filename)    
@@ -1247,13 +1248,13 @@ class cfpTest(unittest.TestCase):
         b.disable_polling(True)
         print('9006=', b.mdio_read(0x9006), '9000=', b.mdio_read(0x9000))
         for i in range(600):
-            if b.mdio_read(0x9d7f) != 9:
-                print('9d7f=', b.mdio_read(0x9d7f), 'b016=', b.mdio_read(0xb016), '9007=', b.mdio_read(0x9007), 'ssfs=', ssf0.state, ssf1.state, ssf2.state, ssf3.state)
-            if b.mdio_read(0x9d7f) == 9:
+            if b.mdio_read(0xd80a) != 9:
+                print('d80a=', b.mdio_read(0xd80a), 'b016=', b.mdio_read(0xb016), '9007=', b.mdio_read(0x9007), 'ssfs=', ssf0.state, ssf1.state, ssf2.state, ssf3.state)
+            if b.mdio_read(0xd80a) == 9:
                 ca.TriggerMonitors()
                 time.sleep(10)
                 ca.TriggerMonitors()
-                print('9d7f=', b.mdio_read(0x9d7f), 'b016=', b.mdio_read(0xb016), '9007=', b.mdio_read(0x9007), 'ssfs=', ssf0.state, ssf1.state, ssf2.state, ssf3.state)
+                print('d80a=', b.mdio_read(0xd80a), 'b016=', b.mdio_read(0xb016), '9007=', b.mdio_read(0x9007), 'ssfs=', ssf0.state, ssf1.state, ssf2.state, ssf3.state)
 
                 for ch in [dsp.get_ch1_id()]: # dsp.get_ch2_id()
                     print('ch=', ch)
@@ -1524,7 +1525,7 @@ class cfpTest(unittest.TestCase):
 
         b.mdio_write(0xb000, 0x8765)
         b.mdio_write(0xb001, 0x4321)
-        b.mdio_write(0x9016, 1 << 10)
+        b.mdio_write(0xd801, 1 << 10)
         time.sleep(1)      
 
         # dsp.TriggerMonitors()
@@ -1585,7 +1586,7 @@ class cfpTest(unittest.TestCase):
         for i in range(n):
             print(hex(0x9c02 + i), '=', hex(b.mdio_read(0x9c02 + i)))
 
-        b.mdio_write(0x9016, 0)
+        b.mdio_write(0xd801, 0)
 
     def func_ddb_wait_dsp_data(self):        
         time.sleep(0.1)
@@ -3532,7 +3533,7 @@ class cfpTest(unittest.TestCase):
             self.assertEqual(cfg.config['Common']['max_dsp_junction_temp'], 10)
             self.assertEqual(b.mdio_read(0x8000), 0x19)
             # check_module_ready()
-            # b.mdio_write_bit(0x9016,9,1)
+            # b.mdio_write_bit(0xd801,9,1)
             epoch = time.time()
             while b.mdio_read(0xb016) != 0x40:  # fault
                 print('b016=', hex(b.mdio_read(0xb016)), 'b01e=', hex(b.mdio_read(0xb01e)), 'dsp temp', b.mdio_read(0x9090) / 256)
@@ -4420,7 +4421,7 @@ def check_module_ready_nowait(op="power_cycle"):
 def wait_dsp_ready(dsp, timeout):
     start = time.time()
     i = 0
-    while b.mdio_read(0x9d7f) != 9:
+    while b.mdio_read(0xd80a) != 9:
         time.sleep(1)
         print('wait dsp ready...', i)
         i += 1
@@ -4433,7 +4434,7 @@ def wait_module_ready(timeout):
     i = 0
     while b.mdio_read(0xb016) != 0x20: # ready
         time.sleep(1)
-        print('\rWait_module_ready, i={}, 9008={},9d7f={} ...'.format(i, bin(b.mdio_read(0x9008)), b.mdio_read(0x9d7f)), end='')
+        print('\rWait_module_ready, i={}, 9008={},d80a={} ...'.format(i, bin(b.mdio_read(0x9008)), b.mdio_read(0xd80a)), end='')
         if time.time() - epoch > timeout:
             print('module can not reach ready!')
             return False

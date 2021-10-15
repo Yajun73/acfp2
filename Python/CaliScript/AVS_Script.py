@@ -86,7 +86,7 @@ Date = time.strftime('_%Y-%m-%d',time.localtime(time.time()))
 dsp.TriggerMonitors()
 b.disable_polling(1)
 b.disable_pm(1)
-b.mdio_write_bit(0x9016,11,1)
+b.mdio_write_bit(0xd801,11,1)
 
 for i in range(4):
     ca.SetPcsMode(0,3)
