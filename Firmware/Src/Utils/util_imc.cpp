@@ -101,7 +101,7 @@ int8_t wait_for_idle(){
         }
         if(abs(sys_hrc.current()-lastTime)> IMC_TIMEOUT_IN_SECONDS * utils::clock::hrc::TICKS_PER_S){
             retry_times ++;
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_IMC,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_IMC_TIMEOUT,1); //flag
             imc_master.reset();  //main_mcu i2c-imc reset
             // imc_reset();    //notice slave_mcu to  i2c-imc reset    
         }
@@ -128,14 +128,14 @@ loop:
 #endif
         timout_count_tx++;
         if (timout_count_tx > IMC_TRY_COUNT) {
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR, app::msa::COM_STATUS_IMC,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR, app::msa::COM_FLAG_IMC_TIMEOUT,1); //flag
             return IMC_RETURN_TIMEOUT;
         }
-        sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR, app::msa::COM_STATUS_IMC_RWTXIP,1); //regw_tx in process
+        sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR, app::msa::COM_FLAG_IMC_RWTXIP,1); //regw_tx in process
         sys_hrc.delay(1);
         goto loop;
     }
-    sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR, app::msa::COM_STATUS_IMC_RWTXIP,0); //regw_tx finish
+    sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR, app::msa::COM_FLAG_IMC_RWTXIP,0); //regw_tx finish
     if(regaddr < (IMC_BASEADDR + IMC_DDB_SIZE) && regaddr >= IMC_BASEADDR) { //except msa
         _regs_shadow[regaddr - IMC_BASEADDR] = regval;
     }
@@ -161,14 +161,14 @@ loop:
 #endif
         timout_count_tx++;
         if (timout_count_tx > IMC_TRY_COUNT) {
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_IMC,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_IMC_TIMEOUT,1); //flag
             return IMC_RETURN_TIMEOUT;
         }
-        sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_IMC_RRTXIP,1); //regr_tx in process
+        sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_IMC_RRTXIP,1); //regr_tx in process
         sys_hrc.delay(5);
         goto loop;
     }
-    sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_IMC_RRTXIP,0); //regr_tx finish
+    sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_IMC_RRTXIP,0); //regr_tx finish
 
     buf[0] = 0x03; // asssume cip, to avoid slave no response, but master think slave is idle.
     buf[1] = 0x02;
@@ -179,15 +179,15 @@ loop:
 #endif
         timout_count_rx++;
         if (timout_count_rx > IMC_TRY_COUNT) {
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_IMC,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_IMC_TIMEOUT,1); //flag
             // imc_reset();
             return IMC_RETURN_TIMEOUT;
         }
-        sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_IMC_RRRXIP,1); //regr_rx in process
+        sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_IMC_RRRXIP,1); //regr_rx in process
         sys_hrc.delay(5);
         goto loop;
     }
-    sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_IMC_RRRXIP,0); //regr_rx finish
+    sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_IMC_RRRXIP,0); //regr_rx finish
     uint16_t regval = (buf[1] << 8) | buf[0];
     if(regaddr < (IMC_BASEADDR + IMC_DDB_SIZE) && regaddr >= IMC_BASEADDR) {    //except msa
         _regs_shadow[regaddr - IMC_BASEADDR] = regval;

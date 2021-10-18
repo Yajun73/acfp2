@@ -196,7 +196,7 @@ void State_LowPower::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 1);
     sys_msa.internal_write_bit(0xb022, 1, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
-    sys_msa.internal_write(app::msa::COM_STATUS_ADDR, 0);        //clear COM_STATUS_ADDR flag
+    sys_msa.internal_write(app::msa::COM_FLAG_ADDR, 0);        //clear COM_FLAG_ADDR flag
     task_fsm.point(90);
     app::msa::glb_alrm_summary();  
     task_fsm.point(91);  
@@ -280,7 +280,7 @@ void State_HighPowerUp::enter(void) {
     app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
     itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
     utils::rtos::delay(1000);
-    task_fsm.point(100);
+    task_fsm.point(101);
     sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);
     task_fsm.point(105);

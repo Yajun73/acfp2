@@ -262,7 +262,7 @@ int SPI_BasicMaster::wait_state_ready() {
     while (_state) {
         if(sys_hrc.gettime_diff(startTime) > SPI_TIMEOUT_IN_SECONDS*sys_hrc.SEC_TICKS){
 #if defined(MCU_MAIN)
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_SPI,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_SPI_TIMEOUT,1); //flag
 #endif 
             return SPI_RETURN_ERROR;
         }
@@ -352,7 +352,7 @@ loop:
             //     goto loop;
             // }
 #if defined(MCU_MAIN)
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_SPI,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_SPI_TIMEOUT,1); //flag
 #endif
             _tx_ptr = nullptr;
             _tx_len = 0;
@@ -435,7 +435,7 @@ loop:
             //     goto loop;
             // }
 #if defined(MCU_MAIN)
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_SPI,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_SPI_TIMEOUT,1); //flag
 #endif 
             _rx_ptr = nullptr;
             _rx_len = 0;
@@ -471,7 +471,7 @@ int SPI_BasicMaster::xic(const uint8_t *tx_data, uint8_t *rx_data, size_t len) {
     while (_state) {    
         if(sys_hrc.gettime_diff(startTime) > SPI_TIMEOUT_IN_SECONDS*sys_hrc.SEC_TICKS){
     #if defined(MCU_MAIN)
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_SPI,1); //flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_SPI_TIMEOUT,1); //flag
     #endif
             _tx_ptr = nullptr;
             _tx_len = 0;

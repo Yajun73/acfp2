@@ -49,7 +49,9 @@ static constexpr uint8_t Bit_D801_DisCrcEn = 14;        //DISABLE_CRC_EN
 static constexpr uint8_t Bit_D801_RSVD15 = 15;      
 
 //0xB01E
+static constexpr uint8_t FAULT_CRC_CHECKSUM = 1;
 static constexpr uint8_t FAULT_POWER_SUPPLY = 5;
+static constexpr uint8_t FAULT_FLASH_INIT = 6;
 static constexpr uint8_t FAULT_DSP_JUN_TEMP = 7;
 static constexpr uint8_t FAULT_LASER_TEMP = 8;
 static constexpr uint8_t FAULT_CASE_TEMP = 9;
@@ -66,25 +68,25 @@ static constexpr uint8_t FAULT_OTHER_I2C = 1;
 static constexpr uint8_t FAULT_OTHER_SPI = 2;
 static constexpr uint8_t FAULT_OTHER_UART = 3;
 static constexpr uint8_t FAULT_OTHER_LTC_RW = 4;
-static constexpr uint8_t FAULT_OTHER_PCAL6416_RW = 5;
+static constexpr uint8_t FAULT_OTHER_RSVD5 = 5;
 static constexpr uint8_t FAULT_OTHER_SET_MAIN_5272_R = 6;
 static constexpr uint8_t FAULT_OTHER_SET_ABC_VGA_R = 7;
 static constexpr uint8_t FAULT_OTHER_UART_ITLA = 8;
 static constexpr uint8_t FAULT_OTHER_CDM_REGW = 9;
-static constexpr uint8_t FAULT_OTHER_SINGLE_CONFIG = 10;
+static constexpr uint8_t FAULT_OTHER_RSVD10 = 10;
 static constexpr uint8_t FAULT_OTHER_IMC = 11;
 
-//COM_STATUS_ADDR 0xD809
-static constexpr uint16_t COM_STATUS_ADDR = 0xD809; // communication status reg addr, old is 0x9321
-static constexpr uint8_t COM_STATUS_I2C = 0;
-static constexpr uint8_t COM_STATUS_I2C1_LTC_PCAL = 1;
-static constexpr uint8_t COM_STATUS_SPI = 2;
-static constexpr uint8_t COM_STATUS_IMC = 3;
-static constexpr uint8_t COM_STATUS_UART = 4;
-static constexpr uint8_t COM_STATUS_IMC_RWTXIP = 6; //Regw_Tx in Process
-static constexpr uint8_t COM_STATUS_IMC_RRTXIP = 7; //Regr_Tx in Process
-static constexpr uint8_t COM_STATUS_IMC_RRRXIP = 8; //Regr_Rx in Process
-static constexpr uint8_t COM_STATUS_DSP_WHLIP = 9;   //DSP Wait high-level in Process
+//COM_FLAG_ADDR 0xD809
+static constexpr uint16_t COM_FLAG_ADDR = 0xD809; // communication flag reg addr, old is 0x9321
+static constexpr uint8_t COM_FLAG_I2C_TIMEOUT_RST = 0;
+static constexpr uint8_t COM_FLAG_LTC_RETRY = 1;
+static constexpr uint8_t COM_FLAG_SPI_TIMEOUT = 2;
+static constexpr uint8_t COM_FLAG_IMC_TIMEOUT = 3;
+static constexpr uint8_t COM_FLAG_UART_RETRY = 4;
+static constexpr uint8_t COM_FLAG_IMC_RWTXIP = 6; //Regw_Tx in Process
+static constexpr uint8_t COM_FLAG_IMC_RRTXIP = 7; //Regr_Tx in Process
+static constexpr uint8_t COM_FLAG_IMC_RRRXIP = 8; //Regr_Rx in Process
+static constexpr uint8_t COM_FLAG_DSP_WHLIP = 9;   //DSP Wait high-level in Process
 
 //DSP_STATE_ADDR
 static constexpr uint16_t DSP_STATE_ADDR = 0xD80A;  // old is 0x9d7F;
@@ -130,9 +132,9 @@ bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal);
 bool cb_9000(uint16_t val, uint16_t oldVal);
 bool cb_9002(uint16_t val, uint16_t oldVal);
 bool cb_9003(uint16_t val, uint16_t oldVal);
-bool cb_9004(uint16_t val, uint16_t oldVal);
+// bool cb_9004(uint16_t val, uint16_t oldVal);
 bool cb_9005(uint16_t val, uint16_t oldVal);
-bool cb_9006(uint16_t val, uint16_t oldVal);
+// bool cb_9006(uint16_t val, uint16_t oldVal);
 bool cb_900A(uint16_t val, uint16_t oldVal);
 bool cb_900B(uint16_t val, uint16_t oldVal);
 bool cb_9010(uint16_t val, uint16_t oldVal);

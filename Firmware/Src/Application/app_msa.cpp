@@ -117,16 +117,16 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         // 0       1       2       3       4       5       6       7       8       9       A       B       C       D       E      F
         0xFFFF,//0x9000
         0xFFFF, //0x9001
-        0x0000, //0x9002
-        0x0000, //0x9003
-        0x0000, //0x9004
-        0x0000, //0x9005
+        0xFFFF, //0x9002
+        0xFFFF, //0x9003
+        0xFFFF, //0x9004
+        0xFFFF, //0x9005
         0xFFFF, //0x9006
         0xFFFF, //0x9007
         0xFFFF, //0x9008
         0xFFFF, // 9009
         0xFFFF, // 900A
-        0x0F00, // 900B
+        0xFFFF, // 900B
         0xFFFF,
         0xFFFF,
         0xFFFF,
@@ -441,10 +441,10 @@ REG_CALLBACK reg_cb[] = {
     {0x9000, cb_9000},
     {0x9002, cb_9002},
     {0x9003, cb_9003},
-    {0x9004, cb_9004}, 
+    // {0x9004, cb_9004}, 
     {0x9005, cb_9005},
-    {0x9006, cb_9006},
-    {0x900A, cb_900A}, // test
+    // {0x9006, cb_9006},
+    {0x900A, cb_900A}, // RSVD
     {0x900B, cb_900B},
     {0x9010, cb_9010},
     {0x9011, cb_9011},
@@ -715,7 +715,7 @@ bool cb_9003(uint16_t val, uint16_t oldVal) {
     MSA::internal_write(0x9003, val);
     return true;  
 }
-
+#if 0
 bool cb_9004(uint16_t val, uint16_t oldVal) {
     if(!task_fsm.is_LowPwr()){
         app::msa::MSA::write_command_error(0x9004, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -736,15 +736,39 @@ bool cb_9004(uint16_t val, uint16_t oldVal) {
     MSA::internal_write(0x9004, val);
     return true;  
 }
+#endif
+
 bool cb_9005(uint16_t val, uint16_t oldVal) {
     if(!task_fsm.is_LowPwr()){
         app::msa::MSA::write_command_error(0x9005, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9005, oldVal);
         return false;
     }
-    sys_ddm.ddm_other_inram.bcd_mode = val;
+    uint16_t bcd_mode_max = 5000; //init default
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK
+            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
+            bcd_mode_max = 4000;
+        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
+            bcd_mode_max = 4000;
+        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
+            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd) {
+            bcd_mode_max = 3600;
+        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE
+            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE) {
+            bcd_mode_max = 5000;
+        }
+        
+    } else /*DENEB DSP*/{ 
+
+    }
+    if (val <= bcd_mode_max) {
+        sys_ddm.ddm_other_inram.bcd_mode = val;
+    }
+    sys_msa.internal_write(0x9005, sys_ddm.ddm_other_inram.bcd_mode); 
     return true;
 }
+#if 0
 bool cb_9006(uint16_t val, uint16_t oldVal) {
     if(!task_fsm.is_LowPwr()){
         app::msa::MSA::write_command_error(0x9006, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -759,9 +783,10 @@ bool cb_9006(uint16_t val, uint16_t oldVal) {
     MSA::internal_write(0x9006, val);
     return true;  
 }
+#endif
 
 bool cb_900A(uint16_t val, uint16_t oldVal) { // test
-    if (!sys_msa.vendorNvrPasswordVerified) {
+    if (!sys_msa.anyNvrPasswordIsVerified()) {
         return false;
     }
 
@@ -778,7 +803,17 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
         return false;
     }
     uint16_t dsp_mode_val = ((val >>0) & 0xff);
-    if(sys_ddm.ddm_common_inram.dsp_mode != dsp_mode_val) { //change dsp-mode
+    uint16_t dsp_mode_min, dsp_mode_max;
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        dsp_mode_min = ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK;
+        dsp_mode_max = ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE;
+    } else /*DENEB DSP*/{ 
+        dsp_mode_min = ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_ZR;
+        dsp_mode_max = ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenRoadm;
+    }
+    if(sys_ddm.ddm_common_inram.dsp_mode != dsp_mode_val 
+        && dsp_mode_val <= dsp_mode_max
+        && dsp_mode_val >= dsp_mode_min) { //valid mode, change dsp-mode
         sys_ddm.ddm_common_inram.dsp_mode = dsp_mode_val;
         sys_ddm.initializeOther(true, false);            // re-initialize ram-params and regs ,except 900B
     }
@@ -790,7 +825,9 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_above_200G()) {
         sys_ddm.ddm_other_inram.host_modulation = 0;   //only pam4
     } else {
-        sys_ddm.ddm_other_inram.host_modulation = ((val >> 12) & 0xf);
+        if(((val >> 12) & 0xf) < 2) { //valid value: 0/1
+            sys_ddm.ddm_other_inram.host_modulation = ((val >> 12) & 0xf);
+        }
     }
     val_set |= ((sys_ddm.ddm_other_inram.host_modulation & 0xf) << 12);
 
@@ -799,11 +836,11 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
 }
 
 bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
-    uint8_t lpbk_mode = val & 0xfff;
-    uint8_t lpbk_mode_old = oldVal & 0xfff;
-    uint8_t lpbk_enable_flag = val >> 12;
-    // if (BITS(val, 15, 12) != BITS(oldVal, 15, 12)) {
-    if (val != oldVal) {
+    uint8_t lpbk_mode = val & 0xff;
+    uint8_t lpbk_mode_old = oldVal & 0xff;
+    uint8_t lpbk_enable_flag = (val >> 8) & 0x1f; //bit 12-8
+    
+    if (val != oldVal || lpbk_mode <= 8) {
         if (!ec::dsp::dsp_is_ready()) {
             app::msa::MSA::write_command_error(addr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
             sys_msa.internal_write(addr, oldVal);
@@ -3720,7 +3757,6 @@ uint8_t MSA::fw_download_complete() {
         internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
         return (uint8_t)UPGRADE_COMMAND_STATUS::FAILED;
     }
-    // utils::imc::IMC_UPGRADE imc_upgrade;
 
     if (!app::msa::MSA::DISABLE_CRC_EN()) {       
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at()) {
@@ -4029,11 +4065,7 @@ uint8_t MSA::fw_download_abort() {
 #ifdef DEBUG
     utils::debug::printf("fw_download_abort() \n");
 #endif
-    // internal_write(0xB051, 0);
-    // refresh_b051();
-    // npsbf.block_nr = 0;
-    // npsbf_dsp_included = false;
-    // npsbf.format_is_valid = false;
+
     memset(&npsbf, 0, sizeof(npsbf));
 
     if (IMAGE_STATE::SA2 == image_state()) {

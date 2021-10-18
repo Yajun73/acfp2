@@ -138,7 +138,7 @@ uint8_t LTC3884::read_byte(const uint8_t reg) {
 #if HAS_LOGGER
             logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_LTC3884, retry_times, reg);
 #endif
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_I2C1_LTC_PCAL,1);//flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_LTC_RETRY,1);//flag
         }
         retry_times ++;  
     }
@@ -172,7 +172,7 @@ void LTC3884::write_byte(const uint8_t reg, const uint8_t val) {
 #if HAS_LOGGER
             logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_LTC3884, retry_times, reg);
 #endif    
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_I2C1_LTC_PCAL,1);//flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_LTC_RETRY,1);//flag
         }
         retry_times ++;  
     }
@@ -198,7 +198,7 @@ uint16_t LTC3884::read_word(const uint8_t reg) {
         }
         if(retry_times >=1){     //0:reset mcu-i2c,then re-write; 1-2:reset i2c&component, then re-write;3:fault
 
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_I2C1_LTC_PCAL,1);//flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_LTC_RETRY,1);//flag
         }
         retry_times ++; 
     }
@@ -228,7 +228,7 @@ void LTC3884::write_word(const uint8_t reg, const uint16_t val) {
         }
         if(retry_times >=1){     //0:reset mcu-i2c,then re-write; 1-2:reset i2c&component, then re-write;3:fault
 
-            sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,app::msa::COM_STATUS_I2C1_LTC_PCAL,1);//flag
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_LTC_RETRY,1);//flag
         }
         retry_times ++; 
     }
@@ -257,7 +257,7 @@ int LTC3884::write_byte_withcheck(const uint8_t reg, const uint8_t val) {
         if(ret = _i2cm.rrx(_dev_addr, reg, rx_buf, 1 + RD_SHIFT)) {
             if(retry_times >=1){     //0:reset mcu-i2c,then re-write; 1-2:reset component, then re-write;3:fault
 
-                sys_msa.internal_write_bit(app::msa::COM_STATUS_ADDR,1,1);//flag
+                sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,1,1);//flag
             }
         }
         write_success = rx_buf[0 + RD_SHIFT] ==tx_buf[1] && ret ==0;

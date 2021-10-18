@@ -558,16 +558,17 @@ class ConfigurationNew:
         wb.save(filename)
 
         print('exportAll', os.path.abspath(filename))
+        # there is no formula in config-tab 
         # because openpyxl does not evalute the formula, so just use MS EXCEL to calculate the formula(open and save)
         # https://groups.google.com/forum/#!topic/openpyxl-users/TWbBZjLj8Q0
-        import win32com.client
-        import pythoncom
-        pythoncom.CoInitialize()
-        xlApp = win32com.client.Dispatch('Excel.Application')
-        # xlBook = xlApp.Workbooks.Open(r'C:\hbhe\project\zte\Python\xxx.xlsx', ReadOnly = False)
-        xlBook = xlApp.Workbooks.Open(os.path.abspath(filename), ReadOnly=False)
-        xlBook.Save()
-        xlApp.quit()
+        # import win32com.client
+        # import pythoncom
+        # pythoncom.CoInitialize()
+        # xlApp = win32com.client.Dispatch('Excel.Application')
+        # # xlBook = xlApp.Workbooks.Open(r'C:\hbhe\project\zte\Python\xxx.xlsx', ReadOnly = False)
+        # xlBook = xlApp.Workbooks.Open(os.path.abspath(filename), ReadOnly=False)
+        # xlBook.Save()
+        # xlApp.quit()
         return filename
 
     def export(self, filename='demo.xlsx'):

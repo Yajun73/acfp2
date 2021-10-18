@@ -820,7 +820,7 @@ void faws_type_a_scan() {
             utils::debug::write_log("vccHigh,%d,%d", uInt16Value, highAlarmTh);
             task_fsm.goto_fault();
         } else {
-            MSA::internal_write_bit(0xB01E, 5, 0);
+            MSA::internal_write_bit(0xB01E, app::msa::FAULT_POWER_SUPPLY, 0);
         }
     } else {
         MSA::internal_write_bit(0xB01F, 7, 0);
@@ -847,7 +847,7 @@ void faws_type_a_scan() {
     }
 
     if (uInt16Value <= highAlarmTh && uInt16Value >= lowAlarmTh) {
-        MSA::internal_write_bit(0xB01E, 5, 0);
+        MSA::internal_write_bit(0xB01E, app::msa::FAULT_POWER_SUPPLY, 0);
     }
 }
 
