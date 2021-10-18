@@ -128,12 +128,15 @@ def btn_get_evb_version():
 
 def btn_get_gui_version():
     # huabin
-    print("mdio_write_set_ready ...")
-    b = Broker()
-    b.port = SER_PORT
-    b.baudrate = SER_BAUDRATE
-    ret = b.mdio_write_set_ready()
-    return GUI_VER
+    try:
+        print("mdio_write_set_ready ...")
+        b = Broker()
+        b.port = SER_PORT
+        b.baudrate = SER_BAUDRATE
+        ret = b.mdio_write_set_ready()
+        return GUI_VER
+    except:
+        return ' ---'
 
 
 def btn_get_mod_info():
@@ -168,38 +171,53 @@ def btn_get_mod_info1():
         module_sn_str = module_sn_str + chr(ret)
 
     ret = b.mdio_read(0x900b)
-    print(ret)
-    print(type(ret))
-    idx = '{:016b}'.format(ret)[4:8]
-    print(idx)
-    print('*' * 10)
-    val = int(idx, 2)
+    # print(ret)
+    # print(type(ret))
+    # idx = '{:016b}'.format(ret)[0:7]
+    # print(idx)
+    # print('*' * 10)
+    # val = int(idx, 2)
 
+    val = int(ret & 0xff)
     print(val)
     print('*' * 10)
+
     if val == 0:
-        dsp_working_mode_str = "DP-16QAM(200G)"
+        dsp_working_mode_str = "CANOPUS_MODE_200G_QPSK"
     elif val == 1:
-        dsp_working_mode_str = "DP-dQPSK(100G)"
+        dsp_working_mode_str = "CANOPUS_MODE_200G_16QAM_PS"
     elif val == 2:
-        dsp_working_mode_str = "reserved"
+        dsp_working_mode_str = "CANOPUS_MODE_400G_16QAM_SDFEC"
     elif val == 3:
-        dsp_working_mode_str = "DP-QPSK(100G)"
+        dsp_working_mode_str = "CANOPUS_MODE_400G_16QAMps_67Gbd"
     elif val == 4:
-        dsp_working_mode_str = "DP-QPSK(200G)"
+        dsp_working_mode_str = "CANOPUS_MODE_400G_16QAMps_69Gbd"
     elif val == 5:
-        dsp_working_mode_str = "DP-16QAM PS(200G)"
+        dsp_working_mode_str = "CANOPUS_MODE_400G_16QAM_ZR_400GE"
     elif val == 6:
-        dsp_working_mode_str = "DP-16QAM PS(300G)"
-    elif val == 7:
-        dsp_working_mode_str = "DP-8QAM(300G)"
-    elif val == 8:
-        dsp_working_mode_str = "DP-16QAM(400G)"
-    elif val == 0xf:
-        dsp_working_mode_str = "400ZR"
+        dsp_working_mode_str = "CANOPUS_MODE_400G_16QAM_ZR_4x100GE"
+    elif val == 16:
+        dsp_working_mode_str = "DENEB_MODE_400G_16QAM_ZR"
+    elif val == 17:
+        dsp_working_mode_str = "DENEB_MODE_100G_QPSK_OpenZR_Plus"
+    elif val == 18:
+        dsp_working_mode_str = "DENEB_MODE_200G_QPSK_OpenZR_Plus"
+    elif val == 19:
+        dsp_working_mode_str = "DENEB_MODE_300G_8QAM_OpenZR_Plus"
+    elif val == 20:
+        dsp_working_mode_str = "DENEB_MODE_400G_16QAM_OpenZR_Plus"       
+    elif val == 21:
+        dsp_working_mode_str = "DENEB_MODE_100G_QPSK_OpenRoadm"   
+    elif val == 22:
+        dsp_working_mode_str = "DENEB_MODE_200G_16QAM_OpenRoadm"   
+    elif val == 23:
+        dsp_working_mode_str = "DENEB_MODE_200G_QPSK_OpenRoadm"   
+    elif val == 24:
+        dsp_working_mode_str = "DENEB_MODE_300G_8QAM_OpenRoadm"   
+    elif val == 25:
+        dsp_working_mode_str = "DENEB_MODE_400G_16QAM_OpenRoadm"                   
     else:
         dsp_working_mode_str = "---"
-
 
     # if val == 5:
     #     dsp_working_mode_str = "200G-16QAM-PS"

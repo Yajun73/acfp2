@@ -25,7 +25,7 @@
 		<table class="table table-hover table-condensed">
 			<tr >
 				<td colspan=2>
-				<textarea id="debug_info" spellcheck="false" rows="26" cols="120" style="background-color:#FFFFCC; font-size: 13px"></textarea>
+				<textarea id="debug_info" spellcheck="false" rows="26" cols="120" style="border-color: #0051f3;background-color:#fff; font-size:13px"></textarea>
 				</td>
 			</tr>
 			<tr>

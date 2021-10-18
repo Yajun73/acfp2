@@ -199,14 +199,14 @@ $abc_items = [
 		<!-- inseert charts begin-->
 		<!-- <div id="jqChart" style="width: 980px; height: 350px;"></div> -->
 		<!-- inseert charts end-->
-		<span>
-			<span style="font-size:22;padding-top:20px">PID Setting</span>
-			<!--
-			<button id="btn_pid_get_all" class="btn btn-success pull-right" style="margin-bottom:5px">
-			Get all
-			</button>
-			-->
-		</span>
+
+		<h3>PID Setting</h3>
+		<!--
+		<button id="btn_pid_get_all" class="btn btn-success pull-right" style="margin-bottom:5px">
+		Get all
+		</button>
+		-->
+
 		<table id="t_abc_pid" class="table table-hover table-condensed">
 				<tr>
 					<th>Name</th>

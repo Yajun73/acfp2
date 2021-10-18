@@ -40,3 +40,41 @@
 .status_gray{
 	color: #eee;
 }
+
+h1, h2, h3, h4 {
+	color: #1563ff;
+}
+
+th{
+	font-weight: normal;
+	color: #0051f3;
+}
+
+td{
+	font-size: 12px;
+	color: #666;
+}
+
+input {
+
+    border-radius: 8px;
+    line-height: 18px;
+    height: 28px;
+    width: 160px;
+}
+
+select {
+    border-radius: 10px;
+    height: 28px;
+}
+
+textarea {
+    border-radius: 6px;
+}
+
+.alert-danger {
+    color: #1563ff;
+    background-color: #ffffff;
+    border-color: #0051f3;
+}
+
