@@ -92,8 +92,8 @@ void State_Fault::enter(void) {
     mcu::gpio::Pin psen(mcu::gpio::ID::EN_PS);
     psen.state(mcu::gpio::State::LOW); // shutdown EN_PS
 
-    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    itla_rst_n.state(app::vio::DIO::State::LOW); 
+    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    // itla_rst_n.state(app::vio::DIO::State::LOW); 
 #endif
     sys_msa.DISABLE_POLLING(false);
     sys_msa.DISABLE_PM(false);
@@ -277,9 +277,9 @@ void State_HighPowerUp::enter(void) {
     // app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  
 #endif
     // imc_abc_mcu.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
-    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
-    utils::rtos::delay(1000);
+    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    // itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
+    // utils::rtos::delay(1000);
     task_fsm.point(101);
     sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);
@@ -681,8 +681,8 @@ void State_HighPowerDown::enter(void) {
 
     imc_abc_mcu.ABC_Process_Lowpwr();
     // Shutdown ITLA
-    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    itla_rst_n.state(app::vio::DIO::State::LOW);
+    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
+    // itla_rst_n.state(app::vio::DIO::State::LOW);
     // utils::rtos::delay(1000);
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
     rx_voa.aval(0); // Shutdown RX-VOA

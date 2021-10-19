@@ -257,17 +257,12 @@ void ITLA::wait_wip(uint16_t timeout_secs) {
     }
 }
 void ITLA::reset(){
-    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    // itla_rst_n.state(app::vio::DIO::State::LOW);
-    // sys_hrc.wait_us(10000);
-    // itla_rst_n.state(app::vio::DIO::State::HIGH);
-    // sys_hrc.wait_us(10000);
-    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_MODSEL);
-    itla_rst_n.state(app::vio::DIO::State::LOW);
+    app::vio::DIO itla_oif_modsel(app::vio::DIO::ID::ITLA_OIF_MODSEL);
+    itla_oif_modsel.state(app::vio::DIO::State::LOW);
     sys_hrc.wait_us(10000);
-    itla_rst_n.state(app::vio::DIO::State::HIGH);
+    itla_oif_modsel.state(app::vio::DIO::State::HIGH);
     sys_hrc.wait_us(10000);
-    itla_rst_n.state(app::vio::DIO::State::LOW);
+    itla_oif_modsel.state(app::vio::DIO::State::LOW);
     sys_hrc.wait_us(10000);
 }
 void ITLA::change_channel(int channel, int grid) {
@@ -293,10 +288,7 @@ void ITLA::deInitialize() {
 }
 
 void ITLA::Initialize() {
-    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    // itla_rst_n.state(app::vio::DIO::State::HIGH);
-    // utils::rtos::delay(1000);
-    // TODO: RST// DELAY(1000)
+
     app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
     itla_dis.state(app::vio::DIO::State::LOW);
     utils::rtos::delay(100);
@@ -380,33 +372,10 @@ void ITLA::getCaseTemperatures() {
 
 #if HAS_ITLA_DOWNLOAD 
 
-void ITLA::power_up() {
-
-    mcu::gpio::Pin en_ps(mcu::gpio::ID::EN_PS);
-    en_ps.state(mcu::gpio::State::HIGH);
-    sys_hrc.delay(10);
-    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
-    sys_hrc.delay(100);
-    app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
-    itla_dis.state(app::vio::DIO::State::LOW);
-    sys_hrc.delay(10);
-    itla_dis.state(app::vio::DIO::State::HIGH);
-    sys_hrc.delay(10);
-}
-
-void ITLA::power_down() {
-    mcu::gpio::Pin en_ps(mcu::gpio::ID::EN_PS);
-    en_ps.state(mcu::gpio::State::LOW);
-    sys_hrc.delay(10);
-    app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    itla_rst_n.state(app::vio::DIO::State::LOW);// Turn off itla
-}
-
 bool ITLA::download_start() {
-    if (task_fsm.is_LowPwr()) {
-        power_up();
-    }
+    // if (task_fsm.is_LowPwr()) {
+    //     power_up();
+    // }
     sys_msa.DISABLE_POLLING(true); // stop poll to avoid reading itla
     sys_hrc.delay(200);
 
@@ -418,9 +387,9 @@ bool ITLA::download_start() {
     while (is_pending()) {
         sys_hrc.delay(200);
         if (++times > 10) {
-            if (task_fsm.is_LowPwr()) {
-                power_down();
-            }
+            // if (task_fsm.is_LowPwr()) {
+            //     power_down();
+            // }
             sys_msa.DISABLE_POLLING(false);
             return false;
         }
@@ -459,19 +428,19 @@ bool ITLA::download_complete() {
 #ifdef DEBUG
         utils::debug::printf("download_complete,ret=%x \n", res);
 #endif    
-        if (task_fsm.is_LowPwr()) {
-            power_down();
-        }
+        // if (task_fsm.is_LowPwr()) {
+        //     power_down();
+        // }
         sys_msa.DISABLE_POLLING(false);
         return false;
     }
     write(CMD_DLConfig, 0x0320); // Set INIT_RUN=1 and RUNV=3 (same as TYPE in step#2)
     sys_hrc.delay(500);
-    if (task_fsm.is_LowPwr()) {
-        power_down();
-    } else {
+    // if (task_fsm.is_LowPwr()) {
+    //     power_down();
+    // } else {
         write(oc::itla::ITLA::CMD_RESET_ENABLE, 8); // enable
-    }
+    // }
     sys_msa.DISABLE_POLLING(false);
     return true;
 }
@@ -497,15 +466,15 @@ uint8_t AsciiToHex(uint8_t cNum)
 }
 
 uint32_t ITLA::get_release() {
-    power_up();
+    // power_up();
     sys_msa.DISABLE_POLLING(true); // stop poll to avoid reading itla
     sys_hrc.delay(100);
     uint16_t byteslen = read(0x6) & 0xFFFF;
     uint8_t recv[50];
     if(byteslen > 50) {
-        if (task_fsm.is_LowPwr()) {
-            power_down();
-        }
+        // if (task_fsm.is_LowPwr()) {
+        //     power_down();
+        // }
         sys_msa.DISABLE_POLLING(false);
         return -1;
     } 
@@ -529,11 +498,50 @@ uint32_t ITLA::get_release() {
     // printf("\n");
     uint32_t ret = (fw_hex[0]<<20)|(fw_hex[1]<<16)|(fw_hex[3]<<12) | (fw_hex[4] << 8)|(fw_hex[6]<<4) | fw_hex[7];
     sys_hrc.delay(100);
-    if (task_fsm.is_LowPwr()) {
-        power_down();
-    }
+    // if (task_fsm.is_LowPwr()) {
+    //     power_down();
+    // }
     sys_msa.DISABLE_POLLING(false);
     return ret;
+}
+static const uint32_t BAUD_RATE_LIST[5] = {9600, 19200, 38400, 57600, 115200};
+
+bool ITLA::baud_rate(uint32_t baud) {
+    //check baud valid
+    if(_baud_rate == baud) return true;
+    uint8_t index;
+    for (index =0; index<5; index ++) {
+        if (BAUD_RATE_LIST[index] == baud) {
+            break;
+        }
+    }
+    if (index >= 5) return false; // 0x05 Undefined
+    //set baud
+    sys_msa.DISABLE_POLLING(true);
+    sys_hrc.delay(100);
+    uint32_t iocap_set = read(IOCap);
+    if(ITLA_RETURN_ERROR != iocap_set) {
+        if((iocap_set & 0xf) < index) return false; //max-available baud
+        iocap_set |= (index << 4);
+        write(IOCap, iocap_set);
+        sys_hrc.delay(100);
+        uart1.baud_rate(baud);
+        sys_hrc.delay(100);
+        //check
+        if(read(IOCap) == iocap_set){
+            _baud_rate = baud;
+            sys_msa.DISABLE_POLLING(false);
+            return true;
+        } else {
+            sys_msa.DISABLE_POLLING(false);
+            return false;
+        }
+    }
+
+}
+
+uint32_t ITLA::baud_rate() {
+    return _baud_rate;
 }
 
 } // namespace itla

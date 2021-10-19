@@ -72,6 +72,31 @@ Urt_SETUP_t gUrtSetup = {
     .txDmaEn = 0,
 };
 
+Urt_SETUP_t gUrtSetup_115200 = {
+    //--------- configuration ---------
+    // 9600-8-1
+    .baudrate = 115200,                       //9600
+    .bitLength = ENUM_UART_LCR_WLS_BITS8,   // 8 bits data
+    .stopBit = ENUM_UART_STOPBIT1,          //1 stop bit
+    .parityEn = 0,                          //no parity
+    .parityType = ENUM_UART_LCR_EPS_ODD,
+    .stickParityEn = 0,
+    .loopback = 0,
+    //----------- FIFO ------------
+    .fifoEn = 1,
+    .fifoIntTrigger = ENUM_UART_FCR_RFTRIG_BYTE1, ///* 1 Byte to Trig RX Interrupt */
+    .fifoDmaMode = 0,
+    //--------- Interrupt -----------
+    .rxBufFullIntEn = 0,
+    .txIntEn = 0,
+    .lineErrIntEn = 0,
+    .modemIntEn = 0,
+    //---------- Dma ------------
+    .rxDmaEn = 0,
+    .txDmaEn = 0,
+};
+
+
 UART::UART(ADI_UART_TypeDef *uart) : _uart{uart} {
     if (pADI_UART0 == _uart) {
         DioCfgPin(pADI_GPIO0, PIN4, P0_4_UART0_RX);
@@ -90,7 +115,8 @@ UART::UART(ADI_UART_TypeDef *uart) : _uart{uart} {
         DioPulPin(pADI_GPIO1, PIN1, 1);     //enable pull-up
         DioPulPin(pADI_GPIO1, PIN0, 1);
     }
-
+    _baud_rate = 9600;
+    gUrtSetup.baudrate = _baud_rate;
     UrtSetup(_uart, &gUrtSetup);
 
     // UrtCfg(_uart, 9600, 3, 0); // 3 for 8bits data, 0 = URT_STP1 -> 1 stop
@@ -101,6 +127,30 @@ UART::UART(ADI_UART_TypeDef *uart) : _uart{uart} {
     } else if (pADI_UART1 == _uart) {
         NVIC_EnableIRQ(UART1_IRQn);
     }
+}
+
+void UART::baud_rate(uint32_t baud) {
+    if(_baud_rate == baud) return;
+    
+    if (pADI_UART0 == _uart) {
+        NVIC_DisableIRQ(UART0_IRQn);
+    } else if (pADI_UART1 == _uart) {
+        NVIC_DisableIRQ(UART1_IRQn);
+    }   
+
+    _baud_rate = baud;
+    gUrtSetup.baudrate = _baud_rate;
+    UrtSetup(_uart, &gUrtSetup);   
+
+    if (pADI_UART0 == _uart) {
+        NVIC_EnableIRQ(UART0_IRQn);
+    } else if (pADI_UART1 == _uart) {
+        NVIC_EnableIRQ(UART1_IRQn);
+    } 
+}
+
+uint32_t UART::baud_rate() {
+    return _baud_rate;
 }
 
 int UART::write(const uint8_t *datap, size_t len) {

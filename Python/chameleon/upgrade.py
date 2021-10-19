@@ -104,18 +104,18 @@ class Upgrade:
         k2b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B1_ADDR, 2))
 
         k1b0_s, = struct.unpack('<I', self._imc.mem_read(Flash.K1B0_ADDR, 2))
-        # k2b0_s, = struct.unpack('<I', self._imc.mem_read(Flash.K2B0_ADDR, 2))
-        # k1b1_s, = struct.unpack('<I', self._imc.mem_read(Flash.K1B1_ADDR, 2))
-        # k2b1_s, = struct.unpack('<I', self._imc.mem_read(Flash.K2B1_ADDR, 2))
+        k2b0_s, = struct.unpack('<I', self._imc.mem_read(Flash.K2B0_ADDR, 2))
+        k1b1_s, = struct.unpack('<I', self._imc.mem_read(Flash.K1B1_ADDR, 2))
+        k2b1_s, = struct.unpack('<I', self._imc.mem_read(Flash.K2B1_ADDR, 2))
         results = {}
         results["k1b0_m"] = k1b0_m
         results["k2b0_m"] = k2b0_m
         results["k1b1_m"] = k1b1_m
         results["k2b1_m"] = k2b1_m
-        # results["k1b0_s"] = k1b0_s
-        # results["k2b0_s"] = k2b0_s
-        # results["k1b1_s"] = k1b1_s
-        # results["k2b1_s"] = k2b1_s
+        results["k1b0_s"] = k1b0_s
+        results["k2b0_s"] = k2b0_s
+        results["k1b1_s"] = k1b1_s
+        results["k2b1_s"] = k2b1_s
 
         return results
 

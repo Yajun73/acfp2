@@ -292,6 +292,32 @@ class ITLA:
         len = self._b.mdio_read(0x9c01)
         ret = "{:x}.{:x}.{:x}".format(self._b.mdio_read(0x9c02),self._b.mdio_read(0x9c03),self._b.mdio_read(0x9c04))
         return ret
+
+    @property
+    def baud_rate(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0xA) # sub cmd
+        self._b.mdio_write(0x9c01, 1) # payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass
+        len = self._b.mdio_read(0x9c01)
+        ret = self._b.mdio_read(0x9c02) | (self._b.mdio_read(0x9c03) << 16)
+        return ret
+
+    @baud_rate.setter
+    def baud_rate(self, baud):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0xA)
+        self._b.mdio_write(0x9c03, baud & 0xffff)
+        self._b.mdio_write(0x9c04, (baud >> 16) & 0xffff)
+        self._b.mdio_write(0x9c01, 3) # payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass
+
     # usage: itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-14.ray')
     def upgrade(self, data_file):
         bin_itla = bytearray()

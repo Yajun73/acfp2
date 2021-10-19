@@ -143,7 +143,7 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     .vb_k = -0.699257, //vb_x_k,vb_y_k
     .vb_b = 144.7417, //vb_x_b,vb_y_b
     //Temperature protect
-    .temp_protect_en = 0,
+    .temp_protect_en = 1,
     .max_dsp_junction_temp = 100,
     .max_laser_case_temp = 82,
     .max_module_case_temp = 77,
@@ -1715,12 +1715,6 @@ DDM::DDM() {
 
 }
 void DDM::initializeAll() {
-#if HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION  
-    sys_ddm.ddm_common_inram.temp_protect_en = 1;
-    sys_ddm.ddm_common_inram.max_dsp_junction_temp = 100;            
-    sys_ddm.ddm_common_inram.max_laser_case_temp = 82;            
-    sys_ddm.ddm_common_inram.max_module_case_temp = 77;            
-#endif
 
     uint8_t flag;
     s25fl064.read(  bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG, 
@@ -1767,14 +1761,7 @@ void DDM::initializeCommon() {
     utils::debug::printf("DDM::initialize Common\n");
 #endif
     load_cfg_common_to_mcu_ram();
-
-#if HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION  
-    sys_ddm.ddm_common_inram.temp_protect_en = 1;
-    sys_ddm.ddm_common_inram.max_dsp_junction_temp = 100;            
-    sys_ddm.ddm_common_inram.max_laser_case_temp = 82;            
-    sys_ddm.ddm_common_inram.max_module_case_temp = 77;            
-#endif
-    
+   
     tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
     rxLosEn = true;
     // sys_msa.internal_write_bit(0x90B7, 2, dsp_is_S02() ? 1 : 0);

@@ -126,6 +126,7 @@ class ITLA {
     static const uint8_t CMD_Module_Temperatures_R = 0x58; // case temperatures
     static const uint8_t CMD_AGE = 0x61;
     static const uint8_t CMD_FTFR = 0x4F; // max fine tune range
+    static const uint8_t IOCap = 0x0D;
 
     void deInitialize();
     void reset();
@@ -134,12 +135,12 @@ class ITLA {
         return read(oc::itla::ITLA::CMD_NOP) >> 8 & 0xff;
     }
 #if HAS_ITLA_DOWNLOAD
-    void power_up();
-    void power_down();
     bool download_start();
     bool download_block(uint8_t *str, int16_t byte_len);
     bool download_complete();
 #endif
+    bool baud_rate(uint32_t baud);
+    uint32_t baud_rate();
 
 #if ITLA_MUTEX_EN
     utils::rtos::mutex mutex_;
@@ -153,16 +154,12 @@ class ITLA {
     void mutex_acquire() {
 #if ITLA_MUTEX_EN
         mutex_.acquire(osWaitForever);
-#else
-        utils::rtos::kernel::lock();
 #endif
     }
 
     void mutex_release() {
 #if ITLA_MUTEX_EN
         mutex_.release();
-#else
-        utils::rtos::kernel::unlock();
 #endif
     }
     uint32_t send_and_recv();
@@ -171,6 +168,7 @@ class ITLA {
     uint8_t response_[4];
 
     bool _ITLA_FW_START;
+    uint32_t _baud_rate; 
 };
 
 

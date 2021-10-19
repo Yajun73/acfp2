@@ -1529,6 +1529,19 @@ int DDB::laser() {
         _regs[4] = (fw_ver >> 0) & 0x00ff;
         _regs[1] = 3;
     } break;  
+    case 0xA: { // ITLA baud_rate
+        if(1==_regs[1]) /*read*/{
+            _regs[2] = itla.baud_rate() &0xffff;
+            _regs[3] = itla.baud_rate() >>16;
+            _regs[1] = 2;
+        } else if (3==_regs[1]) /*write*/{
+            uint32_t baud_set =  _regs[2] | (_regs[3] << 16);
+            if (itla.baud_rate(baud_set)) {
+                _regs[1]= 0;
+            }
+        }
+
+    } break; 
     default: {
         _regs[1] = 0;
     } break;

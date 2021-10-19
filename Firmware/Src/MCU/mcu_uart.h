@@ -59,6 +59,8 @@ class UART {
     int write(const uint8_t *datap, size_t len);
     int read(uint8_t *datap, size_t len);
     void isr();
+    void baud_rate(uint32_t baud);
+    uint32_t baud_rate();
     // void irq_en();
 
    private:
@@ -71,6 +73,7 @@ class UART {
     int _rxi;
     int _state;
     bool timeOutEnable = true;
+    uint32_t _baud_rate; 
 };
 
 
