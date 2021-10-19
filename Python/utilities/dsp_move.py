@@ -243,10 +243,10 @@ if __name__ == '__main__':
         target_revision = int(arguments.dsprevision, 16)
         print("dsp target_revision = ", hex(target_revision))
                 
-        # generate DSP merged file, include 256 bytes header: len(exclude header) + crc32(exclude header) +  248 * 0 
+        # generate DSP merged file, include: 256 bytes header +  dsp binary(N*256bytes, padding 0)
         print(' \n' + arguments.merge + '\n')
         epoch = time.time()
-        # dsp binary: N*256bytes, padding 0        
+        # dsp binary: N*256bytes, padding 0
         with open(arguments.merge, 'rb') as f:
             dsp_str = f.read()
             print('origin Size={} bytes \n'.format(len(dsp_str)))
@@ -257,7 +257,7 @@ if __name__ == '__main__':
             tail_padding = b'\x00' * (256 - tail_len)
             dsp_str = dsp_str + tail_padding
             print('Can not div 256 and adjust its len,', dsp_len, 256 - tail_len, len(dsp_str), '\n')            
-        # dsp-bin Header: 256bytes, padding 0        
+        # dsp-bin Header: 256bytes, padding 0
         crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, dsp_str, len(dsp_str))   
         print('len=0x{:x}, crc32=0x{:x}'.format(len(dsp_str), crc32))     
         stream = bytearray()

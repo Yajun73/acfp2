@@ -4698,16 +4698,7 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             uint8_t image_A_build = utils::version::image_A_version() >> 8 & 0xff;
             uint8_t image_B_build = utils::version::image_B_version() >> 8 & 0xff;
             return (image_B_build << 8 | image_A_build);
-        } else if (0xD804 == addr) {
-            return utils::version::image_A_version() >> 16;
-        } else if (0xD805 == addr) {
-            return utils::version::image_A_version() & 0xffff;
-        } else if (0xD806 == addr) {
-            return utils::version::image_B_version() >> 16;
-        } else if (0xD807 == addr) {
-            return utils::version::image_B_version() & 0xffff;
-        }
-       
+        }       
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;
@@ -4730,6 +4721,15 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
+        if (0xD804 == addr) {
+            return utils::version::image_A_version() >> 16;
+        } else if (0xD805 == addr) {
+            return utils::version::image_A_version() & 0xffff;
+        } else if (0xD806 == addr) {
+            return utils::version::image_B_version() >> 16;
+        } else if (0xD807 == addr) {
+            return utils::version::image_B_version() & 0xffff;
+        }
         ret = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         break;
     }
