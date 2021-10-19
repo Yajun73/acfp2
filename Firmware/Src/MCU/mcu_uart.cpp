@@ -72,31 +72,6 @@ Urt_SETUP_t gUrtSetup = {
     .txDmaEn = 0,
 };
 
-Urt_SETUP_t gUrtSetup_115200 = {
-    //--------- configuration ---------
-    // 9600-8-1
-    .baudrate = 115200,                       //9600
-    .bitLength = ENUM_UART_LCR_WLS_BITS8,   // 8 bits data
-    .stopBit = ENUM_UART_STOPBIT1,          //1 stop bit
-    .parityEn = 0,                          //no parity
-    .parityType = ENUM_UART_LCR_EPS_ODD,
-    .stickParityEn = 0,
-    .loopback = 0,
-    //----------- FIFO ------------
-    .fifoEn = 1,
-    .fifoIntTrigger = ENUM_UART_FCR_RFTRIG_BYTE1, ///* 1 Byte to Trig RX Interrupt */
-    .fifoDmaMode = 0,
-    //--------- Interrupt -----------
-    .rxBufFullIntEn = 0,
-    .txIntEn = 0,
-    .lineErrIntEn = 0,
-    .modemIntEn = 0,
-    //---------- Dma ------------
-    .rxDmaEn = 0,
-    .txDmaEn = 0,
-};
-
-
 UART::UART(ADI_UART_TypeDef *uart) : _uart{uart} {
     if (pADI_UART0 == _uart) {
         DioCfgPin(pADI_GPIO0, PIN4, P0_4_UART0_RX);

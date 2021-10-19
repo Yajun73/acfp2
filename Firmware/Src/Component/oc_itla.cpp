@@ -66,7 +66,9 @@ const osMutexAttr_t ITLA_MUTEX_ATTR = {
     0U                                     // size for control block
 };
 
-ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart}, mutex_{&ITLA_MUTEX_ATTR} {}
+ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart}, mutex_{&ITLA_MUTEX_ATTR} {
+    _baud_rate = 9600;
+}
 #else
 ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart} {}
 #endif
@@ -373,11 +375,10 @@ void ITLA::getCaseTemperatures() {
 #if HAS_ITLA_DOWNLOAD 
 
 bool ITLA::download_start() {
-    // if (task_fsm.is_LowPwr()) {
-    //     power_up();
-    // }
+   
     sys_msa.DISABLE_POLLING(true); // stop poll to avoid reading itla
     sys_hrc.delay(200);
+    baud_rate(115200);  //high baud-rate
 
     write(CMD_DLConfig, 2); // abort current operation
     sys_hrc.delay(5);
@@ -387,9 +388,6 @@ bool ITLA::download_start() {
     while (is_pending()) {
         sys_hrc.delay(200);
         if (++times > 10) {
-            // if (task_fsm.is_LowPwr()) {
-            //     power_down();
-            // }
             sys_msa.DISABLE_POLLING(false);
             return false;
         }
@@ -428,19 +426,15 @@ bool ITLA::download_complete() {
 #ifdef DEBUG
         utils::debug::printf("download_complete,ret=%x \n", res);
 #endif    
-        // if (task_fsm.is_LowPwr()) {
-        //     power_down();
-        // }
         sys_msa.DISABLE_POLLING(false);
         return false;
     }
     write(CMD_DLConfig, 0x0320); // Set INIT_RUN=1 and RUNV=3 (same as TYPE in step#2)
     sys_hrc.delay(500);
-    // if (task_fsm.is_LowPwr()) {
-    //     power_down();
-    // } else {
-        write(oc::itla::ITLA::CMD_RESET_ENABLE, 8); // enable
-    // }
+    baud_rate(9600);
+
+    write(oc::itla::ITLA::CMD_RESET_ENABLE, 8); // reset to 9600 
+
     sys_msa.DISABLE_POLLING(false);
     return true;
 }
@@ -486,7 +480,7 @@ uint32_t ITLA::get_release() {
         }  
         i += 2;
     }
-    char *p1 = strstr((const char*)recv,"FW");
+    char *p1 = strstr((const char*)recv,"FW");  //PV 2.0.0:HW 3.0.2:FW 10.03.14:AS C1:OT 1.0.0
     uint8_t fw_hex[10];
     // printf("%s\n", recv);
     // *(p1+11) = '\0';
@@ -502,7 +496,7 @@ uint32_t ITLA::get_release() {
     //     power_down();
     // }
     sys_msa.DISABLE_POLLING(false);
-    return ret;
+    return ret;/*version format: 0x00100314, 10.3.14*/
 }
 static const uint32_t BAUD_RATE_LIST[5] = {9600, 19200, 38400, 57600, 115200};
 
@@ -519,16 +513,17 @@ bool ITLA::baud_rate(uint32_t baud) {
     //set baud
     sys_msa.DISABLE_POLLING(true);
     sys_hrc.delay(100);
-    uint32_t iocap_set = read(IOCap);
+    uint16_t iocap_set = read(IOCap) & 0xffff;
     if(ITLA_RETURN_ERROR != iocap_set) {
         if((iocap_set & 0xf) < index) return false; //max-available baud
+        if (((iocap_set >>4) & 0xf) == index) return true;  //same
         iocap_set |= (index << 4);
         write(IOCap, iocap_set);
         sys_hrc.delay(100);
         uart1.baud_rate(baud);
         sys_hrc.delay(100);
         //check
-        if(read(IOCap) == iocap_set){
+        if((read(IOCap) & 0xffff) == iocap_set){
             _baud_rate = baud;
             sys_msa.DISABLE_POLLING(false);
             return true;
@@ -541,6 +536,11 @@ bool ITLA::baud_rate(uint32_t baud) {
 }
 
 uint32_t ITLA::baud_rate() {
+    uint32_t iocap_set = read(IOCap);
+    uint8_t idx = (iocap_set >> 4) & 0xf;
+    if(idx < 5) {
+        _baud_rate = BAUD_RATE_LIST[idx];
+    }
     return _baud_rate;
 }
 

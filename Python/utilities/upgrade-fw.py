@@ -23,8 +23,8 @@ python upgrade-fw.py --clearcfg -p COM3
 
 python upgrade-fw.py --eraseimageb -p COM3
 
-
-
+itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-2.ray')
+python upgrade-fw.py --itla ../../Release/itla_fw/ECL_nITLA_V10.03-2.ray -p COM3
 
 '''
 import sys
@@ -311,6 +311,11 @@ if __name__ == '__main__':
                         action='store_true',
                         default = False,
                         help='Erase Image B')
+    parser.add_argument('-itla',
+                        '--itla',
+                        action='store',
+                        default = False,
+                        help='download ITLA Firmware')
 
 
     arguments = parser.parse_args()
@@ -725,4 +730,14 @@ if __name__ == '__main__':
         flash.erase_sector(Flash.MSA_UPGRADE_FLAGS_ADDR // Flash.SECTOR_SIZE) # 0x309
         print(flash.read(Flash.MSA_UPGRADE_FLAGS_ADDR, 0x10))
         print("Clear image state OK")
+        sys.exit(0)
+
+    if arguments.itla:
+        from chameleon.itla import ITLA
+
+        print('------- download ITLA Firmware -------')
+        print(arguments.itla)
+        itla = ITLA(broker)
+        itla.upgrade(arguments.itla)
+        print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)

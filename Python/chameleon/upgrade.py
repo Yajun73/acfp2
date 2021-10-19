@@ -248,12 +248,10 @@ class Upgrade:
                 sendlen = int(blockSize / 2)
                 # High speed
                 self._b.mdio_sw(0xbc01, data)
-                # print("0xbc01:{:#x},{:#x}".format(data[0],data[1]))
                 # slow speed
                 # for i in range(0, sendlen):
                 #     # big order, MSA standard
                 #     self._b.mdio_write_nowait(0xbc01 + i, (data[2 * i] << 8) | data[2 * i + 1])
-                #     # print("addr:{:#x},val:{:#x}".format(0xbc01 + i, (data[2 * i] << 8) | data[2 * i + 1]))
                 stream = []
                 stream = data
                 crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))

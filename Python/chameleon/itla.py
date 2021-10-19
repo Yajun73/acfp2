@@ -2,6 +2,7 @@ from .broker import Broker
 from .dpin import DPin
 import ctypes
 import time
+from .crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE
 
 class ITLA:
     CMD_WIP = 0x0
@@ -257,20 +258,30 @@ class ITLA:
         while self._b.ddb_cip():
             pass
 
-    def download_block(self, data):
+    def download_block(self, data): # len should be double
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x07)
         length = int(len(data) / 2)
-        for i in range(length):
-            self._b.mdio_write(0x9c03 + i, (data[2*i + 1] << 8) | data[2*i])
-        if len(data) % 2:
-            self._b.mdio_write(0x9c03 + length,  data[2*length])
-            length += 1
-        self._b.mdio_write(0x9c01, length + 1)
-        self._b.mdio_write(0x9c00, 0x0f06)
+        # High speed
+        self._b.mdio_sw(0x9c03, data)  # send in big order
+        # slow speed
+        # for i in range(length):
+        #     # big order, MSA standard
+        #     self._b.mdio_write_nowait(0x9c03 + i, (data[2 * i] << 8) | data[2 * i + 1]) #big order
+
+        stream = []
+        stream = data
+        crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
+        self._b.mdio_write_nowait(0x9c03 + length, crc32 >> 16)  # big-endian
+        self._b.mdio_write_nowait(0x9c03 + length + 1, crc32 & 0xffff)  # big-endian
+
+        self._b.mdio_write(0x9c01, length + 3)
+        self._b.mdio_write(0x9c00, 0x0f09)
         while self._b.ddb_cip():
             pass
+        ret = self._b.mdio_read(0x9c01)
+        return ret
 
     def download_complete(self):
         while not self._b.ddb_idle():
@@ -280,6 +291,7 @@ class ITLA:
         self._b.mdio_write(0x9c00, 0x0f09)
         while self._b.ddb_cip():
             pass
+
 
     def get_release(self):
         while not self._b.ddb_idle():
@@ -318,30 +330,39 @@ class ITLA:
         while self._b.ddb_cip():
             pass
 
-    # usage: itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-14.ray')
+    # usage: itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-2.ray')
     def upgrade(self, data_file):
         bin_itla = bytearray()
+        self.baud_rate = 115200
+        print("baud_rate:{}".format(self.baud_rate))
+        timeStartTick = time.time()
         with open(data_file, 'rb') as fs:
             bin = fs.read()
             bin_itla.extend(bin)
             byte_left = len(bin) % 2  # pad to double-byte
             if byte_left:
                 bin_itla.extend(b'\xff')
-        self.download_start()
-        time.sleep(1)
-        len_data = len(bin_itla)
-        block_size = 0x100  # test
-        i = 0
-        while len_data > block_size:  # 768 =3*self.PAGE_SIZE
-            data_send = bin_itla[block_size*i : block_size*(i+1)]
-            self.download_block(data_send)
-            len_data -= block_size
-            print("\rUpgrade itla data block({}/{})... ".format(i, len(bin_itla)//block_size), end='', flush=True)
-            i += 1
-        if len_data > 0:
-            data_send = bin_itla[block_size * i: block_size * i + len_data]
-            self.download_block(data_send)
-            print("Upgrade itla data  complete")
+            self.download_start()
+            time.sleep(1)
+            len_data = len(bin_itla)
+            block_size = 0x100  # test
+            i = 0
+            while len_data > block_size:  # 768 =3*self.PAGE_SIZE
+                data_send = bin_itla[block_size*i : block_size*(i+1)]
+                while 0!=self.download_block(data_send):
+                    print("block err ,retry..")
+                    time.sleep(1)
+                len_data -= block_size
+                print("\rUpgrade itla data block({}/{})... ".format(i, len(bin_itla)//block_size), end='', flush=True)
+                i += 1
+            if len_data > 0:
+                data_send = bin_itla[block_size * i: block_size * i + len_data]
+                while 0 != self.download_block(data_send):
+                    print("block err ,retry..")
+                    time.sleep(1)
+                print("\rUpgrade itla data block({}/{})... ".format(i, len(bin_itla)//block_size))
+                # print("Upgrade itla data  complete")
+            print("Download done, time: {:.1f}s".format(time.time() - timeStartTick))
+            self.download_complete()
 
-        self.download_complete()
-        print("Itla upgrade complete, release = {}".format(self.get_release()))
+            print("Itla upgrade complete, release = {}".format(self.get_release()))

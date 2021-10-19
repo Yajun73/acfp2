@@ -867,7 +867,7 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
             }
             if (lpbk_enable_flag != 0xf) { // reload the amplitude for it perhaps be changed when loopback is disabled, it is a DSP bug.
                 for (uint8_t lane = 0; lane < 4; lane++) {
-                    dsp_canopus.SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte);
+                    dsp_canopus.SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte); //mode
                     utils::rtos::delay(DSP_DELAY_MS);
                 }
             }
@@ -876,7 +876,7 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
                     dsp_canopus.SetLineIngressSkew(0, 0);
                     dsp_canopus.SetLineIngressSkew(1, 0);
                     for (uint8_t lane = 0; lane < 4; lane++) {
-                        dsp_canopus.SetLineEgressHighSrLaneSkew(lane, 0);
+                        dsp_canopus.SetLineEgressHighSrLaneSkew(lane, 0); //mode, highsr: 0-2, low:345
                         utils::rtos::delay(DSP_DELAY_MS);
                     }
                 } else {

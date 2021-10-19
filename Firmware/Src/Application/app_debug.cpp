@@ -1506,12 +1506,29 @@ int DDB::laser() {
     } break;
     case 7: { // ITLA upgrade download_block
         #if HAS_ITLA_DOWNLOAD
-        size_t len = _regs[1] - 1;
+        //1.check crc
+        size_t len = _regs[1] - 3;
+        if(len > 128) {
+            _regs[1] = -1;
+            return -1;
+        }
+        uint32_t crc_origin = (_regs[3+len] << 16)| _regs[3+len+1]; //big-endian
+        uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
+        crc_accum = Crc32_16bit(crc_accum, &_regs[3], len);  //buck data block crc check(big-endian)
+        if(crc_origin != crc_accum) {
+            _regs[1] = -1;
+            return -1;
+        }
+        //2.swap big-endian to little-endian
+        sys_ddbg.swap_big_endian_to_little(3, len); 
+        //3.download_block
         if (!itla.download_block((uint8_t *)&_regs[3], len * 2)) {
+            _regs[1] = -1;
             return -1;
         }
         #endif
         _regs[1] = 0;
+
     } break;  
     case 8: { // ITLA upgrade complete
         #if HAS_ITLA_DOWNLOAD
@@ -1535,7 +1552,7 @@ int DDB::laser() {
             _regs[3] = itla.baud_rate() >>16;
             _regs[1] = 2;
         } else if (3==_regs[1]) /*write*/{
-            uint32_t baud_set =  _regs[2] | (_regs[3] << 16);
+            uint32_t baud_set =  _regs[3] | (_regs[4] << 16);
             if (itla.baud_rate(baud_set)) {
                 _regs[1]= 0;
             }
