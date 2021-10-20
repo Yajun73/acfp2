@@ -268,15 +268,15 @@ class Flash:
         while not self._b.ddb_idle():
             pass
         
-        run_ver = Version(self._b)        
-        print('running FW version = {}\n'.format(hex(run_ver.val['A_image'])))   
-        if run_ver.val['A_image'] < 0x20b00:        
-            self._b.mdio_write(0x9c02, 0x0d)
-            self._b.mdio_write(0x9c01, 1)        
-        else:
-            self._b.mdio_write(0x9c02, 0x0d)
-            self._b.mdio_write(0x9c03, image)
-            self._b.mdio_write(0x9c01, 2)   
+        # run_ver = Version(self._b)        
+        # print('running FW version = {}\n'.format(hex(run_ver.val['A_image'])))   
+        # if run_ver.val['A_image'] < 0x20b00:        
+        #     self._b.mdio_write(0x9c02, 0x0d)
+        #     self._b.mdio_write(0x9c01, 1)        
+        # else:
+        self._b.mdio_write(0x9c02, 0x0d)
+        self._b.mdio_write(0x9c03, image)
+        self._b.mdio_write(0x9c01, 2)   
              
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():

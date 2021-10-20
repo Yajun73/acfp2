@@ -148,8 +148,8 @@ if __name__ == '__main__':
         address = 0x10000 # Host board store DSP area start
         mcu_f_addr = START_SECTOR * Flash.SECTOR_SIZE
         remaining = size        
-        has_dcpy_v = (broker.get_host_fw_version() >= 0x2000c and ver.val['A_image'] >= 0x20b00) # 0x2000c -> 2.0.12
-
+        # has_dcpy_v = (broker.get_host_fw_version() >= 0x2000c and ver.val['A_image'] >= 0x20b00) # 0x2000c -> 2.0.12
+        has_dcpy_v = broker.get_host_fw_version() >= 0x2000c
         if not has_dcpy_v:
             print("Not support *dcpy_v, suggest to update host FW to 2.0.12+")
             time.sleep(1)
