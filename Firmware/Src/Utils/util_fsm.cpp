@@ -219,8 +219,8 @@ void State_LowPower::enter(void) {
     // app::msa::MSA::internal_write_uint64(0x9001, ~ver, pdLITTLE_ENDIAN); // refresh abc main mcu image AB version, 0x9001/0x9002(A), 0x9003/0x9004(B)
     app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  
 #endif
-    // clear bit3-5, the success flag of ITLA, ABC, APC
-    sys_msa.internal_bits_write(0x9008, 0b111 << 3, 0);
+    // clear bit1-5, the success flag of DSP_FW, DSP_BringUP, ITLA, ABC, APC
+    sys_msa.internal_bits_write(0x9008, 0b11111 << 1, 0);
     app::msa::MSA::internal_write_bit(0x9009, 1, 0);
     task_fsm.point(97);
     // imc_abc.pid_initialize();

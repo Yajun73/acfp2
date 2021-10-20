@@ -346,7 +346,10 @@ void Canopus_DSP::dsp_bring_up() {
     avs_init();
 
     app::msa::init_900C();
-    app::msa::init_901A();
+    app::msa::init_9017_901A_via_dsp();
+    // API available flag
+    sys_ddm.set_host_lane_use_flag();
+    sys_ddm.get_PM_Framer_flag(); 
 
     ControlTask(26, 1);
     ControlTask(27, 1);
@@ -496,10 +499,9 @@ uint8_t Canopus_DSP::step_config_dsp() {
         protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
     }
     // PCS_MODE
-    // CDRANGE
-    if(1 == sys_ddm.ddm_other_inram.ltx_osr) {
-        uint8_t lane;
-        for (lane = 0; lane < 4; lane++) {
+
+    if(1 == sys_ddm.ddm_other_inram.ltx_osr) /*HighSr*/{
+        for (uint8_t lane = 0; lane < 4; lane++) {
             SetLineEgressHighSrPulseShaping(lane, sys_ddm.ddm_other_inram.roll_off_factor, sys_ddm.ddm_other_inram.pulse_shaping_filter);
 
             SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte);
@@ -516,13 +518,12 @@ uint8_t Canopus_DSP::step_config_dsp() {
                                         sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[5],
                                         sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[6]);
         }
-    } else {
-        uint8_t lane;
+    } else /*LowSr*/{
         int16_t coefs[7];
         for (int i = 0; i<7; i++) {
             coefs[i] = sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[i] & 0x1ff;
         } 
-        for (lane = 0; lane < 4; lane++) {
+        for (uint8_t lane = 0; lane < 4; lane++) {
             SetLineEgressLowSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
             SetLineEgressLowSrFilterCoefficients(lane, coefs);
             SetLineEgressLowSrLaneAttenuation(lane, sys_ddm.ddm_other_inram.lane_amp_atte);
@@ -535,12 +536,13 @@ uint8_t Canopus_DSP::step_config_dsp() {
     SetHostIngressLanePolarity(sys_ddm.ddm_other_inram.host_ingress_lane_polarity);
     SetHostEgressLanePolarity(sys_ddm.ddm_other_inram.host_engress_lane_polarity);
 
-#if 0
-    SetLineIngressFleCdRangeWrapper();
-#endif
+    // CDRANGE
+    SetLineIngressFleCdRange(sys_ddm.min_cd, sys_ddm.max_cd);
+
     for (uint8_t lane = 0; lane < 8; lane++) {
         SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye, sys_ddm.high_eye);
     }
+
     SetLineIngressAgcConfigWrapper();
 
     SetLineEgressLanePolarity(0,1);

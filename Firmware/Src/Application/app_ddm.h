@@ -274,6 +274,8 @@ class DDM {
     uint8_t host_ingress_dual_use_flag[4];  //0: not used ,1: used
     uint8_t host_egress_dual_use_flag[4];   //0: not used ,1: used
     float rx_voa_turnon_vol;                //ddm_other_inram.rxvoa_vol[6]
+    int32_t min_cd;
+    int32_t max_cd;
     
     /*global params*/
     uint8_t avs_step = 5; // 5mv, avs_ratio in other_params

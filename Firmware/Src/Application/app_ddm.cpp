@@ -1800,19 +1800,8 @@ void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
         ddm_other_inram.htx_mapping[2] = 2;
         ddm_other_inram.htx_mapping[3] = 3;
     }
-#if 0
-    // check line_mapping(by signal_type)
-    for (int i = 0; i < 4; i++) {
-        if (ddm_other_inram.signal_type[i]) {
-            if (ddm_other_inram.signal_type[i] == CANOPUS_IPHI_SIGNAL_TYPE_ST_OTL) {
-                ddm_other_inram.line_mapping[i] = CANOPUS_IPHI_LINE_MAPPING_GMP_CP;
-            } else if (ddm_other_inram.signal_type[i] == CANOPUS_IPHI_SIGNAL_TYPE_ST_FLEXO) {
-                ddm_other_inram.line_mapping[i] = CANOPUS_IPHI_LINE_MAPPING_GMP_P;
-            } 
-        }
-    }
-#endif
-    
+
+    //check host_ingress_lane_polarity 
     if (0xffff == ddm_other_inram.host_ingress_lane_polarity){
         ddm_other_inram.host_ingress_lane_polarity = 0x99;
     }
@@ -1821,7 +1810,7 @@ void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
     if(is_above_200G()) {
         ddm_other_inram.host_modulation = 0;   //only pam4
     } 
-
+    //low_eye, high_eye, host_ingress_filter_coefficients
     if(CANOPUS_IPHI_HOST_MODULATION_HM_NRZ == ddm_other_inram.host_modulation){
         low_eye = ddm_common_inram.nrz_low_eye;
         high_eye = ddm_common_inram.nrz_high_eye;
@@ -1831,22 +1820,24 @@ void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
         high_eye = ddm_common_inram.pam4_high_eye;
         memcpy(host_ingress_filter_coefficients, ddm_common_inram.pam4_host_ingress_filter_coefficients, sizeof(host_ingress_filter_coefficients));
     }
-
-    if (ddm_other_inram.tecTargetTemp < 0.01f || ddm_other_inram.tecTargetTemp > 60)
+    //tecTargetTemp
+    if (ddm_other_inram.tecTargetTemp < 0.01f || ddm_other_inram.tecTargetTemp > 60) {
         ddm_other_inram.tecTargetTemp = (float)52.0f;
+    }
+    //  cdm Gain 
     for (int i=0; i<4; i++){
         if(0xffff == ddm_other_inram.Gain[i]){
             ddm_other_inram.Gain[i] = 128;
         }
     }
-    
+    //cdm default_ph_dac
     ddm_other_inram.default_ph_xi_dac = ddm_other_inram.default_ph_xi_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xi_dac;
     ddm_other_inram.default_ph_xq_dac = ddm_other_inram.default_ph_xq_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xq_dac;
     ddm_other_inram.default_ph_xp_dac = ddm_other_inram.default_ph_xp_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xp_dac;
     ddm_other_inram.default_ph_yi_dac = ddm_other_inram.default_ph_yi_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yi_dac;
     ddm_other_inram.default_ph_yq_dac = ddm_other_inram.default_ph_yq_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yq_dac;
     ddm_other_inram.default_ph_yp_dac = ddm_other_inram.default_ph_yp_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yp_dac;
-
+    // avs
     if (ddm_other_inram.avs_ratio == 0 || ddm_other_inram.avs_ratio >= 250) {
         ddm_other_inram.avs_ratio = ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ? 35 : 60;
     }
@@ -1867,14 +1858,19 @@ void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
         ddm_other_inram.mi_coeff_b_10 = 0.04;
     }
 #endif
+    //rx_voa
     rx_voa_turnon_vol = ddm_other_inram.rxvoa_vol[6] ==0xffffffff? 3.3f: ddm_other_inram.rxvoa_vol[6];
-    
+    //SetLineIngressLosConfig
     los_thres = 5;
-    itla_thz = 193.6f; // default itla freq
-    set_host_lane_use_flag();
+    // default itla freq
+    itla_thz = 193.6f; 
+    //txPowerTarget init, re-writen by 0xb410
     txPowerTarget = ddm_other_inram.TxPowerTargetDefault;
     app::msa::MSA::internal_write(0xb410, (int16_t)(txPowerTarget * 100));
+    // init config-regs
     loadRegisterFromConfig(overwrite_all, overwrite_900b); // place at the end
+    // API available flag
+    set_host_lane_use_flag();
     get_PM_Framer_flag();
 }
 
@@ -2030,6 +2026,8 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
         app::msa::init_9005();
         app::msa::init_9006();
         app::msa::init_9012();
+        //init 0x9017-0x901A, CD_RANGE
+        app::msa::init_9017_901A();
     }
 }
 #if 0

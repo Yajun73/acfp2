@@ -195,7 +195,8 @@ void init_900B();
 void init_900C();
 void init_9012();
 void init_900C();
-void init_901A();
+void init_9017_901A();
+void init_9017_901A_via_dsp();
 
 void restore_from_b410(int16_t);
 

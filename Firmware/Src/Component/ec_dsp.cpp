@@ -648,6 +648,7 @@ void DSP::dsp_power_down() {
     // sys_hrc.wait_us(10 * 1000);
 
     sys_msa.internal_write(0x9007, 0); // clear dsp ism lock status
+    sys_msa.internal_bits_write(0x9008, 0b11 << 1, 0); // clear bit 2-1
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
 
 }
