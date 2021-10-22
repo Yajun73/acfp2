@@ -397,7 +397,7 @@ void State_HighPowerUp::enter(void) {
 
     itla.wait_wip(30);
     task_fsm.point(170);
-    app::msa::MSA::internal_write_bit(0x9008, 3, 1);
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ItlaRdy, 1);
     app::msa::MSA::internal_write_bit(0x9009, 1, 1);
 
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
@@ -692,7 +692,7 @@ void State_HighPowerDown::enter(void) {
     sys_msa.internal_write(0x9007, 0);
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
     oc_cdm.drb.dval(75);
-    app::msa::MSA::internal_write_bit(0x9008, 4, 0);
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
     sys_msa.prgAlrm_process();
 

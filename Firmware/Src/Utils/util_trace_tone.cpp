@@ -80,12 +80,12 @@ void TraceTone::y(float delta) {
     _dac.dval(output);
     float diff = x() - target();
     if (fabs(diff) / target() < 0.05) {
-        sys_msa.internal_write_bit(0x90B7, 1, 1);
+        // sys_msa.internal_write_bit(0x90B7, 1, 1);
     }
     else {
-        sys_msa.internal_write_bit(0x90B7, 1, 0);
+        // sys_msa.internal_write_bit(0x90B7, 1, 0);
     }
-    sys_msa.internal_write_bits(0x9072, 0x3ff, output);     
+    // sys_msa.internal_write_bits(0x9072, 0x3ff, output);     
 }
 
 float TraceTone::y(void) {

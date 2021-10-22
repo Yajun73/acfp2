@@ -535,7 +535,8 @@ void FLASH::image_state_init(){
     // Normal initialization 
     running_flag_set();
     commit_flag_set();
-
+    mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A));    // Image A
+    mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B));      // Image B
 #ifdef MCU_MAIN
     app::msa::STATEVAL state_val;
     state_val.word = 0;

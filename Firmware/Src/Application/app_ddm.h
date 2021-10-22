@@ -307,6 +307,7 @@ class DDM {
     bool is_above_200G();
     bool is_Canopus_200G_Mode();
     bool is_Canopus_400G_Mode();
+    bool is_Canopus_400G_4X100GE();
     bool is_Ethernet_type();
     bool is_ZR_Mode();
     bool is_canopus();

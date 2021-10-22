@@ -35,12 +35,38 @@ class Upgrade:
     COMMAND_TIMEOUT = 120
     COMMAND_STATUS_TIMEOUT = 0xDEAD
     USTATE_LIST = ["INIT","SA1","SA2","SA3","SA4","SA5","SB1","SB2","SB3","SB4","SB5",]
+    Upgrade_Command_Status_LIST = ["Idle","Command completed successfully", "Command in progress","Command failed"]
+    Affecting_Status_LIST = ["Not Service Affecting", "Service Affecting"]
+    Image_Running_LIST = ["Image A", "Image B"]
+    IMAGE_A_STATUS_LIST = ["No Image", "Valid Image Present", "Image Present is Bad","Reserved"]
+    IMAGE_B_STATUS_LIST = ["No Image", "Valid Image Present", "Image Present is Bad", "Reserved"]
+    IMAGE_COMMITTED_LIST = ["Image A","Image B"]
+    UPGRADE_FAILURE_REASON_LIST =["No Error","CRC Image Error","Length Image Error","Flash Write Error","Bad Image Error","Other Error"]
 
     def __init__(self, broker):
         self._b = broker
         self._flash = Flash(broker)
         self._imc = IMC(broker)
         self._b.mdio_write_set_ready()
+
+    def get_b051_status(self):
+        v_b051 = self._b.mdio_read(0xb051)
+        cmd_status = (v_b051 >> 14)&0b11
+        affecting_status = (v_b051 >> 13)&0b1
+        img_running = (v_b051 >> 12)&0b1
+        img_A_status = (v_b051 >> 10)&0b11
+        img_B_status = (v_b051 >> 8) & 0b11
+        img_commited = (v_b051 >> 7) & 0b1
+        failure_reason = (v_b051 >> 0) & 0b1111111
+        print(" cmd_status:{}\n affecting_status:{}\n img_running:{}\n img_A_status:{}\n img_B_status:{}\n img_commited:{}\n failure_Reason:{}".format(
+            Upgrade.Upgrade_Command_Status_LIST[cmd_status],
+            Upgrade.Affecting_Status_LIST[affecting_status],
+            Upgrade.Image_Running_LIST[img_running],
+            Upgrade.IMAGE_A_STATUS_LIST[img_A_status],
+            Upgrade.IMAGE_B_STATUS_LIST[img_B_status],
+            Upgrade.IMAGE_COMMITTED_LIST[img_commited],
+            Upgrade.UPGRADE_FAILURE_REASON_LIST[failure_reason],
+        ))
 
     def get_max_upgrade_data_block_size(self):
         # return self.UPGRADE_BLOCK_SIZE 

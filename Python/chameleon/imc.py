@@ -336,3 +336,13 @@ class IMC:
             return
         self.regw(addr, val)
         return
+
+    def boot_slave(self):
+        slave_resetn = DPin(self._b, 'INNER_RST2')
+        slave_resetn.state = 0
+        time.sleep(1)
+        slave_resetn.state = 1
+        # time.sleep(0.01)
+        ret = self.regr_dld(8, 24)
+        print(ret)
+        self.regw_dld(0x07, b'\x0E\x06\x45\x00\x00\x00\x00\x00\xb5')

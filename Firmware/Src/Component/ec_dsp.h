@@ -164,6 +164,7 @@ void dsp_power_down();
 int dsp_state(void);
 void reset_state();
 void avs();
+static float avs_cycle = 1.0f;
 
 class DSP {
   public:

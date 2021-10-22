@@ -168,7 +168,7 @@ uint32_t ITLA::write(uint8_t regaddr, uint16_t regval) {
     mutex_acquire();
 
     if (regaddr == CMD_CHANNEL) {
-        app::msa::MSA::internal_write_bit(0x9008, 3, 0);
+        app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ItlaRdy, 0);
         app::msa::MSA::internal_write_bit(0x9009, 1, 0);
     }
 

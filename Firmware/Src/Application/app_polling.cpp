@@ -227,7 +227,7 @@ void icr_pi_ctrl_loop() {
     };
     for (uint8_t lane = 0; lane < 4; lane++) {
         float target_delta = pi[lane].aval() - icr_pi_target[lane];
-        if (fabs(target_delta) < 0.005f) {
+        if (fabs(target_delta) < 0.002f) { //0.005f
             continue;
         }
         float ga_aval = ga[lane].aval();
@@ -573,7 +573,6 @@ void check_alarm_laser_rx_bias_current_b() {
     uint16_t current_diode = uInt32Value & 0xffff; // unit: 0.1ma
     uint16_t current_diode_01ma = current_diode;
 
-    // sys_msa.internal_write(0x90c8, current_tec);
     sys_msa.internal_write(0X9049, current_tec);
     sys_msa.internal_write(0xB360, current_diode);
     sys_msa.internal_write(0xB370, current_diode);
@@ -737,6 +736,7 @@ void monitor_components_dsp() {
     }
 }
 
+
 #if 0
 void adjust_macom_cdm_drv_gain() {
     int16_t idx, diff, delta;
@@ -790,11 +790,11 @@ void faws_type_a_scan() {
     uint16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
     uint16_t uInt16Value;
 
-    app::vio::AIN pcb_bot_temp(app::vio::AIN::ID::PCB_TEMP_ADC);
-    sys_msa.internal_write(0x901B, pcb_bot_temp.aval() * 256);
+    // app::vio::AIN pcb_bot_temp(app::vio::AIN::ID::PCB_TEMP_ADC);
+    // sys_msa.internal_write(0x901B, pcb_bot_temp.aval() * 256);       //TODO: NEW REG
 
-    app::vio::AIN cdm_temp(app::vio::AIN::ID::MOD_THERM_ADC);
-    sys_msa.internal_write(0x901C, cdm_temp.aval() * 256);
+    // app::vio::AIN cdm_temp(app::vio::AIN::ID::MOD_THERM_ADC);
+    // sys_msa.internal_write(0x901C, cdm_temp.aval() * 256);       //TODO: NEW REG
 
     uInt16Value = (uint16_t)(sys_ddm.getDDMVcc() * 10000.0f); // unit: 0.1mv
 
@@ -878,7 +878,7 @@ void fill_b600() {
                     sys_msa.internal_write(0xB600 + lane, hostFaultStatus.word);
                     sys_msa.internal_write(0xB610 + lane, hostFaultLatch.word); // lacth reg
 
-                    sys_msa.internal_write(0x90C0 + lane, rsp->agc_gain);
+                    // sys_msa.internal_write(0x90C0 + lane, rsp->agc_gain);
                 }
             }
         }
@@ -1176,7 +1176,7 @@ uint16_t glb_alrm_summary() {
     }
 
     // SIOP alarm enable & latch
-    if (sys_msa.internal_read(0x90EA) & sys_msa.internal_read(0x9097)) {
+    if (sys_msa.ENABLE_SIOP_B018_ALRM() & sys_msa.internal_read(0x9097)) {
         b018val.bit.vendorSpecificFaws_RO = 1;
     }
 
@@ -1332,6 +1332,7 @@ void POLLING_SLOW::spin() {
         p.start();
 #endif
 
+#if 0
         if (!app::msa::MSA::DISABLE_MONITOR_COMPONENTS()&& en_abc_monitor) {
             // monitor_components_main();
             // monitor_components_abc();
@@ -1342,6 +1343,7 @@ void POLLING_SLOW::spin() {
             static uint64_t last_time_monitor_components_abc = 0;
             app::msa::call_every(&last_time_monitor_components_abc, 3.0f, monitor_components_abc);
         }
+#endif
 
         if (ec::dsp::dsp_is_ready() && task_fsm.is_txOffOrAbove()) { // dsp ready, faws type b&c
             static uint64_t last_time_getDSPTemperature = 0;
@@ -1379,7 +1381,8 @@ void POLLING_SLOW::spin() {
         }
 
         static uint64_t last_time_avs = 0;
-        app::msa::call_every(&last_time_avs, (sys_msa.internal_read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, ec::dsp::avs);
+        // app::msa::call_every(&last_time_avs, (sys_msa.internal_read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, ec::dsp::avs); //TODO: NEW-REG
+        app::msa::call_every(&last_time_avs, ec::dsp::avs_cycle, ec::dsp::avs);
 #if defined (DEBUG_RTOS) && 0     
         static uint64_t last_time_print_rtostask = 0;
         app::msa::call_every(&last_time_print_rtostask, 2.0f, app::debug::DDB::print_RtosTask_status);

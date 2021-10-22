@@ -83,7 +83,7 @@ from chameleon.log import Log
 from chameleon.eventlog import EventLog
 
 b = Broker()
-b.port='COM3'
+b.port='COM25'
 flash = Flash(b)
 upgrade = Upgrade(b)
 i2c1 = I2C1(b)

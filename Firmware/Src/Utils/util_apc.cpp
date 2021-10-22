@@ -69,7 +69,7 @@ void APC::active(bool state) {
     }
     _stage = COARSE_STAGE;
     period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
-    app::msa::MSA::internal_write_bit(0x9008, 5, 0);    
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);    
     app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);
     apc_soa.active(state);
     utils::PID::active(state);
@@ -111,7 +111,7 @@ void APC::y(float pid_out) {
             if (_stage_cnt >= 4) {
                 _stage = COARSE_STAGE;
                 period(COARSE_TUNE_PERIOD);
-                app::msa::MSA::internal_write_bit(0x9008, 5, 0);
+                app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);
                 _stage_cnt = 0;
                 #ifdef DEBUG
                 utils::debug::printf("APC COARSE_STAGE \n");
@@ -127,7 +127,7 @@ void APC::y(float pid_out) {
             if (_stage_cnt >= 4) {
                 _stage = FINE_STAGE;
                 period(FINE_TUNE_PERIOD);                
-                app::msa::MSA::internal_write_bit(0x9008, 5, 1);    
+                app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 1);    
                 _stage_cnt = 0;
                 #ifdef DEBUG
                 uint64_t current;
@@ -229,7 +229,7 @@ void APC_SOA::y(float pid_out) {
             if (_stage_cnt >= 4) {
                 _stage = COARSE_STAGE;
                 period(COARSE_TUNE_PERIOD);
-                // app::msa::MSA::internal_write_bit(0x9008, 5, 0);
+                // app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);
                 _stage_cnt = 0;
             } 
         } else {
@@ -255,7 +255,7 @@ void APC_SOA::y(float pid_out) {
             if (_stage_cnt >= 4) {
                 _stage = FINE_STAGE;
                 period(FINE_TUNE_PERIOD);                
-                // app::msa::MSA::internal_write_bit(0x9008, 5, 1);    
+                // app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 1);    
                 _stage_cnt = 0;
             }
         } else {

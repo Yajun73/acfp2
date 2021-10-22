@@ -396,7 +396,7 @@ void Canopus_DSP::dsp_bring_up() {
 
 #endif //end of QUICK-LOF
     state(9);
-    app::msa::MSA::internal_write_bit(0x9008, 2, 1);
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspBringUp, 1);
 }
   
 // just for 200G-16QAM-PS
@@ -446,16 +446,12 @@ uint8_t Canopus_DSP::step_start_dsp() {
         }
         
     }
-    app::msa::MSA::internal_write_bit(0x9008, 1, 1);
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspFwLoad, 1);
 }
 
 //state 6 -> 8
 uint8_t Canopus_DSP::step_config_dsp() {
     utils::rtos::delay(1);  
-
-    // if (is_hitless && sys_msa.internal_read(0x9020) == 0 && sys_msa.internal_read(0x9021) == 0 && sys_msa.internal_read(0x9022) == 0 && sys_msa.internal_read(0x9023) == 0) { // just avoid goto fault when upgrade from 2.d.39 to 2.d.3c which used 9014,9015,9020-9023
-    //     sys_ddm.loadRegisterFromConfig(true);
-    // }
 
     uint16_t regv;
 
@@ -499,6 +495,12 @@ uint8_t Canopus_DSP::step_config_dsp() {
         protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
     }
     // PCS_MODE
+    if(sys_ddm.is_Canopus_400G_4X100GE()) {
+        dsp_canopus.SetPcsMode(0, 3);
+        dsp_canopus.SetPcsMode(1, 3);
+        dsp_canopus.SetPcsMode(2, 3);
+        dsp_canopus.SetPcsMode(3, 3);
+    }
 
     if(1 == sys_ddm.ddm_other_inram.ltx_osr) /*HighSr*/{
         for (uint8_t lane = 0; lane < 4; lane++) {
@@ -553,6 +555,10 @@ uint8_t Canopus_DSP::step_config_dsp() {
     // app::msa::cb_B011_func(sys_msa.internal_read(0xB011), sys_msa.theB011ValOld);
     // app::msa::cb_B012_func(sys_msa.internal_read(0xB012), sys_msa.theB012ValOld);
     // app::msa::cb_B014_func(sys_msa.internal_read(0xB014), sys_msa.theB014ValOld);
+    app::msa::cb_9013_func(sys_msa.internal_read(0x9013), sys_msa.the9013ValOld);
+    app::msa::cb_9014_func(sys_msa.internal_read(0x9014), sys_msa.the9014ValOld);
+    // app::msa::cb_9015_func(sys_msa.internal_read(0x9015), sys_msa.the9015ValOld);
+    app::msa::cb_9016_func(sys_msa.internal_read(0x9016), sys_msa.the9016ValOld);
 
     state(8);
     return 0;
@@ -563,7 +569,8 @@ bool Canopus_DSP::avs_query_finished = true;
 
 void Canopus_DSP::avs_init() {
     avs_query_finished = true;
-    sys_msa.internal_write_bit(0x901E, 1, 0);
+    avs_cycle = 1.0f;
+    // sys_msa.internal_write_bit(0x901E, 1, 0); // //TODO: NEW-REG
 }
 
 void Canopus_DSP::avs() {
@@ -591,7 +598,8 @@ void Canopus_DSP::avs() {
 #ifdef DEBUG
             utils::debug::printf("good \n");
 #endif
-            sys_msa.internal_write_bit(0x901E, 1, 1);
+            // sys_msa.internal_write_bit(0x901E, 1, 1); //TODO: NEW-REG, NEW -CYCLE
+            avs_cycle = 2.0f;
             break;
         case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
 #ifdef DEBUG
@@ -1263,7 +1271,7 @@ canopus::IPHI_GetPcsMode_rsp_t* Canopus_DSP::GetPcsMode(uint8_t channel){
     return (canopus::IPHI_GetPcsMode_rsp_t *)&rsp_;    
 }
 
-#if HAS_OTUC1
+
 bool Canopus_DSP::SetFlexoGroupConfig(uint8_t *channel_sync) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
@@ -1291,7 +1299,7 @@ void Canopus_DSP::SetFlexoGroupConfigWrapper(uint16_t regv) {
     channel_sync[3] =  regv >> 6 & 1; // frame A
     SetFlexoGroupConfig(channel_sync);
 }
-#endif
+
 
 bool Canopus_DSP::SetOtnMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal) {
     res_acquire(WAIT);

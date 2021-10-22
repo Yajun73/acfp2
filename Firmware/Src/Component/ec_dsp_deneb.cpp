@@ -394,7 +394,7 @@ void Deneb_DSP::dsp_bring_up() {
 
 #endif //end of QUICK-LOF
     state(9);
-    app::msa::MSA::internal_write_bit(0x9008, 2, 1);
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspBringUp, 1);
 }
   
 // just for 200G-16QAM-PS
@@ -444,7 +444,7 @@ uint8_t Deneb_DSP::step_start_dsp() {
         }
         
     }
-    app::msa::MSA::internal_write_bit(0x9008, 1, 1);
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspFwLoad, 1);
 }
 
 //state 6 -> 8
@@ -561,7 +561,8 @@ bool Deneb_DSP::avs_query_finished = true;
 
 void Deneb_DSP::avs_init() {
     avs_query_finished = true;
-    sys_msa.internal_write_bit(0x901E, 1, 0);
+    avs_cycle = 1.0f;
+    // sys_msa.internal_write_bit(0x901E, 1, 0); ////TODO: NEW-REG
 }
 
 void Deneb_DSP::avs() {
@@ -589,7 +590,8 @@ void Deneb_DSP::avs() {
 #ifdef DEBUG
             utils::debug::printf("good \n");
 #endif
-            sys_msa.internal_write_bit(0x901E, 1, 1);
+            // sys_msa.internal_write_bit(0x901E, 1, 1); //TODO: NEW-REG, NEW -CYCLE
+            avs_cycle = 2.0f;
             break;
         case DENEB_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
 #ifdef DEBUG
@@ -1258,7 +1260,7 @@ deneb::IPHI_GetPcsMode_rsp_t* Deneb_DSP::GetPcsMode(uint8_t channel){
     return (deneb::IPHI_GetPcsMode_rsp_t *)&rsp_;    
 }
 
-#if HAS_OTUC1
+
 bool Deneb_DSP::SetFlexoGroupConfig(uint8_t *channel_sync) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
@@ -1286,7 +1288,7 @@ void Deneb_DSP::SetFlexoGroupConfigWrapper(uint16_t regv) {
     channel_sync[3] =  regv >> 6 & 1; // frame A
     SetFlexoGroupConfig(channel_sync);
 }
-#endif
+
 
 bool Deneb_DSP::SetOtnMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal) {
     res_acquire(WAIT);

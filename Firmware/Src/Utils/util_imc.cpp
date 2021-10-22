@@ -607,7 +607,7 @@ loop:
 void IMC_ABC::service(uint16_t sta) {
     imc_master.mutex_acquire();
     // clear abc successful flag
-    app::msa::MSA::internal_write_bit(0x9008, 4, 0);
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
     app::msa::MSA::internal_write_bit(0xD802, 2, sta==0x3f ? 1 : 0);
     service_start_ticks = sta ? sys_hrc.current() : 0;
 loop:

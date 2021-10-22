@@ -13,7 +13,7 @@ namespace app {
 namespace msa {
 
 static constexpr uint16_t COMMON_API_ADDR = 0xBD00;
-static constexpr uint16_t RO_BLOCK_START_ADDR = 0x9300;
+// static constexpr uint16_t RO_BLOCK_START_ADDR = 0x9300;
 static constexpr uint16_t RW_BLOCK_START_ADDR = 0xBC00;
 
 typedef struct
@@ -29,7 +29,13 @@ typedef struct
 	uint64_t	accum_prbs_bit_count;
 	uint64_t	accum_prbs_error_count;
 } PM_PRBS;
-
+//Module Tx Turn Up State, 0x9008
+static constexpr uint8_t Bit_9008_RSVD0 = 0;            //RSVD
+static constexpr uint8_t Bit_9008_DspFwLoad = 1;        //DSP frimware load Procedure
+static constexpr uint8_t Bit_9008_DspBringUp = 2;       //DSP bring up Procedure
+static constexpr uint8_t Bit_9008_ItlaRdy = 3;          //Tx Laser Tuning Procedure
+static constexpr uint8_t Bit_9008_AbcLock = 4;          //Tx Modulator Automatic Bias Control (ABC)
+static constexpr uint8_t Bit_9008_ApcLock = 5;          //Tx Automatic Power Control (APC) Procedure
 //0xD801, old is 0x9016
 static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
 static constexpr uint8_t Bit_D801_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
@@ -46,7 +52,7 @@ static constexpr uint8_t Bit_D801_DisAvs = 11;          //DISABLE_AVS
 static constexpr uint8_t Bit_D801_DisPoll = 12;         //DISABLE_POLLING
 static constexpr uint8_t Bit_D801_DisCdReport = 13;     //DISABLE_CD_REPORT
 static constexpr uint8_t Bit_D801_DisCrcEn = 14;        //DISABLE_CRC_EN
-static constexpr uint8_t Bit_D801_RSVD15 = 15;      
+static constexpr uint8_t Bit_D801_Siop_B018_Alrm = 15;  //ENABLE_SIOP_B018_ALRM
 
 //0xB01E
 static constexpr uint8_t FAULT_CRC_CHECKSUM = 1;
@@ -141,9 +147,13 @@ bool cb_9010(uint16_t val, uint16_t oldVal);
 bool cb_9011(uint16_t val, uint16_t oldVal);
 bool cb_9012(uint16_t val, uint16_t oldVal);
 bool cb_9013(uint16_t val, uint16_t oldVal);
+bool cb_9013_func(uint16_t val, uint16_t oldVal);
 bool cb_9014(uint16_t val, uint16_t oldVal);
+bool cb_9014_func(uint16_t val, uint16_t oldVal);
 bool cb_9015(uint16_t val, uint16_t oldVal);
+bool cb_9015_func(uint16_t val, uint16_t oldVal);
 bool cb_9016(uint16_t val, uint16_t oldVal);
+bool cb_9016_func(uint16_t val, uint16_t oldVal);
 bool cb_9018(uint16_t val, uint16_t oldVal);
 bool cb_901A(uint16_t val, uint16_t oldVal);
 bool cb_901B(uint16_t val, uint16_t oldVal);
@@ -194,9 +204,13 @@ void init_9006();
 void init_900B();
 void init_900C();
 void init_9012();
-void init_900C();
+void init_9013();
+void init_9014();
+void init_9015();
+void init_9016();
 void init_9017_901A();
 void init_9017_901A_via_dsp();
+
 
 void restore_from_b410(int16_t);
 
@@ -803,28 +817,28 @@ class MSA {
 
     void stat_pm_over_interval();  
 
-    void performance_monitoring();
-    void fec_stat(void);
-    void fill_b800_b880_cd_report(void); 
-    void otn_pm(void); 
+    // void performance_monitoring();
+    // void fec_stat(void);
+    // void fill_b800_b880_cd_report(void); 
+    // void otn_pm(void); 
     // void refresh_b051();
 
-    void reset_total_pm_ingress();
-    void reset_total_pm_egress(uint8_t i);
-    void host_frame_tx_prbs_stat(void); 
-    void host_frame_tx_prbs_clear(uint8_t i);
-    void network_rx_prbs_stat(void);
-    void network_rx_prbs_clear(void);   
-    void host_unframe_tx_prbs_stat(void); 
-    void host_unframe_tx_prbs_clear(void);  
+    // void reset_total_pm_ingress();
+    // void reset_total_pm_egress(uint8_t i);
+    // void host_frame_tx_prbs_stat(void); 
+    // void host_frame_tx_prbs_clear(uint8_t i);
+    // void network_rx_prbs_stat(void);
+    // void network_rx_prbs_clear(void);   
+    // void host_unframe_tx_prbs_stat(void); 
+    // void host_unframe_tx_prbs_clear(void);  
     
-    static uint8_t detect_signal_type();
-#if HAS_ETHERNET    
-    void ethernet_pm(void);
-    void ethernet_stat_clear(uint8_t direction);
-    void ethernet_stat_two_frame(uint8_t direction);
-    void ethernet_stat_four_frame(uint8_t direction);  
-#endif      
+    // static uint8_t detect_signal_type();
+// #if HAS_ETHERNET    
+//     void ethernet_pm(void);
+//     void ethernet_stat_clear(uint8_t direction);
+//     void ethernet_stat_two_frame(uint8_t direction);
+//     void ethernet_stat_four_frame(uint8_t direction);  
+// #endif      
 
     bool is_TX_DISs();
     bool is_MOD_LOPWRs();
@@ -849,6 +863,10 @@ class MSA {
     static void wait_itla_is_ready(uint8_t seconds);
     static void wait_abc_is_ready(uint8_t seconds);
     static void wait_itla_abc_is_ready(uint8_t seconds);  
+
+    static inline bool ENABLE_SIOP_B018_ALRM() {
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_Siop_B018_Alrm);
+    }
 
     static inline bool DISABLE_CRC_EN() {
         return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisCrcEn);
@@ -937,8 +955,12 @@ class MSA {
     uint16_t theB011ValOld;
     uint16_t theB012ValOld;
     uint16_t theB014ValOld;
-
-
+    uint16_t defaultVal_9015; // pcs_mode
+    uint16_t the9013ValOld;
+    uint16_t the9014ValOld;
+    uint16_t the9015ValOld;
+    uint16_t the9016ValOld;
+ 
     
   private:
     void external_write_sub(uint16_t addr, uint16_t val);
@@ -967,6 +989,7 @@ class MSA {
     // static uint16_t _v9f02;
     uint32_t _multi_word_flags;
     static uint8_t _v81ff, _v807f;  //NVRChecksum
+
 };
 
 
