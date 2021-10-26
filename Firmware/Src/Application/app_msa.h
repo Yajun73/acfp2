@@ -202,7 +202,7 @@ void init_9004();
 void init_9005();
 void init_9006();
 void init_900B();
-void init_900C();
+void init_900C_900D();
 void init_9012();
 void init_9013();
 void init_9014();
@@ -210,9 +210,10 @@ void init_9015();
 void init_9016();
 void init_9017_901A();
 void init_9017_901A_via_dsp();
+void init_960B_960F(void);
 
 
-void restore_from_b410(int16_t);
+// void restore_from_b410(int16_t);
 
 float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value);
 

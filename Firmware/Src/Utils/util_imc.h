@@ -221,7 +221,7 @@ class IMC_ABC_MCU {
     IMC_ABC_MCU() = default;
     ~IMC_ABC_MCU() = default;
     void ABC_Process_Lowpwr();
-    void stage_monitor_components(int8_t);   
+    void dis_polling(bool dis);   
 };
 
 class IMC_FLASH {

@@ -1295,12 +1295,12 @@ loop:
     }
 }
 
-void IMC_ABC_MCU::stage_monitor_components(int8_t stage) { //stage:1- enable 0-disable
+void IMC_ABC_MCU::dis_polling(bool dis) { 
     imc_master.mutex_acquire();
 loop: 
     imc_master.wait_for_idle();
-    imc_master.regw(0x9c03, stage);
-    imc_master.regw(0x9c02, 0x05);
+    imc_master.regw(0x9c03, dis? 1: 0);
+    imc_master.regw(0x9c02, 0x02);
     imc_master.regw(0x9c01, 2);
     imc_master.crc_insert();
     imc_master.regw(0x9c00, 0x0f0d);

@@ -21,7 +21,7 @@ class POLLING : public utils::ActiveObject {
 class POLLING_SLOW : public utils::ActiveObject {
   public:
     POLLING_SLOW();
-    bool en_abc_monitor = false;
+    bool dis_abc_polling = false;
   private:
     void spin(void);
     static constexpr int POLLING_SLOW_STACKSIZE = 10 * 256;

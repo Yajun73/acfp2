@@ -258,6 +258,7 @@ class ABC_polling : public utils::ActiveObject {
   public:
     static const uint8_t BIG_ENDIAN = 1;
     static const uint8_t LITTLE_ENDIAN = 0;
+    bool dis_polling = true;
     ABC_polling();
     ~ABC_polling() = default;
     

@@ -1962,18 +1962,8 @@ int DDB::abc_mcu() {
         mcu::gpio::ABC_Process_Lowpwr();
         _regs[1] = 0;
     } break;
-    // case 2: {
-    //     _regs[1] = 0;
-    // } break;
-    // case 3: {
-    //     if(_regs[3])
-    //         pADI_PLA->PLA_DIN0 = 1 << 13; //PlaDin(1 << 13);
-    //     else
-    //         pADI_PLA->PLA_DIN0 = 0;
-    //     _regs[1] = 0;
-    // } break;
-    case 4: {//IMC_ABC_MCU::ServoMethod(method)   False: Method_DMA  True: Method_GPT
-        abc_servo.ServoMethod(_regs[3] ? true : false); //mode:1- enable iir, 0-disable iir  False: Method_DMA  True: Method_GPT
+    case 2: {//IMC_ABC_MCU::dis_polling(bool dis)  //todo: move to abc_msa
+        abc_polling.dis_polling =  _regs[3] ==1? true: false;
         _regs[1] = 0;
     } break;
     default:

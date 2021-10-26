@@ -1414,6 +1414,7 @@ void DDM::GetHostUnframedTestPatternCheckerStatistics() {
                     sys_msa.internal_write_bits(0x968E, 0xff << 0, rsp->saturated << 0);
                 }
                 utils::rtos::delay(10); // DSP_DELAY
+                return; //only one lane available
             }
         }
     } else /*DENEB DSP*/{ 
@@ -2069,51 +2070,9 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
         app::msa::init_9012();
         app::msa::init_9017_901A(); //init 0x9017-0x901A, CD_RANGE
         sys_msa.internal_write(0x9012, (sys_ddm.ddm_other_inram.host_ingress_lane_polarity <<8) |sys_ddm.ddm_other_inram.host_engress_lane_polarity);
+        app::msa::init_960B_960F();
     }
 }
-#if 0
-void DDM::loadRegisterFromConfig(bool overwrite_all) {
-    if (overwrite_all) {
-        app::msa::init_900B();
-        app::msa::init_9006();
-        app::msa::init_9005();
-        app::msa::init_9000();
-        app::msa::init_9020();
-        // set_host_lane_use_flag();
-    }
-    app::msa::MSA::internal_bits_write(0x900b, 0x3 << 5, sys_ddm.ltx_osr << 5);
-    app::msa::MSA::internal_bits_write(0x900b, 0x3 << 3, sys_ddm.lrx_osr << 3);
-
-    // should use 0x900b and these registers to configure DSP
-    app::msa::MSA::internal_write(0x9013, (uint16_t)sys_ddm.vga);
-    app::msa::MSA::internal_write(0x9024, sys_ddm.roll_off_factor[0]);
-    app::msa::MSA::internal_write(0x9025, sys_ddm.pulse_shaping_filter[0]);
-    app::msa::MSA::internal_write(0x902D, sys_ddm.high_sr_pre_emphasis_enable[0] ? 1 : 0);
-    app::msa::MSA::internal_write(0x9028, sys_ddm.high_sr_pre_emphasis_coefficients[0][0]);
-    app::msa::MSA::internal_write(0x9029, sys_ddm.high_sr_pre_emphasis_coefficients[0][1]);
-    app::msa::MSA::internal_write(0x902A, sys_ddm.high_sr_pre_emphasis_coefficients[0][2]);
-    app::msa::MSA::internal_write(0x9026, sys_ddm.high_sr_pre_emphasis_coefficients[0][3]); // on-demand
-    app::msa::MSA::internal_write(0x9027, sys_ddm.high_sr_pre_emphasis_coefficients[0][4]); // on-demand
-    app::msa::MSA::internal_write(0x902B, sys_ddm.high_sr_pre_emphasis_coefficients[0][5]); // on-demand
-    app::msa::MSA::internal_write(0x902C, sys_ddm.high_sr_pre_emphasis_coefficients[0][6]); // on-demand
-
-    app::msa::MSA::internal_write(0xb410, (int16_t)(sys_ddm.txPowerTarget * 100));
-    app::msa::MSA::internal_write(0x901D, sys_ddm.avs_step << 8 | sys_ddm.avs_ratio);
-
-    app::msa::MSA::internal_bits_write(0x9014, 0xff << 8, sys_ddm.line_fec << 8);
-    app::msa::MSA::internal_bits_write(0x9014, 0xff << 0, sys_ddm.pilot_symbol_separation << 0);
-
-    app::msa::MSA::internal_bits_write(0x9015, 0x3f << 10, sys_ddm.line_shaping << 10);
-    app::msa::MSA::internal_bits_write(0x9015, 0x3ff << 0, (sys_ddm.bcd_mode / 100) << 0);
-
-#if TRACE_TONE_EN
-    app::msa::MSA::internal_write(0x9072, ((sys_ddm.mi_control_mode_sel & 0x1) << 15) | ((sys_ddm.mi_target & 0xf) << 11) |
-                                              ((sys_ddm.trace_tone_enable & 0x1) << 10)); // trace tone enabled by default.
-#endif
-
-    app::msa::MSA::internal_write(0x907D, sys_ddm.host_ingress_lane_polarity); // on-demand
-}
-#endif
 
 bool DDM::set_host_lane_use_flag() {
     for (int i = 0; i < 4; i++) {

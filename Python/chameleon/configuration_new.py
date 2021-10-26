@@ -501,12 +501,12 @@ class ConfigurationNew:
         f = self.flash
         self.save_data = bytearray()
         for entry in entries[1:]:
-            multiply = pow(10, entry[5])               
+            # multiply = pow(10, entry[5])
             # print(entry[0], self.config[title][entry[0]], multiply)    
-            self.save_data += struct.pack(entry[3], int(self.config[title][entry[0]] * multiply))        
+            self.save_data += struct.pack(entry[IDX_PACK_CODE], self.config[title][entry[IDX_NAME]])
         self.save_data = insertCrc32Ahead(self.save_data) 
         f.erase_sector_4k(startAddr)
-        f.program(startAddr, self.save_data)
+        f.program_bulk(startAddr, self.save_data)
     
     def loadOneByTitle(self, title):  # loadOneByTitle('16QAM-PS')
         found = False   

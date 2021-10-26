@@ -652,19 +652,19 @@ class Broker(serial.Serial):
 
     def reload_common_cfg_regs_from_exflash(self):
         self.enter_vendor_password()
-        self.mdio_write_bit(0x9000, 1, 1)
+        self.mdio_write_bit(0xd800, 1, 1)
 
     def store_common_cfg_regs_to_exflash(self):
         self.enter_vendor_password()
-        self.mdio_write_bit(0x9000, 2, 1)
+        self.mdio_write_bit(0xd800, 2, 1)
 
     def reload_other_cfg_regs_from_exflash(self):
         self.enter_vendor_password()
-        self.mdio_write_bit(0x9000, 3, 1)
+        self.mdio_write_bit(0xd800, 3, 1)
 
     def store_other_cfg_regs_to_exflash(self):
         self.enter_vendor_password()
-        self.mdio_write_bit(0x9000, 4, 1)
+        self.mdio_write_bit(0xd800, 4, 1)
 
     def mdio_hex(self, start_addr, len=1, step=1, width=0x10):
         arr = []
@@ -895,3 +895,17 @@ class Broker(serial.Serial):
             ret = self.mdio_read(reg)
             module_sn_str = module_sn_str + chr(ret)
         return module_sn_str.split(' ')[0]
+
+    def boot_master(self):
+        print("Make Sure the BM-pin IS LOW")
+        self.mdio_set_phyaddr(5)
+        time.sleep(1)
+        print("enter Mdio_download MODE:{}".format(self.mdio_read(0x1410)))
+        time.sleep(1)
+        self.mdio_read(0x4000)
+        time.sleep(1)
+        self.mdio_read(0x3000)
+        time.sleep(1)
+        self.mdio_set_phyaddr(6)
+        print("set BM-pin to HIGH, then reboot")
+

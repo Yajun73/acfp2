@@ -345,7 +345,7 @@ void Canopus_DSP::dsp_bring_up() {
     // avs_query_finished = true;
     avs_init();
 
-    app::msa::init_900C();
+    app::msa::init_900C_900D();
     app::msa::init_9017_901A_via_dsp();
     // API available flag
     sys_ddm.set_host_lane_use_flag();

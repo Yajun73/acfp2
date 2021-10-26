@@ -92,8 +92,8 @@ void State_Fault::enter(void) {
     mcu::gpio::Pin psen(mcu::gpio::ID::EN_PS);
     psen.state(mcu::gpio::State::LOW); // shutdown EN_PS
 
-    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    // itla_rst_n.state(app::vio::DIO::State::LOW); 
+    app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
+    itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
 #endif
     sys_msa.DISABLE_POLLING(false);
     sys_msa.DISABLE_PM(false);
@@ -212,18 +212,11 @@ void State_LowPower::enter(void) {
     app::vio::AOUT drb(app::vio::AOUT::DRV_4V_DAC);
     drb.aval(4.2f);
     task_fsm.point(95);
-#if 0 // 0:remove imc in lowpwr
-    auto ver = imc_upgrade.version();   
-    task_fsm.point(96);
-    // app::msa::MSA::internal_write_uint64(0x9001, ver, pdLITTLE_ENDIAN); // 0x9001, 0x9002, 0x9003, 0x9004
-    // app::msa::MSA::internal_write_uint64(0x9001, ~ver, pdLITTLE_ENDIAN); // refresh abc main mcu image AB version, 0x9001/0x9002(A), 0x9003/0x9004(B)
-    app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  
-#endif
+
     // clear bit1-5, the success flag of DSP_FW, DSP_BringUP, ITLA, ABC, APC
     sys_msa.internal_bits_write(0x9008, 0b11111 << 1, 0);
     app::msa::MSA::internal_write_bit(0x9009, 1, 0);
     task_fsm.point(97);
-    // imc_abc.pid_initialize();
 
 #if 0
     if (!sys_msa.check_nvrs_checksum()) {
@@ -265,8 +258,7 @@ void State_HighPowerUp::enter(void) {
 
    _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_HighPowerUp;
-    task_polling_slow.en_abc_monitor =false;
-    imc_abc_mcu.stage_monitor_components(false);
+
     sys_msa.internal_write(0xb016, 1 << 2); // B016, module state, high power up state
     sys_msa.internal_write_bit(0xb022, 2, 1);
     task_fsm.point(100);
@@ -276,10 +268,9 @@ void State_HighPowerUp::enter(void) {
     // app::msa::MSA::internal_write_uint64(0x9001, ~ver, pdLITTLE_ENDIAN); // refresh abc main mcu image AB version, 0x9001/0x9002(A), 0x9003/0x9004(B)
     // app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  
 #endif
-    // imc_abc_mcu.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
-    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    // itla_rst_n.state(app::vio::DIO::State::HIGH);// Turn on itla
-    // utils::rtos::delay(1000);
+    // imc_abc.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
+    task_polling_slow.dis_abc_polling = true;
+    // imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
     task_fsm.point(101);
     sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);
@@ -391,7 +382,7 @@ void State_HighPowerUp::enter(void) {
     itla.Initialize();
     task_fsm.point(160);
 
-    utils::rtos::delay(1000);
+    utils::rtos::delay(1000); //TODO
     itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x08); // set itla en register after dis pin pull high several seconds, then itla output open
     task_fsm.point(161);
 
@@ -461,8 +452,8 @@ void State_HighPowerUp::exit(void) {
 #ifdef DEBUG
     utils::debug::printf("HighPowerUp timing, %10.5f s \n", (sys_hrc.current() - _enter_time) / (float)(utils::clock::hrc::TICKS_PER_S));
 #endif
-    task_polling_slow.en_abc_monitor = true;
-    imc_abc_mcu.stage_monitor_components(true);
+    task_polling_slow.dis_abc_polling = false;
+    // imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
 }
 
 void State_HighPowerUp::process_events(uint32_t events) {
@@ -670,7 +661,6 @@ void State_TxTurnOff::process_events(uint32_t events) {
 void State_HighPowerDown::enter(void) {
     _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_HighPowerDown;
-    task_polling_slow.en_abc_monitor =false;
     utils::rtos::delay(12); // leave some time for polling and pm task
     // task_pm.suspend(); 
     // task_polling.suspend();   
@@ -681,9 +671,9 @@ void State_HighPowerDown::enter(void) {
 
     imc_abc_mcu.ABC_Process_Lowpwr();
     // Shutdown ITLA
-    // app::vio::DIO itla_rst_n(app::vio::DIO::ID::ITLA_OIF_RST_N);
-    // itla_rst_n.state(app::vio::DIO::State::LOW);
-    // utils::rtos::delay(1000);
+    app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
+    itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
+    sys_hrc.wait_us(50);
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
     rx_voa.aval(0); // Shutdown RX-VOA
     app::vio::DIO DSP_RST_N(app::vio::DIO::ID::DSP_RST_N);
@@ -713,11 +703,7 @@ void State_HighPowerDown::exit(void) {
     #ifdef DEBUG
     utils::debug::printf("HiPwDown timing,%10.5f \n", (sys_hrc.current() - _enter_time) / (float)(utils::clock::hrc::TICKS_PER_S));
     #endif
-    // task_pm.restart();
-    // task_polling.restart();
-    // task_pm.resume();
-    // task_polling.resume(); 
-    task_polling_slow.en_abc_monitor =true;   
+
 }
 
 void State_HighPowerDown::process_events(uint32_t events) {

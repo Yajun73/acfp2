@@ -779,6 +779,10 @@ void ABC_polling::spin(void) {
 #endif // DEBUG
     
     while (true) {
+        if(abc_polling.dis_polling) {
+            utils::rtos::delay(5);
+            continue;
+        }
         abc_collect_modulator_bias();
         utils::rtos::delay(100);
         abc_collect_cdm_gain_peak();

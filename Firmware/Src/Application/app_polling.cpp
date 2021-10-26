@@ -1331,19 +1331,18 @@ void POLLING_SLOW::spin() {
 #ifdef DEBUG
         p.start();
 #endif
+        if (task_fsm.is_txOffOrAbove()) {
+            #if 0
+            if (!app::msa::MSA::DISABLE_MONITOR_COMPONENTS() && !dis_abc_polling) {
 
-#if 0
-        if (!app::msa::MSA::DISABLE_MONITOR_COMPONENTS()&& en_abc_monitor) {
-            // monitor_components_main();
-            // monitor_components_abc();
+                static uint64_t last_time_monitor_components_main = 0;
+                app::msa::call_every(&last_time_monitor_components_main, 1.0f, monitor_components_main);
 
-            static uint64_t last_time_monitor_components_main = 0;
-            app::msa::call_every(&last_time_monitor_components_main, 1.0f, monitor_components_main);
-
-            static uint64_t last_time_monitor_components_abc = 0;
-            app::msa::call_every(&last_time_monitor_components_abc, 3.0f, monitor_components_abc);
+                static uint64_t last_time_monitor_components_abc = 0;
+                app::msa::call_every(&last_time_monitor_components_abc, 3.0f, monitor_components_abc);
+            }
+            #endif
         }
-#endif
 
         if (ec::dsp::dsp_is_ready() && task_fsm.is_txOffOrAbove()) { // dsp ready, faws type b&c
             static uint64_t last_time_getDSPTemperature = 0;
@@ -1356,24 +1355,15 @@ void POLLING_SLOW::spin() {
                 app::msa::call_every(&last_time_getOtnAlarms, 0.01f, sys_ddm.getAllAlarms);
             }
 
-// #if HAS_ETHERNET
-//             static uint64_t last_time_getEthernetAlarms = 0;
-//             if (!app::msa::MSA::DISABLE_ETHERNET_ALARMS()) {
-//                 app::msa::call_every(&last_time_getEthernetAlarms, 0.01f, sys_ddm.getEthernetAlarms);
-//             }
-// #endif
-#if 0
+            static uint64_t last_time_get_dsp_ism_status = 0;
+            app::msa::call_every(&last_time_get_dsp_ism_status, 1.0f, sys_ddm.get_dsp_ism_status);
+
+            #if 0
             static uint64_t last_time_monitor_components_dsp = 0;
             app::msa::call_every(&last_time_monitor_components_dsp, 1.0f, monitor_components_dsp);
-#endif
+            #endif
         }
 
-        if (task_fsm.is_txOffOrAbove()) {
-            if (ec::dsp::dsp_is_ready()) {
-                static uint64_t last_time_get_dsp_ism_status = 0;
-                app::msa::call_every(&last_time_get_dsp_ism_status, 1.0f, sys_ddm.get_dsp_ism_status);
-            }
-        }
 
         if (task_fsm.is_txOffOrAbove()) {
             static uint64_t last_time_fill_b600 = 0;
@@ -1383,15 +1373,17 @@ void POLLING_SLOW::spin() {
         static uint64_t last_time_avs = 0;
         // app::msa::call_every(&last_time_avs, (sys_msa.internal_read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, ec::dsp::avs); //TODO: NEW-REG
         app::msa::call_every(&last_time_avs, ec::dsp::avs_cycle, ec::dsp::avs);
-#if defined (DEBUG_RTOS) && 0     
-        static uint64_t last_time_print_rtostask = 0;
-        app::msa::call_every(&last_time_print_rtostask, 2.0f, app::debug::DDB::print_RtosTask_status);
-#endif
+
 #if SIOP_CTRL_LOOP_EN
         if (task_fsm.is_txOffOrAbove() && !app::msa::MSA::DISABLE_SIOP_CTRL_LOOP()) {
             static uint64_t last_time_siop_ctrl_loop = 0;
             app::msa::call_every(&last_time_siop_ctrl_loop, 1.0f, siop_ctrl_loop);
         }
+#endif
+
+#if defined (DEBUG_RTOS) && 0     
+        static uint64_t last_time_print_rtostask = 0;
+        app::msa::call_every(&last_time_print_rtostask, 2.0f, app::debug::DDB::print_RtosTask_status);
 #endif
 
 #ifdef DEBUG
