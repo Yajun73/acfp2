@@ -790,11 +790,11 @@ void faws_type_a_scan() {
     uint16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
     uint16_t uInt16Value;
 
-    // app::vio::AIN pcb_bot_temp(app::vio::AIN::ID::PCB_TEMP_ADC);
-    // sys_msa.internal_write(0x901B, pcb_bot_temp.aval() * 256);       //TODO: NEW REG
+    app::vio::AIN pcb_bot_temp(app::vio::AIN::ID::PCB_TEMP_ADC);
+    sys_msa.internal_write(0x9047, pcb_bot_temp.aval() * 256);       
 
-    // app::vio::AIN cdm_temp(app::vio::AIN::ID::MOD_THERM_ADC);
-    // sys_msa.internal_write(0x901C, cdm_temp.aval() * 256);       //TODO: NEW REG
+    app::vio::AIN cdm_temp(app::vio::AIN::ID::MOD_THERM_ADC);
+    sys_msa.internal_write(0x9048, cdm_temp.aval() * 256);       
 
     uInt16Value = (uint16_t)(sys_ddm.getDDMVcc() * 10000.0f); // unit: 0.1mv
 

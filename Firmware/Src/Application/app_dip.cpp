@@ -233,7 +233,6 @@ void PIN_DIP::spin() {
                 
                 imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
 #endif
-                // TODO: shutdown the soa with current source?
                 sys_msa.DISABLE_POLLING(true);
                 sys_msa.DISABLE_PM(true);
                 task_polling.restart();

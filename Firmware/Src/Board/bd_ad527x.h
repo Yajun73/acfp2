@@ -79,7 +79,7 @@ class AD527X {
     void aval(float val) {
         uint16_t r = (uint16_t)((val / _resistance) * (float)getResolution());
         if (val > _resistance) {
-            // utils::debug::printf("5272 aval() overflow, r=%d, av=%10.3f, _resistance=%10.3f, getResolution()=%10.3f \n", r, av, _resistance, (float)getResolution()); // hhb TODO
+            // utils::debug::printf("5272 aval() overflow, r=%d, av=%10.3f, _resistance=%10.3f, getResolution()=%10.3f \n", r, av, _resistance, (float)getResolution()); 
         }
         rdac(r);
     }
