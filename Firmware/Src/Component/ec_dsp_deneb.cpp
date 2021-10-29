@@ -433,9 +433,6 @@ void Deneb_DSP::dsp_bring_up() {
 
     app::msa::init_900C_900D();
     app::msa::init_9017_901A_via_dsp();
-    // API available flag
-    sys_ddm.set_host_lane_use_flag();
-    sys_ddm.get_PM_Framer_flag(); 
 
     ControlTask(26, 1);
     ControlTask(27, 1);
@@ -632,7 +629,9 @@ uint8_t Deneb_DSP::step_config_dsp() {
     SetLineEgressLanePolarity(0,1);
     SetLineEgressLanePolarity(2,1);
 
+    // API available flag
     sys_ddm.set_host_lane_use_flag();
+    sys_ddm.get_PM_Framer_flag(); 
 
     // app::msa::cb_B011_func(sys_msa.internal_read(0xB011), sys_msa.theB011ValOld);
     // app::msa::cb_B012_func(sys_msa.internal_read(0xB012), sys_msa.theB012ValOld);
@@ -2029,7 +2028,7 @@ deneb::IPHI_GetPcsErrorStatistics_rsp_t *Deneb_DSP::GetPcsErrorStatistics(uint8_
 }
 
 #if HAS_ETHERNET
-deneb::IPHI_GetEthernetCounters_rsp_t *Deneb_DSP::GetEthernetCounters(uint8_t channel, uint8_t direction) {
+deneb::IPHI_GetEthernetCounters_rsp_t *Deneb_DSP::GetEthernetCounters(uint8_t channel, uint8_t direction, deneb::IPHI_GetEthernetCounters_rsp_t *data) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
     deneb::IPHI_GetEthernetCounters_arg_t *arg = (deneb::IPHI_GetEthernetCounters_arg_t *)&arg_;
@@ -2040,9 +2039,11 @@ deneb::IPHI_GetEthernetCounters_rsp_t *Deneb_DSP::GetEthernetCounters(uint8_t ch
     arg->header.Reserved = 0x0;
     arg->channel = channel;
     arg->direction = direction;
-    api(arg->header.Length, (uint8_t *)arg);
+    // api(arg->header.Length, (uint8_t *)arg);
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
-    return (deneb::IPHI_GetEthernetCounters_rsp_t *)&rsp_;
+    // return (deneb::IPHI_GetEthernetCounters_rsp_t *)&rsp_;
+    return data;
 }
 #endif
 

@@ -267,6 +267,26 @@ void ITLA::reset(){
     itla_oif_modsel.state(app::vio::DIO::State::LOW);
     sys_hrc.wait_us(10000);
 }
+/*
+Freq (GHz) = (Laser_Channel – 1) * Grid_Spacing_GHz + First_Channel_Frequency_GHz + Fine_Tune_GHz.
+Where:
+Laser_Channel = ChannelH(0x65) * 216 + Channel(0x30)
+Grid_Spacing_GHz = GRID(0x34) * 10-1 + GRID2(0x66) * 10-3
+First_Channel_Frequency_GHz = FCF1(0x35) * 103 + FCF2(0x36) * 10-1 + FCF3 (0x67) * 10-3
+Fine_Tune_GHz = FTF (0x62) * 10-3
+
+MSA:
+Freq (GHz) == b.mdio_read(0xb450)*1e3 + b.mdio_read(0xb460)*0.05
+First_Channel_Frequency_GHz == getNvrMinLaserFrequency()*1e-3
+Fine_Tune_GHz == b.mdio_read(0xb430) * 1e-3
+MSA_Channel = b.mdio_read(0xb400) & 0x3ff
+MSA_grid_ghz = get_itla_grid()
+
+MSA_grid_ghz=6.25:    Grid_Spacing_GHz = 0.1,           Laser_Channel = 1 + 62*(MSA_Channel – 1)
+MSA_grid_ghz=other:   Grid_Spacing_GHz == MSA_grid_ghz, Laser_Channel = MSA_Channel
+*/
+
+//channel: channel num in msa_grid, grid: msa_grid(unit:MHz)
 void ITLA::change_channel(int channel, int grid) {
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
     rx_voa.aval(0); // turn off RXVOA
@@ -275,7 +295,14 @@ void ITLA::change_channel(int channel, int grid) {
 
     int local_channel = 1;
     if (6250 == grid) {
-        local_channel = grid * (channel - 1) / 100 + 1;
+        /*
+            (Laser_Channel – 1) * Grid_Spacing_GHz = (MSA_Channel – 1) * Grid_MSA_GHz
+            Grid_Spacing_GHz = 0.1GHz
+            Grid_MSA = 6.25GHz
+            Laser_Channel = 1 + 62.5*(MSA_Channel – 1)
+            int: Laser_Channel = 1 + 62*(MSA_Channel – 1)
+        */
+        local_channel = grid * (channel - 1) / 100 + 1; //local_channel(grid:0.1GHz), channel(grid:6.25GHz)
     } else {
         local_channel = channel;
     }
@@ -326,10 +353,10 @@ void ITLA::Initialize() {
 }
 
 uint32_t ITLA::getMHz() {
-    uint16_t THz = (0xFFFF & read(oc::itla::ITLA::CMD_LF1_R));
-    uint16_t GHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));
-    uint16_t MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF3_R));
-    return 1000000 * THz + 100 * GHz + MHz;
+    uint16_t freq_THz = (0xFFFF & read(oc::itla::ITLA::CMD_LF1_R));
+    uint16_t freq_10GHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));
+    uint16_t freq_MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF3_R));
+    return 1000000 * freq_THz + 100 * freq_10GHz + freq_MHz;
 }
 
 uint32_t ITLA::getGHz() {
@@ -341,15 +368,16 @@ float ITLA::getTHz() {
 }
 
 void ITLA::refreshRegister() {
-    uint16_t THz = (0xFFFF & read(oc::itla::ITLA::CMD_LF1_R));
-    uint16_t GHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));
-    uint16_t MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF3_R));
 
-    sys_msa.internal_write(0xB450, THz);
-    sys_msa.internal_write(0xB460, (uint16_t)(GHz * 2 + MHz / 50)); // (GHz/10 + MHz/1000) * 20
+    uint16_t freq_THz = (0xFFFF & read(oc::itla::ITLA::CMD_LF1_R));     // Unit:THz
+    uint16_t freq_10GHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));   // Unit:10GHz
+    uint16_t freq_MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF3_R));     // Unit:MHz
 
-    sys_msa.internal_write(0xB470, THz);
-    sys_msa.internal_write(0xB480, (uint16_t)(GHz * 2 + MHz / 50));
+    sys_msa.internal_write(0xB450, freq_THz);
+    sys_msa.internal_write(0xB460, (uint16_t)(freq_10GHz * 2 + freq_MHz / 50)); // (freq_10GHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz
+
+    sys_msa.internal_write(0xB470, freq_THz);
+    sys_msa.internal_write(0xB480, (uint16_t)(freq_10GHz * 2 + freq_MHz / 50)); // (freq_10GHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz
 }
 
 void ITLA::getCaseTemperatures() {
@@ -486,7 +514,7 @@ uint32_t ITLA::get_release() {
     // *(p1+11) = '\0';
     // printf("%s\n", p1+3);
     for(uint8_t j=0;j<10;j++){
-        fw_hex[j]=AsciiToHex(*(p1+3+j));
+        fw_hex[j]=AsciiToHex(*(p1+3+j)); //"FW "=3
         // printf("%x ",fw_hex[j]);
     }
     // printf("\n");
@@ -496,7 +524,7 @@ uint32_t ITLA::get_release() {
     //     power_down();
     // }
     sys_msa.DISABLE_POLLING(false);
-    return ret;/*version format: 0x00100314, 10.3.14*/
+    return ret;/*version format: 0x00100314, 10.3.14, Format:BCD*/
 }
 static const uint32_t BAUD_RATE_LIST[5] = {9600, 19200, 38400, 57600, 115200};
 

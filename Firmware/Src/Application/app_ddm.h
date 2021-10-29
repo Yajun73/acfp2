@@ -251,7 +251,7 @@ class DDM {
     static constexpr uint32_t DDM_MAGIC_VERSION = 0xdd210418;
 
     bool cfgTableDownloaded;
-    bool cfgNewTableDownloaded;
+    bool cfgNewTableDownloaded; //don't move
 
     DDM_COMMON_V1 ddm_common_inram;
     DDM_OTHER_V1 ddm_other_inram;
@@ -327,7 +327,10 @@ class DDM {
     bool cfg_val_arr_is_valid(uint8_t* val_ptr, T min, T max, uint8_t data_type, uint8_t arr_len);
 
     template <typename T, typename U>
-    T linear_n(U *x, T *y, U input, uint16_t len, uint16_t max_len, uint8_t direction); //direction:0 array increase, 1:decrease
+    T linear_n(U *x, T *y, U input_x, uint16_t len, uint16_t max_len, uint8_t direction); //direction:0 array increase, 1:decrease
+ 
+    float linear_n_int_f(int32_t *x, float *y, int32_t input_x, uint16_t len, uint16_t max_len, uint8_t direction); //direction:0 array increase, 1:decrease
+    float linear_n_f_f(float *x, float *y, float input_x, uint16_t len, uint16_t max_len, uint8_t direction); //direction:0 array increase, 1:decrease
 
 // #if HAS_OSNR_CALIBRATION
     static constexpr uint16_t DDM_OSNR_CALIBRATE_MAX_NUM = 4;
@@ -434,8 +437,8 @@ class DDM {
     /*OpticalMons*/
     void GetLineOpticalChannelMonitorsAll(); //pm, after triggerMonitor
 
-    void GetLineIngressDspStatus(); //cb
-    void GetLineIngressAgcStatus(); //cb
+    void GetLineIngressDspStatus(); //polling
+    void GetLineIngressAgcStatus(); //polling
     
     /*PerformanceMons_PMCycle*/
     void GetErrorCorrectionStatistics();    //pm, after triggerMonitor

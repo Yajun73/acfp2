@@ -1226,10 +1226,11 @@ void DDM::GetEthernetCounters(){
     }
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetEthernetCounters_rsp_t *rsp;
+        canopus::IPHI_GetEthernetCounters_rsp_t buf;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != eth_cnts_frm_dir[framer_idx][direct_idx]) {
-                    rsp = dsp_canopus.GetEthernetCounters(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx]);
+                    rsp = dsp_canopus.GetEthernetCounters(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
                     if (rsp != NULL) {
                         sys_msa.internal_write_uint64(0x9948 + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_undersize_pkts, pdBIG_ENDIAN);          // 0x9948 -0x994B
                         sys_msa.internal_write_uint64(0x994C + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_pkts_64_octets, pdBIG_ENDIAN);          // 0x994C -0x994F
@@ -1345,7 +1346,7 @@ void DDM::GetPcsTestPatternCheckerStatistics() {
         canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *rsp; 
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
-                if(0 != otu_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
+                if(0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetPcsTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
                     if (rsp != NULL) {
                         sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633 
@@ -1660,7 +1661,77 @@ T DDM::linear_n(U *x, T *y, U input_x, uint16_t len, uint16_t max_len, uint8_t d
     return output;
 }
 
-// #if HAS_OSNR_CALIBRATION
+#if 0
+float DDM::linear_n_int_f(int32_t *x, float *y, int32_t input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
+    if(len > max_len) return -1;
+    float output;
+    int i;
+    if(direction == 1) /*dicrease*/{
+        if (input_x < x[len-1]) //min: x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x > x[0]) // max: x[0]
+            output = y[0] + (y[0] - y[1]) * (input_x - x[0]) / (x[0] - x[1]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i] >= input_x && x[i + 1] <= input_x) {
+                    output = y[i + 1] + (y[i] - y[i + 1]) * (input_x - x[i + 1]) / (x[i] - x[i + 1]);
+                    break;
+                }
+            }
+        }
+    } else /*increase*/{
+        if (input_x > x[len-1]) //max:x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x < x[0]) // min: x[0]
+            output = y[0] + (y[1] - y[0]) * (input_x - x[0]) / (x[1] - x[0]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i + 1] >= input_x && x[i] <= input_x) {
+                    output = y[i] + (y[i + 1] - y[i]) * (input_x - x[i]) / (x[i + 1] - x[i]);
+                    break;
+                }
+            }
+        }        
+    }
+
+    return output;
+}
+
+float DDM::linear_n_f_f(float *x, float *y, float input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
+    if(len > max_len) return -1;
+    float output;
+    int i;
+    if(direction == 1) /*dicrease*/{
+        if (input_x < x[len-1]) //min: x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x > x[0]) // max: x[0]
+            output = y[0] + (y[0] - y[1]) * (input_x - x[0]) / (x[0] - x[1]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i] >= input_x && x[i + 1] <= input_x) {
+                    output = y[i + 1] + (y[i] - y[i + 1]) * (input_x - x[i + 1]) / (x[i] - x[i + 1]);
+                    break;
+                }
+            }
+        }
+    } else /*increase*/{
+        if (input_x > x[len-1]) //max:x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x < x[0]) // min: x[0]
+            output = y[0] + (y[1] - y[0]) * (input_x - x[0]) / (x[1] - x[0]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i + 1] >= input_x && x[i] <= input_x) {
+                    output = y[i] + (y[i + 1] - y[i]) * (input_x - x[i]) / (x[i + 1] - x[i]);
+                    break;
+                }
+            }
+        }        
+    }
+
+    return output;
+}
+#endif
 
 float DDM::get_min_osnr() {
     float min_osnr = 13.5;
@@ -1754,7 +1825,7 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
 
 
 DDM::DDM() {
-
+    initializeAll();
 }
 void DDM::initializeAll() {
 
@@ -1806,22 +1877,8 @@ void DDM::initializeCommon() {
    
     tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
     rxLosEn = true;
-    // sys_msa.internal_write_bit(0x90B7, 2, dsp_is_S02() ? 1 : 0);
+
 }
-
-
-// uint32_t DDM::getOtherStartAddr() {
-//     uint32_t startAddr;
-//     if (ddm_common_inram.dsp_mode < ec::dsp::dsp_mode::MODE_MAX) {
-//         // startAddr = bd::flash::S25FL064::mode2addr[ddm_common_inram.dsp_mode];
-//         // if (startAddr != 0xffff) {   //reserved
-//         //     return startAddr;
-//         // }
-//         startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
-//         return startAddr;
-//     } 
-//     return bd::flash::S25FL064::CFG_ADDR_C_200G_QPSK;
-// }
 
 
 void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
@@ -2068,6 +2125,7 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
         app::msa::init_9005();
         app::msa::init_9006();
         app::msa::init_9012();
+        app::msa::init_9015();
         app::msa::init_9017_901A(); //init 0x9017-0x901A, CD_RANGE
         sys_msa.internal_write(0x9012, (sys_ddm.ddm_other_inram.host_ingress_lane_polarity <<8) |sys_ddm.ddm_other_inram.host_engress_lane_polarity);
         app::msa::init_960B_960F();

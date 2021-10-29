@@ -7,7 +7,7 @@ from .broker import Broker
 from .dpin import DPin
 from .ain import Ain
 from .aout import Aout
-from .crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE, CRC32_old, DEFAULT_CRC32_INIT_VALUE_OLD
+from .crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE, CRC32_new,CRC32_old, DEFAULT_CRC32_INIT_VALUE_OLD
 from .flash import Flash
 from .version import Version
 from .common import dumpHex
@@ -281,10 +281,11 @@ class Upgrade:
                 stream = []
                 stream = data
                 crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
+                crc32_new = CRC32_new(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
                 self._b.mdio_write_nowait(0xbc01 + sendlen, crc32 >> 16)            # big-endian
                 self._b.mdio_write_nowait(0xbc01 + sendlen + 1, crc32 & 0xffff)     # big-endian
-                print('crc: {:#x}\t'.format(crc32), end='')
-
+                # print('crc: {:#x}\t'.format(crc32), end='')
+                print('crc: {:#x}, crc_new: {:#x}\t'.format(crc32, crc32_new))
                 self._b.mdio_write_nowait(0xbc00, sendlen)  # length, little-endian
 
                 self._b.mdio_write(0xb04c, self._b.mdio_read(0xb04c) | (1 << 15))  # trigger moudle to read

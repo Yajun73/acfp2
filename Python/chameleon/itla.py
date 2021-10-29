@@ -222,6 +222,52 @@ class ITLA:
         min_frequency_mhz = min_frequency_part_thz * 1000000 + min_frequency_part_ghz * 1000
         return min_frequency_mhz
 
+    def min_freq_real_ghz(self):
+        fcf1 = self.read(0x35)
+        fcf2 = self.read(0x36)
+        fcf3 = self.read(0x67)
+        return fcf1 * 1e3 + fcf2*1e-1 + fcf3*1e-3
+
+    def fine_tune_real_ghz(self):
+        return self.read(0x62)*1e-3
+
+    def frequency_calc(self):
+        return (self.channel - 1)*self.grid + self.min_freq_real_ghz() + self.fine_tune_real_ghz()
+
+    def getMSA_MinLaserFrequency_mhz(self):
+        thz = self._b.mdio_read_nvr_uint16(0x818a)
+        ghz = self._b.mdio_read_nvr_uint16(0x818c)
+        return thz * 1000 * 1000 + ghz * 50
+
+    def getMSA_MaxLaserFrequency_mhz(self):
+        thz = self._b.mdio_read_nvr_uint16(0x818e)
+        ghz = self._b.mdio_read_nvr_uint16(0x8190)
+        return thz * 1000 * 1000 + ghz * 50
+
+    def get_itla_grid(self):
+        msa_grid_spacing = (self._b.mdio_read(0xb400) >> 13) & 0b111
+        msa_grid = 100.0
+        itla_grid_100mhz = 1000
+        if 0 == msa_grid_spacing:
+            itla_grid_100mhz = 1000
+            msa_grid = 100.0
+        elif 1 == msa_grid_spacing:
+            itla_grid_100mhz = 500
+            msa_grid = 50.0
+        elif 2 == msa_grid_spacing:
+            itla_grid_100mhz = 330
+            msa_grid = 33.0
+        elif 3 == msa_grid_spacing:
+            itla_grid_100mhz = 250
+            msa_grid = 25.0
+        elif 4 == msa_grid_spacing:
+            itla_grid_100mhz = 125
+            msa_grid = 12.5
+        elif 5 == msa_grid_spacing:
+            itla_grid_100mhz = 1
+            msa_grid = 6.25
+        return itla_grid_100mhz, msa_grid
+
     @property
     def max_frequency(self):        
         max_frequency_part_thz = self._b.mdio_read(0x818E) << 8 | self._b.mdio_read(0x818F)

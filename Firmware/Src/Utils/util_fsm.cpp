@@ -272,7 +272,7 @@ void State_HighPowerUp::enter(void) {
 #endif
     // imc_abc.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
     task_polling_slow.dis_abc_polling = true;
-    // imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
     task_fsm.point(101);
     sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);
@@ -455,7 +455,7 @@ void State_HighPowerUp::exit(void) {
     utils::debug::printf("HighPowerUp timing, %10.5f s \n", (sys_hrc.current() - _enter_time) / (float)(utils::clock::hrc::TICKS_PER_S));
 #endif
     task_polling_slow.dis_abc_polling = false;
-    // imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
 }
 
 void State_HighPowerUp::process_events(uint32_t events) {
@@ -663,6 +663,8 @@ void State_TxTurnOff::process_events(uint32_t events) {
 void State_HighPowerDown::enter(void) {
     _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_HighPowerDown;
+    task_polling_slow.dis_abc_polling = true;
+    imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
     utils::rtos::delay(12); // leave some time for polling and pm task
     // task_pm.suspend(); 
     // task_polling.suspend();   
