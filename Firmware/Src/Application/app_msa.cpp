@@ -495,7 +495,7 @@ REG_CALLBACK reg_cb[] = {
     {0xB010, cb_B010},
     // {0xB011, cb_B011},
     // {0xB012, cb_B012},
-    // {0xB013, cb_B013},
+    {0xB013, cb_B013},
     // {0xB014, cb_B014},
 // #if((HAS_UPLOAD == 1) && !defined(DEBUG)) // debug version has no upload for limited flash size
 #if (HAS_UPLOAD == 1)
@@ -524,11 +524,12 @@ REG_CALLBACK reg_cb[] = {
 //     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
 // }
 
+// related to ddm-config, loadRegisterFromConfig()
 void init_9001() {
     uint16_t ret = sys_ddm.ddm_common_inram.dsp_type;  // 0: Canopus 1: Deneb
     MSA::internal_write(0x9001, ret);
 }
-
+// loadRegisterFromConfig()
 void init_9002() {
     uint16_t val = 0;
     if(!sys_ddm.cfg_val_arr_is_valid((uint8_t*)sys_ddm.ddm_other_inram.hrx_mapping, 0, 3, IS_INT16, 4)
@@ -541,7 +542,7 @@ void init_9002() {
     }
     MSA::internal_write(0x9002, val);
 }
-
+// loadRegisterFromConfig()
 void init_9003() {
     uint16_t val = 0;
     if(!sys_ddm.cfg_val_arr_is_valid((uint8_t*)sys_ddm.ddm_other_inram.signal_type, 0, 7, IS_INT16, 4)) { 
@@ -554,7 +555,7 @@ void init_9003() {
     }
     MSA::internal_write(0x9003, val);
 }
-
+// loadRegisterFromConfig()
 void init_9004() {
     uint16_t val = 0;
     if(!sys_ddm.cfg_val_arr_is_valid((uint8_t*)sys_ddm.ddm_other_inram.line_mapping, 0, 7, IS_INT16, 4)) { 
@@ -565,13 +566,13 @@ void init_9004() {
     }
     MSA::internal_write(0x9004, val);
 }
-
+// loadRegisterFromConfig()
 void init_9005() {
     uint16_t val = 0;
     val = (uint16_t)((sys_ddm.ddm_other_inram.bcd_mode / 10) & 0xffff);  //BCD MODE /10 
     MSA::internal_write(0x9005, val);
 }
-
+// loadRegisterFromConfig()
 void init_9006() {
     uint16_t val = 0;
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{  
@@ -581,7 +582,7 @@ void init_9006() {
     }
     MSA::internal_write(0x9006, val);
 }
-
+// loadRegisterFromConfig()
 void init_900B() {
     uint16_t val = 0;
     val |= ((sys_ddm.ddm_common_inram.dsp_mode & 0xff) << 0);
@@ -590,7 +591,7 @@ void init_900B() {
     val |= ((sys_ddm.ddm_other_inram.host_modulation & 0xf) << 12);
     MSA::internal_write(0x900B, val);
 }
-
+// via dsp-api, dsp_bring_up()
 void init_900C_900D() {
     if (ec::dsp::dsp_state() < 5) { //DSP FW LOAD
         return;
@@ -610,37 +611,39 @@ void init_900C_900D() {
     }
 
 }
-
+// loadRegisterFromConfig()
 void init_9012() {
     uint16_t val = 0;
     val |= ((sys_ddm.ddm_other_inram.host_engress_lane_polarity & 0xff) << 0);
     val |= ((sys_ddm.ddm_other_inram.host_ingress_lane_polarity & 0xff) << 8);
     MSA::internal_write(0x9012, val);
 }
+//regs_init()
 void init_9013() {
     sys_msa.the9013ValOld = 0;
     MSA::internal_write(0x9013, sys_msa.the9013ValOld);
 }
+//regs_init()
 void init_9014() {
     sys_msa.the9014ValOld = 2;
     MSA::internal_write(0x9014, sys_msa.the9014ValOld);
 }
-
+// loadRegisterFromConfig()
 void init_9015() {
     if(sys_ddm.is_Canopus_400G_4X100GE()){
         sys_msa.defaultVal_9015 = ((0<<12) | (3<<9) | (3<<6) | (3<<3) | (3<<0));
     } else {
-        sys_msa.defaultVal_9015 = 0xffff;
+        sys_msa.defaultVal_9015 = 0;
     }
     sys_msa.the9015ValOld = sys_msa.defaultVal_9015;
     MSA::internal_write(0x9015, sys_msa.defaultVal_9015);
 }
-
+//regs_init()
 void init_9016() {
     sys_msa.the9016ValOld = 0;
     MSA::internal_write(0x9015, sys_msa.the9016ValOld);
 }
-
+// loadRegisterFromConfig()
 void init_9017_901A() { //unit: ps/nm, init regs 9017_901A according to the bcd_mode
     int32_t min_cd_set = sys_msa.internal_read_uint32(0x9017, pdBIG_ENDIAN);
     if(min_cd_set >=0 || abs(min_cd_set) > sys_ddm.ddm_other_inram.bcd_mode) {
@@ -659,6 +662,7 @@ void init_9017_901A() { //unit: ps/nm, init regs 9017_901A according to the bcd_
     sys_msa.internal_write_uint32(0x9019, sys_ddm.max_cd, pdBIG_ENDIAN);
 
 }
+// via dsp-api, dsp_bring_up()
 void init_9017_901A_via_dsp() { //unit: ps/nm, re-init regs 9017_901A via dsp-api
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{  
         canopus::IPHI_GetLineIngressFleCdRange_rsp_t *rsp;
@@ -680,7 +684,7 @@ void init_9017_901A_via_dsp() { //unit: ps/nm, re-init regs 9017_901A via dsp-ap
         }
     }
 }
-
+// loadRegisterFromConfig()
 void init_960B_960F(void) {
     uint8_t lane = 0;
     sys_msa.internal_write(0x960B, sys_ddm.host_ingress_filter_coefficients[lane][0]);
@@ -935,9 +939,7 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(addr, oldVal);
         return false;
     }
-    if (val != oldVal) {
-        return false;
-    }
+
     if (!ec::dsp::dsp_is_ready()) {
         app::msa::MSA::write_command_error(addr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(addr, oldVal);
@@ -1084,14 +1086,14 @@ bool cb_9014_func(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         for(uint8_t framer=0; framer<4; framer++) {
             if(sys_ddm.ddm_other_inram.signal_type[framer] != 0) /* used framer*/{
-                if(mainten_signal != mainten_signal_old) {
+                // if(mainten_signal != mainten_signal_old) {//val == oldVal in bringup
                     dsp_canopus.SetEthernetMaintenanceSignalConfig(framer, (mainten_signal>>1)&0b1, (mainten_signal>>0)&0b1);
                     utils::rtos::delay(DSP_DELAY_MS);
                     dsp_canopus.SetOtnMaintenanceSignalConfig(framer, (mainten_signal>>2)&0b1);
                     utils::rtos::delay(DSP_DELAY_MS);
                     dsp_canopus.SetFlexOMaintenanceSignalConfig(framer, (mainten_signal>>3)&0b1);
                     utils::rtos::delay(DSP_DELAY_MS);
-                }
+                // }
             } 
         }
     } else /*DENEB DSP*/{ 
@@ -1135,9 +1137,9 @@ bool cb_9015_func(uint16_t val, uint16_t oldVal) {
                 mode_val = (val >> (3*framer)) & 0b111;
                 mode_oldval = (oldVal >> (3*framer)) & 0b111;
                 if(mode_val<=5) {
-                    if (mode_val != mode_oldval) {
+                    // if (mode_val != mode_oldval) {//val == oldVal in bringup
                         dsp_canopus.SetPcsMode(framer, mode_val);
-                    } 
+                    // } 
                 } else /*out of range*/{
                     mode_val = mode_oldval; //out of range, keep old value
                 }
@@ -1176,9 +1178,9 @@ bool cb_9016_func(uint16_t val, uint16_t oldVal) {
                 marker_val = (val >> (4*framer)) & 0xf;
                 marker_oldval = (oldVal >> (4*framer)) & 0xf;
                 if (marker_val<=4) {
-                    if (marker_val != marker_oldval){
+                    // if (marker_val != marker_oldval){ //val == oldVal in bringup
                         dsp_canopus.SetPcsMlgAlignmentMarkers(framer, marker_val);
-                    }                    
+                    // }                    
                 } else  /*out of range*/{
                     marker_val = marker_oldval;
                 } 
@@ -1387,7 +1389,7 @@ bool cb_9601(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9601, oldVal);
         return false;        
     }
-    if(val == oldVal) return true;
+    // if(val == oldVal) return true;
 
     if((val & 0xf) > 11) {
         sys_msa.write_command_error(0x9601, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -1397,6 +1399,12 @@ bool cb_9601(uint16_t val, uint16_t oldVal) {
     uint8_t framer[4] = {0}; //[A,B,C,D]
 
     uint8_t enable = (val >> 14) & 1;
+    if(enable ==0 ) {
+        if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PRBS_ENABLE) {
+            sys_ddm.prbs_pcs_enable = TESTPATTERN_PCS_PRBS_DISABLE;
+        }
+    }
+
     uint8_t keep_incoming_fs = (val >> 13) & 1;
     uint8_t gen_direction[2] = {DSP_PATH_INGRESS, DSP_PATH_EGRESS}; // [INGRESS, EGRESS]
     uint8_t check_direction[2]= {DSP_PATH_INGRESS, DSP_PATH_EGRESS}; // [INGRESS, EGRESS]
@@ -1412,10 +1420,10 @@ bool cb_9601(uint16_t val, uint16_t oldVal) {
             framer[i] = i;
             //GetOtuTestPatternCheckerStatistics(PRBS)
             sys_ddm.prbs_pcs_enable = TESTPATTERN_PRBS_ENABLE;
-            if(check_direction[0] == DSP_PATH_INGRESS && gen_direction[0] == DSP_PATH_INGRESS) /*Ingress*/{ 
+            if(check_direction[0] == DSP_PATH_INGRESS) /*Ingress*/{ 
                 sys_ddm.otu_tpcheck_stat_frm_dir[i][0] = 1;  //0:Ingress
             }
-            if(check_direction[1] == DSP_PATH_EGRESS && gen_direction[1] == DSP_PATH_EGRESS) /*Ingress*/{ 
+            if(check_direction[1] == DSP_PATH_EGRESS) /*Ingress*/{ 
                 sys_ddm.otu_tpcheck_stat_frm_dir[i][1] = 1;  //1:Egress                
             }
 
@@ -1455,7 +1463,7 @@ bool cb_9602(uint16_t val, uint16_t oldVal) {
         return false;        
     }
 
-    if(val == oldVal) return true;
+    // if(val == oldVal) return true;
 
     if((val & 0xf) > 2) {
         sys_msa.write_command_error(0x9602, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -1465,6 +1473,11 @@ bool cb_9602(uint16_t val, uint16_t oldVal) {
     uint8_t framer[5] = {0}; //[A,B,C,D,XGE]
 
     uint8_t enable = (val >> 14) & 1;
+    if(enable ==0 ) {
+        if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PCS_ENABLE) {
+            sys_ddm.prbs_pcs_enable = TESTPATTERN_PCS_PRBS_DISABLE;
+        }
+    }
     // uint8_t keep_incoming_fs = (val >> 13) & 1;
     uint8_t gen_direction[2] = {DSP_PATH_INGRESS, DSP_PATH_EGRESS}; // [INGRESS, EGRESS]
     uint8_t check_direction[2]= {DSP_PATH_INGRESS, DSP_PATH_EGRESS}; // [INGRESS, EGRESS]
@@ -1480,10 +1493,10 @@ bool cb_9602(uint16_t val, uint16_t oldVal) {
             framer[i] = i;
             //GetPcsTestPatternCheckerStatistics(PCS)
             sys_ddm.prbs_pcs_enable = TESTPATTERN_PCS_ENABLE;
-            if(check_direction[0] == DSP_PATH_INGRESS && gen_direction[0] == DSP_PATH_INGRESS) /*Ingress*/{ 
+            if(check_direction[0] == DSP_PATH_INGRESS ) /*Ingress*/{ 
                 sys_ddm.pcs_tpcheck_stat_frm_dir[i][0] = 1;  //0:Ingress
             }
-            if(check_direction[1] == DSP_PATH_EGRESS && gen_direction[1] == DSP_PATH_EGRESS) /*Ingress*/{ 
+            if(check_direction[1] == DSP_PATH_EGRESS ) /*Ingress*/{ 
                 sys_ddm.pcs_tpcheck_stat_frm_dir[i][1] = 1;  //1:Egress                
             }
 
@@ -1523,7 +1536,7 @@ bool cb_9603(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9603, oldVal);
         return false;        
     }
-    if(val == oldVal) return true;
+    // if(val == oldVal) return true;
     if((val & 0xf) > 6) {
         sys_msa.write_command_error(0x9603, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9603, oldVal);
@@ -1563,7 +1576,7 @@ bool cb_9604(uint16_t val, uint16_t oldVal) {
         return false;        
     }
 
-    if(val == oldVal) return true;
+    // if(val == oldVal) return true;
     if((val & 0xf) > 6) {
         sys_msa.write_command_error(0x9604, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9604, oldVal);
@@ -1597,7 +1610,7 @@ bool cb_9607(uint16_t val, uint16_t oldVal) {
         return false;        
     }
 
-    if(val == oldVal) return true;
+    // if(val == oldVal) return true;
     if((val & 0xf) > 6) {
         sys_msa.write_command_error(0x9607, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9607, oldVal);
@@ -1628,7 +1641,7 @@ bool cb_9608(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9608, oldVal);
         return false;        
     }
-    if(val == oldVal) return true;
+    // if(val == oldVal) return true;
     if((val & 0xf) > 9) {
         sys_msa.write_command_error(0x9608, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9608, oldVal);
@@ -1669,8 +1682,8 @@ bool cb_9609(uint16_t val, uint16_t oldVal) {
     //     sys_msa.internal_write(0x9602, oldVal);
     //     return false;        
     // }
-
-    if(val == oldVal || val > 7) return true; //max: 7, invalid: keep old setting
+    // if(val == oldVal) return true; 
+    if(val > 7) return false; //max: 7, invalid: keep old setting
     uint8_t lane = val;   
     for (int i =0; i<8; i++) {
         sys_ddm.host_ufrm_tpcheck_stat_hostlane[i] = i==lane? 1:0;
@@ -1684,7 +1697,11 @@ bool cb_960A(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x960A, oldVal);
         return false;        
     }
-    if(val == oldVal || (val & 0xff) > 7) return false; //max: 7, invalid: keep old setting
+    if((val & 0xff) > 7) { //max: 7, invalid: keep old setting
+        app::msa::MSA::write_command_error(0x960A, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
+        sys_msa.internal_write(0x960A, oldVal);
+        return false;
+    }
     uint8_t lane = val &0xff;   
     for (int i =0; i<8; i++) {
         // GetHostEgressLaneStatus
@@ -1794,7 +1811,7 @@ bool cb_9611(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9611, oldVal);
         return false;        
     }
-    if(val == oldVal) return true;
+    // if(val == oldVal) return true;
     if (val & 1) {
         if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
             canopus::IPHI_GetDisruptionTime_rsp_t *rsp = dsp_canopus.GetDisruptionTime();        
@@ -1994,38 +2011,30 @@ bool cb_B001(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_B004(uint16_t val, uint16_t oldVal) {
-    uint32_t new_password;
-    sys_msa.internal_bits_write(0xB004, 1 << 2 | 1 << 3,
-                                2 << 2); // set command in progress flag
+    // uint32_t new_password;
+    sys_msa.internal_bits_write(0xB004, 1 << 2 | 1 << 3, 2 << 2); // set command in progress flag
 
     if (2 == (val & 0x3)) {   // 0x22, save user password
         if (val & (1 << 5)) { // execute save user password
-            uint32_t newPassword =
-                (sys_msa.internal_read(0xB002) << 16) | (sys_msa.internal_read(0xB003));
+            uint32_t newPassword = (sys_msa.internal_read(0xB002) << 16) | (sys_msa.internal_read(0xB003));
             if (newPassword <= 0x7FFFFFFF) {
                 if (sys_msa.anyNvrPasswordIsVerified()) {
-                    s25fl064.erase_sector(
-                        bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR /
-                        bd::flash::S25FL064::SECTOR_SIZE);
-                    s25fl064.program(bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR,
-                                     (uint8_t *)&newPassword, 4);
+                    s25fl064.erase_sector( bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR / bd::flash::S25FL064::SECTOR_SIZE);
+                    s25fl064.program(bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR, (uint8_t *)&newPassword, 4);
                 }
             }
         }
     } else if (3 == (val & 0x3)) { // restore/save user nvr
         if (val & (1 << 5)) {      // 0x23, save user nvr
-            s25fl064.read(bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR,
-                          (uint8_t *)&new_password, 4);
+            // s25fl064.read(bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR, (uint8_t *)&new_password, 4);
             sys_msa.save_user_nvr();
-            s25fl064.read(bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR,
-                          (uint8_t *)&new_password, 4);
+            // s25fl064.read(bd::flash::S25FL064::USER_NVR_PASSWORD_ADDR, (uint8_t *)&new_password, 4);
         } else { // restore user nvr
             sys_msa.restore_user_nvr();
         }
     }
 
-    sys_msa.internal_bits_write(0xB004, 1 << 2 | 1 << 3,
-                                1 << 2); // set command complete flag
+    sys_msa.internal_bits_write(0xB004, 1 << 2 | 1 << 3, 1 << 2); // set command complete flag
     return true;
 }
 
@@ -2101,9 +2110,7 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
     }
 
     if (b010Val.bit.softPrgCtrl1_RW) {
-#if defined (DEBUG_RTOS)
-        app::debug::DDB::print_RtosTask_status();
-#endif
+
     }
     if (b010Val.bit.softPrgCtrl2_RW) {
     }
@@ -2239,7 +2246,7 @@ bool cb_B012(uint16_t regval, uint16_t oldVal) { // Network Lane RX Control // o
     }
     return true;
 }
-
+#endif
 bool cb_B013(uint16_t regval, uint16_t oldVal) { // Network Lane TX Control
     app::vio::AOUT tx_voa(app::vio::AOUT::TX_VOA_DAC);
     if (regval & 0x01) {
@@ -2254,7 +2261,7 @@ bool cb_B013(uint16_t regval, uint16_t oldVal) { // Network Lane TX Control
     return true;
 }
 
-
+#if 0
 void cb_B014_func(uint16_t regval, uint16_t oldVal) { // on-demand
     if (regval == oldVal) {
         return;
@@ -2459,38 +2466,39 @@ void upload_GetDiagnosticUnitCaptureData() {
     last_upload_rest_len = upload_rest_len;
 }
 #endif
-
-float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value) {
-    uint16_t val;
-    float grid;
+// itla_grid_100mhz: ITLA CMD_GRID setting(Unit:0.1GHz)
+// return: Unit:GHz
+float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *itla_grid_100mhz) {
+    uint16_t grid_100mhz;
+    float msa_grid_ghz;
     switch (msa_grid_spacing) {
     case 0:
-        val = 1000;
-        grid = 100.0f;
+        grid_100mhz = 1000;
+        msa_grid_ghz = 100.0f;
         break;
     case 1:
-        val = 500;
-        grid = 50.0f;
+        grid_100mhz = 500;
+        msa_grid_ghz = 50.0f;
         break;
     case 2:
-        val = 330;
-        grid = 33.0f;
+        grid_100mhz = 330;
+        msa_grid_ghz = 33.0f;
         break;
     case 3:
-        val = 250;
-        grid = 25.0f;
+        grid_100mhz = 250;
+        msa_grid_ghz = 25.0f;
         break;
     case 4:
-        grid = 12.5f;
-        val = 125;
+        grid_100mhz = 125;
+        msa_grid_ghz = 12.5f; 
         break;
     case 5:
-        grid = 6.25f;
-        val = 1; // for our ITLA has no 6.25 Ghz grid, use 0.1 Ghz insteadly
+        grid_100mhz = 1; // for our ITLA has no 6.25 Ghz grid, use 0.1 Ghz insteadly
+        msa_grid_ghz = 6.25f;
         break;
     }
-    *value = val;
-    return grid;
+    *itla_grid_100mhz = grid_100mhz;
+    return msa_grid_ghz;
 }
 /*0xB400 - 0xB500*/
 
@@ -2528,6 +2536,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
         return true;
     }
 
+    task_polling_slow.dis_abc_polling = true;
     if (task_fsm.is_Ready()) {
         apc.active(false);
         app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
@@ -2542,10 +2551,10 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     // utils::imc::IMC_CDM_DRV imc_cdm_drv;
     // imc_cdm_drv.squelch_all(true);
 
-    // app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
-    // itla_dis.state(app::vio::DIO::State::LOW);
+    app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
+    itla_dis.state(app::vio::DIO::State::LOW);
     cb_B400_sub(regval, oldVal);
-    // itla_dis.state(app::vio::DIO::State::HIGH);
+    itla_dis.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(50);
     itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 8);
     // while (itla.wip())
@@ -2585,7 +2594,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
 
     sys_msa.internal_write(0xB420, regval); // RX control register = TX
-
+    task_polling_slow.dis_abc_polling = false;
     return true;
 }
 
@@ -2612,7 +2621,7 @@ bool cb_B400_sub(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channe
     uint32_t uInt32Value;
     if (val != ((uInt32Value = itla.read(oc::itla::ITLA::CMD_GRID)) & 0xFFFF)) {
         if (uInt32Value != ITLA_RETURN_ERROR) {
-            itla.write(oc::itla::ITLA::CMD_GRID, val); // ghz part
+            itla.write(oc::itla::ITLA::CMD_GRID, val); // ghz part, Unit:0.1GHz
             itla.write(oc::itla::ITLA::CMD_GRID2, 0);  // mhz part
             itla.change_channel(b400Val.bit.channelNo_RW, (int)(grid * 1000));
         } else {
@@ -2806,7 +2815,6 @@ void MSA::regs_init() {
     //0x9012 -->ddm
     init_9013();
     init_9014();
-    init_9015();
     init_9016();
     //0x9017-1A -->ddm
     // internal_write(0x901b, 0x0); // default 0
@@ -3618,8 +3626,7 @@ bool MSA::anyNvrPasswordIsVerified() {
 void MSA::save_user_nvr() {
     s25fl064.erase_sector(bd::flash::S25FL064::USER_NVR_ADDR /
                           bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(bd::flash::S25FL064::USER_NVR_ADDR, _user_nvr,
-                     CFP_USER_NVR_SIZE);
+    s25fl064.program(bd::flash::S25FL064::USER_NVR_ADDR, _user_nvr, CFP_USER_NVR_SIZE);
 }
 
 void MSA::restore_user_nvr() {
@@ -3639,13 +3646,13 @@ uint8_t MSA::getNVRChecksum(uint16_t addr, uint16_t len) {
     }
     return sum % 256;
 }
-
+//Unit: MHz
 uint32_t MSA::getNvrMinLaserFrequency() {
     uint16_t thz = MSA::external_read_nvr_word(0x818a);
     uint16_t ghz = MSA::external_read_nvr_word(0x818c);
     return thz * 1000 * 1000 + ghz * 50;
 }
-
+//Unit: MHz
 uint32_t MSA::getNvrMaxLaserFrequency() {
     uint16_t thz = MSA::external_read_nvr_word(0x818e);
     uint16_t ghz = MSA::external_read_nvr_word(0x8190);
@@ -4172,13 +4179,13 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
     uint16_t ret = 0xffff;
     switch (regType) {
     case REG_TYPE::CFP_NVR:
-        // FW version format: major.minor.build.customer.little., for example, 2.13.19.1.0, 
+        // FW version format: customer.major.minor.build.little., for example, 0.2.13.19.1, 
         if (addr == 0x806c) {
-            return utils::version::image_A_version() >> 24 & 0xff; // image A, major (x) = 2 
+            return utils::version::image_A_version() >> 24 & 0xf; // image A, major (x) = 2 
         } else if (addr == 0x806d) {
             return utils::version::image_A_version() >> 16 & 0xff; // image A, minor (y) = 13
         } else if (addr == 0x807b) {                                                                            
-            return utils::version::image_B_version() >> 24 & 0xff; // image B, major (x)
+            return utils::version::image_B_version() >> 24 & 0xf; // image B, major (x)
         } else if (addr == 0x807c) {
             return utils::version::image_B_version() >> 16 & 0xff; // image B, minor (y)
         } else if (addr == 0x807f) {
@@ -4206,8 +4213,8 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         // ret = _user_nvr[addr - CFP_USER_NVR_BASEADDR];
         break;
     case REG_TYPE::VENDOR_NVR /* value */:
-        ret = _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR];
-        // ret = sys_msa.anyNvrPasswordIsVerified() ? _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR] : 0xffff;
+        // ret = _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR];
+        ret = sys_msa.vendorNvrPasswordVerified ? _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR] : 0xffff;
         break;
     case REG_TYPE::MODULE_VR1 /* value */:
         ret = (addr >= 0xB000 && addr <= 0xB003) ? 0xffff : _module_vr1[addr - MODULE_VR1_BASEADDR];
@@ -4253,12 +4260,15 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         ret = _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR];
         break;
     case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
-        ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
+        ret = sys_msa.vendorNvrPasswordVerified ? sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] : 0xffff;
+        // ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
         break;
     case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
-        ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
+        ret = sys_msa.vendorNvrPasswordVerified ? sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR] : 0xffff;
+        // ret = sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR];
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
+        if(!sys_msa.vendorNvrPasswordVerified) return 0xffff;
         if (0xD804 == addr) {
             return utils::version::image_A_version() >> 16;
         } else if (0xD805 == addr) {
@@ -4267,6 +4277,14 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             return utils::version::image_B_version() >> 16;
         } else if (0xD807 == addr) {
             return utils::version::image_B_version() & 0xffff;
+        } else if (0xD80D == addr) {
+            return utils::version::Active_version() >> 16;
+        } else if (0xD80E == addr) {
+            return utils::version::Active_version() & 0xffff;
+        } else if (0xD80F == addr) {
+            return utils::version::Inactive_version() >> 16;
+        } else if (0xD810 == addr) {
+            return utils::version::Inactive_version() & 0xffff;
         }
         ret = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         break;

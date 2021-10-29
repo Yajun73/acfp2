@@ -228,7 +228,7 @@ class Deneb_DSP : public DSP {
     deneb::IPHI_GetPcsErrorStatistics_rsp_t *GetPcsErrorStatistics(uint8_t channel, uint8_t direction, deneb::IPHI_GetPcsErrorStatistics_rsp_t *data);
 
 #if HAS_ETHERNET
-    deneb::IPHI_GetEthernetCounters_rsp_t *GetEthernetCounters(uint8_t channel, uint8_t direction);
+    deneb::IPHI_GetEthernetCounters_rsp_t *GetEthernetCounters(uint8_t channel, uint8_t direction, deneb::IPHI_GetEthernetCounters_rsp_t *data);
 #endif
 
     // 7.4 Operation-Optical Monitors

@@ -5,18 +5,19 @@ from .crc32 import CRC32
 from .version import Version
 from .canopus import Canopus
 
+
 class Flash:
     # bin format
     NPSBF_HEADER_SIZE = 0x100  # 256
-    NPSBF_BLOCK_SIZE = 0x100  #256
+    NPSBF_BLOCK_SIZE = 0x100  # 256
     NPSBF_MAGIC_WORD = 0xACF22021
     # mcu-flash
     MCU_FLASH_PAGE_SIZE = 0x2000
     INACTIVE_IMAGE_BASE = 0x80000
     FW_CODE_PAGE_NUM = 60
-    MAX_MAIN_CODE_SIZE = 0x78000 # 60*8k=480k=0x78000 the old is 0x1d800: 118k
-    MAX_MAIN_CODE_ADDR = MAX_MAIN_CODE_SIZE + INACTIVE_IMAGE_BASE # 0xf8000, the old is 0x3d800
-    VERSION_BASE_ADDR = 0x1e4   # 0x1ec -0x8
+    MAX_MAIN_CODE_SIZE = 0x78000  # 60*8k=480k=0x78000 the old is 0x1d800: 118k
+    MAX_MAIN_CODE_ADDR = MAX_MAIN_CODE_SIZE + INACTIVE_IMAGE_BASE  # 0xf8000, the old is 0x3d800
+    VERSION_BASE_ADDR = 0x1e4  # 0x1ec -0x8
     RESET_HANDLER_ADDR = 0x1ec  # 0x1ec Reset_Handler
     K1B0_ADDR = 0x0007FFC0
     K2B0_ADDR = 0x0007FFC8
@@ -50,24 +51,22 @@ class Flash:
     SECTOR_COUNT = 2 * 1024
     SIZE = SECTOR_SIZE * SECTOR_COUNT
 
-
-
-    DSP_FW_START_ADDR = 0x0             # 0x0 - 0x200000
-    DSP_FW_START_ADDR_2ND = 0x200000    # OLD is 0x600000 - 0x800000
+    DSP_FW_START_ADDR = 0x0  # 0x0 - 0x200000
+    DSP_FW_START_ADDR_2ND = 0x200000  # OLD is 0x600000 - 0x800000
 
     MSA_UPGRADE_FLAGS_ADDR = 0x440000
 
     CFG_FLAGS_ADDR = 0x441000
 
-    NVR1_2_TABLE_START_ADDR = 0x442000 # 0x307000
-    NVR3_4_TABLE_START_ADDR = 0x442100 # 0x307100
+    NVR1_2_TABLE_START_ADDR = 0x442000  # 0x307000
+    NVR3_4_TABLE_START_ADDR = 0x442100  # 0x307100
 
     NVR_FLAGS_ADDR = 0x443000
-    NVR_DATA_CRC = NVR_FLAGS_ADDR + 0           # CRC32, 4 BYTE
-    NVR_DATA_FLAG = NVR_DATA_CRC + 4            # 1 BYTE
-    USERNVR_DATA_CRC = NVR_DATA_FLAG + 1        # CRC16, 2 BYTE
-    USERNVR_DATA_LEN = USERNVR_DATA_CRC + 2     # 2 BYTE
-    USERNVR_DATA_FLAG = USERNVR_DATA_LEN + 2    # 1 BYTE
+    NVR_DATA_CRC = NVR_FLAGS_ADDR + 0  # CRC32, 4 BYTE
+    NVR_DATA_FLAG = NVR_DATA_CRC + 4  # 1 BYTE
+    USERNVR_DATA_CRC = NVR_DATA_FLAG + 1  # CRC16, 2 BYTE
+    USERNVR_DATA_LEN = USERNVR_DATA_CRC + 2  # 2 BYTE
+    USERNVR_DATA_FLAG = USERNVR_DATA_LEN + 2  # 1 BYTE
 
     NVR_DLD_FLAG_VAL = 0x5a
     USERNVR_DLD_FLAG_VAL = 0x6a
@@ -78,7 +77,7 @@ class Flash:
 
     VENDOR_NVR_PASSWORD_VALUE = 0x87654321
     USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100
-    #old cfg
+    # old cfg
     CFG_START_ADDR_COMMON = 0x500000
     CFG_START_ADDR_200G_QPSK = 0x501000
     CFG_START_ADDR_16QAM_PS = 0x502000
@@ -89,17 +88,17 @@ class Flash:
     CFG_START_ADDR_400G_16QAM_PS = 0x507000
 
     # new cfg-canopus
-    CFG_ADDR_COMMON = 0x500000      # common parameters, 1 sectors, from 0x500000 ~ 0x501000
-    CFG_ADDR_C_200G_QPSK = 0x501000   # Canopus_200G_QPSK, 1 sectors, from 0x501000 ~ 0x502000
-    CFG_ADDR_C_200G_16QAM_PS = 0x502000    # Canopus_16QAM_PS, 1 sectors, from 0x502000 ~ 0x503000
+    CFG_ADDR_COMMON = 0x500000  # common parameters, 1 sectors, from 0x500000 ~ 0x501000
+    CFG_ADDR_C_200G_QPSK = 0x501000  # Canopus_200G_QPSK, 1 sectors, from 0x501000 ~ 0x502000
+    CFG_ADDR_C_200G_16QAM_PS = 0x502000  # Canopus_16QAM_PS, 1 sectors, from 0x502000 ~ 0x503000
     CFG_ADDR_C_400G_16QAM_SDFEC = 0x503000
     CFG_ADDR_C_400G_16QAMps_67Gbd = 0x504000
     CFG_ADDR_C_400G_16QAMps_69Gbd = 0x505000
     CFG_ADDR_C_400G_16QAM_ZR_400GE = 0x506000
     CFG_ADDR_C_400G_16QAM_ZR_4x100GE = 0x507000
-    #new cfg-deneb
-    CFG_ADDR_D_400G_16QAM_ZR = 0x508000            # Deneb_400G_16QAM_ZR, 1 sectors, from 0x508000 ~ 0x509000
-    CFG_ADDR_D_100G_QPSK_OpenZR_Plus = 0x509000    # Deneb_100G_QPSK_OpenZR+, 1 sectors, from 0x509000 ~ 0x50A000
+    # new cfg-deneb
+    CFG_ADDR_D_400G_16QAM_ZR = 0x508000  # Deneb_400G_16QAM_ZR, 1 sectors, from 0x508000 ~ 0x509000
+    CFG_ADDR_D_100G_QPSK_OpenZR_Plus = 0x509000  # Deneb_100G_QPSK_OpenZR+, 1 sectors, from 0x509000 ~ 0x50A000
     CFG_ADDR_D_200G_QPSK_OpenZR_Plus = 0x50A000
     CFG_ADDR_D_300G_8QAM_OpenZR_Plus = 0x50B000
     CFG_ADDR_D_400G_16QAM_OpenZR_Plus = 0x50C000
@@ -115,17 +114,17 @@ class Flash:
     LOG_BOOT_COUNT = 0x00789000
 
     availModes = [
-        #old format
+        # old format
         # ('16QAM-PS', CFG_START_ADDR_16QAM_PS, Canopus.DSP_MODE_16QAM_PS),      #   200G-16QAM-PS
         # ('200G-QPSK', CFG_START_ADDR_200G_QPSK, Canopus.DSP_MODE_200G_QPSK),
-        #new format
-        ('C_200G_QPSK_HP',              CFG_ADDR_C_200G_QPSK,               Canopus.CANOPUS_MODE_200G_QPSK),
-        ('C_200G_16QAM_PS',             CFG_ADDR_C_200G_16QAM_PS,           Canopus.CANOPUS_MODE_200G_16QAM_PS),      #   200G-16QAM-PS
-        ('C_400G_16QAM_SDFEC',          CFG_ADDR_C_400G_16QAM_SDFEC,        Canopus.CANOPUS_MODE_400G_16QAM_SDFEC),
-        ('C_400G_16QAMps_67G',          CFG_ADDR_C_400G_16QAMps_67Gbd,      Canopus.CANOPUS_MODE_400G_16QAMps_67Gbd),
-        ('C_400G_16QAMps_69G',          CFG_ADDR_C_400G_16QAMps_69Gbd,      Canopus.CANOPUS_MODE_400G_16QAMps_69Gbd),
-        ('C_400G_16QAM_ZR_400GE',       CFG_ADDR_C_400G_16QAM_ZR_400GE,           Canopus.CANOPUS_MODE_400G_16QAM_ZR),
-        ('C_400G_16QAM_ZR_4x100GE',     CFG_ADDR_C_400G_16QAM_ZR_4x100GE,      Canopus.CANOPUS_MODE_400G_16QAM_ZR_Plus),
+        # new format
+        ('C_200G_QPSK_HP', CFG_ADDR_C_200G_QPSK, Canopus.CANOPUS_MODE_200G_QPSK),
+        ('C_200G_16QAM_PS', CFG_ADDR_C_200G_16QAM_PS, Canopus.CANOPUS_MODE_200G_16QAM_PS),  # 200G-16QAM-PS
+        ('C_400G_16QAM_SDFEC', CFG_ADDR_C_400G_16QAM_SDFEC, Canopus.CANOPUS_MODE_400G_16QAM_SDFEC),
+        ('C_400G_16QAMps_67G', CFG_ADDR_C_400G_16QAMps_67Gbd, Canopus.CANOPUS_MODE_400G_16QAMps_67Gbd),
+        ('C_400G_16QAMps_69G', CFG_ADDR_C_400G_16QAMps_69Gbd, Canopus.CANOPUS_MODE_400G_16QAMps_69Gbd),
+        ('C_400G_16QAM_ZR_400GE', CFG_ADDR_C_400G_16QAM_ZR_400GE, Canopus.CANOPUS_MODE_400G_16QAM_ZR),
+        ('C_400G_16QAM_ZR_4x100GE', CFG_ADDR_C_400G_16QAM_ZR_4x100GE, Canopus.CANOPUS_MODE_400G_16QAM_ZR_Plus),
 
         # ('D_400G_16QAM_ZR',             CFG_ADDR_D_400G_16QAM_ZR,           Canopus.DENEB_MODE_400G_16QAM_ZR),
         # ('D_100G_QPSK_OpenZR_Plus',     CFG_ADDR_D_100G_QPSK_OpenZR_Plus,   Canopus.DENEB_MODE_100G_QPSK_OpenZR_Plus),
@@ -139,6 +138,7 @@ class Flash:
         # ('D_400G_16QAM_OpenRoadm',      CFG_ADDR_D_400G_16QAM_OpenRoadm,    Canopus.DENEB_MODE_400G_16QAM_OpenRoadm),
 
     ]
+
     def __init__(self, broker):
         self._b = broker
 
@@ -175,7 +175,7 @@ class Flash:
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x03)
-        self._b.mdio_write(0x9c03, addr//self.PAGE_SIZE)
+        self._b.mdio_write(0x9c03, addr // self.PAGE_SIZE)
         self._b.mdio_write(0x9c04, len)
         self._b.mdio_write(0x9c01, 3)
         self._b.mdio_write(0x9c00, 0x0f06)
@@ -185,7 +185,7 @@ class Flash:
         data = ''
         for i in range(len):
             r = self._b.mdio_read(0x9c02 + i)
-            data +=''.join(format(b, '02x') for b in struct.pack('<H', r))
+            data += ''.join(format(b, '02x') for b in struct.pack('<H', r))
             # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
@@ -193,7 +193,7 @@ class Flash:
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x03)
-        self._b.mdio_write(0x9c03, addr//self.PAGE_SIZE)
+        self._b.mdio_write(0x9c03, addr // self.PAGE_SIZE)
         self._b.mdio_write(0x9c04, len)
         self._b.mdio_write(0x9c01, 3)
         self._b.mdio_write(0x9c00, 0x0f06)
@@ -203,18 +203,18 @@ class Flash:
         data = bytearray()
         for i in range(len):
             r = self._b.mdio_read(0x9c02 + i)
-            data += struct.pack('<H', r) 
+            data += struct.pack('<H', r)
             # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
     def rb_bulk(self, addr, len):
         data = bytearray()
         block_size = 3 * self.PAGE_SIZE
-        while len > block_size: #ddb length: 512, reg[2] ~reg[511]: 510(uint16_t), 1020(uint8_t)(max len),768 =3*self.PAGE_SIZE
-            data += self.rb(addr,block_size)
+        while len > block_size:  # ddb length: 512, reg[2] ~reg[511]: 510(uint16_t), 1020(uint8_t)(max len),768 =3*self.PAGE_SIZE
+            data += self.rb(addr, block_size)
             # print(data)
-            addr +=block_size
-            len -=block_size
+            addr += block_size
+            len -= block_size
             print("\rRead bulk data length left ({})... ".format(len), end='', flush=True)
         if len > 0:
             data += self.rb(addr, len)
@@ -222,52 +222,52 @@ class Flash:
             # print(data)
         return data
 
-    def program(self, addr, data, bw = False):
+    def program(self, addr, data, bw=False):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x04)
-        self._b.mdio_write(0x9c03, addr//self.PAGE_SIZE)
+        self._b.mdio_write(0x9c03, addr // self.PAGE_SIZE)
         length = int(len(data) / 2)
         for i in range(length):
-            self._b.mdio_write(0x9c04 + i, (data[2*i + 1] << 8) | data[2*i])
+            self._b.mdio_write(0x9c04 + i, (data[2 * i + 1] << 8) | data[2 * i])
         if len(data) % 2:
-            self._b.mdio_write(0x9c04 + length,  data[2*length])
+            self._b.mdio_write(0x9c04 + length, data[2 * length])
             length += 1
         self._b.mdio_write(0x9c01, length + 2)
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
 
-    def program_bulk(self, addr, data, bw = False):
+    def program_bulk(self, addr, data, bw=False):
         len_data = len(data)
         data_send = bytearray()
-        block_size = 3*self.PAGE_SIZE # 768 =3*256
+        block_size = 3 * self.PAGE_SIZE  # 768 =3*256
         # block_size = self.PAGE_SIZE  # test
         i = 0
         while len_data > block_size:  # 768 =3*self.PAGE_SIZE
-            data_send = data[block_size*i : block_size*(i+1)]
-            self.program(addr,data_send)
+            data_send = data[block_size * i: block_size * (i + 1)]
+            self.program(addr, data_send)
             addr += block_size
             len_data -= block_size
-            i +=1
+            i += 1
             print("\rProgram bulk data length left ({})... ".format(len_data), end='', flush=True)
         if len_data > 0:
             data_send = data[block_size * i: block_size * i + len_data]
             self.program(addr, data_send)
             print("Program bulk data complete")
 
-    def program_from_host(self, addr, length, bw = False):
+    def program_from_host(self, addr, length, bw=False):
         self._b.mdio_write(0x9c02, 0x04)
-        self._b.mdio_write(0x9c03, addr//self.PAGE_SIZE)
+        self._b.mdio_write(0x9c03, addr // self.PAGE_SIZE)
         # the data from 9c04 is already prepared by outer dcpy function
         length = int(length / 2)
         self._b.mdio_write(0x9c01, length + 2)
         self._b.mdio_write(0x9c00, 0x0f06)
 
-    def check_dsp_crc(self, image = 0): # 0: Image A, 1: Image B
+    def check_dsp_crc(self, image=0):  # 0: Image A, 1: Image B
         while not self._b.ddb_idle():
             pass
-        
+
         # run_ver = Version(self._b)        
         # print('running FW version = {}\n'.format(hex(run_ver.val['A_image'])))   
         # if run_ver.val['A_image'] < 0x20b00:        
@@ -276,12 +276,12 @@ class Flash:
         # else:
         self._b.mdio_write(0x9c02, 0x0d)
         self._b.mdio_write(0x9c03, image)
-        self._b.mdio_write(0x9c01, 2)   
-             
+        self._b.mdio_write(0x9c01, 2)
+
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
-        
+
         len = self._b.mdio_read(0x9c01)
         is_ok = self._b.mdio_read(0x9c02)
 
@@ -309,7 +309,7 @@ class Flash:
             print('Verification CRC failed, {:08x} {:08x}'.format(crc_in_header, crcAccum))
         return is_ok
 
-    def command(self, cmd, rlen = 0):
+    def command(self, cmd, rlen=0):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x06)
@@ -319,7 +319,7 @@ class Flash:
             cmd = cmd + b'\x00'
         length = int(len(cmd) / 2)
         for i in range(length):
-            self._b.mdio_write(0x9c05 + i, (cmd[2*i + 1] << 8) | cmd[2*i])
+            self._b.mdio_write(0x9c05 + i, (cmd[2 * i + 1] << 8) | cmd[2 * i])
         self._b.mdio_write(0x9c01, length + 3)
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
@@ -395,8 +395,8 @@ class Flash:
             pass
         self._b.mdio_write(0x9c02, 0x0c)
         self._b.mdio_write(0x9c03, flag)
-        self._b.mdio_write(0x9c04, len_data & 0xffff)   # Little endian
-        self._b.mdio_write(0x9c05, crc16 & 0xffff)      # Little endian
+        self._b.mdio_write(0x9c04, len_data & 0xffff)  # Little endian
+        self._b.mdio_write(0x9c05, crc16 & 0xffff)  # Little endian
         self._b.mdio_write(0x9c01, 4)
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
@@ -423,7 +423,6 @@ class Flash:
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
-
 
     def wren(self):
         self.command(b'\x06')
@@ -452,7 +451,7 @@ class Flash:
             data.append(self._b.mdio_read(0x9c02 + i))
         return ''.join(format(b, '02x') for b in data)
 
-    def mem_erase(self, addr): # erase mcu_flash
+    def mem_erase(self, addr):  # erase mcu_flash
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x10)
@@ -463,20 +462,20 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    def mem_write(self, addr, data): # write mcu_flash
+    def mem_write(self, addr, data):  # write mcu_flash
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x11)
         self._b.mdio_write(0x9c03, addr & 0xffff)
         self._b.mdio_write(0x9c04, addr >> 16)
-        for i in range(len(data)//2):
-            self._b.mdio_write(0x9c05 + i, struct.unpack('<H', data[i*2:i*2+2])[0])
-        self._b.mdio_write(0x9c01, 3 + len(data)//2)
+        for i in range(len(data) // 2):
+            self._b.mdio_write(0x9c05 + i, struct.unpack('<H', data[i * 2:i * 2 + 2])[0])
+        self._b.mdio_write(0x9c01, 3 + len(data) // 2)
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
 
-    def mem_copy(self): # copy active image to inactive image
+    def mem_copy(self):  # copy active image to inactive image
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x12)
@@ -485,7 +484,7 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    def mem_read(self, addr, len): # read mcu_flash len(uint16) = sizeof BYTE/2
+    def mem_read(self, addr, len):  # read mcu_flash len(uint16) = sizeof BYTE/2
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x13)
@@ -502,7 +501,7 @@ class Flash:
             data.extend(struct.pack('<H', self._b.mdio_read(0x9c02 + i)))
         return data
 
-    def mem_reset(self): # reset main mcu
+    def mem_reset(self):  # reset main mcu
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x14)
@@ -510,7 +509,7 @@ class Flash:
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
-    
+
     def mem_crc32(self, addr, len):
         while not self._b.ddb_idle():
             pass
@@ -524,7 +523,7 @@ class Flash:
         while self._b.ddb_cip():
             pass
         return self._b.mdio_read(0x9c02) | self._b.mdio_read(0x9c03) << 16
-    
+
     def erase_sector_16k(self, startAddr):
         i = 0
         while i < 4:
@@ -537,21 +536,21 @@ class Flash:
     def erase_sector_x(self, startAddr, len):
         start_sector = startAddr // self.SECTOR_SIZE
         siz_sectors = (len + self.SECTOR_SIZE - 1) // self.SECTOR_SIZE
-        for i in range(0, siz_sectors):    
-            print('erase_sector_x', i)            
+        for i in range(0, siz_sectors):
+            print('erase_sector_x', i)
             self.erase_sector(start_sector + i)
-    
-    def get_dsp_header(self, image_start_addr):    
-        dsp_header_arr = self.rb(image_start_addr, 0x100) 
+
+    def get_dsp_header(self, image_start_addr):
+        dsp_header_arr = self.rb(image_start_addr, 0x100)
         dsp_header = {}
-        dsp_header['revision'] = struct.unpack('<I', dsp_header_arr[8:12])[0]        
-        if dsp_header['revision'] == 0x0 or dsp_header['revision'] == 0x1: 
+        dsp_header['revision'] = struct.unpack('<I', dsp_header_arr[8:12])[0]
+        if dsp_header['revision'] == 0x0 or dsp_header['revision'] == 0x1:
             # dsp_header['length'] = struct.unpack('>I', dsp_header_arr[0:4])[0]
             # dsp_header['crc'] = struct.unpack('>I', dsp_header_arr[4:8])[0]  
             dsp_header['length'] = struct.unpack('<I', dsp_header_arr[0:4])[0]
-            dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]  
+            dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]
             # dsp_header['is_new_format'] = 0                      
-        else:        
+        else:
             dsp_header['length'] = struct.unpack('<I', dsp_header_arr[0:4])[0]
             dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]
             # dsp_header['is_new_format'] = 1                                  
@@ -561,13 +560,13 @@ class Flash:
         for i in range(0, (len + self.PAGE_SIZE - 1) // self.PAGE_SIZE):
             print('copy_x', i)
             data = self.rb(src + i * self.PAGE_SIZE, self.PAGE_SIZE)
-            self.program(dst + i * self.PAGE_SIZE, data)        
-        
+            self.program(dst + i * self.PAGE_SIZE, data)
+
     def writeConfigStreamToFlash(self, startAddr, stream):
         totalLen = len(stream)
         # erase config data sector
         # self.erase_sector_4k(startAddr)
-        cfgdataSector = int(startAddr/ self.SECTOR_SIZE)
+        cfgdataSector = int(startAddr / self.SECTOR_SIZE)
         self.erase_sector(cfgdataSector)
         print("erased CfgData_sector:{:#x}".format(cfgdataSector))
         # erase config data flag sector
@@ -577,7 +576,7 @@ class Flash:
         addr = startAddr
         i = 0
         while totalLen >= self.PAGE_SIZE:
-            sendStream = stream[i * self.PAGE_SIZE : (i+1) * self.PAGE_SIZE]
+            sendStream = stream[i * self.PAGE_SIZE: (i + 1) * self.PAGE_SIZE]
             print("sendStream:", sendStream)
             self.program(addr, sendStream)
             i += 1
@@ -586,16 +585,16 @@ class Flash:
             print("totalLen left %d\r\n" % totalLen)
 
         if totalLen > 0:
-            sendStream = stream[i * self.PAGE_SIZE : (i * self.PAGE_SIZE + totalLen)]
+            sendStream = stream[i * self.PAGE_SIZE: (i * self.PAGE_SIZE + totalLen)]
             print("sendStream:", sendStream)
             self.program(addr, sendStream)
-            print("final send %d\r\n" % totalLen)    
+            print("final send %d\r\n" % totalLen)
         return 0
 
     def writeNewConfigStreamToFlash(self, startAddr, stream):
         totalLen = len(stream)
         # erase config data sector
-        cfgdataSector = int(startAddr/ self.SECTOR_SIZE)
+        cfgdataSector = int(startAddr / self.SECTOR_SIZE)
         self.erase_sector(cfgdataSector)
         print("erased CfgData_sector:{:#x}".format(cfgdataSector))
         # erase config data flag sector, disable for debug
@@ -605,7 +604,7 @@ class Flash:
         addr = startAddr
         i = 0
         while totalLen >= self.PAGE_SIZE:
-            sendStream = stream[i * self.PAGE_SIZE : (i+1) * self.PAGE_SIZE]
+            sendStream = stream[i * self.PAGE_SIZE: (i + 1) * self.PAGE_SIZE]
             # print("sendStream:", sendStream)
             self.program(addr, sendStream)
             i += 1
@@ -614,13 +613,13 @@ class Flash:
             print("totalLen left {}".format(totalLen))
 
         if totalLen > 0:
-            sendStream = stream[i * self.PAGE_SIZE : (i * self.PAGE_SIZE + totalLen)]
+            sendStream = stream[i * self.PAGE_SIZE: (i * self.PAGE_SIZE + totalLen)]
             # print("sendStream:", sendStream)
             self.program(addr, sendStream)
             print("final send {}".format(totalLen))
         return 0
 
-    def mem_mass_erase(self, bank_id = 1):
+    def mem_mass_erase(self, bank_id=1):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x16)
@@ -629,14 +628,26 @@ class Flash:
         self._b.mdio_write(0x9c00, 0x0f06)
         while self._b.ddb_cip():
             pass
-    
+
     def mem_mass_erase_bank_b(self):
-        self.mem_mass_erase(1) # 0:bank A (0x0 - 0x20000), 1:bank B (0x20000 - 0x40000)
+        self.mem_mass_erase(1)  # 0:bank A (0x0 - 0x20000), 1:bank B (0x20000 - 0x40000)
 
     def mem_page_erase_bank_b(self):
         addr = Flash.INACTIVE_IMAGE_BASE
-        for i in range(0, Flash.FW_CODE_PAGE_NUM): # Image B: 0 - 59 page
-            self.mem_erase(addr)     
-            addr += Flash.MCU_FLASH_PAGE_SIZE 
+        for i in range(0, Flash.FW_CODE_PAGE_NUM):  # Image B: 0 - 59 page
+            self.mem_erase(addr)
+            addr += Flash.MCU_FLASH_PAGE_SIZE
             print('i=', i)
             time.sleep(0.01)
+
+    def read_user_password(self):
+        bs = self.rb(Flash.USER_NVR_PASSWORD_ADDR, 4)
+        return struct.unpack('<I', bs)[0]
+
+    def enter_usernvr_password(self):
+        self._b.enter_user_password(self.read_user_password())
+        time.sleep(2)
+        if (self._b.mdio_read(0x9000) & 0x1):
+            print("user password verified successfully")
+        else:
+            print("password unkown error")

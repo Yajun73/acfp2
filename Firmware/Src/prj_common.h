@@ -59,10 +59,10 @@
 #include "GptLib.h"
 #include "util_rtos.h"
 
+#define HAS_ODCC
 #define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash
 
-#define MIS_TOBE_DECIDED            0
-#define DEBUG_FAULT_HOLDON_POWER    0       //for debug ,assert 1 in release version
+#define DEBUG_FAULT_HOLDON_POWER    0       //for debug ,assert 0 in release version
 // #define STRESS_TEST 1
 #define HAS_IMC         1
 #define HAS_DSP         1
@@ -75,8 +75,8 @@
 #define HAS_S25FL064    1
 
 #define HAS_PLA0_INT    0
-#define HAS_TXDIS_INT    1
-#define HAS_LOWPWR_INT    1
+#define HAS_TXDIS_INT   1
+#define HAS_LOWPWR_INT  1
 
 #define HAS_EFLASH      0
 #if defined(MCU_MAIN)
@@ -103,6 +103,7 @@
 #define HAS_OSNR_CALIBRATION 1
 #define HAS_ITLA_DOWNLOAD 1
 #endif
+
 #define VGA_RATIO  5
 
 

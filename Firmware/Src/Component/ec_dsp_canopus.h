@@ -227,7 +227,7 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetPcsErrorStatistics_rsp_t *GetPcsErrorStatistics(uint8_t channel, uint8_t direction, canopus::IPHI_GetPcsErrorStatistics_rsp_t *data);
 
 #if HAS_ETHERNET
-    canopus::IPHI_GetEthernetCounters_rsp_t *GetEthernetCounters(uint8_t channel, uint8_t direction);
+    canopus::IPHI_GetEthernetCounters_rsp_t *GetEthernetCounters(uint8_t channel, uint8_t direction, canopus::IPHI_GetEthernetCounters_rsp_t *data);
 #endif
 
     // 7.4 Operation-Optical Monitors

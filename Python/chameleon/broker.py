@@ -218,7 +218,7 @@ class Broker(serial.Serial):
             if time.time() - epoch > timeout:
                 print('timeout=', timeout)
                 return False
-        return time.time() - epoch
+        return True
 
     def ddb_idle_old(self):
         val = self.mdio_read(0x9c00)
@@ -836,6 +836,18 @@ class Broker(serial.Serial):
     def enter_vendor_password(self):
         self.mdio_write(0xb000, 0x8765)
         self.mdio_write(0xb001, 0x4321)
+
+    def enter_user_password(self,pwd):
+        password = pwd & 0xffffffff
+        self.mdio_write(0xb000, (password >> 16)&0xffff)
+        self.mdio_write(0xb001, password & 0xffff)
+
+    def change_user_password(self,new_pwd):
+        password = new_pwd & 0xffffffff
+        self.enter_vendor_password()
+        self.mdio_write(0xb002, (password >> 16)&0xffff )
+        self.mdio_write(0xb003, password & 0xffff)
+        self.mdio_write(0xb004, 0b100010)
 
     def disable_pm(self, disable):
         self.enter_vendor_password()

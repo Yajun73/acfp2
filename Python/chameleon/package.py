@@ -110,7 +110,7 @@ class Package:
             flash0_data.extend(flash0_data[0:self.MAX_MAIN_KEY1_ADDR])
             # print('copy mainfile block A to block B the length before key after append = ',hex(len(flash0_data)))
             # modify key
-            MAIN_K1B1 = b'\x05' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B1 = 0x00000005
+            MAIN_K1B1 = b'\x03' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B1 = 0x00000003
             flash0_data.extend(MAIN_K1B1) 
             MAIN_K2B1 = b'\x00'*4 +  b'\x00'*4#MAIN_K2B1 = 0x00000000
             flash0_data.extend(MAIN_K2B1)

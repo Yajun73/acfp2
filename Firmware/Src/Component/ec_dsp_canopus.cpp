@@ -347,9 +347,7 @@ void Canopus_DSP::dsp_bring_up() {
 
     app::msa::init_900C_900D();
     app::msa::init_9017_901A_via_dsp();
-    // API available flag
-    sys_ddm.set_host_lane_use_flag();
-    sys_ddm.get_PM_Framer_flag(); 
+
 
     ControlTask(26, 1);
     ControlTask(27, 1);
@@ -495,12 +493,12 @@ uint8_t Canopus_DSP::step_config_dsp() {
         protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
     }
     // PCS_MODE
-    if(sys_ddm.is_Canopus_400G_4X100GE()) {
-        dsp_canopus.SetPcsMode(0, 3);
-        dsp_canopus.SetPcsMode(1, 3);
-        dsp_canopus.SetPcsMode(2, 3);
-        dsp_canopus.SetPcsMode(3, 3);
-    }
+    // if(sys_ddm.is_Canopus_400G_4X100GE()) { //move to 
+    //     dsp_canopus.SetPcsMode(0, 3);
+    //     dsp_canopus.SetPcsMode(1, 3);
+    //     dsp_canopus.SetPcsMode(2, 3);
+    //     dsp_canopus.SetPcsMode(3, 3);
+    // }
 
     if(1 == sys_ddm.ddm_other_inram.ltx_osr) /*HighSr*/{
         for (uint8_t lane = 0; lane < 4; lane++) {
@@ -550,15 +548,17 @@ uint8_t Canopus_DSP::step_config_dsp() {
     SetLineEgressLanePolarity(0,1);
     SetLineEgressLanePolarity(2,1);
 
+    // API available flag
     sys_ddm.set_host_lane_use_flag();
+    sys_ddm.get_PM_Framer_flag(); 
 
     // app::msa::cb_B011_func(sys_msa.internal_read(0xB011), sys_msa.theB011ValOld);
     // app::msa::cb_B012_func(sys_msa.internal_read(0xB012), sys_msa.theB012ValOld);
     // app::msa::cb_B014_func(sys_msa.internal_read(0xB014), sys_msa.theB014ValOld);
-    app::msa::cb_9013_func(sys_msa.internal_read(0x9013), sys_msa.the9013ValOld);
-    app::msa::cb_9014_func(sys_msa.internal_read(0x9014), sys_msa.the9014ValOld);
-    // app::msa::cb_9015_func(sys_msa.internal_read(0x9015), sys_msa.the9015ValOld);
-    app::msa::cb_9016_func(sys_msa.internal_read(0x9016), sys_msa.the9016ValOld);
+    app::msa::cb_9013_func(sys_msa.internal_read(0x9013), sys_msa.the9013ValOld);   //SetFlexoGroupConfig
+    app::msa::cb_9014_func(sys_msa.internal_read(0x9014), sys_msa.the9014ValOld);   //MaintenanceSignalConfig
+    app::msa::cb_9015_func(sys_msa.internal_read(0x9015), sys_msa.the9015ValOld);   //SetPcsMode
+    app::msa::cb_9016_func(sys_msa.internal_read(0x9016), sys_msa.the9016ValOld);   //SetPcsMlgAlignmentMarkers
 
     state(8);
     return 0;
@@ -1953,7 +1953,7 @@ canopus::IPHI_GetPcsErrorStatistics_rsp_t *Canopus_DSP::GetPcsErrorStatistics(ui
 }
 
 #if HAS_ETHERNET
-canopus::IPHI_GetEthernetCounters_rsp_t *Canopus_DSP::GetEthernetCounters(uint8_t channel, uint8_t direction) {
+canopus::IPHI_GetEthernetCounters_rsp_t *Canopus_DSP::GetEthernetCounters(uint8_t channel, uint8_t direction, canopus::IPHI_GetEthernetCounters_rsp_t *data) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_GetEthernetCounters_arg_t *arg = (canopus::IPHI_GetEthernetCounters_arg_t *)&arg_;
@@ -1964,9 +1964,11 @@ canopus::IPHI_GetEthernetCounters_rsp_t *Canopus_DSP::GetEthernetCounters(uint8_
     arg->header.Reserved = 0x0;
     arg->channel = channel;
     arg->direction = direction;
-    api(arg->header.Length, (uint8_t *)arg);
+    // api(arg->header.Length, (uint8_t *)arg);
+    api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
-    return (canopus::IPHI_GetEthernetCounters_rsp_t *)&rsp_;
+    // return (canopus::IPHI_GetEthernetCounters_rsp_t *)&rsp_;
+    return data;
 }
 #endif
 

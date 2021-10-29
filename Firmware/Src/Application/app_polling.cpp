@@ -673,67 +673,8 @@ void monitor_components_abc() {
 }
 
 void monitor_components_dsp() {
-    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
-        canopus::IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
-        canopus::IPHI_GetLineIngressDspStatus_rsp_t *rsp;
-        rsp = dsp_canopus.GetLineIngressDspStatus((canopus::IPHI_GetLineIngressDspStatus_rsp_t *)&line_status_buf);
-        float mse_hi_dB = 10 * log10(((float)(rsp->mse_hi)) / 2048.0f);
-        float mse_hq_dB = 10 * log10(((float)(rsp->mse_hq)) / 2048.0f);
-        float mse_vi_dB = 10 * log10(((float)(rsp->mse_vi)) / 2048.0f);
-        float mse_vq_dB = 10 * log10(((float)(rsp->mse_vq)) / 2048.0f);
-        sys_msa.internal_write(0x92C0, (int16_t)(mse_hi_dB * 100));
-        sys_msa.internal_write(0x92C1, (int16_t)(mse_hq_dB * 100));
-        sys_msa.internal_write(0x92C2, (int16_t)(mse_vi_dB * 100));
-        sys_msa.internal_write(0x92C3, (int16_t)(mse_vq_dB * 100));
-    #ifdef HAS_DSP_DELAY
-        utils::rtos::delay(10);
-    #endif
-
-        canopus::IPHI_GetLineIngressAgcStatus_rsp_t agc_status_buf;
-        canopus::IPHI_GetLineIngressAgcStatus_rsp_t *rsp1;
-        rsp1 = dsp_canopus.GetLineIngressAgcStatus((canopus::IPHI_GetLineIngressAgcStatus_rsp_t *)&agc_status_buf);
-        sys_msa.internal_write(0x92C4, 1000 * rsp1->amplitude_hi / (1 << 15));
-        sys_msa.internal_write(0x92C5, 1000 * rsp1->amplitude_hq / (1 << 15));
-        sys_msa.internal_write(0x92C6, 1000 * rsp1->amplitude_vi / (1 << 15));
-        sys_msa.internal_write(0x92C7, 1000 * rsp1->amplitude_vq / (1 << 15));
-        sys_msa.internal_write(0x92C8, 1000 * rsp1->gain_hi / (1 << 8));
-        sys_msa.internal_write(0x92C9, 1000 * rsp1->gain_hq / (1 << 8));
-        sys_msa.internal_write(0x92CA, 1000 * rsp1->gain_vi / (1 << 8));
-        sys_msa.internal_write(0x92CB, 1000 * rsp1->gain_vq / (1 << 8));
-    #ifdef HAS_DSP_DELAY
-        utils::rtos::delay(10);
-    #endif
-    } else /*DENEB DSP*/{  
-        deneb::IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
-        deneb::IPHI_GetLineIngressDspStatus_rsp_t *rsp;
-        rsp = dsp_deneb.GetLineIngressDspStatus((deneb::IPHI_GetLineIngressDspStatus_rsp_t *)&line_status_buf);
-        float mse_hi_dB = 10 * log10(((float)(rsp->mse_hi)) / 2048.0f);
-        float mse_hq_dB = 10 * log10(((float)(rsp->mse_hq)) / 2048.0f);
-        float mse_vi_dB = 10 * log10(((float)(rsp->mse_vi)) / 2048.0f);
-        float mse_vq_dB = 10 * log10(((float)(rsp->mse_vq)) / 2048.0f);
-        sys_msa.internal_write(0x92C0, (int16_t)(mse_hi_dB * 100));
-        sys_msa.internal_write(0x92C1, (int16_t)(mse_hq_dB * 100));
-        sys_msa.internal_write(0x92C2, (int16_t)(mse_vi_dB * 100));
-        sys_msa.internal_write(0x92C3, (int16_t)(mse_vq_dB * 100));
-    #ifdef HAS_DSP_DELAY
-        utils::rtos::delay(10);
-    #endif
-
-        deneb::IPHI_GetLineIngressAgcStatus_rsp_t agc_status_buf;
-        deneb::IPHI_GetLineIngressAgcStatus_rsp_t *rsp1;
-        rsp1 = dsp_deneb.GetLineIngressAgcStatus((deneb::IPHI_GetLineIngressAgcStatus_rsp_t *)&agc_status_buf);
-        sys_msa.internal_write(0x92C4, 1000 * rsp1->amplitude_hi / (1 << 15));
-        sys_msa.internal_write(0x92C5, 1000 * rsp1->amplitude_hq / (1 << 15));
-        sys_msa.internal_write(0x92C6, 1000 * rsp1->amplitude_vi / (1 << 15));
-        sys_msa.internal_write(0x92C7, 1000 * rsp1->amplitude_vq / (1 << 15));
-        sys_msa.internal_write(0x92C8, 1000 * rsp1->gain_hi / (1 << 8));
-        sys_msa.internal_write(0x92C9, 1000 * rsp1->gain_hq / (1 << 8));
-        sys_msa.internal_write(0x92CA, 1000 * rsp1->gain_vi / (1 << 8));
-        sys_msa.internal_write(0x92CB, 1000 * rsp1->gain_vq / (1 << 8));
-    #ifdef HAS_DSP_DELAY
-        utils::rtos::delay(10);
-    #endif        
-    }
+    sys_ddm.GetLineIngressDspStatus();
+    sys_ddm.GetLineIngressAgcStatus();
 }
 
 
@@ -1332,16 +1273,16 @@ void POLLING_SLOW::spin() {
         p.start();
 #endif
         if (task_fsm.is_txOffOrAbove()) {
-            #if 0
-            if (!app::msa::MSA::DISABLE_MONITOR_COMPONENTS() && !dis_abc_polling) {
+            if (!app::msa::MSA::DISABLE_MONITOR_COMPONENTS()) {
 
                 static uint64_t last_time_monitor_components_main = 0;
                 app::msa::call_every(&last_time_monitor_components_main, 1.0f, monitor_components_main);
-
-                static uint64_t last_time_monitor_components_abc = 0;
-                app::msa::call_every(&last_time_monitor_components_abc, 3.0f, monitor_components_abc);
+                
+                if(!dis_abc_polling) {
+                    static uint64_t last_time_monitor_components_abc = 0;
+                    app::msa::call_every(&last_time_monitor_components_abc, 3.0f, monitor_components_abc);
+                }
             }
-            #endif
         }
 
         if (ec::dsp::dsp_is_ready() && task_fsm.is_txOffOrAbove()) { // dsp ready, faws type b&c
@@ -1358,7 +1299,7 @@ void POLLING_SLOW::spin() {
             static uint64_t last_time_get_dsp_ism_status = 0;
             app::msa::call_every(&last_time_get_dsp_ism_status, 1.0f, sys_ddm.get_dsp_ism_status);
 
-            #if 0
+            #if 1
             static uint64_t last_time_monitor_components_dsp = 0;
             app::msa::call_every(&last_time_monitor_components_dsp, 1.0f, monitor_components_dsp);
             #endif

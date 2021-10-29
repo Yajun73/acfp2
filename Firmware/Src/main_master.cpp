@@ -229,7 +229,7 @@ const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xfffffff
 
 int main(int argc, char *argv[]) {
    utils::debug::printf("CFP2-DCO MCU-Main\n");
-   sys_ddm.initializeAll();
+   // sys_ddm.initializeAll();//move to DDM()
    uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
 
    sys_msa.image_state_init();
