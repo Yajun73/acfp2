@@ -104,7 +104,7 @@
 #define HAS_ITLA_DOWNLOAD 1
 #endif
 #define VGA_RATIO  5
-
+#define HAS_ODCC  1
 
 namespace a_cfp2 {
     

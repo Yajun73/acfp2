@@ -101,6 +101,7 @@ Canopus_DSP::Canopus_DSP()
     : DSP{spim0, a_cfp2::main_spi0_mutex, mcu::gpio::ID::DSP_CS} {
 }
 
+/*
 uint16_t Canopus_DSP::API_w(int len, uint8_t *tx) {
     auto rsize = api(len, tx);
     return rsize;
@@ -173,6 +174,92 @@ uint16_t Canopus_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr) {
         }
     }
     // return rsize;
+    return rspHeader->Length;
+}
+*/
+
+uint16_t Canopus_DSP::API_w(int len, uint8_t *tx) {
+    uint16_t real_len;
+    uint8_t status;
+    real_len = api_sub(len, tx, (uint8_t *)(&rsp_), &status);
+    return real_len;
+}
+
+uint8_t Canopus_DSP::api(int len, uint8_t *tx) {
+    uint16_t real_len;
+    uint8_t status;
+    real_len = api_sub(len, tx, (uint8_t *)(&rsp_), &status);
+    return status;
+}
+
+uint8_t Canopus_DSP::api1(int len, uint8_t *tx, uint8_t *rx) {
+    uint16_t real_len;
+    uint8_t status;
+    real_len = api_sub(len, tx, rx, &status);
+    return status;
+}
+
+uint16_t Canopus_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *status) {
+    memset(trxbuf_, 0, sizeof(trxbuf_));
+    memcpy(trxbuf_, tx, len);
+    uint16_t tsize = (uint16_t)((trxbuf_[DSP_FRAME_TX_POS_LENGTH + 1] << 8) | trxbuf_[DSP_FRAME_TX_POS_LENGTH]);
+    uint16_t rsize = (uint16_t)((trxbuf_[DSP_FRAME_TX_POS_MAXRESP + 1] << 8) | trxbuf_[DSP_FRAME_TX_POS_MAXRESP]); // max_response_len
+    highlevel_request_response(tsize, rsize);
+    memcpy(rsp_ptr, trxbuf_, rsize);
+    canopus::RspHeader *rspHeader = (canopus::RspHeader *)rsp_ptr;
+    canopus::ArgHeader *argHeader = (canopus::ArgHeader *)tx;
+
+#ifdef DEBUG
+    // if (argHeader->Command == 0x141 || argHeader->Command == 0x20A)
+    if (0) {
+        utils::debug::printf("tx:");
+        for (int i = 0; i < len; i++) {
+            utils::debug::printf("%02x ", tx[i]);
+        }
+        utils::debug::printf("\n");
+
+        uint8_t *rx_str = (uint8_t *)rspHeader;
+        utils::debug::printf("rx:");
+        for (int i = 0; i < rspHeader->Length; i++) {
+            utils::debug::printf("%02x ", rx_str[i]);
+        }
+        utils::debug::printf("\n");
+    }
+#endif
+
+    if (rspHeader->Length > rsize || rspHeader->Status != DSP_API_COMMAND_SUCCESS) { // rspHeader->Length is real length, rsize is the max limit
+#ifdef DEBUG
+        utils::debug::printf("dsp, req[len]=0x%x, req[cmd]=0x%x, rsp[len]=0x%x, rsp[status]=0x%x, rsp[info]=0x%x \n",
+                             argHeader->Length,
+                             argHeader->Command,
+                             rspHeader->Length,
+                             rspHeader->Status,
+                             rspHeader->Info);
+#endif
+        // if (rsize == 4) { // if response len = 4, it must be a Set Function
+        //     logger.log_DSP(argHeader, rspHeader);
+        // }
+
+        if (rspHeader->Status != 3) {
+            utils::debug::write_log("dsp tx:");
+            for (int i = 0; i < len; i++) {
+                utils::debug::write_log("%02x ", tx[i]);
+            }
+
+            uint8_t *rx = (uint8_t *)rspHeader;
+            utils::debug::write_log("rx:");
+            uint16_t rx_len = rspHeader->Length > 0x30 ? 0x30 : rspHeader->Length;
+            for (int i = 0; i < rx_len; i++) {
+                utils::debug::write_log("%02x ", rx[i]);
+            }
+            logStop = true;
+        }
+
+        if (rsize > 4) {
+            memset(rsp_ptr + 4, 0, rsize - 4); // clear trash data
+        }
+    }
+    *status = rspHeader->Status;
     return rspHeader->Length;
 }
 
@@ -2393,7 +2480,9 @@ canopus::IPHI_GetDiagnosticUnitCaptureData_rsp_t *Canopus_DSP::GetDiagnosticUnit
     arg->header.Tag = 0;
     arg->header.MaxResponse = 0x188;
     arg->header.Reserved = 0;
-    api_sub(arg->header.Length, (uint8_t *)arg, (uint8_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]));
+    // api_sub(arg->header.Length, (uint8_t *)arg, (uint8_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]));
+    uint8_t status;
+    api_sub(arg->header.Length, (uint8_t *)arg, (uint8_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]), &status);
     res_release();
     return (canopus::IPHI_GetDiagnosticUnitCaptureData_rsp_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]);
 }
@@ -2483,7 +2572,7 @@ void Canopus_DSP::write_bit_field(uint32_t address, uint32_t mask, uint32_t valu
 
 void Canopus_DSP::register_bit_write(uint32_t addrs, uint8_t bit_end, uint8_t bit_init, uint32_t data) {
     uint32_t read = read_register(addrs);
-    uint32_t mask = app::msa::MSA::get_mask(bit_end, bit_init);
+    uint32_t mask = app::msa::get_mask(bit_end, bit_init);
     read &= ~mask;
     read |= (data << bit_init) & mask;
     WriteRegister(addrs, read);
@@ -2535,8 +2624,60 @@ canopus::IPHI_GetDisruptionTime_rsp_t *Canopus_DSP::GetDisruptionTime() {
     return (canopus::IPHI_GetDisruptionTime_rsp_t *)&rsp_;
 }
 
-////**************** Canopus offical APIs ***************////
+canopus::IPHI_GetOtnOhpDmMode_rsp_t *Canopus_DSP::GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtnOhpDmMode_arg_t *arg = (canopus::IPHI_GetOtnOhpDmMode_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x1bc;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->dm_subfield = dm_subfield;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
 
+bool Canopus_DSP::SetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_mode) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetOtnOhpDmMode_arg_t *arg = (canopus::IPHI_SetOtnOhpDmMode_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x1bb;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->dm_subfield = dm_subfield;
+    arg->dm_mode = dm_mode;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_RunOtnOhpDm_rsp_t *Canopus_DSP::RunOtnOhpDm(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_action, canopus::IPHI_RunOtnOhpDm_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_RunOtnOhpDm_arg_t *arg = (canopus::IPHI_RunOtnOhpDm_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x1bd;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0xC;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->dm_subfield = dm_subfield;
+    arg->dm_action = dm_action;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+////**************** Canopus offical APIs ***************////
 
 
 } // namespace dsp

@@ -218,7 +218,6 @@ utils::ctrl::TraceTone trace_tone;
 ec::dsp::Deneb_DSP dsp_deneb;
 ec::dsp::Canopus_DSP dsp_canopus;
 
-
 oc::cdm::CDM oc_cdm;
 oc::itla::ITLA itla{uart1};
 
@@ -231,7 +230,7 @@ int main(int argc, char *argv[]) {
    utils::debug::printf("CFP2-DCO MCU-Main\n");
    sys_ddm.initializeAll();
    uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
-
+    
    sys_msa.image_state_init();
    sys_msa.regs_init();
    sys_hrc.wait_us(1000);

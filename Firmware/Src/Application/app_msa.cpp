@@ -69,6 +69,7 @@
 #include "app_ddm.h"
 #include "app_debug.h"
 #include "app_msa.h"
+#include "app_odcc.h"
 #include "app_dip.h"
 #include "app_pm.h"
 #include "app_polling.h"
@@ -463,6 +464,10 @@ REG_CALLBACK reg_cb[] = {
 
     // {0x9074, cb_9074},
 /*0x9200 - 0x9400*/
+#if HAS_ODCC
+    {0x9400, app::odcc::cb_9400},
+#endif
+
 /*0x9600 - 0x9700 */
     {0x9600, cb_9600},      
     {0x9601, cb_9601},
@@ -523,6 +528,10 @@ REG_CALLBACK reg_cb[] = {
 // void init_9000() {
 //     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
 // }
+
+uint32_t get_mask(uint8_t bit_end, uint8_t bit_start) { // bit_end <= 31, bit_start >= 0
+    return ((0xffffffff >> (31 - bit_end)) & ~(0xffffffff >> (31 - bit_start + 1)));
+}
 
 void init_9001() {
     uint16_t ret = sys_ddm.ddm_common_inram.dsp_type;  // 0: Canopus 1: Deneb
@@ -1804,7 +1813,7 @@ bool cb_9611(uint16_t val, uint16_t oldVal) {
         } 
     }
     sys_msa.internal_write(0x9611, 0); // self clear
-  
+    return true;
 }
  
 
@@ -2713,6 +2722,9 @@ uint16_t MSA::_vendor_private[VENDOR_PRIVATE_SIZE] __attribute__((section(".stat
 
 
 uint16_t MSA::_ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
+#if HAS_ODCC
+uint16_t MSA::_vendor_0x9400[VENDOR_0x9400_SIZE] __attribute__((section(".state_hitless")));
+#endif
 uint16_t MSA::_vendor_0x9600[VENDOR_0x9600_SIZE] __attribute__((section(".state_hitless")));
 uint16_t MSA::_vendor_0x9700[VENDOR_0x9700_SIZE] __attribute__((section(".state_hitless")));
 uint16_t MSA::_vendor_0x9800[VENDOR_0x9800_SIZE] __attribute__((section(".state_hitless")));
@@ -3703,6 +3715,10 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
         return REG_TYPE::VENDOR_PRIVATE;
     } else if ((addr >= EXT_VENDOR_PRIVATE_BASEADDR && addr < EXT_VENDOR_PRIVATE_BASEADDR + EXT_VENDOR_PRIVATE_SIZE)) {
         return REG_TYPE::EXT_VENDOR_PRIVATE;
+#if HAS_ODCC        
+    } else if ((addr >= VENDOR_0x9400_BASEADDR && addr < VENDOR_0x9400_BASEADDR + VENDOR_0x9400_SIZE)) {
+        return REG_TYPE::VENDOR_0x9400;
+#endif        
     } else if ((addr >= VENDOR_0x9600_BASEADDR && addr < VENDOR_0x9600_BASEADDR + VENDOR_0x9600_SIZE)) {
         return REG_TYPE::VENDOR_0x9600;
     } else if ((addr >= VENDOR_0x9700_BASEADDR && addr < VENDOR_0x9700_BASEADDR + VENDOR_0x9700_SIZE)) {
@@ -3732,6 +3748,14 @@ void MSA::internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val) { // b
 
 void MSA::internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val) { // idx: 0-15, val:0-1
     internal_bits_write(addr, 1 << idx, val << idx);
+}
+
+void MSA::internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data) {
+    uint16_t val = internal_read(addr);
+    uint16_t mask = app::msa::get_mask(bit_end, bit_start) & 0xffff;
+    val &= ~mask;
+    val |= (data << bit_start) & mask;
+    internal_word_write(addr, val);
 }
 
 bool MSA::set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way) {
@@ -3852,6 +3876,11 @@ void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType)
         case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
             _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] = val;
             break;
+#if HAS_ODCC                
+        case REG_TYPE::VENDOR_0x9400 /* value */:
+            _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR] = val;
+            break;
+#endif            
         case REG_TYPE::VENDOR_0x9600 /* value */:
             _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR] = val;
             break;
@@ -3962,6 +3991,19 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
             );           // mask bit which can not be write ;
 
         break;
+#if HAS_ODCC        
+    case REG_TYPE::VENDOR_0x9400 /* value */:
+        // if((addr >= 0x960B && addr <=0x960F) || (addr >= 0x9605 && addr <=0x9606)) {
+        //     regMask = 0x0000;
+        // } else {
+        //     regMask = 0xffff;
+        // }
+        regMask = 0x0000;
+        finalVal = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
+        finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR] = finalVal;
+        break;
+#endif
     case REG_TYPE::VENDOR_0x9600 /* value */:
         // regMask = addr<VENDOR_0x9600_BUFF_ADDR? 0x0000: 0xffff; 
         if((addr >= 0x960B && addr <=0x960F) || (addr >= 0x9605 && addr <=0x9606)) {
@@ -4127,6 +4169,11 @@ uint16_t MSA::internal_read_sub(uint16_t addr, REG_TYPE regType) { // internal r
         case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
             ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
             break;
+#if HAS_ODCC            
+        case REG_TYPE::VENDOR_0x9400 /* value */:
+            ret = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
+            break;
+#endif            
         case REG_TYPE::VENDOR_0x9600 /* value */:
             ret = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];
             break;
@@ -4243,6 +4290,11 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
     case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
         ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
         break;
+#if HAS_ODCC        
+    case REG_TYPE::VENDOR_0x9400 /* value */:
+        ret = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
+        break;
+#endif        
     case REG_TYPE::VENDOR_0x9600 /* value */:
         ret = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];
         break;
@@ -4431,10 +4483,10 @@ void MSA::prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, ui
     }
 }
 
-uint32_t MSA::get_mask(uint8_t bit_end, uint8_t bit_start) { // bit_end <= 31, bit_start >= 0
-    uint32_t mask = ((0xffffffff >> (31 - bit_end)) & ~(0xffffffff >> (31 - bit_start + 1)));
-    return mask;
-}
+// uint32_t MSA::get_mask(uint8_t bit_end, uint8_t bit_start) { // bit_end <= 31, bit_start >= 0
+//     uint32_t mask = ((0xffffffff >> (31 - bit_end)) & ~(0xffffffff >> (31 - bit_start + 1)));
+//     return mask;
+// }
 
 uint16_t MSA::convert_to_AH_HOC_type(uint64_t decimalData) {
     AD_HOC_TYPE_u ah_hoc_data;

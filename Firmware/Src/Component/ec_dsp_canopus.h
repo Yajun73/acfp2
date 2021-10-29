@@ -293,11 +293,18 @@ class Canopus_DSP : public DSP {
     bool SetOverrideDefaultConfig(uint8_t param_index, uint32_t value);
     canopus::IPHI_GetDisruptionTime_rsp_t *GetDisruptionTime();
 
+    canopus::IPHI_GetOtnOhpDmMode_rsp_t *GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data);
+    bool SetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_mode);
+    canopus::IPHI_RunOtnOhpDm_rsp_t *RunOtnOhpDm(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_action, canopus::IPHI_RunOtnOhpDm_rsp_t *data);
+
     private:
     bool SetTransceiverMode_flag = false;
-    uint16_t api(int len, uint8_t *tx);
-    uint16_t api1(int len, uint8_t *tx, uint8_t *rx); // uint16_t rx_len
-    uint16_t api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr);
+    // uint16_t api(int len, uint8_t *tx);
+    // uint16_t api1(int len, uint8_t *tx, uint8_t *rx); // uint16_t rx_len
+    // uint16_t api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr);
+    uint8_t api(int len, uint8_t *tx);
+    uint8_t api1(int len, uint8_t *tx, uint8_t *rx); // uint16_t rx_len
+    uint16_t api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *status);
     bool is_highlevel(void);
     bool wait_highlevel();
     bool wait_highlevel_forever();

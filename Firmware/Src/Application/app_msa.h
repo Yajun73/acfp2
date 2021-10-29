@@ -212,6 +212,10 @@ void init_9017_901A();
 void init_9017_901A_via_dsp();
 void init_960B_960F(void);
 
+uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);
+#define BIT(val, index) (((val) >> (index)) & 1)
+#define BITS(val, end, start) (((val) >> (start)) & (app::msa::get_mask(end, start) >> (start)))
+#define RAND16 (sys_hrc.current() & 0xffff)
 
 // void restore_from_b410(int16_t);
 
@@ -619,6 +623,7 @@ class MSA {
         BULK1_DATA_VR,
         VENDOR_PRIVATE,
         EXT_VENDOR_PRIVATE,
+        VENDOR_0x9400, 
         VENDOR_0x9600,      //Test Function
         VENDOR_0x9700,      //Alarms&OpticalMons
         VENDOR_0x9800,      //PerformanceMons_PMCycle
@@ -676,6 +681,9 @@ class MSA {
 
     static constexpr int EXT_VENDOR_PRIVATE_BASEADDR = 0x9200;
     static constexpr int EXT_VENDOR_PRIVATE_SIZE = 0x200; // 0x9200 - 0x9400
+
+    static constexpr int VENDOR_0x9400_BASEADDR = 0x9400;
+    static constexpr int VENDOR_0x9400_SIZE = 0x200;
 
     static constexpr int VENDOR_0x9600_BASEADDR = 0x9600;  //Test Function
     static constexpr int VENDOR_0x9600_BUFF_ADDR = 0x9630;  //0x9630,Test Function BUFFER, before RW, after RO
@@ -767,6 +775,7 @@ class MSA {
     static void internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val);
     static inline void internal_write_bits(uint16_t addr, uint16_t bits, uint16_t val) { internal_bits_write(addr, bits, val); }
     static void internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val);
+    static void internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
     static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
@@ -859,7 +868,7 @@ class MSA {
     void prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t*, bool*);
     void getHostRXStatusData(uint8_t lane);     //for cb_B64x()
     uint16_t convert_to_AH_HOC_type(uint64_t decimalData);
-    static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);  
+    // static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);  
 
     static void wait_itla_is_ready(uint8_t seconds);
     static void wait_abc_is_ready(uint8_t seconds);
@@ -979,6 +988,7 @@ class MSA {
     static uint16_t _network_pm_vr2[NETWORK_PM_VR2_SIZE];
     static uint16_t _vendor_private[VENDOR_PRIVATE_SIZE];
 	static uint16_t _ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE];
+    static uint16_t _vendor_0x9400[];
     static uint16_t _vendor_0x9600[VENDOR_0x9600_SIZE];
     static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
     static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];

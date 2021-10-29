@@ -16,5 +16,33 @@
             "command": "extension.execute",
             "priority": 4
         }
-    ]
+    ],
+    "python.pythonPath": "c:\\NEO-GUI-Runtime-Win64\\Python36\\Python36\\python.exe",
+    "files.associations": {
+        "*.ipp": "cpp"
+    },
+    "files.exclude": {
+        "**/.git": true,
+        "**/.svn": true,
+        "**/.hg": true,
+        "**/CVS": true,
+        "**/.DS_Store": true,
+        "**/.gitignore": true,
+        "**/{.vscode,.idea,__pycache__,pyinst}": true,		
+        "**/{manifest}": true,
+        "**/{*.txt,*.htm,*.html,*.css,*.xsd,*.pdsc,*.md,*.xlsx,*.zip,*.7z,*.pdf,*.url,*.csv,*.pdf,*.toml,*.js,*.pack,*.ico,*.exe,*.log}": true,		
+        "**/{Docs,Release,Webview,docs,demo}": true,		
+        "**/Firmware/Segger/{Output,RTT}": true,
+        "**/Firmware/Libs/ADuCM410/examples": true,		
+        "**/Firmware/Libs/ADuCM410/common/{IAR}": true,		
+		"**/Firmware/Libs/CMSIS-FreeRTOS-10.3.1/{Config,Demo,docs,DoxyGen,License,Utilities}*": true,
+		"**/Firmware/Libs/CMSIS-FreeRTOS-10.3.1/CMSIS/RTOS2/FreeRTOS/[^S]*": true,		
+		"**/Firmware/Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/{ARMClang,ARMv8M,BCC,CCS,CodeWarrior,IAR,Keil,MikroC,MPLAB,MSVC-MingW,oWatcom,Paradigm,Renesas,Rowley,RVDS,SDCC,Softune,Tasking,ThirdParty,WizC}": true,		
+		"**/Firmware/Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/[^A]*": true,		
+		"**/Firmware/Libs/CMSIS-FreeRTOS-10.3.1/Source/portable/GCC/{ARM_CA*,ARM_CR*,ARM7*,AT*,AV*,ARM_CM0*,ARM_CM3,ARM_CM3_MPU,ARM_CM33,ARM_CM4*,ARM_CM7*,ARM_CM2*}": true,		
+		"**/Firmware/Libs/CMSIS_5-5.4.0/{Device,docs}*": true,
+		"**/Firmware/Libs/CMSIS_5-5.4.0/CMSIS/{C*,D*,Lib,NN,Pack,RTOS,Utilities}": true,
+		"**/Firmware/Libs/CMSIS_5-5.4.0/CMSIS/RTOS2/{RTX,Template}*": true,		
+        "**/tmp": true		
+    }	
 }
