@@ -126,8 +126,8 @@ bool cb_9400(uint16_t val, uint16_t oldVal) {
                 goto err;
             }
         } else if (action == 3) {
-            sys_msa.internal_write_bitx(0x9400, 1, 0, 2);                                                            // in progress
-            sys_msa.internal_write_uint32(0x9402, 0, pdBIG_ENDIAN);                                                  // clear result
+            sys_msa.internal_write_bitx(0x9400, 1, 0, 2);                                                                           // in progress
+            sys_msa.internal_write_uint32(0x9402, 0, pdBIG_ENDIAN);                                                                 // clear result
             rsp1 = dsp_canopus.RunOtnOhpDm(channel, map_level, dm_subfield, CANOPUS_IPHI_OH_DM_ACTION_OH_DM_ACTION__START, &_buf1); // run
             if (rsp1 == NULL) {
                 goto err;
@@ -153,6 +153,75 @@ err:
     return false;
 }
 
+bool cb_9445(uint16_t val, uint16_t oldVal) {
+    uint16_t frame_size;
+    uint16_t remaining_bytes;
+    uint8_t channel;
+    uint8_t direction;
+    uint8_t clean_memory = 0;
+    uint64_t mac_source_address;
+    uint64_t mac_source_address_mask;
+    uint64_t mac_destination_address;
+    uint64_t mac_destination_address_mask;
+    uint16_t mac_ethertype;
+    uint16_t mac_ethertype_mask;
+    uint16_t ro_start_addr = RO_BLOCK_START_ADDR;
+    uint16_t rw_start_addr = RW_BLOCK_START_ADDR;
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+
+    channel = BITS(val, 15, 12);
+    direction = BITS(val, 11, 8);
+    action = BITS(val, 7, 4);
+
+    if (sys_ddm.is_canopus()) {
+        if (action == 2) {
+            ec::dsp::canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *rsp = dsp_canopus.GetEthernetPacketTrapConfig(channel, direction);
+            if (rsp != NULL) {
+                MSA::internal_write_uint48(rw_start_addr + 0, rsp->mac_source_address, pdBIG_ENDIAN);
+                MSA::internal_write_uint48(rw_start_addr + 3, rsp->mac_source_address_mask, pdBIG_ENDIAN);
+                MSA::internal_write_uint48(rw_start_addr + 6, rsp->mac_destination_address, pdBIG_ENDIAN);
+                MSA::internal_write_uint48(rw_start_addr + 9, rsp->mac_destination_address_mask, pdBIG_ENDIAN);
+                sys_msa.internal_write(rw_start_addr + 12, rsp->mac_ethertype & 0xffff);
+                sys_msa.internal_write(rw_start_addr + 13, rsp->mac_ethertype_mask & 0xffff);
+            }
+            sys_msa.internal_write_bit(0x90E6, 6, 0);
+        }
+
+        if (action == 1) {
+            mac_source_address = MSA::internal_read_uint48(rw_start_addr + 0, pdBIG_ENDIAN);
+            mac_source_address_mask = MSA::internal_read_uint48(rw_start_addr + 3, pdBIG_ENDIAN);
+            mac_destination_address = MSA::internal_read_uint48(rw_start_addr + 6, pdBIG_ENDIAN);
+            mac_destination_address_mask = MSA::internal_read_uint48(rw_start_addr + 9, pdBIG_ENDIAN);
+            mac_ethertype = sys_msa.read(rw_start_addr + 12);
+            mac_ethertype_mask = sys_msa.read(rw_start_addr + 13);
+            dsp_canopus.SetEthernetPacketTrapConfig(channel, direction, mac_source_address, mac_source_address_mask,
+                                                    mac_destination_address, mac_destination_address_mask, mac_ethertype,
+                                                    mac_ethertype_mask);
+            sys_msa.internal_write_bit(0x90E6, 7, 0);
+        }
+
+        if (action == 3) {
+            ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t *rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory);
+            if (rsp != NULL) {
+                sys_msa.internal_write(ro_start_addr, rsp->frame_size);
+                sys_msa.internal_write(ro_start_addr + 1, rsp->remaining_bytes);
+                for (int i = 0; i < 128; i++) {
+                    sys_msa.internal_write(ro_start_addr + 2 + i, (rsp->data[2 * i] << 8) | rsp->data[2 * i + 1]);
+                }
+            }
+            sys_msa.internal_write_bit(0x90E6, 8, 0);
+        }
+    }
+    return true;
+
+err:
+    sys_msa.write_command_error(0x9445, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9445, oldVal);
+    return false;
+}
 
 } // namespace odcc
 } // namespace app

@@ -10,6 +10,7 @@ namespace app {
 namespace odcc {
 
 bool cb_9400(uint16_t val, uint16_t oldVal);
+bool cb_9445(uint16_t val, uint16_t oldVal);
 
 class ODCC {
   public:
