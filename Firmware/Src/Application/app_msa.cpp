@@ -466,6 +466,43 @@ REG_CALLBACK reg_cb[] = {
 /*0x9200 - 0x9400*/
 #if HAS_ODCC
     {0x9400, app::odcc::cb_9400},
+    {0x9404, app::odcc::cb_9404},
+    {0x9415, app::odcc::cb_9415},
+    {0x9426, app::odcc::cb_9426},
+    {0x9437, app::odcc::cb_9437},
+    {0x9438, app::odcc::cb_9438},
+    {0x9439, app::odcc::cb_9439},
+    {0x943A, app::odcc::cb_943A},
+    {0x943B, app::odcc::cb_943B},
+    {0x943C, app::odcc::cb_943C},
+    {0x943D, app::odcc::cb_943D},
+    {0x943E, app::odcc::cb_943E},
+    {0x943F, app::odcc::cb_943F},
+    {0x9440, app::odcc::cb_9440},
+    {0x9445, app::odcc::cb_9445},    
+    {0x9447, app::odcc::cb_9447},
+    {0x9448, app::odcc::cb_9448},
+    {0x9449, app::odcc::cb_9449},
+    {0x944A, app::odcc::cb_944A},
+    {0x944B, app::odcc::cb_944B},
+    {0x944C, app::odcc::cb_944C},
+    {0x944D, app::odcc::cb_944D},
+    {0x944E, app::odcc::cb_944E},
+    {0x944F, app::odcc::cb_944F},
+    {0x9450, app::odcc::cb_9450},
+    {0x9451, app::odcc::cb_9451},
+    {0x9452, app::odcc::cb_9452},
+    {0x9453, app::odcc::cb_9453},
+    {0x9454, app::odcc::cb_9454},
+    {0x9455, app::odcc::cb_9455},
+    {0x9456, app::odcc::cb_9456},
+    {0x9457, app::odcc::cb_9457},
+    {0x9458, app::odcc::cb_9458},
+    {0x945A, app::odcc::cb_945A},
+    {0x945B, app::odcc::cb_945B},
+    {0x945C, app::odcc::cb_945C},
+    {0x945D, app::odcc::cb_945D},
+    {0x945E, app::odcc::cb_945E},
 #endif
 
 /*0x9600 - 0x9700 */
@@ -2733,6 +2770,7 @@ uint16_t MSA::_vendor_private[VENDOR_PRIVATE_SIZE] __attribute__((section(".stat
 uint16_t MSA::_ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
 #if HAS_ODCC
 uint16_t MSA::_vendor_0x9400[VENDOR_0x9400_SIZE] __attribute__((section(".state_hitless")));
+uint16_t MSA::_vendor_0xAC00[VENDOR_0xAC00_SIZE] __attribute__((section(".state_hitless")));
 #endif
 uint16_t MSA::_vendor_0x9600[VENDOR_0x9600_SIZE] __attribute__((section(".state_hitless")));
 uint16_t MSA::_vendor_0x9700[VENDOR_0x9700_SIZE] __attribute__((section(".state_hitless")));
@@ -3725,6 +3763,8 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
 #if HAS_ODCC        
     } else if ((addr >= VENDOR_0x9400_BASEADDR && addr < VENDOR_0x9400_BASEADDR + VENDOR_0x9400_SIZE)) {
         return REG_TYPE::VENDOR_0x9400;
+    } else if ((addr >= VENDOR_0xAC00_BASEADDR && addr < VENDOR_0xAC00_BASEADDR + VENDOR_0xAC00_SIZE)) {
+        return REG_TYPE::VENDOR_0xAC00;
 #endif        
     } else if ((addr >= VENDOR_0x9600_BASEADDR && addr < VENDOR_0x9600_BASEADDR + VENDOR_0x9600_SIZE)) {
         return REG_TYPE::VENDOR_0x9600;
@@ -3819,6 +3859,33 @@ void MSA::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endi
     }
 }
 
+uint64_t MSA::internal_read_uint48(uint16_t start_addr, uint8_t endian) {
+    if (endian == pdLITTLE_ENDIAN) {
+        return ((uint64_t)sys_msa.internal_read(start_addr + 2) << 32) | ((uint32_t)sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr);
+    } else {
+        return ((uint64_t)sys_msa.internal_read(start_addr) << 32) | ((uint32_t)sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr + 2);
+    }
+}
+
+void MSA::internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len) { // data_len must be a even number
+        uint16_t i, val;
+        for (i = 0; i < data_len / 2; i++) {
+            uint16_t val = data[2 * i] << 8 | data[ 2 * i + 1];
+            MSA::internal_write(start_addr, val);
+            start_addr += 1;
+        }
+}
+
+void MSA::internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data) {
+        uint16_t i, val;
+        for (i = 0; i < reg_len; i++) {
+            val = MSA::internal_read(start_addr);
+            data[2 * i] = val >> 8 & 0xff;
+            data[2 * i + 1] = val & 0xff;
+            start_addr += 1;
+        }
+}
+
 void MSA::internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian) {
     if (endian == pdLITTLE_ENDIAN) {  
         MSA::internal_write(start_addr, (data >> 0) & 0xffff);
@@ -3886,6 +3953,9 @@ void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType)
 #if HAS_ODCC                
         case REG_TYPE::VENDOR_0x9400 /* value */:
             _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR] = val;
+            break;
+        case REG_TYPE::VENDOR_0xAC00 /* value */:
+            _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR] = val;
             break;
 #endif            
         case REG_TYPE::VENDOR_0x9600 /* value */:
@@ -4009,6 +4079,9 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         finalVal = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
         _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR] = finalVal;
+        break;
+    case REG_TYPE::VENDOR_0xAC00 /* value */:
+        _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR] = val;
         break;
 #endif
     case REG_TYPE::VENDOR_0x9600 /* value */:
@@ -4180,6 +4253,9 @@ uint16_t MSA::internal_read_sub(uint16_t addr, REG_TYPE regType) { // internal r
         case REG_TYPE::VENDOR_0x9400 /* value */:
             ret = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
             break;
+        case REG_TYPE::VENDOR_0xAC00 /* value */:
+            ret = _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR];
+            break;
 #endif            
         case REG_TYPE::VENDOR_0x9600 /* value */:
             ret = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];
@@ -4300,6 +4376,9 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
 #if HAS_ODCC        
     case REG_TYPE::VENDOR_0x9400 /* value */:
         ret = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
+        break;
+    case REG_TYPE::VENDOR_0xAC00 /* value */:
+        ret = _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR];
         break;
 #endif        
     case REG_TYPE::VENDOR_0x9600 /* value */:

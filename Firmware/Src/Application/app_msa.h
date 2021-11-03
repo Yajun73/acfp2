@@ -623,7 +623,10 @@ class MSA {
         BULK1_DATA_VR,
         VENDOR_PRIVATE,
         EXT_VENDOR_PRIVATE,
+#if HAS_ODCC        
         VENDOR_0x9400, 
+        VENDOR_0xAC00, 
+#endif        
         VENDOR_0x9600,      //Test Function
         VENDOR_0x9700,      //Alarms&OpticalMons
         VENDOR_0x9800,      //PerformanceMons_PMCycle
@@ -684,6 +687,9 @@ class MSA {
 
     static constexpr int VENDOR_0x9400_BASEADDR = 0x9400;
     static constexpr int VENDOR_0x9400_SIZE = 0x200;
+
+    static constexpr int VENDOR_0xAC00_BASEADDR = 0xAC00;
+    static constexpr int VENDOR_0xAC00_SIZE = 0x400; // 0xAC00 - 0xB000
 
     static constexpr int VENDOR_0x9600_BASEADDR = 0x9600;  //Test Function
     static constexpr int VENDOR_0x9600_BUFF_ADDR = 0x9630;  //0x9630,Test Function BUFFER, before RW, after RO
@@ -778,6 +784,8 @@ class MSA {
     static void internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
     static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static void internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len);
+
     static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
     static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);
     static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
@@ -789,6 +797,9 @@ class MSA {
     static uint16_t internal_read_sub(uint16_t addr, REG_TYPE regType); // internal read, no cor
     static inline bool internal_read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(internal_read(addr) >> bit_idx & 1); }                      
     static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
+    static uint64_t internal_read_uint48(uint16_t start_addr, uint8_t endian);
+    static void internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data);
+
     //external_read
     static uint16_t external_read(uint16_t addr);
     static uint16_t external_read_sub(uint16_t addr, REG_TYPE regType);
@@ -989,6 +1000,7 @@ class MSA {
     static uint16_t _vendor_private[VENDOR_PRIVATE_SIZE];
 	static uint16_t _ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE];
     static uint16_t _vendor_0x9400[];
+    static uint16_t _vendor_0xAC00[];
     static uint16_t _vendor_0x9600[VENDOR_0x9600_SIZE];
     static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
     static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];

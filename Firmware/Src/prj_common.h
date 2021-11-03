@@ -59,7 +59,9 @@
 #include "GptLib.h"
 #include "util_rtos.h"
 
-#define HAS_ODCC
+// #define HAS_ODCC
+#define HAS_ODCC  1
+
 #define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash
 
 #define DEBUG_FAULT_HOLDON_POWER    0       //for debug ,assert 0 in release version
@@ -105,7 +107,6 @@
 #endif
 
 #define VGA_RATIO  5
-#define HAS_ODCC  1
 
 namespace a_cfp2 {
     

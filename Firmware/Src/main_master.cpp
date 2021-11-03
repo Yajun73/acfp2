@@ -95,7 +95,7 @@
 #include "app_dip.h"
 #include "app_pm.h"
 #include "app_polling.h"
-
+#include "app_odcc.h"
 #include "prj_common.h"
 
 
@@ -184,6 +184,10 @@ app::ddm::DDM sys_ddm __attribute__((section(".state_hitless")));
 app::debug::DDB sys_ddbg;
 
 app::msa::MSA sys_msa;
+
+#if HAS_ODCC
+app::odcc::ODCC sys_odcc;
+#endif
 
 app::msa::DIP task_dip;
 app::msa::PIN_DIP pin_dip;

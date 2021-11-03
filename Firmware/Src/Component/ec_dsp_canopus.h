@@ -184,13 +184,13 @@ class Canopus_DSP : public DSP {
                                      uint64_t mac_destination_address, uint64_t mac_destination_address_mask, uint16_t mac_ethertype,
                                      uint16_t mac_ethertype_mask);
     canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *GetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction);
-    bool SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enable, uint8_t bypass_indication_enable);
-    canopus::IPHI_GetEthernetFec_rsp_t *GetEthernetFec(uint8_t channel);  
+    // bool SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enable, uint8_t bypass_indication_enable);
+    // canopus::IPHI_GetEthernetFec_rsp_t *GetEthernetFec(uint8_t channel);  
     bool SetEthernetMaxFrameLength(uint8_t channel, uint8_t direction, uint16_t max_packet_length,
                                    uint16_t max_broad_multi_length, uint16_t max_jabber_length);
     canopus::IPHI_GetEthernetMaxFrameLength_rsp_t *GetEthernetMaxFrameLength(uint8_t channel, uint8_t direction);
-    bool SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t timer_value);
-    canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *GetEthernetIdleTrafficTimer(uint8_t channel);
+    // bool SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t timer_value);
+    // canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *GetEthernetIdleTrafficTimer(uint8_t channel);
     bool SetPcsFramePauseConfig(uint64_t frame_pause_source_address, uint64_t frame_pause_destination_address, uint8_t frame_pause_enable,
                                 uint8_t frame_pause_time_override_enable, uint16_t frame_pause_time_override_value, uint8_t frame_pause_gap_override_enable,
                                 uint8_t frame_pause_gap_override_value);
@@ -296,6 +296,16 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetOtnOhpDmMode_rsp_t *GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data);
     bool SetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_mode);
     canopus::IPHI_RunOtnOhpDm_rsp_t *RunOtnOhpDm(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_action, canopus::IPHI_RunOtnOhpDm_rsp_t *data);
+    canopus::IPHI_GetOtnOhpSourceTti_rsp_t *GetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceTti_rsp_t *data);
+    bool SetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi, uint8_t *tti_dapi, uint8_t *tti_os, uint8_t enable);
+    canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *GetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *data);
+    bool SetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi_expected, uint8_t *tti_dapi_expected, uint8_t *tti_os_expected, uint16_t tti_sapi_expected_mask, uint16_t tti_dapi_expected_mask, uint32_t tti_os_expected_mask);
+    canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *GetOtnOhpSinkTtiAccepted(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *data);
+    canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *GetEthernetIdleTrafficTimer(uint8_t channel, canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *data);
+    bool SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t timer_value);
+
+    bool SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enable, uint8_t bypass_indication_enable);
+    canopus::IPHI_GetEthernetFec_rsp_t *GetEthernetFec(uint8_t channel, canopus::IPHI_GetEthernetFec_rsp_t *data);  
 
     private:
     bool SetTransceiverMode_flag = false;
