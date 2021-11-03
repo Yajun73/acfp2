@@ -5,7 +5,6 @@ python upgrade-fw.py -m chameleon-merged-fw-v247.bin
 python upgrade-fw.py -r 01010101 -p COM13
 
 python upgrade-fw.py -b ../../Release/1010101/MERGE_1010101_o_dsp.bin -p COM3
-python upgrade-fw.py -b ../../Release/1010102/MERGE_1010102_o_dsp.bin -p COM3
 python upgrade-fw.py --activatex -p COM3
 python upgrade-fw.py --activate -p COM3
 python upgrade-fw.py --copy -p COM3

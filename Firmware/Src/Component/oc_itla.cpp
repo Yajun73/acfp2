@@ -372,6 +372,10 @@ void ITLA::refreshRegister() {
     uint16_t freq_THz = (0xFFFF & read(oc::itla::ITLA::CMD_LF1_R));     // Unit:THz
     uint16_t freq_10GHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));   // Unit:10GHz
     uint16_t freq_MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF3_R));     // Unit:MHz
+    uint16_t freq_fine_tune_MHz = read(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY) & 0xffff; // Unit:MHz
+
+    sys_msa.internal_write(0xB430, freq_fine_tune_MHz); //tx
+    sys_msa.internal_write(0xB440, freq_fine_tune_MHz); //rx
 
     sys_msa.internal_write(0xB450, freq_THz);
     sys_msa.internal_write(0xB460, (uint16_t)(freq_10GHz * 2 + freq_MHz / 50)); // (freq_10GHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz
@@ -397,7 +401,7 @@ void ITLA::getCaseTemperatures() {
     uint16_t temp_case = uInt32Value & 0xffff; // read another data
     // sys_msa.internal_write(0x90b8, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
     // sys_msa.internal_write(0x9094, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
-    sys_msa.internal_write(0x904A, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
+    sys_msa.internal_write(0x904A, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f)); //ctypes.c_int8((int)(b.mdio_read(0x904a)/256))
 }
 
 #if HAS_ITLA_DOWNLOAD 

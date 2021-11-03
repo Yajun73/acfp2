@@ -420,10 +420,10 @@ bool S25FL064::check_usernvr_crc(uint16_t data_len) {
     for (int i = 0; i < 4; i++) {
         if(data_len > 64) {
             read(bd::flash::S25FL064::USER_NVR_ADDR + i * 64, buf, 64);
-            crcAccum = Crc16(crcAccum, buf, 64);
+            crcAccum = Crc16(crcAccum, buf, 64, false);
         } else {
             read(bd::flash::S25FL064::USER_NVR_ADDR + i * 64, buf, data_len);
-            crcAccum = Crc16(crcAccum, buf, data_len);
+            crcAccum = Crc16(crcAccum, buf, data_len, true);
             break;
         }
         data_len -=64;

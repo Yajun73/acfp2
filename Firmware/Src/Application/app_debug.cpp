@@ -1041,6 +1041,11 @@ int DDB::dsp() {
 #if defined(MCU_MAIN)
 int DDB::abc(uint16_t _9c00) {
     // utils::debug::printf("ABC.\n");
+    if(_regs[2] == 0x03 && _regs[1] == 2) { //abc.service set
+        // clear abc successful flag
+        app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
+        app::msa::MSA::internal_write_bit(0xD802, 2, _regs[3]==0x3f ? 1 : 0);
+    }
     imc_master.forward_to_slave(_9c00);
     return 0;
 }
