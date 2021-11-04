@@ -1005,8 +1005,8 @@
             $.jsPanel({
                 position: {left: 580, top: 70},
 				title: 'DSP API Info',
-				size:  {width: 750, height: 390},
-				content: '<textarea  spellcheck="false" id="api_info" cols=120 rows=21 style="background-color:#fff; font-size:14px"></textarea>',
+				size:  {width: 760, height: 387},
+				content: '<textarea  spellcheck="false" id="api_info" cols=105 rows=21 style="background-color:#fff; font-size:14px"></textarea>',
                 theme: 'light'
             });
 			// parent.document.all("dsp_api").style.height=document.body.scrollHeight-200; 
