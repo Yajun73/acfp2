@@ -31,7 +31,7 @@ $abc_items = [
 
 	<div class="row">
 	  <div class="col-md-3">
-	  		<h3>Servive</h3>
+	  		<h3>Service</h3>
 			<table class="table table-hover table-condensed">
 				<tr>
 					<td>service</td>
