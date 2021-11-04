@@ -632,10 +632,15 @@ void init_9014() {
 }
 // loadRegisterFromConfig()
 void init_9015() {
-    if(sys_ddm.is_Canopus_400G_4X100GE()){
-        sys_msa.defaultVal_9015 = ((0<<12) | (3<<9) | (3<<6) | (3<<3) | (3<<0));
-    } else {
-        sys_msa.defaultVal_9015 = 0;
+    sys_msa.defaultVal_9015 = 0;
+    if(sys_ddm.is_Canopus_400G_Mode()) {
+        for(uint8_t framer = 0; framer<4; framer++) {
+            if(   CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBA == sys_ddm.ddm_other_inram.signal_type[framer]
+                ||CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR == sys_ddm.ddm_other_inram.signal_type[framer]
+                ||CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJLR == sys_ddm.ddm_other_inram.signal_type[framer]) {
+                    sys_msa.defaultVal_9015 |= (3<< (3*framer));
+                }
+        }
     }
     sys_msa.the9015ValOld = sys_msa.defaultVal_9015;
     MSA::internal_write(0x9015, sys_msa.defaultVal_9015);
@@ -643,7 +648,7 @@ void init_9015() {
 //regs_init()
 void init_9016() {
     sys_msa.the9016ValOld = 0;
-    MSA::internal_write(0x9015, sys_msa.the9016ValOld);
+    MSA::internal_write(0x9016, sys_msa.the9016ValOld);
 }
 // loadRegisterFromConfig()
 void init_9017_901A() { //unit: ps/nm, init regs 9017_901A according to the bcd_mode

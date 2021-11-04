@@ -492,13 +492,6 @@ uint8_t Canopus_DSP::step_config_dsp() {
     if (sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
         protection_switch_over_timeout_issue(); // just for 200G-16QAM-PS
     }
-    // PCS_MODE
-    // if(sys_ddm.is_Canopus_400G_4X100GE()) { //move to 
-    //     dsp_canopus.SetPcsMode(0, 3);
-    //     dsp_canopus.SetPcsMode(1, 3);
-    //     dsp_canopus.SetPcsMode(2, 3);
-    //     dsp_canopus.SetPcsMode(3, 3);
-    // }
 
     if(1 == sys_ddm.ddm_other_inram.ltx_osr) /*HighSr*/{
         for (uint8_t lane = 0; lane < 4; lane++) {
