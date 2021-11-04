@@ -167,7 +167,7 @@ def CRC16_old(crc_accum, crcDataBuf, crcCount):
 
 	return (~crc_accum)& 0xffff
 
-def CRC16(crc_accum, crcDataBuf, crcCount):
+def CRC16(crc_accum, crcDataBuf, crcCount): #crc16_modbus
 	i = 0
 	while i < crcCount:
 		invert_data = InvertUint8(crcDataBuf[i] &0xff)

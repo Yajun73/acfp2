@@ -449,13 +449,13 @@ class Upgrade:
         imc = IMC(self._b)
         flash.mem_copy()
         imc.mem_copy()
-        k1b1, = struct.unpack('<I', flash.mem_read(0x3dfe0, 2))
-        flash.mem_erase(0x3dfe0)
-        flash.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00' * 4)
-
-        k1b1, = struct.unpack('<I', imc.mem_read(0x3dfe0, 2))
-        imc.mem_erase(0x3dfe0)
-        imc.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00' * 4)
+        # k1b1, = struct.unpack('<I', flash.mem_read(0x3dfe0, 2))
+        # flash.mem_erase(0x3dfe0)
+        # flash.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00' * 4)
+        #
+        # k1b1, = struct.unpack('<I', imc.mem_read(0x3dfe0, 2))
+        # imc.mem_erase(0x3dfe0)
+        # imc.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00' * 4)
         # hex(broker.mdio_read(0xb051))
         print("copy image from active image to another image OK")
 

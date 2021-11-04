@@ -1,6 +1,12 @@
 
 # Release Note for ACFP2 Module Firmware
 
+### 2021-11-04
+    Release 01010105(v0.1.1.1.5)
+    1.update UserNVR CRC16 algorithm
+    2.fix bugs in regs(0xb430,0xb440)
+    3.add reg 0x926f(aCFP2/CFP2 classify magic word), add reg 0x9098/0x9099(host fec ber)
+
 ### 2021-10-29
     Release 01010104(v0.1.1.1.4)
     1.redefine FW version format
