@@ -2826,7 +2826,8 @@ void MSA::regs_init() {
 
 #if HAS_ODCC
     internal_write(0x9521, SCB->CPUID & 0xffff);
-    internal_write(0x9523, 0x0); // get icr version from config table?
+    internal_write(0x9523, 0x20);
+    internal_write(0x9466, 0x20);
 #endif
     // internal_write(0xb050, 1 << 15); // Module Ready for MDIO Write  // move it at the end
     internal_write_bit(0x9008, app::msa::Bit_9008_RSVD0, 1);
