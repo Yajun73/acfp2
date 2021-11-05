@@ -644,7 +644,7 @@ void init_900C_900D() {
     }
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{      
         canopus::IPHI_ReadFirmwareInformation_rsp_t *rsp = dsp_canopus.ReadFirmwareInformation();
-        MSA::internal_write_uint32(0x900c, rsp->dFirmwareVersion, pdBIG_ENDIAN); // 0x900c, 0x900d
+        MSA::internal_write_uint32(0x900c, rsp->dFirmwareVersion, pdBIG_ENDIAN); // 0x900c, 0x900d        
 #ifdef DEBUG
         utils::debug::printf("dsp=%x \n", rsp->dFirmwareVersion);
 #endif
@@ -655,7 +655,9 @@ void init_900C_900D() {
         utils::debug::printf("dsp=%x \n", rsp->dFirmwareVersion);
 #endif
     }
-
+#if HAS_ODCC
+    MSA::internal_write(0x9522, MSA::internal_read(0x900C));
+#endif
 }
 // loadRegisterFromConfig()
 void init_9012() {
@@ -2808,6 +2810,10 @@ void MSA::regs_init() {
     // vendor NVR Init
     init_vendor_nvr();
 
+#if HAS_ODCC
+    internal_write(0x9521, SCB->CPUID & 0xffff);
+    internal_write(0x9523, 0x0); // get icr version from config table?
+#endif
     // internal_write(0xb050, 1 << 15); // Module Ready for MDIO Write  // move it at the end
     internal_write_bit(0x9008, app::msa::Bit_9008_RSVD0, 1);
 
@@ -4417,6 +4423,13 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         } else if (0xD810 == addr) {
             return utils::version::Inactive_version() & 0xffff;
         }
+#if HAS_ODCC
+        if (0x951E == addr) {
+            return utils::version::Active_version() >> 16;
+        } else if (0x951F == addr) {
+            return utils::version::Inactive_version() >> 16;
+        }
+#endif        
         ret = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         break;
     }

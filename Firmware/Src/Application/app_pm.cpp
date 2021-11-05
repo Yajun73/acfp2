@@ -64,6 +64,7 @@
 #include "util_fsm.h"
 #include "util_imc.h"
 #include "util_rtos.h"
+#include "app_odcc.h"
 
 #if defined(MCU_MAIN) 
 #include "app_ddm.h"
@@ -173,6 +174,9 @@ void PMTimer::disable() {
 
 void PMTimer::isr(void) {
     uint64_t t;
+#if HAS_ODCC
+    sys_odcc.check_module_operation_time();
+#endif    
     if (count % (sys_msa.pmInterval + 1) == 0) {
         task_pm.pm_int_set();
     }

@@ -1,10 +1,11 @@
 #pragma once
 
+#include "app_ddm.h"
+#include "app_msa.h"
 #include "mcu_gpio.h"
 #include "util_ao.h"
 #include "util_debug.h"
 #include <stdint.h>
-#include "app_msa.h"
 
 namespace app {
 namespace odcc {
@@ -53,18 +54,33 @@ class ODCC {
     ODCC();
     void initialize();
 
+    inline bool signal_is_eth(uint8_t signal_type) { return signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBA || signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR || signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJLR || signal_type == CANOPUS_IPHI_SIGNAL_TYPE_ST_400GE; }
+    inline bool signal_is_400GE() {
+        for (uint8_t frame = 0; frame < 4; frame++) {
+            if (U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]) == CANOPUS_IPHI_SIGNAL_TYPE_ST_400GE) {
+                return true;
+            }
+        }
+        return false;
+    }
     void set_BER_alarm_threshold(uint8_t is_host, int16_t threshold);
     int16_t get_BER_alarm_threshold(uint8_t is_host);
     float half_precision_binary16_to_float(int16_t val);
     bool has_BER_alarm(uint8_t is_host, float real_BER);
-    
+
+    void getAllAlarms();
+    void check_module_operation_time();
   private:
     int16_t BER_alarm_threshold[2];
 
-
+    void getOtnOhpAlarmsWrapper(uint8_t frame);
+    void getEthernetAlarmsWrapper(uint8_t frame, uint8_t direction);
+    void getOtnAlarms();
+    void getOtnOhpAlarms();
+    void getEthernetAlarms();
 };
 
-}
-}
+} // namespace odcc
+} // namespace app
 
 extern app::odcc::ODCC sys_odcc;
