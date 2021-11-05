@@ -68,7 +68,8 @@ void APC::active(bool state) {
         return;
     }
     _stage = COARSE_STAGE;
-    period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
+    // period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
+    period(COARSE_TUNE_PERIOD);
     sys_msa.flag_apc_islocked = false;
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);    
     app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);

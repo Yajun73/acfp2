@@ -2780,8 +2780,6 @@ uint16_t MSA::_network_pm_vr2[NETWORK_PM_VR2_SIZE] __attribute__((section(".stat
 // uint16_t MSA::_bulk_data_vr[BULK_DATA_SIZE];
 uint16_t MSA::_vendor_private[VENDOR_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
 
-uint16_t MSA:: _odcc_private[ODCC_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
-
 uint16_t MSA::_ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
 #if HAS_ODCC
 uint16_t MSA::_odcc_private[ODCC_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
