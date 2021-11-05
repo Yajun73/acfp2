@@ -1869,8 +1869,11 @@ bool cb_9611(uint16_t val, uint16_t oldVal) {
     // if(val == oldVal) return true;
     if (val & 1) {
         if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
-            canopus::IPHI_GetDisruptionTime_rsp_t *rsp = dsp_canopus.GetDisruptionTime();        
-            sys_msa.internal_write_uint32(0x9699, rsp->disruption_time, pdBIG_ENDIAN); //0x9699-0x969A     
+            canopus::IPHI_GetDisruptionTime_rsp_t _buf, *rsp1; 
+            rsp1 = dsp_canopus.GetDisruptionTime(&_buf);
+            if (rsp1 != NULL) {
+                sys_msa.internal_write_uint32(0x9699, rsp1->disruption_time, pdBIG_ENDIAN);  
+            }
         } else /*DENEB DSP*/{ 
             //deneb no such api
         } 

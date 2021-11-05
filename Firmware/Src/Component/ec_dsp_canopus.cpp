@@ -2608,7 +2608,7 @@ bool Canopus_DSP::SetOverrideDefaultConfig(uint8_t param_index, uint32_t value) 
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
-canopus::IPHI_GetDisruptionTime_rsp_t *Canopus_DSP::GetDisruptionTime() {
+canopus::IPHI_GetDisruptionTime_rsp_t *Canopus_DSP::GetDisruptionTime(canopus::IPHI_GetDisruptionTime_rsp_t *data) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_GetDisruptionTime_arg_t *arg = (canopus::IPHI_GetDisruptionTime_arg_t *)&arg_;
@@ -2617,9 +2617,9 @@ canopus::IPHI_GetDisruptionTime_rsp_t *Canopus_DSP::GetDisruptionTime() {
     arg->header.Tag = 0;
     arg->header.MaxResponse = 0x8;
     arg->header.Reserved = 0;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
-    return (canopus::IPHI_GetDisruptionTime_rsp_t *)&rsp_;
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
 }
 
 canopus::IPHI_GetOtnOhpDmMode_rsp_t *Canopus_DSP::GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data) {

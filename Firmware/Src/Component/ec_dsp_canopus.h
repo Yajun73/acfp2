@@ -291,7 +291,7 @@ class Canopus_DSP : public DSP {
     // 8.6 Test Features - Miscelaneous
     canopus::IPHI_ExceptionBacktrace_rsp_t *ExceptionBacktrace(uint8_t processorId);
     bool SetOverrideDefaultConfig(uint8_t param_index, uint32_t value);
-    canopus::IPHI_GetDisruptionTime_rsp_t *GetDisruptionTime();
+    canopus::IPHI_GetDisruptionTime_rsp_t *GetDisruptionTime(canopus::IPHI_GetDisruptionTime_rsp_t *data);
 
     canopus::IPHI_GetOtnOhpDmMode_rsp_t *GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data);
     bool SetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_mode);
