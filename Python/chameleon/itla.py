@@ -379,8 +379,8 @@ class ITLA:
     # usage: itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-2.ray')
     def upgrade(self, data_file):
         bin_itla = bytearray()
-        self.baud_rate = 115200
-        print("baud_rate:{}".format(self.baud_rate))
+        # self.baud_rate = 115200
+        # print("baud_rate:{}".format(self.baud_rate))
         timeStartTick = time.time()
         with open(data_file, 'rb') as fs:
             bin = fs.read()

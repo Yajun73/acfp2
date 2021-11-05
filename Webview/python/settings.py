@@ -345,7 +345,7 @@ def btn_get_mf_version():
     print(d)
 
     a_mf_version = d['image_A']['ver']
-    a_mf_version_str = str(a_mf_version) + "&nbsp; <span style='color:blue'> (" + dot_split_style_version1(a_mf_version)  + ")</span>"
+    a_mf_version_str = str(a_mf_version) + "&nbsp; <span style='color:blue'> (" + d['image_A']['release']  + ")</span>"
 
     a_mf_status = d['image_A']['active']
     if a_mf_status:
@@ -354,7 +354,7 @@ def btn_get_mf_version():
         a_mf_status_str = '---'
 
     b_mf_version = d['image_B']['ver']
-    b_mf_version_str = str(b_mf_version) + "&nbsp; <span style='color:blue'> (" + dot_split_style_version1(b_mf_version)  + ")</span>"
+    b_mf_version_str = str(b_mf_version) + "&nbsp; <span style='color:blue'> (" + d['image_B']['release']  + ")</span>"
 
     b_mf_status = d['image_B']['active']
     if b_mf_status:

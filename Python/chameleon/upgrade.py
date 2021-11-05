@@ -449,13 +449,13 @@ class Upgrade:
         imc = IMC(self._b)
         flash.mem_copy()
         imc.mem_copy()
-        k1b1, = struct.unpack('<I', flash.mem_read(0x3dfe0, 2))
-        flash.mem_erase(0x3dfe0)
-        flash.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00' * 4)
-
-        k1b1, = struct.unpack('<I', imc.mem_read(0x3dfe0, 2))
-        imc.mem_erase(0x3dfe0)
-        imc.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00' * 4)
+        # k1b1, = struct.unpack('<I', flash.mem_read(0x3dfe0, 2))
+        # flash.mem_erase(0x3dfe0)
+        # flash.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00' * 4)
+        #
+        # k1b1, = struct.unpack('<I', imc.mem_read(0x3dfe0, 2))
+        # imc.mem_erase(0x3dfe0)
+        # imc.mem_write(0x3dfe0, struct.pack('<I', k1b1) + b'\x00' * 4)
         # hex(broker.mdio_read(0xb051))
         print("copy image from active image to another image OK")
 
@@ -475,7 +475,7 @@ class Upgrade:
 
     def activatex(self):
         flash = Flash(self._b)
-        # imc = IMC(self._b)
+        imc = IMC(self._b)
         print(hex(self._b.mdio_read(0xb051)))
         running_image = self.ReadCurrentImage()
         print('running is {}, before'.format(running_image))
@@ -486,7 +486,7 @@ class Upgrade:
         flash.mem_erase(Flash.K1B1_ADDR)
         flash.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_m + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
 
-        # k1b0_s, = struct.unpack('<I', imc.mem_read(Flash.K1B0_ADDR, 2))
-        # imc.mem_erase(Flash.K1B1_ADDR)
-        # imc.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_s + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
+        k1b0_s, = struct.unpack('<I', imc.mem_read(Flash.K1B0_ADDR, 2))
+        imc.mem_erase(Flash.K1B1_ADDR)
+        imc.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_s + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
         print("Force to activate OK, Please restart module!")

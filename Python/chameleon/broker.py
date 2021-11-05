@@ -849,6 +849,14 @@ class Broker(serial.Serial):
         self.mdio_write(0xb003, password & 0xffff)
         self.mdio_write(0xb004, 0b100010)
 
+    def restore_usernvr(self):
+        self.enter_vendor_password()
+        self.mdio_write(0xB004, 0x3)
+
+    def store_usernvr(self):
+        self.enter_vendor_password()
+        self.mdio_write(0xB004, 0x23)
+
     def disable_pm(self, disable):
         self.enter_vendor_password()
         self.mdio_write_bit(0xD801, 10, disable)

@@ -181,8 +181,8 @@
         </table>
 
 
-		<h3 class="<?= $Debug?>">DSP Working Mode</h3>
-		 <table class="table table-hover table-condensed <?= $Debug?>">
+		<h3 class="<?= $Debug?> hide">DSP Working Mode</h3>
+		 <table class="table table-hover table-condensed <?= $Debug?> hide">
 			<tr>
 				<td width="35%">Mode select</select></td>
 				<td>

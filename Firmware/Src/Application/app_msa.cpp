@@ -435,6 +435,8 @@ REG_MULTI reg_multi[] = {
     {0x906D, 2, 9},
     {0x9050, 1, 10},
     {0x9051, 2, 10},
+    {0x9098, 1, 11},
+    {0x9099, 2, 11},
 };
 
 // REG_CALLBACK LIST
@@ -678,10 +680,15 @@ void init_9014() {
 }
 // loadRegisterFromConfig()
 void init_9015() {
-    if(sys_ddm.is_Canopus_400G_4X100GE()){
-        sys_msa.defaultVal_9015 = ((0<<12) | (3<<9) | (3<<6) | (3<<3) | (3<<0));
-    } else {
-        sys_msa.defaultVal_9015 = 0;
+    sys_msa.defaultVal_9015 = 0;
+    if(sys_ddm.is_Canopus_400G_Mode()) {
+        for(uint8_t framer = 0; framer<4; framer++) {
+            if(   CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBA == sys_ddm.ddm_other_inram.signal_type[framer]
+                ||CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR == sys_ddm.ddm_other_inram.signal_type[framer]
+                ||CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJLR == sys_ddm.ddm_other_inram.signal_type[framer]) {
+                    sys_msa.defaultVal_9015 |= (3<< (3*framer));
+                }
+        }
     }
     sys_msa.the9015ValOld = sys_msa.defaultVal_9015;
     MSA::internal_write(0x9015, sys_msa.defaultVal_9015);
@@ -689,7 +696,7 @@ void init_9015() {
 //regs_init()
 void init_9016() {
     sys_msa.the9016ValOld = 0;
-    MSA::internal_write(0x9015, sys_msa.the9016ValOld);
+    MSA::internal_write(0x9016, sys_msa.the9016ValOld);
 }
 // loadRegisterFromConfig()
 void init_9017_901A() { //unit: ps/nm, init regs 9017_901A according to the bcd_mode
@@ -2060,6 +2067,9 @@ bool cb_B001(uint16_t val, uint16_t oldVal) {
 
 bool cb_B004(uint16_t val, uint16_t oldVal) {
     // uint32_t new_password;
+    if(!sys_msa.anyNvrPasswordIsVerified()) {
+        return false;
+    }
     sys_msa.internal_bits_write(0xB004, 1 << 2 | 1 << 3, 2 << 2); // set command in progress flag
 
     if (2 == (val & 0x3)) {   // 0x22, save user password
@@ -2719,14 +2729,16 @@ bool cb_B420(uint16_t regval, uint16_t oldVal) {
 
 bool cb_B430(uint16_t regval, uint16_t oldVal) { // set Tx Fine Tune Frequency
     itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
-    sys_msa.internal_write(0xB440, regval); // copy to rx
     sys_hrc.wait_us(50 * 1000);
     itla.refreshRegister();
     return true;
 }
 
-bool cb_B440(uint16_t regval, uint16_t oldVal) {
-    return cb_B430(regval, oldVal);
+bool cb_B440(uint16_t regval, uint16_t oldVal) { // set Rx Fine Tune Frequency
+    itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
+    sys_hrc.wait_us(50 * 1000);
+    itla.refreshRegister();
+    return true;
 }
 
 // 1, 2, 3, 4.5, 6, 8, 10.5, 14, 20db,  inphi pre emp
@@ -2768,10 +2780,11 @@ uint16_t MSA::_network_pm_vr2[NETWORK_PM_VR2_SIZE] __attribute__((section(".stat
 // uint16_t MSA::_bulk_data_vr[BULK_DATA_SIZE];
 uint16_t MSA::_vendor_private[VENDOR_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
 
+uint16_t MSA:: _odcc_private[ODCC_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
 
 uint16_t MSA::_ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
 #if HAS_ODCC
-uint16_t MSA::_vendor_0x9400[VENDOR_0x9400_SIZE] __attribute__((section(".state_hitless")));
+uint16_t MSA::_odcc_private[ODCC_PRIVATE_SIZE] __attribute__((section(".state_hitless")));
 uint16_t MSA::_vendor_0xAC00[VENDOR_0xAC00_SIZE] __attribute__((section(".state_hitless")));
 #endif
 uint16_t MSA::_vendor_0x9600[VENDOR_0x9600_SIZE] __attribute__((section(".state_hitless")));
@@ -2878,6 +2891,8 @@ void MSA::regs_init() {
     //0x901d-0x9023   default 0
     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
     MSA::internal_write(0xD800, sys_msa.vendorNvrPasswordVerified << 0);
+
+    internal_write(MODULE_MAGIC_WORD_ADDR, MODULE_MAGIC_WORD);
 
     internal_word_write_sub(0x9601, 0x7, REG_TYPE::VENDOR_0x9600);
     internal_word_write_sub(0x9602, 0x1, REG_TYPE::VENDOR_0x9600);
@@ -3678,8 +3693,16 @@ uint8_t MSA::fw_download_abort() {
 bool MSA::anyNvrPasswordIsVerified() {
     return sys_msa.userNvrPasswordVerified || sys_msa.vendorNvrPasswordVerified;
 }
+void MSA::refresh_user_nvr_crc(uint16_t len) {
+    if(len > (256-2)) return;
+    uint16_t crcAccum = DEFAULT_CRC16_INIT_VALUE;
+    crcAccum = Crc16(crcAccum, _user_nvr, len, true);
+    _user_nvr[len] = (crcAccum >> 0) & 0xff;    //little-endian
+    _user_nvr[len + 1] = (crcAccum >> 8) & 0xff;
+}
 
 void MSA::save_user_nvr() {
+    refresh_user_nvr_crc(USER_NVR_LEN);
     s25fl064.erase_sector(bd::flash::S25FL064::USER_NVR_ADDR /
                           bd::flash::S25FL064::SECTOR_SIZE);
     s25fl064.program(bd::flash::S25FL064::USER_NVR_ADDR, _user_nvr, CFP_USER_NVR_SIZE);
@@ -3767,8 +3790,8 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
     } else if ((addr >= EXT_VENDOR_PRIVATE_BASEADDR && addr < EXT_VENDOR_PRIVATE_BASEADDR + EXT_VENDOR_PRIVATE_SIZE)) {
         return REG_TYPE::EXT_VENDOR_PRIVATE;
 #if HAS_ODCC        
-    } else if ((addr >= VENDOR_0x9400_BASEADDR && addr < VENDOR_0x9400_BASEADDR + VENDOR_0x9400_SIZE)) {
-        return REG_TYPE::VENDOR_0x9400;
+    } else if ((addr >= ODCC_PRIVATE_BASEADDR && addr < ODCC_PRIVATE_BASEADDR + ODCC_PRIVATE_SIZE)) {
+        return REG_TYPE::ODCC_PRIVATE;
     } else if ((addr >= VENDOR_0xAC00_BASEADDR && addr < VENDOR_0xAC00_BASEADDR + VENDOR_0xAC00_SIZE)) {
         return REG_TYPE::VENDOR_0xAC00;
 #endif        
@@ -3957,8 +3980,8 @@ void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType)
             _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] = val;
             break;
 #if HAS_ODCC                
-        case REG_TYPE::VENDOR_0x9400 /* value */:
-            _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR] = val;
+        case REG_TYPE::ODCC_PRIVATE /* value */:
+            _odcc_private[addr - ODCC_PRIVATE_BASEADDR] = val;
             break;
         case REG_TYPE::VENDOR_0xAC00 /* value */:
             _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR] = val;
@@ -4075,16 +4098,16 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
 
         break;
 #if HAS_ODCC        
-    case REG_TYPE::VENDOR_0x9400 /* value */:
+    case REG_TYPE::ODCC_PRIVATE /* value */:
         // if((addr >= 0x960B && addr <=0x960F) || (addr >= 0x9605 && addr <=0x9606)) {
         //     regMask = 0x0000;
         // } else {
         //     regMask = 0xffff;
         // }
         regMask = 0x0000;
-        finalVal = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
+        finalVal = _odcc_private[addr - ODCC_PRIVATE_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
-        _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR] = finalVal;
+        _odcc_private[addr - ODCC_PRIVATE_BASEADDR] = finalVal;
         break;
     case REG_TYPE::VENDOR_0xAC00 /* value */:
         _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR] = val;
@@ -4256,8 +4279,8 @@ uint16_t MSA::internal_read_sub(uint16_t addr, REG_TYPE regType) { // internal r
             ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
             break;
 #if HAS_ODCC            
-        case REG_TYPE::VENDOR_0x9400 /* value */:
-            ret = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
+        case REG_TYPE::ODCC_PRIVATE /* value */:
+            ret = _odcc_private[addr - ODCC_PRIVATE_BASEADDR];
             break;
         case REG_TYPE::VENDOR_0xAC00 /* value */:
             ret = _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR];
@@ -4380,8 +4403,8 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
         break;
 #if HAS_ODCC        
-    case REG_TYPE::VENDOR_0x9400 /* value */:
-        ret = _vendor_0x9400[addr - VENDOR_0x9400_BASEADDR];
+    case REG_TYPE::ODCC_PRIVATE /* value */:
+        ret = _odcc_private[addr - ODCC_PRIVATE_BASEADDR];
         break;
     case REG_TYPE::VENDOR_0xAC00 /* value */:
         ret = _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR];
@@ -4439,6 +4462,7 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
 //multi-word(float) read
 void MSA::set_multi_word_flag(uint16_t addr) {
     if (   !(addr >=0x905A && addr <= 0x906D) 
+        || !(addr >=0x9098 && addr <= 0x9099)
         || !(addr >=0x9050 && addr <= 0x9051) ){
         return;
     }
@@ -4455,6 +4479,7 @@ void MSA::set_multi_word_flag(uint16_t addr) {
 
 bool MSA::check_multi_word_flag(uint16_t addr) {
     if (   !(addr >=0x905A && addr <= 0x906D) 
+        || !(addr >=0x9098 && addr <= 0x9099)
         || !(addr >=0x9050 && addr <= 0x9051) ){
         return false;
     }

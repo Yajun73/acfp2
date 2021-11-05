@@ -137,7 +137,7 @@ class NVR:
     #     print("not support!")
     #     pass
 
-    def export(self, filename='demo.xlsx'):
+    def export(self, filename='nvr.xlsx'):
         from openpyxl import load_workbook
         # print('btn_export_nvr_file.............................')
         dt = datetime.datetime.now()
@@ -160,10 +160,11 @@ class NVR:
                     row[2].value = hex(self._b.mdio_read(int('0x' + str(row[0].value), 16)))[2:].upper()
                     print(row[0].value, '--->', row[2].value)
 
-        file_dir = "../../Release/NVR/"
-        if not (os.path.exists(file_dir)):
-            os.makedirs(file_dir)
-        filename = os.path.join(file_dir, 'ACFP2-' + str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx')
+        if "nvr.xlsx" == filename:
+            file_dir = "../../Release/NVR/"
+            if not (os.path.exists(file_dir)):
+                os.makedirs(file_dir)
+            filename = os.path.join(file_dir, 'ACFP2-' + str(module_sn_str).strip() + '-NVR-' + dt_str + '.xlsx')
         wb.save(filename=filename)
 
         print("export Nvr {}".format(filename))

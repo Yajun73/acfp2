@@ -571,12 +571,13 @@ class ConfigurationNew:
         # xlApp.quit()
         return filename
 
-    def export(self, filename='demo.xlsx'):
-        dt = datetime.datetime.now()
-        dt_str = dt.strftime("%Y-%m-%d-%H-%M-%S")
-        module_sn_str = self._b.get_module_sn()
-        file_dir = "../../Release/CFG/"
-        if not (os.path.exists(file_dir)):
-            os.makedirs(file_dir)
-        filename = os.path.join(file_dir, 'ACFP2-'+ str(module_sn_str).strip() + '-CFG-' + dt_str + '.xlsx')
+    def export(self, filename='cfg.xlsx'):
+        if 'cfg.xlsx' == filename:
+            dt = datetime.datetime.now()
+            dt_str = dt.strftime("%Y-%m-%d-%H-%M-%S")
+            module_sn_str = self._b.get_module_sn()
+            file_dir = "../../Release/CFG/"
+            if not (os.path.exists(file_dir)):
+                os.makedirs(file_dir)
+            filename = os.path.join(file_dir, 'ACFP2-'+ str(module_sn_str).strip() + '-CFG-' + dt_str + '.xlsx')
         self.exportAll(filename)

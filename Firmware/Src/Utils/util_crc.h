@@ -14,7 +14,7 @@ extern "C" {
 #endif
 uint32_t Crc32(uint32_t crc, uint8_t *data, uint32_t len);
 
-uint16_t Crc16(uint16_t crc, uint8_t *data, uint16_t len);
+uint16_t Crc16(uint16_t crc, uint8_t *data, uint16_t len, bool out_invert);
 
 uint32_t Crc_Not(uint32_t crc_accum);
 

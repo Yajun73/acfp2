@@ -1143,8 +1143,10 @@ void DDM::GetErrorCorrectionStatistics(){
         canopus::IPHI_GetErrorCorrectionStatistics_rsp_t *rsp;
         uint16_t ber_addr;
         float ber_temp;
-        float ber_sum = 0.0f;
-        uint8_t ber_count = 0;
+        float ber_sum_line = 0.0f;
+        uint8_t ber_count_line = 0;
+        float ber_sum_host = 0.0f;
+        uint8_t ber_count_host = 0;
         sys_msa.accum_uncorrect_ingress_allframer = 0; //clear every period
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
@@ -1161,10 +1163,13 @@ void DDM::GetErrorCorrectionStatistics(){
                         sys_msa.internal_write_uint32(0x906E + direct_idx*4 + framer_idx*4*2, (sys_msa.pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum) & 0xffffffff, pdBIG_ENDIAN); 
 
                         ber_temp = (float)rsp->accum_corrected_error_count / (float)rsp->accum_bit_count;
-                        if(0 == direct_idx) { // Ingress
+                        if(0 == direct_idx) { // Ingress.line
                             sys_msa.accum_uncorrect_ingress_allframer += rsp->accum_uncorrected_codeword_count;
-                            ber_sum += ber_temp;
-                            ber_count++ ;
+                            ber_sum_line += ber_temp;
+                            ber_count_line++ ;
+                        } else if(1 == direct_idx) { // egress,host
+                            ber_sum_host += ber_temp;
+                            ber_count_host++ ;
                         }
                         ber_addr = 0x905A + + direct_idx*2 + framer_idx*2*2;
                         if (!sys_msa.check_multi_word_flag(ber_addr)) {  
@@ -1177,8 +1182,11 @@ void DDM::GetErrorCorrectionStatistics(){
             }
         }
         sys_msa.accum_uncorrect_ingress_allframer_accum += sys_msa.accum_uncorrect_ingress_allframer;
-        if (ber_count > 0 && (!sys_msa.check_multi_word_flag(0x9050)) ) {
-            sys_msa.internal_write_float(0x9050, ber_sum/ber_count, pdBIG_ENDIAN);
+        if (ber_count_line > 0 && (!sys_msa.check_multi_word_flag(0x9050)) ) {
+            sys_msa.internal_write_float(0x9050, ber_sum_line/ber_count_line, pdBIG_ENDIAN);
+        }
+        if (ber_count_host > 0 && (!sys_msa.check_multi_word_flag(0x9098)) ) {
+            sys_msa.internal_write_float(0x9098, ber_sum_host/ber_count_host, pdBIG_ENDIAN);
         }
         sys_msa.internal_write_uint64(0x9052, sys_msa.accum_uncorrect_ingress_allframer, pdBIG_ENDIAN);
         sys_msa.internal_write_uint64(0x9056, sys_msa.accum_uncorrect_ingress_allframer_accum, pdBIG_ENDIAN);                        

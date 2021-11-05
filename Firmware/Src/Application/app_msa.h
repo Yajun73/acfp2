@@ -12,6 +12,8 @@
 namespace app {
 namespace msa {
 
+static constexpr uint16_t USER_NVR_LEN = 118;
+
 static constexpr uint16_t COMMON_API_ADDR = 0xBD00;
 // static constexpr uint16_t RO_BLOCK_START_ADDR = 0x9300;
 static constexpr uint16_t RW_BLOCK_START_ADDR = 0xBC00;
@@ -98,6 +100,9 @@ static constexpr uint8_t COM_FLAG_DSP_WHLIP = 9;   //DSP Wait high-level in Proc
 static constexpr uint16_t DSP_STATE_ADDR = 0xD80A;  // old is 0x9d7F;
 //FSM_POINT_ADDR
 static constexpr uint16_t FSM_POINT_ADDR = 0xD80B;  //old is 0x927F;
+//MODULE_MAGIC_WORD: Acfp2=2, g1-cfp2=0
+static constexpr uint16_t MODULE_MAGIC_WORD_ADDR = 0x926f;
+static constexpr uint16_t MODULE_MAGIC_WORD = 0x2;
 
 //Regs MASK, Default value
 extern const uint16_t MODULE_VR1_MASK[];
@@ -212,10 +217,6 @@ void init_9017_901A();
 void init_9017_901A_via_dsp();
 void init_960B_960F(void);
 
-uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);
-#define BIT(val, index) (((val) >> (index)) & 1)
-#define BITS(val, end, start) (((val) >> (start)) & (app::msa::get_mask(end, start) >> (start)))
-#define RAND16 (sys_hrc.current() & 0xffff)
 
 // void restore_from_b410(int16_t);
 
@@ -623,10 +624,7 @@ class MSA {
         BULK1_DATA_VR,
         VENDOR_PRIVATE,
         EXT_VENDOR_PRIVATE,
-#if HAS_ODCC        
-        VENDOR_0x9400, 
-        VENDOR_0xAC00, 
-#endif        
+        ODCC_PRIVATE,
         VENDOR_0x9600,      //Test Function
         VENDOR_0x9700,      //Alarms&OpticalMons
         VENDOR_0x9800,      //PerformanceMons_PMCycle
@@ -685,11 +683,8 @@ class MSA {
     static constexpr int EXT_VENDOR_PRIVATE_BASEADDR = 0x9200;
     static constexpr int EXT_VENDOR_PRIVATE_SIZE = 0x200; // 0x9200 - 0x9400
 
-    static constexpr int VENDOR_0x9400_BASEADDR = 0x9400;
-    static constexpr int VENDOR_0x9400_SIZE = 0x200;
-
-    static constexpr int VENDOR_0xAC00_BASEADDR = 0xAC00;
-    static constexpr int VENDOR_0xAC00_SIZE = 0x400; // 0xAC00 - 0xB000
+    static constexpr int ODCC_PRIVATE_BASEADDR = 0x9400;   //ODCC REGS
+    static constexpr int ODCC_PRIVATE_SIZE = 0x200;        // 0x9400 - 0x9600 
 
     static constexpr int VENDOR_0x9600_BASEADDR = 0x9600;  //Test Function
     static constexpr int VENDOR_0x9600_BUFF_ADDR = 0x9630;  //0x9630,Test Function BUFFER, before RW, after RO
@@ -700,6 +695,9 @@ class MSA {
 
     static constexpr int VENDOR_0x9800_BASEADDR = 0x9800;   //PerformanceMons_PMCycle
     static constexpr int VENDOR_0x9800_SIZE = 0x400; // 0x9800 - 0x9C00  
+
+    // static constexpr int CDB_REGS_BASEADDR = 0xAC00;   //Common Data Block Registers
+    // static constexpr int CDB_REGS_SIZE = 0x400;       // 0xAC00 - 0xB000 
 
     static constexpr int MODULE_VR1_BASEADDR = 0xB000; //Command/Setup/Control/FAWS
     static constexpr int MODULE_VR1_SIZE = 0x80;       // 0xB000-B07F (Actually to B05D), total 128 address space, 34(b05e-b08d) free address
@@ -781,11 +779,8 @@ class MSA {
     static void internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val);
     static inline void internal_write_bits(uint16_t addr, uint16_t bits, uint16_t val) { internal_bits_write(addr, bits, val); }
     static void internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val);
-    static void internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
     static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
-    static void internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len);
-
     static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
     static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);
     static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
@@ -797,9 +792,6 @@ class MSA {
     static uint16_t internal_read_sub(uint16_t addr, REG_TYPE regType); // internal read, no cor
     static inline bool internal_read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(internal_read(addr) >> bit_idx & 1); }                      
     static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
-    static uint64_t internal_read_uint48(uint16_t start_addr, uint8_t endian);
-    static void internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data);
-
     //external_read
     static uint16_t external_read(uint16_t addr);
     static uint16_t external_read_sub(uint16_t addr, REG_TYPE regType);
@@ -867,6 +859,7 @@ class MSA {
     void regs_init();   
     // void pins_initial(void);
     bool anyNvrPasswordIsVerified();
+    void refresh_user_nvr_crc(uint16_t len);
     void save_user_nvr();
     void restore_user_nvr();
     void init_vendor_nvr();
@@ -879,7 +872,7 @@ class MSA {
     void prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t*, bool*);
     void getHostRXStatusData(uint8_t lane);     //for cb_B64x()
     uint16_t convert_to_AH_HOC_type(uint64_t decimalData);
-    // static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);  
+    static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);  
 
     static void wait_itla_is_ready(uint8_t seconds);
     static void wait_abc_is_ready(uint8_t seconds);
@@ -982,7 +975,9 @@ class MSA {
     uint16_t the9015ValOld;
     uint16_t the9016ValOld;
  
-    
+    bool flag_abc_islocked = false;
+    bool flag_apc_islocked = false;
+
   private:
     void external_write_sub(uint16_t addr, uint16_t val);
     static void internal_word_write(uint16_t addr, uint16_t val);
@@ -999,12 +994,11 @@ class MSA {
     static uint16_t _network_pm_vr2[NETWORK_PM_VR2_SIZE];
     static uint16_t _vendor_private[VENDOR_PRIVATE_SIZE];
 	static uint16_t _ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE];
-    static uint16_t _vendor_0x9400[];
-    static uint16_t _vendor_0xAC00[];
+    static uint16_t _odcc_private[ODCC_PRIVATE_SIZE];
     static uint16_t _vendor_0x9600[VENDOR_0x9600_SIZE];
     static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
     static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];
-
+    // static uint16_t _cdb_regs[CDB_REGS_SIZE];
     uint16_t *_cfp_cfg_common_ptr;
     uint16_t *_cfp_cfg_other_ptr;
 

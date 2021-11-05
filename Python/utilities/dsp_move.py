@@ -116,9 +116,10 @@ if __name__ == '__main__':
     START_SECTOR = target_address // Flash.SECTOR_SIZE
 
     if arguments.download:
+        print('=========Move DSP merged bin to Module=========')
         ver = Version(broker)
         print('current running FW version:', hex(ver.val['A_image']))
-        print("move DSP from host to target image:", target_image)                             
+        print("move DSP from host to target image:{}, address:{:#x}".format(target_image,target_address))
         # choice = input('Continue?[y/n]')
         # if not choice.lower() in ('y', 'yes'):
         #     sys.exit(0)
@@ -138,16 +139,19 @@ if __name__ == '__main__':
         print('Flash Start Sector: \t{}'.format(START_SECTOR))
         
         for s in range(sector_count):
-            sys.stdout.write('Erasing sector {}...'.format(s + START_SECTOR))
+            sys.stdout.write('\rErasing sector {:03d}, ({:03d}/{:03d})...'.format(s + START_SECTOR,s+1,sector_count))
             sys.stdout.flush()
             flash.erase_sector(s + START_SECTOR)
-            sys.stdout.write('done.\n')
+            sys.stdout.write('\tdone.')
+            sys.stdout.flush()
         print('Erase Time: {:.3f} s'.format(time.time() - epoch))
 
         epoch = time.time()
         address = 0x10000 # Host board store DSP area start
         mcu_f_addr = START_SECTOR * Flash.SECTOR_SIZE
-        remaining = size        
+        remaining = size
+        block_idx = 0
+        block_sum = size//PROGRAM_FRAME_SIZE
         # has_dcpy_v = (broker.get_host_fw_version() >= 0x2000c and ver.val['A_image'] >= 0x20b00) # 0x2000c -> 2.0.12
         has_dcpy_v = broker.get_host_fw_version() >= 0x2000c
         if not has_dcpy_v:
@@ -190,14 +194,20 @@ if __name__ == '__main__':
             while broker.ddb_cip():
                 pass
 
-            print('Programming Address: {:#010X} Count: {}, dst = {:#010X}'.format(address, count, mcu_f_addr))
+            print('\rProgramming Address: {:#010X} Count: {}({}/{}), dst = {:#010X}\t'.format(address,
+                                                                                        count,
+                                                                                        block_idx,
+                                                                                        block_sum,
+                                                                                        mcu_f_addr),
+                  end="")
             
             address += count
             mcu_f_addr += count
             remaining -= count
+            block_idx +=1
             #time.sleep(0.02)
 
-        print('Programming Time: {:.3f} s'.format(time.time() - epoch))
+        print('\nProgramming Time: {:.3f} s'.format(time.time() - epoch))
         if target_address == Flash.DSP_FW_START_ADDR:
             flash.check_dsp_crc(0)
         else:
@@ -237,6 +247,7 @@ if __name__ == '__main__':
         sys.exit(0)
             
     if arguments.merge:
+        print('=========DSP Bin Merge=========')
         if not arguments.dsprevision:
             print("please provide target DSP firmware revision.")
             sys.exit(0)
@@ -276,10 +287,11 @@ if __name__ == '__main__':
             
     if arguments.tohost:
         # Move DSP merged file from PC to HOST evb
+        print('=========Move DSP merged bin to HOST evb=========')
         epoch = time.time()
         dlfilespath = MERGED_DSP_TMP_FILE
         dwld_start_address = '0x10000'
-        print('dwld_start_address={} \n'.format(dwld_start_address))
+        print('host dwld_start_address={} \n'.format(dwld_start_address))
         file_len = os.path.getsize(dlfilespath)
 
         buffer_string = ''
@@ -288,7 +300,8 @@ if __name__ == '__main__':
         # Erasing sector and set download flag
         for i in range(0, 25):
             addr = 65536 + i * 65536
-            print("erasing addr: " + hex(addr))
+            # print("erasing addr: " + hex(addr))
+            print("\rerasing host exflash addr: {:#x}".format(addr),end='')
             tx1 = ("*S25FL -e " + str(addr) + " \r\n").encode()
             ser.write(tx1)
             time.sleep(0.5)
@@ -296,8 +309,8 @@ if __name__ == '__main__':
             line1 = ser.readline(100)
             if not ('$0000' in str(line1)):
                 print('DWLD erase failed...')
-                sys.exit(0)            
-                        
+                sys.exit(0)
+        print("\nerasing complete")
         # Set start addr, *DWLD -h/s/v/c [addr] [len]                
         tx1 = ("*DWLD -s " + str(dwld_start_address) + " " + str(file_len) + " \r\n").encode()
         ser.write(tx1)
@@ -318,7 +331,7 @@ if __name__ == '__main__':
         block = 0
         end_addr = int(dwld_start_address, 16)
         print('==================')
-        print(hex(end_addr))
+        # print(hex(end_addr))
         while True:
             chunk = f.read(256)
             if not chunk:
@@ -349,15 +362,19 @@ if __name__ == '__main__':
                 status = "FAILED#1"
                 print('read skip ...')
                 
-            print("block: #" +  str(block) + "\tdownloading: " + str(len(chunk)) 
-                + "\tend addr: " + str(hex(end_addr + len(chunk))) 
-                + "\tstatus: " + status )
-
+            # print("\rblock: #" +  str(block) + "\tdownloading: " + str(len(chunk))
+            #     + "\tend addr: " + str(hex(end_addr + len(chunk)))
+            #     + "\tstatus: " + status ,end='')
+            print("\rblock: #{}\tdownloading: {}\tend addr:{:#x}\tstatus:{}".format(block,
+                                                                             len(chunk),
+                                                                             end_addr + len(chunk),
+                                                                             status),
+                  end='')
             if status != 'OK':
                 print("Failed..., please try again", status)
                 sys.exit(0)
             # break
-
+        print("\ndownload to Host complete")
         f.seek(0,0)
         da = f.read(8)
         # len_in_file = struct.unpack('>I',da[:4])[0]

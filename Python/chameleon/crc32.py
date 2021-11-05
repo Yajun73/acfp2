@@ -153,7 +153,7 @@ def CRC32_new(crc_accum, crcDataBuf, crcCount):
 	return (~crc_accum) & 0xffffffff
 
 
-def CRC16(crc_accum, crcDataBuf, crcCount):
+def CRC16_old(crc_accum, crcDataBuf, crcCount):
 	crc_accum = (~crc_accum) & 0xffff
 	i = 0
 	while i < crcCount:
@@ -167,6 +167,35 @@ def CRC16(crc_accum, crcDataBuf, crcCount):
 
 	return (~crc_accum)& 0xffff
 
+def CRC16(crc_accum, crcDataBuf, crcCount): #crc16_modbus
+	i = 0
+	while i < crcCount:
+		invert_data = InvertUint8(crcDataBuf[i] &0xff)
+		crc_accum ^= ((invert_data << 8) & 0xffff)
+		for j in range(8):
+			if crc_accum & (1 << 15):
+				crc_accum = (crc_accum << 1) ^ CRC16_POLYNOMIAL
+			else:
+				crc_accum = crc_accum << 1
+		i += 1
+	crc_accum = InvertUint16(crc_accum)
+	return crc_accum
+
+def InvertUint8(srcBuf):
+	tmp = 0
+	for i in range(8):
+		if srcBuf & (1 << i):
+			tmp |= 1 << (7 - i)
+
+	return tmp & 0xff
+
+def InvertUint16(srcBuf):
+	tmp = 0
+	for i in range(16):
+		if srcBuf & (1 << i):
+			tmp |= 1 << (15 - i)
+
+	return tmp & 0xffff
 
 
 def CRC32_file(filename):
