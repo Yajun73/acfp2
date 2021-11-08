@@ -92,6 +92,7 @@
 #include "app_vio.h"
 #include "app_ddm.h"
 #include "app_debug.h"
+#include "app_cdb.h"
 #include "app_dip.h"
 #include "app_pm.h"
 #include "app_polling.h"
@@ -182,6 +183,7 @@ utils::imc::IMC_ABC_MCU imc_abc_mcu;
 app::ddm::DDM sys_ddm __attribute__((section(".state_hitless")));
 
 app::debug::DDB sys_ddbg;
+app::msa::cdb::CDB sys_cdb;
 
 app::msa::MSA sys_msa;
 
@@ -235,8 +237,7 @@ int main(int argc, char *argv[]) {
    sys_msa.image_state_init();
    sys_msa.regs_init();
    sys_hrc.wait_us(1000);
-   // double temp = 1.123456789;
-   // utils::debug::printf("temp = %.9f\n",temp);
+
    UrtIntSta(pADI_UART1);
    UrtFifoClr(pADI_UART1, BITM_UART_FCR_RFCLR|BITM_UART_FCR_TFCLR);
    UrtRx(pADI_UART1);

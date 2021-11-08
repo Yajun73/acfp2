@@ -11,13 +11,15 @@ python upgrade-fw.py --copy -p COM3
 
 python upgrade-fw.py -nvr ../../Release/NVR/A0219620002-NVR-2021-09-28-13-50-10.xlsx -p COM3
 python upgrade-fw.py --exportnvr nvr.xlsx -p COM3
+python upgrade-fw.py --exportnvr ../../Release/NVR/nvr.xlsx -p COM3
 python upgrade-fw.py --clearnvr -p COM3
 python upgrade-fw.py -usernvr ../../Release/NVR/A0219620002-NVR-2021-09-26-13-48-21.xlsx -p COM3
 
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/aCFP2_DCO_ConfigTab_v1_template.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/A0921700001aCFP2_ConfigTab_2021-09-23_sample.xlsx -p COM3
-python upgrade-fw.py --exportcfg ../tmp/demo.xlsx -p COM3
+python upgrade-fw.py --exportcfg cfg.xlsx -p COM3
+python upgrade-fw.py --exportcfg ../../Release/CFG/cfg.xlsx -p COM3
 python upgrade-fw.py --clearcfg -p COM3
 
 python upgrade-fw.py --eraseimageb -p COM3

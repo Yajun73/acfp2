@@ -826,6 +826,8 @@ class MSA {
     uint64_t accum_uncorrect_ingress_allframer;
     void clear_ErrorCorrection_regs() {
         memset((void*)(&_vendor_private[0x9050 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x9095-0x9050)));
+        memset((void*)(&_vendor_private[0x9098 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x909D-0x9098)));
+
     }
 
     void stat_pm_over_interval();  
@@ -872,6 +874,7 @@ class MSA {
     void prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t*, bool*);
     void getHostRXStatusData(uint8_t lane);     //for cb_B64x()
     uint16_t convert_to_AH_HOC_type(uint64_t decimalData);
+    void write_exponent_odcc(uint16_t addr, float val);
     static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);  
 
     static void wait_itla_is_ready(uint8_t seconds);

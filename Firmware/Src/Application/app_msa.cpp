@@ -68,6 +68,7 @@
 #if defined(MCU_MAIN) 
 #include "app_ddm.h"
 #include "app_debug.h"
+#include "app_cdb.h"
 #include "app_msa.h"
 #include "app_dip.h"
 #include "app_pm.h"
@@ -436,6 +437,10 @@ REG_MULTI reg_multi[] = {
     {0x9051, 2, 10},
     {0x9098, 1, 11},
     {0x9099, 2, 11},
+    {0x909A, 1, 12},
+    {0x909B, 2, 12},
+    {0x909C, 1, 13},
+    {0x909D, 2, 13},
 };
 
 // REG_CALLBACK LIST
@@ -1798,7 +1803,7 @@ bool cb_9610(uint16_t val, uint16_t oldVal) {
         coefficients[lane][1] = sys_msa.internal_read(0x960C);
         coefficients[lane][2] = sys_msa.internal_read(0x960D);
         low_eye = sys_msa.internal_read(0x960E);
-        low_eye = sys_msa.internal_read(0x960F);
+        high_eye = sys_msa.internal_read(0x960F);
         if (ec::dsp::dsp_is_ready()) {
             if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
                 dsp_canopus.SetHostIngressFilterCoefficients(lane, coefficients[lane], low_eye, high_eye);
@@ -2840,10 +2845,10 @@ void MSA::regs_init() {
 
     internal_word_write_sub(0x9601, 0x7, REG_TYPE::VENDOR_0x9600);
     internal_word_write_sub(0x9602, 0x1, REG_TYPE::VENDOR_0x9600);
-    internal_word_write_sub(0x9603, 0x31, REG_TYPE::VENDOR_0x9600);
-    internal_word_write_sub(0x9604, 0x31, REG_TYPE::VENDOR_0x9600);
-    internal_word_write_sub(0x9607, 0x31, REG_TYPE::VENDOR_0x9600);
-    internal_word_write_sub(0x9608, 0x0301, REG_TYPE::VENDOR_0x9600);
+    internal_word_write_sub(0x9603, 0x0, REG_TYPE::VENDOR_0x9600);
+    internal_word_write_sub(0x9604, 0x0, REG_TYPE::VENDOR_0x9600);
+    internal_word_write_sub(0x9607, 0x0, REG_TYPE::VENDOR_0x9600);
+    internal_word_write_sub(0x9608, 0x0, REG_TYPE::VENDOR_0x9600);
         
 }
 
@@ -4338,7 +4343,7 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
 //multi-word(float) read
 void MSA::set_multi_word_flag(uint16_t addr) {
     if (   !(addr >=0x905A && addr <= 0x906D) 
-        || !(addr >=0x9098 && addr <= 0x9099)
+        || !(addr >=0x9098 && addr <= 0x909D)
         || !(addr >=0x9050 && addr <= 0x9051) ){
         return;
     }
@@ -4355,7 +4360,7 @@ void MSA::set_multi_word_flag(uint16_t addr) {
 
 bool MSA::check_multi_word_flag(uint16_t addr) {
     if (   !(addr >=0x905A && addr <= 0x906D) 
-        || !(addr >=0x9098 && addr <= 0x9099)
+        || !(addr >=0x9098 && addr <= 0x909D)
         || !(addr >=0x9050 && addr <= 0x9051) ){
         return false;
     }
@@ -4410,9 +4415,6 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
         }
         break;
     case REG_TYPE::EXT_VENDOR_PRIVATE:
-        // if (addr == 0x9097) {
-        //     _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] = 0;
-        // }
         break;
     default:
         break;
@@ -4508,6 +4510,24 @@ uint16_t MSA::convert_to_AH_HOC_type(uint64_t decimalData) {
     }
     ah_hoc_data.data_bit.Mantissa = (uint16_t)decimalData;
     return ah_hoc_data.data_word;
+}
+void MSA::write_exponent_odcc(uint16_t addr, float val) {
+    uint16_t reg_val = 0;
+    int exp = (int)(log10(val));
+
+    if(abs(exp)<=31) {
+        if(exp < 0) {
+            reg_val |= (1<<15); //bit 15
+        }
+        reg_val |= (abs(exp) & 0x1f) << 10; //bit 14-10
+        float mantissa = val /(10 ^ exp);
+        reg_val |= (uint8_t)(mantissa *10) & 0x3ff; //bit 9-0, unit 0.1
+    }
+    if (app::msa::cdb::CDB::within(addr)) {
+        app::msa::cdb::CDB::write(addr, reg_val);
+    } else if (app::msa::MSA::REG_TYPE::INVALID_REG != app::msa::MSA::within(addr)) {
+        app::msa::MSA::internal_write(addr, reg_val);
+    } 
 }
 
 #if 0

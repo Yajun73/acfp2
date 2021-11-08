@@ -46,9 +46,6 @@
 #include <stdint.h>
 #include "app_vio.h"
 #include "mcu_flash.h"
-namespace app {
-namespace msa {
-namespace cdb {
 
 #define CDB_STATUS_IDLE 0x00
 #define CDB_STATUS_CMD_COMPLETED_SUCCEED 0x01
@@ -71,7 +68,13 @@ namespace cdb {
 #define CDB_CMD_DECODE_ERR 1
 
 #define CDB_LEN0_CRC_VAL    0x4a4a5a5a
-#define CDB_CRC_MAX_LEN     150
+#define CDB_CRC_MAX_LEN     500
+
+namespace app {
+namespace msa {
+namespace cdb {
+
+
 
 class CDB : public utils::ActiveObject {
   public:
@@ -100,49 +103,31 @@ class CDB : public utils::ActiveObject {
     };
 
     enum class CDB_CMD_CODE : uint16_t {
-        I2C2 = 0x0e01,
-        SPI = 0x0e02,
-        IMC = 0x0e03,
-        APC = 0x0e04,
-        TRACE_TONE = 0x0e05,
-        CFG = 0x0e06,
-        LOG = 0x0e07,
-        VERSION = 0x0f01,
-        DIN = 0x0f02,
-        DOUT = 0x0f03,
-        AIN = 0x0f04,
-        AOUT = 0x0f05,
-        FLASH = 0x0f06,
-        DSP = 0x0f07,
-        ABC = 0x0f08,
-        LASER = 0x0f09,
-        CDM = 0x0f0a,
-        LTC = 0x0f0b,
-        UPGRADE = 0x0f0c,
-        ABC_MCU = 0x0f0d
+        ETH_STAT = 0x0F00,
+        PCS_BIP = 0x0F01,
+        HOST_FEC = 0x0F02,
+        OH_CNT = 0x0F03,
+        LLDP = 0x0F04,
+        PRBS = 0x0F05,
     };
 
-    static constexpr int CDB_BASEADDR = 0x9C00;
-    static constexpr int CDB_SIZE = 0x200;
+    static constexpr int CDB_BASEADDR = 0xAC00;
+    static constexpr int CDB_SIZE = 0x400;
     static constexpr int CDB_INPROCESS = 0x0203;
     static constexpr int CDB_IDLE = 0x0001;
 
-#if defined(MCU_MAIN)
-    static constexpr int CDB_STACKSIZE = 32 * 256; //7 * 128
-#elif defined(MCU_ABC)
-    static constexpr int CDB_STACKSIZE = 32 * 256;
-#endif
+    static constexpr int CDB_STACKSIZE = 16 * 0x400; //7 * 128
+
     static constexpr bool CRC_EN = false;
 
     static bool within(uint16_t addr);
     static void write(uint16_t addr, uint16_t val);
     static uint16_t read(uint16_t addr);
+    void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void swap_big_endian_to_little(uint16_t addr, uint16_t len);
     void crc_insert();
     bool crc_check();
-    #if defined (DEBUG_RTOS)
-    static void print_RtosTask_status();
-    #endif
+
     void initialize();
     CDB();
     static uint16_t _regs[CDB_SIZE];
@@ -153,33 +138,12 @@ class CDB : public utils::ActiveObject {
 
     void spin(void);
 
-    int i2c2();
-    int spi();
-    int imc();
-    int ver();
-    int din();
-    int dout();
-    int ain();
-    int aout();
-    int flash();
-    int dsp();
-    int abc(uint16_t);
-    int laser();
-    int cdm(uint16_t);
-    int ltc();
-    int upgrade();
-    int apc_x();
-    int abc_mcu();
-#if TRACE_TONE_EN      
-    int trace_tone_x();
-#endif    
-    int cfg_x();
-    int log_x();
-
-
-#if defined(MCU_ABC)
-    unsigned long long fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
-#endif
+    int eth_stat();
+    int pcs_bip();
+    int host_fec();
+    int oh_cnt();
+    int lldp();
+    int prbs();
 
     bool crcConsist = true;
 };
@@ -189,5 +153,5 @@ class CDB : public utils::ActiveObject {
 } // namespace app
 
 
-extern app::msa::cdb::CDB sys_cdbg;  //sys_cdbg
+extern app::msa::cdb::CDB sys_cdb;  //sys_cdb
 

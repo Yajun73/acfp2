@@ -84,16 +84,33 @@ void State_Fault::enter(void) {
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
     app::msa::glb_alrm_summary();
     sys_msa.prgAlrm_process();
-    dsp_canopus.reset_state();
+    
 #if !DEBUG_FAULT_HOLDON_POWER
-    imc_abc.service(0);
-    dsp_canopus.dsp_power_down();
-    oc_cdm.power(false);
-    mcu::gpio::Pin psen(mcu::gpio::ID::EN_PS);
-    psen.state(mcu::gpio::State::LOW); // shutdown EN_PS
-
     app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
     itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
+    sys_hrc.wait_us(50);
+    app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
+    psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
+    
+    app::vio::DIO en_icr_n(app::vio::DIO::ID::EN_3V3_ICR);
+    en_icr_n.state(app::vio::DIO::State::LOW);// Poweroff ICR
+
+    app::vio::DIO en_drv_n(app::vio::DIO::ID::EN_3V3_DRV);
+    en_drv_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_DRV
+
+    app::vio::DIO en_tec_n(app::vio::DIO::ID::EN_3V3_TEC);
+    en_tec_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_TEC
+
+    app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
+    soa_dac.aval(0);
+    
+    imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
+
+    imc_abc.service(0);
+    dsp_canopus.reset_state();
+    dsp_canopus.dsp_power_down();
+    oc_cdm.power(false);
+
 #endif
     sys_msa.DISABLE_POLLING(false);
     sys_msa.DISABLE_PM(false);
