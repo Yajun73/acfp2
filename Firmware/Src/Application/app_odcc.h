@@ -10,6 +10,10 @@
 namespace app {
 namespace odcc {
 
+#define THRESHOLD_BASE(x) ((x) & 0x3ff)
+#define THRESHOLD_EXP(x) ((x) >> 10 & 0x1f)
+#define THRESHOLD_SIGN(x) ((x) >> 15 & 0x1)
+
 bool cb_9400(uint16_t val, uint16_t oldVal);
 bool cb_9404(uint16_t val, uint16_t oldVal);
 bool cb_9415(uint16_t val, uint16_t oldVal);
@@ -63,15 +67,14 @@ class ODCC {
         }
         return false;
     }
-    void set_BER_alarm_threshold(uint8_t is_host, int16_t threshold);
-    int16_t get_BER_alarm_threshold(uint8_t is_host);
-    float half_precision_binary16_to_float(int16_t val);
-    bool has_BER_alarm(uint8_t is_host, float real_BER);
 
     void getAllAlarms();
     void check_module_operation_time();
+
+    int16_t host_BER_alarm_threshold = 0x1 << 15 | 3 << 10 | 15;  // 15 * (10 ** -3)
+    int16_t line_BER_alarm_threshold = 0x1 << 15 | 3 << 10 | 15;  // 15 * (10 ** -3)
+
   private:
-    int16_t BER_alarm_threshold[2];
 
     void getOtnOhpAlarmsWrapper(uint8_t frame);
     void getEthernetAlarmsWrapper(uint8_t frame, uint8_t direction);

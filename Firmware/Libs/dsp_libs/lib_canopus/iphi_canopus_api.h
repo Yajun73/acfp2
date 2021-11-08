@@ -254,6 +254,23 @@ typedef struct __attribute__ ((__packed__))
 
 void IPHI_GetGpioMap (IPHI_GetGpioMap_arg_t *arg);
 
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	ber_threshold_base;
+	uint8_t	ber_threshold_exp;
+	uint8_t	host_ber_threshold_base;
+	uint8_t	host_ber_threshold_exp;
+	uint8_t	line_gpio_id;
+	uint8_t	host_gpio_id;
+} IPHI_SetBerThresholdToGpio_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetBerThresholdToGpio_rsp_t;
+
+void IPHI_SetBerThresholdToGpio (IPHI_SetBerThresholdToGpio_arg_t *arg);
 
 typedef struct __attribute__ ((__packed__))
 {
@@ -4831,6 +4848,7 @@ typedef union
 	IPHI_GetChipId_arg_t IPHI_GetChipId_t;
 	IPHI_SetGpioMap_arg_t IPHI_SetGpioMap_t;
 	IPHI_GetGpioMap_arg_t IPHI_GetGpioMap_t;
+	IPHI_SetBerThresholdToGpio_arg_t IPHI_SetBerThresholdToGpio_t;
 	IPHI_SetTransceiverMode_arg_t IPHI_SetTransceiverMode_t;
 	IPHI_SetLoopbackMode_arg_t IPHI_SetLoopbackMode_t;
 	IPHI_GetLoopbackMode_arg_t IPHI_GetLoopbackMode_t;
@@ -5097,6 +5115,7 @@ typedef union
 	IPHI_GetChipId_rsp_t IPHI_GetChipId_t;
 	IPHI_SetGpioMap_rsp_t IPHI_SetGpioMap_t;
 	IPHI_GetGpioMap_rsp_t IPHI_GetGpioMap_t;
+	IPHI_SetBerThresholdToGpio_rsp_t IPHI_SetBerThresholdToGpio_t;    
 	IPHI_SetTransceiverMode_rsp_t IPHI_SetTransceiverMode_t;
 	IPHI_SetLoopbackMode_rsp_t IPHI_SetLoopbackMode_t;
 	IPHI_GetLoopbackMode_rsp_t IPHI_GetLoopbackMode_t;

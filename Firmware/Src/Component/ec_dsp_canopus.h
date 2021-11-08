@@ -62,6 +62,8 @@
 #include "iphi_canopus_api.h"
 
 
+#define GPIO_ID_LINE 0
+#define GPIO_ID_HOST 1
 
 namespace ec {
 namespace dsp {
@@ -306,7 +308,8 @@ class Canopus_DSP : public DSP {
 
     bool SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enable, uint8_t bypass_indication_enable);
     canopus::IPHI_GetEthernetFec_rsp_t *GetEthernetFec(uint8_t channel, canopus::IPHI_GetEthernetFec_rsp_t *data);  
-
+    bool SetBerThresholdToGpio(uint8_t ber_threshold_base, uint8_t ber_threshold_exp, uint8_t host_ber_threshold_base,	uint8_t	host_ber_threshold_exp, uint8_t	line_gpio_id, uint8_t host_gpio_id);
+    
     private:
     bool SetTransceiverMode_flag = false;
     // uint16_t api(int len, uint8_t *tx);

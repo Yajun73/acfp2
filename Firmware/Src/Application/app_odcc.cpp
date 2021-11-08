@@ -656,9 +656,17 @@ bool cb_9464(uint16_t val, uint16_t oldVal) {
     if (action == 0) {
         return true;
     } else if (action == 1) { // set
-        sys_odcc.set_BER_alarm_threshold(is_host, sys_msa.internal_read(0x9465));
+        if (is_host) {
+            sys_odcc.host_BER_alarm_threshold = sys_msa.internal_read(0x9465);
+        } else {
+            sys_odcc.line_BER_alarm_threshold = sys_msa.internal_read(0x9465);
+        }
+        dsp_canopus.SetBerThresholdToGpio(
+            THRESHOLD_BASE(sys_odcc.line_BER_alarm_threshold), THRESHOLD_EXP(sys_odcc.line_BER_alarm_threshold),
+            THRESHOLD_BASE(sys_odcc.host_BER_alarm_threshold), THRESHOLD_EXP(sys_odcc.host_BER_alarm_threshold), 
+            GPIO_ID_LINE, GPIO_ID_HOST);            
     } else if (action == 2) { // get
-        sys_msa.internal_write(0x9465, sys_odcc.get_BER_alarm_threshold(is_host));
+        sys_msa.internal_write(0x9465, is_host ? sys_odcc.host_BER_alarm_threshold : sys_odcc.line_BER_alarm_threshold);
     }
     return true;
 err:
@@ -668,26 +676,6 @@ err:
 }
 
 ODCC::ODCC() {
-    memset(BER_alarm_threshold, 0, sizeof(BER_alarm_threshold));
-}
-
-void ODCC::set_BER_alarm_threshold(uint8_t is_host, int16_t threshold) {
-    BER_alarm_threshold[is_host] = threshold;
-}
-
-int16_t ODCC::get_BER_alarm_threshold(uint8_t is_host) {
-    return BER_alarm_threshold[is_host];
-}
-
-float ODCC::half_precision_binary16_to_float(int16_t val) {
-    int8_t sign = val >> 15 ? -1 : 1;     // bit 15
-    uint16_t exponent = val >> 10 & 0x1f; // bit 14-10
-    uint16_t mantissa = val & 0x3ff;      // bit 9-0
-    return (float)(0.1f * mantissa * pow(2, (float)(sign * exponent)));
-}
-
-bool ODCC::has_BER_alarm(uint8_t is_host, float real_BER) {
-    return real_BER > half_precision_binary16_to_float(get_BER_alarm_threshold(is_host));
 }
 
 void ODCC::getAllAlarms() {
