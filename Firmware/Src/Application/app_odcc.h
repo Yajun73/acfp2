@@ -69,7 +69,9 @@ class ODCC {
     bool has_BER_alarm(uint8_t is_host, float real_BER);
 
     void getAllAlarms();
-    void check_module_operation_time();
+    // void check_module_operation_time();
+    void update_module_operation_time();
+    static void refresh_module_operation_time();
   private:
     int16_t BER_alarm_threshold[2];
 

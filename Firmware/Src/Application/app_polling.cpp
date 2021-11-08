@@ -68,6 +68,7 @@
 #if defined(MCU_MAIN) 
 #include "app_ddm.h"
 #include "app_debug.h"
+#include "app_odcc.h"
 #include "app_msa.h"
 #include "app_dip.h"
 #include "app_pm.h"
@@ -1323,6 +1324,11 @@ void POLLING_SLOW::spin() {
             static uint64_t last_time_siop_ctrl_loop = 0;
             app::msa::call_every(&last_time_siop_ctrl_loop, 1.0f, siop_ctrl_loop);
         }
+#endif
+
+#if HAS_ODCC
+        static uint64_t last_time_getModuleOperationTime = 0;
+        app::msa::call_every(&last_time_getModuleOperationTime, 2.0f, sys_odcc.refresh_module_operation_time);
 #endif
 
 #if defined (DEBUG_RTOS) && 0     

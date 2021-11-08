@@ -101,7 +101,7 @@ class S25FL064 {
     // NVR-flag
     static constexpr U32 NVR_FLAGS_ADDR = 0x443000;        // NVR_DATA flags. 1 sector reserved, 0x443000 - 0x443fff
     // static constexpr U32 NVR_FLAG_NUM = 10;                 // NVR_DATA flags lens, bytes
-    static constexpr U32 NVR_FLAG_NUM = 14;                 // NVR_DATA flags lens, bytes
+    static constexpr U32 NVR_FLAG_NUM = 10;                 // NVR_DATA flags lens, bytes
     static constexpr U8  NVR_DLD_FLAG_VAL = 0x5a;
     static constexpr U8  USERNVR_DLD_FLAG_VAL = 0x6a;
     static constexpr U32 NVR_DATA_CRC = 0;                          // offset = 0 len = 4 
@@ -109,7 +109,6 @@ class S25FL064 {
     static constexpr U32 USERNVR_DATA_CRC = NVR_DLD_FLAG + 1;       // offset = 5 len = 2(crc16)
     static constexpr U32 USERNVR_DATA_LEN = USERNVR_DATA_CRC + 2;   // offset = 7 len = 2
     static constexpr U32 USERNVR_DLD_FLAG = USERNVR_DATA_LEN + 2;   // offset = 9 len = 1
-    static constexpr U32 MODULE_OPERATION_TIME = USERNVR_DLD_FLAG + 1;  // offset = 10 len = 4
 
     // VENDOR NVR
     static constexpr U32 VENDOR_NVR_ADDR = 0x444000;        // reserve 1 sector, from 0x444000, len = 2*128(0x100)
@@ -119,6 +118,10 @@ class S25FL064 {
     static constexpr U32 USER_NVR_PASSWORD_ADDR = 0x446000;      // reserve 1 sector, 4 bytes
     static constexpr U32 USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100;
     static constexpr U32 VENDOR_NVR_PASSWORD_VALUE = 0x87654321;
+    // module_running_status_buffer
+    static constexpr U32 STA_BUF_NUM = 2;                           // total bytes
+    static constexpr U32 MODULE_STATUS_BASEADDR = 0x447000;         // reserve 1 sector
+    static constexpr U32 MODULE_OPERATION_TIME = 0;          // MODULE_OPERATION_TIME, offset = 0 len = 2
 
     // new cfg-common
     static constexpr U32 CFG_ADDR_COMMON = 0x500000;      // common parameters, 1 sectors, from 0x500000 ~ 0x501000  

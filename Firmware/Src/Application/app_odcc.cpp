@@ -808,24 +808,31 @@ void ODCC::getEthernetAlarms() {
     }
 }
 
-void ODCC::check_module_operation_time() {
-    static uint32_t total_seconds = 0;
-    total_seconds++;
-    if (total_seconds >= 24 * 3600) {
-        int32_t operation_days;
-        s25fl064.read(bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::MODULE_OPERATION_TIME, (uint8_t *)&operation_days, 4);
-        if (operation_days == -1) {
-            operation_days = 0;
-        }
-        operation_days++;
-        s25fl064.sector_flags_write(bd::flash::S25FL064::MODULE_OPERATION_TIME,
-                                    (uint8_t *)&operation_days,
-                                    4,
-                                    bd::flash::S25FL064::NVR_FLAGS_ADDR,
-                                    bd::flash::S25FL064::NVR_FLAG_NUM);
-        total_seconds = 0;
+void ODCC::update_module_operation_time() {
+
+    uint16_t operation_days;
+    s25fl064.read(bd::flash::S25FL064::MODULE_STATUS_BASEADDR + bd::flash::S25FL064::MODULE_OPERATION_TIME, (uint8_t *)&operation_days, 2);
+    if (operation_days == 0xffff) {
+        operation_days = 0;
     }
+    operation_days++;
+
+    s25fl064.sector_flags_write(bd::flash::S25FL064::MODULE_OPERATION_TIME,
+                                (uint8_t *)&operation_days,
+                                2,
+                                bd::flash::S25FL064::MODULE_STATUS_BASEADDR,
+                                bd::flash::S25FL064::STA_BUF_NUM);
+
 }
 
+void ODCC::refresh_module_operation_time() {
+    uint16_t operation_days;
+    s25fl064.read(bd::flash::S25FL064::MODULE_STATUS_BASEADDR + bd::flash::S25FL064::MODULE_OPERATION_TIME, (uint8_t *)&operation_days, 2);
+    if (operation_days == -1) {
+        operation_days = 0;
+    }
+    sys_msa.internal_write(0x951D, operation_days);
+
+}
 } // namespace odcc
 } // namespace app

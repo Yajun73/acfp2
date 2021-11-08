@@ -68,6 +68,7 @@
 #if defined(MCU_MAIN) 
 #include "app_ddm.h"
 #include "app_debug.h"
+#include "app_odcc.h"
 #include "app_msa.h"
 #include "app_dip.h"
 #include "app_pm.h"
@@ -203,6 +204,14 @@ void PIN_DIP::notify_set_alm_pin(bool en) {
     _mq.put(data, 0, 0);
 }
 
+void PIN_DIP::update_operation_time() {
+    uint16_t data[4];
+    data[0] = UPDATE_OP_TIME_ACTION;
+    data[1] = 0;
+    data[2] = 0;
+    data[3] = 0;
+    _mq.put(data, 0, 0);
+}
 
 void PIN_DIP::spin() {
 
@@ -260,6 +269,11 @@ void PIN_DIP::spin() {
                 app::vio::DIO pin(app::vio::DIO::ID::PRG_ALRM1);
                 pin.state(data[1] == 1 ? app::vio::DIO::State::HIGH : app::vio::DIO::State::LOW);
             }
+            #if HAS_ODCC
+            if (UPDATE_OP_TIME_ACTION == data[0]) {
+                sys_odcc.update_module_operation_time();
+            }
+            #endif
         }
     }
 }
