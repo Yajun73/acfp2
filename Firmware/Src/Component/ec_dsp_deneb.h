@@ -304,9 +304,13 @@ class Deneb_DSP : public DSP {
 
     private:
     bool SetTransceiverMode_flag = false;
-    uint16_t api(int len, uint8_t *tx);
-    uint16_t api1(int len, uint8_t *tx, uint8_t *rx); // uint16_t rx_len
-    uint16_t api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr);
+    // uint16_t api(int len, uint8_t *tx);
+    // uint16_t api1(int len, uint8_t *tx, uint8_t *rx); // uint16_t rx_len
+    // uint16_t api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr);
+    uint8_t api(int len, uint8_t *tx);
+    uint8_t api1(int len, uint8_t *tx, uint8_t *rx); // uint16_t rx_len
+    uint16_t api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *status);
+
     bool is_highlevel(void);
     bool wait_highlevel();
     bool wait_highlevel_forever();

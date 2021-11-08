@@ -268,6 +268,11 @@
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Application/app_msa.h" />
+        <file file_name="../Src/Application/app_odcc.cpp">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Application/app_odcc.h" />
         <file file_name="../Src/Application/app_pm.cpp">
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />

@@ -535,7 +535,8 @@ void State_TxTurnOn::enter(void) {
     app::msa::glb_alrm_summary();
 
     apc.target(sys_ddm.txPowerTarget);
-    utils::rtos::delay(50);
+    // utils::rtos::delay(50);
+    utils::rtos::delay(10); // leave txvoa some time to shutdown for avoid overshooting
     apc.active(true); // start apc
     
     sys_msa.internal_write_bit(0xb01d, 1, 1); // HIPWR_ON

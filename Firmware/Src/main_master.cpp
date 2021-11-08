@@ -96,7 +96,7 @@
 #include "app_dip.h"
 #include "app_pm.h"
 #include "app_polling.h"
-
+#include "app_odcc.h"
 #include "prj_common.h"
 
 
@@ -187,6 +187,10 @@ app::msa::cdb::CDB sys_cdb;
 
 app::msa::MSA sys_msa;
 
+#if HAS_ODCC
+app::odcc::ODCC sys_odcc;
+#endif
+
 app::msa::DIP task_dip;
 app::msa::PIN_DIP pin_dip;
 
@@ -220,7 +224,6 @@ utils::ctrl::TraceTone trace_tone;
 ec::dsp::Deneb_DSP dsp_deneb;
 ec::dsp::Canopus_DSP dsp_canopus;
 
-
 oc::cdm::CDM oc_cdm;
 oc::itla::ITLA itla{uart1};
 
@@ -233,7 +236,7 @@ int main(int argc, char *argv[]) {
    utils::debug::printf("CFP2-DCO MCU-Main\n");
    // sys_ddm.initializeAll();//move to DDM()
    uint8_t firstDownload = mcu_flash.keys_init_first_downloaded();
-
+    
    sys_msa.image_state_init();
    sys_msa.regs_init();
    sys_hrc.wait_us(1000);

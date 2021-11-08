@@ -349,7 +349,13 @@ void ITLA::Initialize() {
     uint32_t uInt32Value = read(oc::itla::ITLA::CMD_AGE);
     if (uInt32Value != ITLA_RETURN_ERROR) {
         sys_msa.internal_write(0x92BF, uInt32Value & 0xFFFF);
+#if HAS_ODCC
+        sys_msa.internal_write(0x951C, uInt32Value & 0xFFFF);
+#endif    
     }
+#if HAS_ODCC
+    sys_msa.internal_write(0x9520, get_release() >> 16 & 0xFFFF);
+#endif    
 }
 
 uint32_t ITLA::getMHz() {

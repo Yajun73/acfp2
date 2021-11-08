@@ -450,6 +450,13 @@ void DDM::getDSPTemperature() {
     sys_msa.internal_write(0x904D, (int16_t)(dsp_temparature_id_2 * 256.f)); //LTX_V
     sys_msa.internal_write(0x904E, (int16_t)(dsp_temparature_id_3 * 256.f)); //HTX_TOP_0
 
+#if HAS_ODCC
+    sys_msa.internal_write(0x94D7, (int16_t)(dsp_temparature_id_0 * 256.f)); //HRX_2
+    sys_msa.internal_write(0x94D8, (int16_t)(dsp_temparature_id_1 * 256.f)); //LRX
+    sys_msa.internal_write(0x94D9, (int16_t)(dsp_temparature_id_2 * 256.f)); //LTX_V
+    sys_msa.internal_write(0x94DA, (int16_t)(dsp_temparature_id_3 * 256.f)); //HTX_TOP_0
+#endif
+
     static uint8_t retry_time = 0;
     if (sys_ddm.ddm_common_inram.temp_protect_en != 1) {
         return;
@@ -978,6 +985,9 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
             sys_msa.internal_write(0xBA10, (uint16_t)(rsp->osnr_average / 256.f * 10));
             sys_msa.internal_write(0xBA20, (uint16_t)(rsp->osnr_min / 256.f * 10));
             sys_msa.internal_write(0xBA30, (uint16_t)(rsp->osnr_max / 256.f * 10));
+#if HAS_ODCC
+            sys_msa.internal_write(0x951B, (uint16_t)(rsp->osnr_average / 256.f * 100));  // unit 0.01dB
+#endif            
         } else {
             float ddm_osnr = sys_ddm.OSNR_calc(); //dB
             // sys_msa.internal_write(0x97B3, (uint16_t)(ddm_osnr * 10)); //0.1dB
@@ -985,6 +995,9 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
             sys_msa.internal_write(0xBA10, (uint16_t)(ddm_osnr * 10));
             sys_msa.internal_write(0xBA20, (uint16_t)(ddm_osnr * 10));
             sys_msa.internal_write(0xBA30, (uint16_t)(ddm_osnr * 10));
+#if HAS_ODCC
+            sys_msa.internal_write(0x951B, (uint16_t)(ddm_osnr * 100)); // unit 0.01dB
+#endif            
         }
         sys_msa.internal_write(0x97B3, rsp->osnr_average); //raw data
         sys_msa.internal_write(0x97B4, rsp->esnr_average); //raw data
@@ -1529,6 +1542,14 @@ void DDM::get_dsp_ism_status() {
         } else {
             sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0 << 4); // clear bit 5-4 DSP lock status
         }
+
+#if HAS_ODCC
+        canopus::IPHI_GetDisruptionTime_rsp_t _buf, *rsp1; 
+        rsp1 = dsp_canopus.GetDisruptionTime(&_buf);
+        if (rsp1 != NULL) {
+            sys_msa.internal_write_uint32(0x9441, rsp1->disruption_time, pdBIG_ENDIAN);  
+        }
+#endif
     } else /*DENEB DSP*/{ 
         //TODO
     }

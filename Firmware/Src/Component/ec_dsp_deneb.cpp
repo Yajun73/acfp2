@@ -101,6 +101,7 @@ Deneb_DSP::Deneb_DSP()
     : DSP{spim0, a_cfp2::main_spi0_mutex, mcu::gpio::ID::DSP_CS} {
 }
 
+/*
 uint16_t Deneb_DSP::API_w(int len, uint8_t *tx) {
     auto rsize = api(len, tx);
     return rsize;
@@ -175,7 +176,92 @@ uint16_t Deneb_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr) {
     // return rsize;
     return rspHeader->Length;
 }
+*/
 
+uint16_t Deneb_DSP::API_w(int len, uint8_t *tx) {
+    uint16_t real_len;
+    uint8_t status;
+    real_len = api_sub(len, tx, (uint8_t *)(&rsp_), &status);
+    return real_len;
+}
+
+uint8_t Deneb_DSP::api(int len, uint8_t *tx) {
+    uint16_t real_len;
+    uint8_t status;
+    real_len = api_sub(len, tx, (uint8_t *)(&rsp_), &status);
+    return status;
+}
+
+uint8_t Deneb_DSP::api1(int len, uint8_t *tx, uint8_t *rx) {
+    uint16_t real_len;
+    uint8_t status;
+    real_len = api_sub(len, tx, rx, &status);
+    return status;
+}
+
+uint16_t Deneb_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *status) {
+    memset(trxbuf_, 0, sizeof(trxbuf_));
+    memcpy(trxbuf_, tx, len);
+    uint16_t tsize = (uint16_t)((trxbuf_[DSP_FRAME_TX_POS_LENGTH + 1] << 8) | trxbuf_[DSP_FRAME_TX_POS_LENGTH]);
+    uint16_t rsize = (uint16_t)((trxbuf_[DSP_FRAME_TX_POS_MAXRESP + 1] << 8) | trxbuf_[DSP_FRAME_TX_POS_MAXRESP]); // max_response_len
+    highlevel_request_response(tsize, rsize);
+    memcpy(rsp_ptr, trxbuf_, rsize);
+    deneb::RspHeader *rspHeader = (deneb::RspHeader *)rsp_ptr;
+    deneb::ArgHeader *argHeader = (deneb::ArgHeader *)tx;
+
+#ifdef DEBUG
+    // if (argHeader->Command == 0x141 || argHeader->Command == 0x20A)
+    if (0) {
+        utils::debug::printf("tx:");
+        for (int i = 0; i < len; i++) {
+            utils::debug::printf("%02x ", tx[i]);
+        }
+        utils::debug::printf("\n");
+
+        uint8_t *rx_str = (uint8_t *)rspHeader;
+        utils::debug::printf("rx:");
+        for (int i = 0; i < rspHeader->Length; i++) {
+            utils::debug::printf("%02x ", rx_str[i]);
+        }
+        utils::debug::printf("\n");
+    }
+#endif
+
+    if (rspHeader->Length > rsize || rspHeader->Status != DSP_API_COMMAND_SUCCESS) { // rspHeader->Length is real length, rsize is the max limit
+#ifdef DEBUG
+        utils::debug::printf("dsp, req[len]=0x%x, req[cmd]=0x%x, rsp[len]=0x%x, rsp[status]=0x%x, rsp[info]=0x%x \n",
+                             argHeader->Length,
+                             argHeader->Command,
+                             rspHeader->Length,
+                             rspHeader->Status,
+                             rspHeader->Info);
+#endif
+        // if (rsize == 4) { // if response len = 4, it must be a Set Function
+        //     logger.log_DSP(argHeader, rspHeader);
+        // }
+
+        if (rspHeader->Status != 3) {
+            utils::debug::write_log("dsp tx:");
+            for (int i = 0; i < len; i++) {
+                utils::debug::write_log("%02x ", tx[i]);
+            }
+
+            uint8_t *rx = (uint8_t *)rspHeader;
+            utils::debug::write_log("rx:");
+            uint16_t rx_len = rspHeader->Length > 0x30 ? 0x30 : rspHeader->Length;
+            for (int i = 0; i < rx_len; i++) {
+                utils::debug::write_log("%02x ", rx[i]);
+            }
+            logStop = true;
+        }
+
+        if (rsize > 4) {
+            memset(rsp_ptr + 4, 0, rsize - 4); // clear trash data
+        }
+    }
+    *status = rspHeader->Status;
+    return rspHeader->Length;
+}
 
 bool Deneb_DSP::is_highlevel(void) {
 #if !HAS_DSP
@@ -2554,7 +2640,7 @@ void Deneb_DSP::write_bit_field(uint32_t address, uint32_t mask, uint32_t value)
 
 void Deneb_DSP::register_bit_write(uint32_t addrs, uint8_t bit_end, uint8_t bit_init, uint32_t data) {
     uint32_t read = read_register(addrs);
-    uint32_t mask = app::msa::MSA::get_mask(bit_end, bit_init);
+    uint32_t mask = app::msa::get_mask(bit_end, bit_init);
     read &= ~mask;
     read |= (data << bit_init) & mask;
     WriteRegister(addrs, read);

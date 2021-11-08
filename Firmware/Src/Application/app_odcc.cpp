@@ -1,0 +1,831 @@
+/*********************************************************************
+*    _   _            _____  _           _              _            *
+*   | \ | |          |  __ \| |         | |            (_)           *
+*   |  \| | ___  ___ | |__) | |__   ___ | |_ ___  _ __  _  ___ ___   *
+*   | . ` |/ _ \/ _ \|  ___/| '_ \ / _ \| __/ _ \| '_ \| |/ __/ __|  *
+*   | |\  |  __/ (_) | |    | | | | (_) | || (_) | | | | | (__\__ \  *
+*   |_| \_|\___|\___/|_|    |_| |_|\___/ \__\___/|_| |_|_|\___|___/  *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+*                 (c) 2018 NeoPhotonics Copyright                    *
+*                        www.neophotonics.com                        *
+*                                                                    *
+**********************************************************************
+*                                                                    *
+* All rights reserved.                                               *
+*                                                                    *
+* The source code contained or described herein and all documents    *
+* related to the source code ("Material") are owned by NeoPhotonics  *
+* or its suppliers or licensors. Title to the Material remains with  *
+* NeoPhotonics or its suppliers and licensors. The Material may      *
+* contain trade secrets and proprietary and confidential information *
+* of NeoPhotonics and its suppliers and licensors, and is protected  *
+* by worldwide copyright and trade secret laws and treaty provisions.*
+* No part of the Material may be used, copied, reproduced, modified, *
+* published, uploaded, posted, transmitted, distributed, or          *
+* disclosed in any way without NeoPhotonics's prior express written  *
+* permission. No license under any patent, copyright, trade secret   *
+* or other NeoPhotonics intellectual property right is granted to or *
+* conferred upon you by disclosure or delivery of the Materials,     *
+* either expressly, by implication, inducement, estoppel or          *
+* otherwise. Any license under such NeoPhotonics intellectual        *
+* property rights must be express and approved by NeoPhotonics in    *
+* writing.                                                           *
+*                                                                    *
+**********************************************************************
+
+-------------------------- END-OF-HEADER -----------------------------
+
+*/
+#include "ADuCM410.h"
+#include "DioLib.h"
+#include "FeeLib.h"
+#include "FreeRTOS.h"
+#include "GptLib.h"
+#include "IntLib.h"
+#include "prj_common.h"
+#include "task.h"
+#include <cassert>
+#include <cmath>
+#include <cstring>
+#include <debugio.h>
+
+#include "app_vio.h"
+#include "bd_ad527x.h"
+#include "mcu_adc.h"
+#include "mcu_dac.h"
+#include "mcu_flash.h"
+#include "mcu_i2c.h"
+#include "util_clock.h"
+#include "util_crc.h"
+#include "util_debug.h"
+#include "util_fsm.h"
+#include "util_imc.h"
+#include "util_rtos.h"
+#include "util_version.h"
+
+#if defined(MCU_MAIN)
+#include "app_ddm.h"
+#include "app_debug.h"
+#include "app_dip.h"
+#include "app_msa.h"
+#include "app_pm.h"
+#include "app_polling.h"
+#include "bd_ad5592.h"
+#include "bd_ltc3884.h"
+#include "bd_s25fl064.h"
+#include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
+#include "mcu_mdio.h"
+#include "oc_cdm.h"
+#include "oc_itla.h"
+#include "util_apc.h"
+#include "util_log.h"
+#include "util_trace_tone.h"
+#elif defined(MCU_ABC)
+#include "bd_ad5668.h"
+#include "bd_cdmdrv.h"
+#include "util_abc.h"
+#endif
+
+#include "app_odcc.h"
+
+namespace app {
+namespace odcc {
+
+bool cb_9400(uint16_t val, uint16_t oldVal) {
+    uint8_t channel = BITS(val, 15, 12);
+    uint8_t map_level = BITS(val, 11, 8);
+    uint8_t dm_subfield = BITS(val, 7, 4);
+    uint8_t action = BITS(val, 3, 2);
+
+    if (action == 0) {
+        return true;
+    }
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+
+    sys_msa.internal_write_bitx(0x9400, 1, 0, 2); // cmd in progress
+    if (sys_ddm.is_canopus()) {
+        ec::dsp::canopus::IPHI_GetOtnOhpDmMode_rsp_t _buf, *rsp;
+        ec::dsp::canopus::IPHI_RunOtnOhpDm_rsp_t _buf1, *rsp1;
+
+        if (action == 2) {
+            rsp = dsp_canopus.GetOtnOhpDmMode(channel, map_level, dm_subfield, &_buf);
+            if (rsp == NULL) {
+                goto err;
+            }
+            sys_msa.internal_write(0x9401, rsp->dm_mode);
+        } else if (action == 1) {
+            uint8_t dm_mode = sys_msa.internal_read(0x9401);
+            if (!dsp_canopus.SetOtnOhpDmMode(channel, map_level, dm_subfield, dm_mode)) {
+                goto err;
+            }
+        } else if (action == 3) {
+            sys_msa.internal_write_uint32(0x9402, 0, pdBIG_ENDIAN);                                                                 // clear result
+            rsp1 = dsp_canopus.RunOtnOhpDm(channel, map_level, dm_subfield, CANOPUS_IPHI_OH_DM_ACTION_OH_DM_ACTION__START, &_buf1); // run
+            if (rsp1 == NULL) {
+                goto err;
+            }
+            utils::rtos::delay(50);
+            rsp1 = dsp_canopus.RunOtnOhpDm(channel, map_level, dm_subfield, CANOPUS_IPHI_OH_DM_ACTION_OH_DM_ACTION__READ, &_buf1); // read result
+            if (rsp1 == NULL) {
+                goto err;
+            }
+            if (rsp1->dm_result != CANOPUS_IPHI_OH_DM_RESULT_OH_DM_RESULT__SUCCESS) { // invalid result
+                goto err;
+            }
+            sys_msa.internal_write_uint32(0x9402, rsp1->dm_measure, pdBIG_ENDIAN);
+        }
+    }
+    sys_msa.internal_write_bitx(0x9400, 1, 0, 1); // cmd successfully
+    sys_msa.internal_write_bitx(0x9400, 3, 2, 0); // clear action
+    return true;
+
+err:
+    sys_msa.internal_write_bitx(0x9400, 1, 0, 3); // cmd failed
+    sys_msa.write_command_error(0x9400, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    // sys_msa.internal_write(0x9400, oldVal);
+    return false;
+}
+
+bool cb_9404(uint16_t val, uint16_t oldVal) {
+    uint8_t channel = BITS(val, 15, 12);
+    uint8_t field_level = BITS(val, 11, 8);
+    uint8_t map_level = BITS(val, 7, 4);
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t tti_sapi[16], tti_dapi[16];
+
+    if (action == 0) {
+        return true;
+    }
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+
+    sys_msa.internal_write_bitx(0x9404, 1, 0, 2); // cmd in progress
+    if (sys_ddm.is_canopus()) {
+        ec::dsp::canopus::IPHI_GetOtnOhpSourceTti_rsp_t _buf, *rsp;
+        if (action == 2) { // get
+            rsp = dsp_canopus.GetOtnOhpSourceTti(channel, field_level, map_level, &_buf);
+            if (rsp == NULL) {
+                goto err;
+            }
+            sys_msa.internal_write_string(0x9405, rsp->tti_sapi, 16); // 0x9405 - 0x940c
+            sys_msa.internal_write_string(0x940D, rsp->tti_dapi, 16); // 0x940d - 0x9414
+        } else if (action == 1) {                                     // set
+            sys_msa.internal_read_string(0x9405, 8, tti_sapi);
+            sys_msa.internal_read_string(0x940D, 8, tti_dapi);
+            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, CANOPUS_IPHI_ENABLE_ENABLE)) {
+                goto err;
+            }
+
+        } else if (action == 3) { // disable
+            sys_msa.internal_read_string(0x9405, 8, tti_sapi);
+            sys_msa.internal_read_string(0x940D, 8, tti_dapi);
+            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, CANOPUS_IPHI_ENABLE_DISABLE)) {
+                goto err;
+            }
+        } else {
+            goto err;
+        }
+    }
+    sys_msa.internal_write_bitx(0x9404, 1, 0, 1); // cmd successfully
+    sys_msa.internal_write_bitx(0x9404, 3, 2, 0); // clear action
+    return true;
+
+err:
+    sys_msa.internal_write_bitx(0x9404, 1, 0, 3); // cmd failed
+    sys_msa.write_command_error(0x9404, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    // sys_msa.internal_write(0x9404, oldVal);
+    return false;
+}
+
+bool cb_9415(uint16_t val, uint16_t oldVal) {
+    uint8_t channel = BITS(val, 15, 12);
+    uint8_t field_level = BITS(val, 11, 8);
+    uint8_t map_level = BITS(val, 7, 4);
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t tti_sapi[16], tti_dapi[16];
+
+    if (action == 0) {
+        return true;
+    }
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+
+    sys_msa.internal_write_bitx(0x9415, 1, 0, 2); // cmd in progress
+    if (sys_ddm.is_canopus()) {
+        ec::dsp::canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t _buf, *rsp;
+        if (action == 2) { // get
+            rsp = dsp_canopus.GetOtnOhpSinkTtiExpected(channel, field_level, map_level, &_buf);
+            if (rsp == NULL) {
+                goto err;
+            }
+            sys_msa.internal_write_string(0x9416, rsp->tti_sapi_expected, 16); // 0x9416 - 0x941D
+            sys_msa.internal_write_string(0x941E, rsp->tti_dapi_expected, 16); // 0x941E - 0x9425
+        } else if (action == 1) {                                              // set
+            sys_msa.internal_read_string(0x9416, 8, tti_sapi);
+            sys_msa.internal_read_string(0x941E, 8, tti_dapi);
+            if (!dsp_canopus.SetOtnOhpSinkTtiExpected(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, 0, 0, 0)) {
+                goto err;
+            }
+        } else {
+            goto err;
+        }
+    }
+    sys_msa.internal_write_bitx(0x9415, 1, 0, 1); // cmd successfully
+    sys_msa.internal_write_bitx(0x9415, 3, 2, 0); // clear action
+    return true;
+
+err:
+    sys_msa.internal_write_bitx(0x9415, 1, 0, 3); // cmd failed
+    sys_msa.write_command_error(0x9415, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    return false;
+}
+
+bool cb_9426(uint16_t val, uint16_t oldVal) {
+    uint8_t channel = BITS(val, 15, 12);
+    uint8_t field_level = BITS(val, 11, 8);
+    uint8_t map_level = BITS(val, 7, 4);
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t tti_sapi[16], tti_dapi[16];
+
+    if (action == 0) {
+        return true;
+    }
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+
+    sys_msa.internal_write_bitx(0x9426, 1, 0, 2); // cmd in progress
+    if (sys_ddm.is_canopus()) {
+        ec::dsp::canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t _buf, *rsp;
+        if (action == 2) { // get
+            rsp = dsp_canopus.GetOtnOhpSinkTtiAccepted(channel, field_level, map_level, &_buf);
+            if (rsp == NULL) {
+                goto err;
+            }
+            sys_msa.internal_write_string(0x9427, rsp->tti_sapi_accepted, 16); // 0x9427 - 0x942E
+            sys_msa.internal_write_string(0x942F, rsp->tti_dapi_accepted, 16); // 0x942F - 0x9436
+        } else {
+            goto err;
+        }
+    }
+    sys_msa.internal_write_bitx(0x9426, 1, 0, 1); // cmd successfully
+    sys_msa.internal_write_bitx(0x9426, 3, 2, 0); // clear action
+    return true;
+
+err:
+    sys_msa.internal_write_bitx(0x9426, 1, 0, 3); // cmd failed
+    sys_msa.write_command_error(0x9426, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    return false;
+}
+
+bool func_SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (!dsp_canopus.SetEthernetIdleTrafficTimer(channel, val)) {
+            goto err;
+        }
+    }
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_9437(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetIdleTrafficTimer(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_A, 0x9437, val, oldVal);
+}
+
+bool cb_9438(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetIdleTrafficTimer(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_B, 0x9438, val, oldVal);
+}
+
+bool cb_9439(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetIdleTrafficTimer(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_C, 0x9439, val, oldVal);
+}
+
+bool cb_943A(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetIdleTrafficTimer(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_D, 0x943A, val, oldVal);
+}
+
+bool cb_943B(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetIdleTrafficTimer(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x943B, val, oldVal);
+}
+
+bool func_SetPcsMode(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (val > 5) {
+            goto err;
+        }
+        if (!dsp_canopus.SetPcsMode(channel, val)) {
+            goto err;
+        }
+    }
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_943C(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_A, 0x943C, val, oldVal);
+}
+
+bool cb_943D(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_B, 0x943D, val, oldVal);
+}
+
+bool cb_943E(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_C, 0x943E, val, oldVal);
+}
+
+bool cb_943F(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_D, 0x943F, val, oldVal);
+}
+
+bool cb_9440(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x9440, val, oldVal);
+}
+
+bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
+    uint16_t frame_size;
+    uint16_t remaining_bytes;
+    uint8_t channel;
+    uint8_t direction;
+    uint8_t clean_memory = 0;
+    uint8_t action;
+    uint64_t mac_source_address;
+    uint64_t mac_source_address_mask;
+    uint64_t mac_destination_address;
+    uint64_t mac_destination_address_mask;
+    uint16_t mac_ethertype;
+    uint16_t mac_ethertype_mask;
+    uint16_t ro_start_addr = 0xAC02;
+    uint16_t rw_start_addr = 0xAC02;
+
+    channel = BITS(val, 15, 12);
+    direction = BITS(val, 11, 8);
+    action = BITS(val, 7, 4);
+
+    if (action == 0) {
+        return true;
+    }
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+
+    sys_msa.internal_write_bitx(0x9445, 3, 0, 2); // cmd in progress
+    if (sys_ddm.is_canopus()) {
+        if (action == 2) {
+            ec::dsp::canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *rsp = dsp_canopus.GetEthernetPacketTrapConfig(channel, direction);
+            if (rsp != NULL) {
+                sys_msa.internal_write_uint48(rw_start_addr + 0, rsp->mac_source_address, pdBIG_ENDIAN);
+                sys_msa.internal_write_uint48(rw_start_addr + 3, rsp->mac_source_address_mask, pdBIG_ENDIAN);
+                sys_msa.internal_write_uint48(rw_start_addr + 6, rsp->mac_destination_address, pdBIG_ENDIAN);
+                sys_msa.internal_write_uint48(rw_start_addr + 9, rsp->mac_destination_address_mask, pdBIG_ENDIAN);
+                sys_msa.internal_write(rw_start_addr + 12, rsp->mac_ethertype & 0xffff);
+                sys_msa.internal_write(rw_start_addr + 13, rsp->mac_ethertype_mask & 0xffff);
+            }
+        } else if (action == 1) {
+            mac_source_address = sys_msa.internal_read_uint48(rw_start_addr + 0, pdBIG_ENDIAN);
+            mac_source_address_mask = sys_msa.internal_read_uint48(rw_start_addr + 3, pdBIG_ENDIAN);
+            mac_destination_address = sys_msa.internal_read_uint48(rw_start_addr + 6, pdBIG_ENDIAN);
+            mac_destination_address_mask = sys_msa.internal_read_uint48(rw_start_addr + 9, pdBIG_ENDIAN);
+            mac_ethertype = sys_msa.internal_read(rw_start_addr + 12);
+            mac_ethertype_mask = sys_msa.internal_read(rw_start_addr + 13);
+            dsp_canopus.SetEthernetPacketTrapConfig(channel, direction, mac_source_address, mac_source_address_mask,
+                                                    mac_destination_address, mac_destination_address_mask, mac_ethertype,
+                                                    mac_ethertype_mask);
+        } else if (action == 3) {
+            ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t *rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory);
+            if (rsp != NULL) {
+                sys_msa.internal_write(ro_start_addr, rsp->frame_size);
+                sys_msa.internal_write(ro_start_addr + 1, rsp->remaining_bytes);
+                for (int i = 0; i < 128; i++) {
+                    sys_msa.internal_write(ro_start_addr + 2 + i, (rsp->data[2 * i] << 8) | rsp->data[2 * i + 1]);
+                }
+            }
+        } else {
+            goto err; // unsupport disable/enable LLDP at present
+        }
+    }
+    sys_msa.internal_write_bitx(0x9445, 3, 0, 1); // cmd successfully
+    sys_msa.internal_write_bitx(0x9445, 7, 4, 0); // clear action
+    return true;
+
+err:
+    sys_msa.internal_write_bitx(0x9445, 3, 0, 0xf); // cmd failed
+    sys_msa.write_command_error(0x9445, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    return false;
+}
+
+bool func_SetPcsTestPatternGeneratorConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    uint8_t enable = BITS(val, 15, 12);
+    uint8_t direction = BITS(val, 11, 8);
+    uint8_t pcs_signal_type = BITS(val, 7, 0);
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (!dsp_canopus.SetPcsTestPatternGeneratorConfig(channel, direction, pcs_signal_type, enable ? 1 : 0)) {
+            goto err;
+        }
+    }
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_9447(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternGeneratorConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_A, 0x9447, val, oldVal);
+}
+
+bool cb_9448(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternGeneratorConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_B, 0x9448, val, oldVal);
+}
+
+bool cb_9449(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternGeneratorConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_C, 0x9449, val, oldVal);
+}
+
+bool cb_944A(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternGeneratorConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_D, 0x944A, val, oldVal);
+}
+
+bool cb_944B(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternGeneratorConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x944B, val, oldVal);
+}
+
+bool func_SetPcsTestPatternCheckerConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    uint8_t enable = BITS(val, 15, 12);
+    uint8_t direction = BITS(val, 11, 8);
+    uint8_t pcs_signal_type = BITS(val, 7, 0);
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (!dsp_canopus.SetPcsTestPatternCheckerConfig(channel, direction, pcs_signal_type, enable ? 1 : 0)) {
+            goto err;
+        }
+    }
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_944C(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternCheckerConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_A, 0x944C, val, oldVal);
+}
+
+bool cb_944D(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternCheckerConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_B, 0x944D, val, oldVal);
+}
+
+bool cb_944E(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternCheckerConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_C, 0x944E, val, oldVal);
+}
+
+bool cb_944F(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternCheckerConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_D, 0x944F, val, oldVal);
+}
+
+bool cb_9450(uint16_t val, uint16_t oldVal) {
+    return func_SetPcsTestPatternCheckerConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x9450, val, oldVal);
+}
+
+bool func_SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    uint8_t enable = BITS(val, 15, 8);
+    uint8_t signal_type = BITS(val, 7, 0);
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (!dsp_canopus.SetOtuServerTestPatternGeneratorConfig(channel, signal_type, enable ? 1 : 0)) {
+            goto err;
+        }
+    }
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_9451(uint16_t val, uint16_t oldVal) {
+    return func_SetOtuServerTestPatternGeneratorConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x9451, val, oldVal);
+}
+
+bool func_SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    uint8_t enable = BITS(val, 15, 8);
+    uint8_t signal_type = BITS(val, 7, 0);
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (!dsp_canopus.SetOtuServerTestPatternCheckerConfig(channel, signal_type, enable ? 1 : 0)) {
+            goto err;
+        }
+    }
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_9452(uint16_t val, uint16_t oldVal) {
+    return func_SetOtuServerTestPatternCheckerConfig(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x9452, val, oldVal);
+}
+
+bool func_SetLoopbackMode(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    uint8_t enable = BITS(val, 15, 8);
+    uint8_t lpbk_mode = BITS(val, 7, 0);
+    if (reg >= 0x9453 && reg <= 0x9457) {
+        if (lpbk_mode != 1 && lpbk_mode != 2 && lpbk_mode != 4) {
+            goto err;
+        }
+    } else {
+        if (lpbk_mode != 6 && lpbk_mode != 7) {
+            goto err;
+        }
+    }
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (!dsp_canopus.SetLoopbackMode(lpbk_mode, channel, enable ? 1 : 0)) {
+            goto err;
+        }
+    }
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_9453(uint16_t val, uint16_t oldVal) {
+    return func_SetLoopbackMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_A, 0x9453, val, oldVal);
+}
+
+bool cb_9454(uint16_t val, uint16_t oldVal) {
+    return func_SetLoopbackMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_B, 0x9454, val, oldVal);
+}
+
+bool cb_9455(uint16_t val, uint16_t oldVal) {
+    return func_SetLoopbackMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_C, 0x9455, val, oldVal);
+}
+
+bool cb_9456(uint16_t val, uint16_t oldVal) {
+    return func_SetLoopbackMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_D, 0x9456, val, oldVal);
+}
+
+bool cb_9457(uint16_t val, uint16_t oldVal) {
+    return func_SetLoopbackMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x9457, val, oldVal);
+}
+
+bool cb_9458(uint16_t val, uint16_t oldVal) {
+    return func_SetLoopbackMode(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x9458, val, oldVal);
+}
+
+bool func_SetEthernetFec(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (!dsp_canopus.SetEthernetFec(channel, (val >> 8 & 0xff) ? 1 : 0, (val & 0xff) ? 1 : 0)) {
+            goto err;
+        }
+    }
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_945A(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetFec(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_A, 0x945A, val, oldVal);
+}
+
+bool cb_945B(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetFec(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_B, 0x945B, val, oldVal);
+}
+
+bool cb_945C(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetFec(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_C, 0x945C, val, oldVal);
+}
+
+bool cb_945D(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetFec(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_D, 0x945D, val, oldVal);
+}
+
+bool cb_945E(uint16_t val, uint16_t oldVal) {
+    return func_SetEthernetFec(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x945E, val, oldVal);
+}
+
+bool cb_9464(uint16_t val, uint16_t oldVal) {
+    uint8_t is_host = BITS(val, 7, 4);
+    uint8_t action = BITS(val, 3, 2);
+    if (is_host > 1 || action > 2) {
+        goto err;
+    }
+    if (action == 0) {
+        return true;
+    } else if (action == 1) { // set
+        sys_odcc.set_BER_alarm_threshold(is_host, sys_msa.internal_read(0x9465));
+    } else if (action == 2) { // get
+        sys_msa.internal_write(0x9465, sys_odcc.get_BER_alarm_threshold(is_host));
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x9464, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9464, oldVal);
+    return false;
+}
+
+ODCC::ODCC() {
+    memset(BER_alarm_threshold, 0, sizeof(BER_alarm_threshold));
+}
+
+void ODCC::set_BER_alarm_threshold(uint8_t is_host, int16_t threshold) {
+    BER_alarm_threshold[is_host] = threshold;
+}
+
+int16_t ODCC::get_BER_alarm_threshold(uint8_t is_host) {
+    return BER_alarm_threshold[is_host];
+}
+
+float ODCC::half_precision_binary16_to_float(int16_t val) {
+    int8_t sign = val >> 15 ? -1 : 1;     // bit 15
+    uint16_t exponent = val >> 10 & 0x1f; // bit 14-10
+    uint16_t mantissa = val & 0x3ff;      // bit 9-0
+    return (float)(0.1f * mantissa * pow(2, (float)(sign * exponent)));
+}
+
+bool ODCC::has_BER_alarm(uint8_t is_host, float real_BER) {
+    return real_BER > half_precision_binary16_to_float(get_BER_alarm_threshold(is_host));
+}
+
+void ODCC::getAllAlarms() {
+    getOtnAlarms();
+    getOtnOhpAlarms();
+    getEthernetAlarms();
+}
+
+void ODCC::getOtnAlarms() {
+    if (!ec::dsp::dsp_is_ready()) {
+        return;
+    }
+    if (sys_ddm.is_canopus()) {
+        for (uint8_t direction = 0; direction < 2; direction++) {
+            ec::dsp::canopus::IPHI_GetOtnAlarms_rsp_t _buf[4], *rsp[4];
+            memset(rsp, 0, sizeof(rsp));
+            for (uint8_t frame = 0; frame < 4; frame++) {
+                if (U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]) == CANOPUS_IPHI_SIGNAL_TYPE_ST_DISABLE) {
+                    continue;
+                }
+                rsp[frame] = dsp_canopus.GetOtnAlarms(frame, direction + 1, (ec::dsp::canopus::IPHI_GetOtnAlarms_rsp_t *)&_buf[frame]);
+                utils::rtos::delay(DSP_DELAY_MS);
+            }
+            // TODO: dPRE-FEC-HIGH, dSF
+            sys_msa.internal_write_bit(0x9467 + direction, 2, ((rsp[0] && rsp[0]->otu_dlol) || (rsp[1] && rsp[1]->otu_dlol) || (rsp[2] && rsp[2]->otu_dlol) || (rsp[3] && rsp[3]->otu_dlol)) ? 1 : 0);
+            sys_msa.internal_write_bit(0x9467 + direction, 1, ((rsp[0] && rsp[0]->otu_dlof) || (rsp[1] && rsp[1]->otu_dlof) || (rsp[2] && rsp[2]->otu_dlof) || (rsp[3] && rsp[3]->otu_dlof)) ? 1 : 0);
+            sys_msa.internal_write_bit(0x9467 + direction, 0, ((rsp[0] && rsp[0]->otu_dlom) || (rsp[1] && rsp[1]->otu_dlom) || (rsp[2] && rsp[2]->otu_dlom) || (rsp[3] && rsp[3]->otu_dlom)) ? 1 : 0);
+        }
+
+        // add Flexo alarms at 0x9468 for GetFlexOAlarms just report egress alarm
+        ec::dsp::canopus::IPHI_GetFlexOAlarms_rsp_t _buf[4], *rsp[4];
+        memset(rsp, 0, sizeof(rsp));
+        for (uint8_t frame = 0; frame < 4; frame++) {
+            if (U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]) != CANOPUS_IPHI_SIGNAL_TYPE_ST_FLEXO) {
+                continue;
+            }
+            rsp[frame] = dsp_canopus.GetFlexOAlarms(frame, (ec::dsp::canopus::IPHI_GetFlexOAlarms_rsp_t *)&_buf[frame]);
+            utils::rtos::delay(DSP_DELAY_MS);
+        }
+        sys_msa.internal_write_bit(0x9468, 15, ((rsp[0] && rsp[0]->flexo_dlol) || (rsp[1] && rsp[1]->flexo_dlol) || (rsp[2] && rsp[2]->flexo_dlol) || (rsp[3] && rsp[3]->flexo_dlol)) ? 1 : 0);
+        sys_msa.internal_write_bit(0x9468, 14, ((rsp[0] && rsp[0]->flexo_dloflom) || (rsp[1] && rsp[1]->flexo_dloflom) || (rsp[2] && rsp[2]->flexo_dloflom) || (rsp[3] && rsp[3]->flexo_dloflom)) ? 1 : 0);
+        sys_msa.internal_write_bit(0x9468, 13, ((rsp[0] && rsp[0]->flexo_dlom) || (rsp[1] && rsp[1]->flexo_dlom) || (rsp[2] && rsp[2]->flexo_dlom) || (rsp[3] && rsp[3]->flexo_dlom)) ? 1 : 0);
+    }
+}
+
+void ODCC::getOtnOhpAlarmsWrapper(uint8_t frame) {
+    ec::dsp::canopus::IPHI_GetOtnOhpAlarms_rsp_t _buf, *rsp;
+    uint8_t map_levels[2] = {CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_HOST, CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_LINE};
+    for (uint8_t i = 0; i < 2; i++) {
+        uint16_t start_addr = 0x9469 + i * 5 * 5 + frame * 5;                                                           // 0x9469-0x9481:HOST, 0x9482-0x949A:LINE
+        rsp = dsp_canopus.GetOtnOhpAlarms(frame, map_levels[i], (ec::dsp::canopus::IPHI_GetOtnOhpAlarms_rsp_t *)&_buf); // Host Mapping
+        if (rsp != NULL) {
+            sys_msa.internal_write(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
+            sys_msa.internal_write(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
+            sys_msa.internal_write(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
+            sys_msa.internal_write(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
+            sys_msa.internal_write_bitx(start_addr + 4, 15, 8, rsp->dlck_bus);
+            sys_msa.internal_write_bit(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
+            sys_msa.internal_write_bit(start_addr + 4, 1, rsp->dplm ? 1 : 0);
+            sys_msa.internal_write_bit(start_addr + 4, 0, rsp->dcsf ? 1 : 0);
+            utils::rtos::delay(DSP_DELAY_MS);
+        }
+    }
+}
+
+void ODCC::getOtnOhpAlarms() {
+    if (!ec::dsp::dsp_is_ready()) {
+        return;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (signal_is_400GE()) {
+            getOtnOhpAlarmsWrapper(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE);
+        } else {
+            for (uint8_t frame = 0; frame < 4; frame++) {
+                if (U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]) == CANOPUS_IPHI_SIGNAL_TYPE_ST_DISABLE) {
+                    continue;
+                }
+                getOtnOhpAlarmsWrapper(frame);
+            }
+        }
+    }
+}
+
+void ODCC::getEthernetAlarmsWrapper(uint8_t frame, uint8_t direction) {
+    ec::dsp::canopus::IPHI_GetEthernetAlarms_rsp_t _buf, *rsp;
+    uint16_t start_addr = 0x949B + direction * 5 * 6 + frame * 6; // 0x949B:ingress, 0x94b9:egress
+    rsp = dsp_canopus.GetEthernetAlarms(frame, direction + 1, (ec::dsp::canopus::IPHI_GetEthernetAlarms_rsp_t *)&_buf);
+    if (rsp != NULL) {
+        sys_msa.internal_write_bit(start_addr + 0, 4, rsp->pcs_align_status_n ? 1 : 0);
+        sys_msa.internal_write_bit(start_addr + 0, 3, rsp->pcs_lf_detected ? 1 : 0);
+        sys_msa.internal_write_bit(start_addr + 0, 2, rsp->pcs_rf_detected ? 1 : 0);
+        sys_msa.internal_write_bit(start_addr + 0, 1, rsp->pcs_hi_ber ? 1 : 0);
+        sys_msa.internal_write_bit(start_addr + 0, 0, rsp->pcs_hi_ser ? 1 : 0);
+        sys_msa.internal_write(start_addr + 1, rsp->pcs257_am_lock_n);
+        sys_msa.internal_write_uint32(start_addr + 2, rsp->pcs66_block_lock_n, pdBIG_ENDIAN);
+        sys_msa.internal_write_uint32(start_addr + 4, rsp->pcs66_am_lock_n, pdBIG_ENDIAN);
+        utils::rtos::delay(DSP_DELAY_MS);
+    }
+}
+
+void ODCC::getEthernetAlarms() {
+    if (!ec::dsp::dsp_is_ready()) {
+        return;
+    }
+    if (sys_ddm.is_canopus()) {
+        for (uint8_t direction = 0; direction < 2; direction++) {
+            if (signal_is_400GE()) {
+                getEthernetAlarmsWrapper(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, direction);
+            } else {
+                for (uint8_t frame = 0; frame < 4; frame++) {
+                    if (!signal_is_eth(U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]))) {
+                        continue;
+                    }
+                    getEthernetAlarmsWrapper(frame, direction);
+                }
+            }
+        }
+    }
+}
+
+void ODCC::check_module_operation_time() {
+    static uint32_t total_seconds = 0;
+    total_seconds++;
+    if (total_seconds >= 24 * 3600) {
+        int32_t operation_days;
+        s25fl064.read(bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::MODULE_OPERATION_TIME, (uint8_t *)&operation_days, 4);
+        if (operation_days == -1) {
+            operation_days = 0;
+        }
+        operation_days++;
+        s25fl064.sector_flags_write(bd::flash::S25FL064::MODULE_OPERATION_TIME,
+                                    (uint8_t *)&operation_days,
+                                    4,
+                                    bd::flash::S25FL064::NVR_FLAGS_ADDR,
+                                    bd::flash::S25FL064::NVR_FLAG_NUM);
+        total_seconds = 0;
+    }
+}
+
+} // namespace odcc
+} // namespace app

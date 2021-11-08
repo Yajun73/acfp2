@@ -107,7 +107,6 @@
 
 #define VGA_RATIO  5
 
-
 namespace a_cfp2 {
     
 constexpr uint8_t NO_SWAP = 0;
