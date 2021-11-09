@@ -348,8 +348,12 @@ class ITLA:
         while self._b.ddb_cip():
             pass
         len = self._b.mdio_read(0x9c01)
-        ret = "{:x}.{:x}.{:x}".format(self._b.mdio_read(0x9c02),self._b.mdio_read(0x9c03),self._b.mdio_read(0x9c04))
-        return ret
+        ver = self._b.mdio_read(0x9c02) << 24 | self._b.mdio_read(0x9c03)<<16 | self._b.mdio_read(0x9c04) << 8 | self._b.mdio_read(0x9c05) << 0
+        print("{:02d}.{:02d}.{:02d}.{:02d}".format(self._b.mdio_read(0x9c02),
+                                                   self._b.mdio_read(0x9c03),
+                                                   self._b.mdio_read(0x9c04),
+                                                   self._b.mdio_read(0x9c05)))
+        return ver
 
     @property
     def baud_rate(self):
@@ -411,4 +415,4 @@ class ITLA:
             print("Download done, time: {:.1f}s".format(time.time() - timeStartTick))
             self.download_complete()
 
-            print("Itla upgrade complete, release = {}".format(self.get_release()))
+            print("Itla upgrade complete, release = {:#010x}".format(self.get_release()))

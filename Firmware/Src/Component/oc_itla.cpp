@@ -300,7 +300,7 @@ void ITLA::change_channel(int channel, int grid) {
             Grid_Spacing_GHz = 0.1GHz
             Grid_MSA = 6.25GHz
             Laser_Channel = 1 + 62.5*(MSA_Channel – 1)
-            int: Laser_Channel = 1 + 62*(MSA_Channel – 1)
+            int: Laser_Channel = 1 + 62*(MSA_Channel – 1), so gird 6.25GHz is grid 6.2GHz in reality
         */
         local_channel = grid * (channel - 1) / 100 + 1; //local_channel(grid:0.1GHz), channel(grid:6.25GHz)
     } else {
@@ -499,14 +499,11 @@ uint8_t AsciiToHex(uint8_t cNum)
 
 uint32_t ITLA::get_release() {
     // power_up();
-    sys_msa.DISABLE_POLLING(true); // stop poll to avoid reading itla
+    sys_msa.DISABLE_POLLING(true); // stop polling itla
     sys_hrc.delay(100);
     uint16_t byteslen = read(0x6) & 0xFFFF;
     uint8_t recv[50];
     if(byteslen > 50) {
-        // if (task_fsm.is_LowPwr()) {
-        //     power_down();
-        // }
         sys_msa.DISABLE_POLLING(false);
         return -1;
     } 
@@ -528,13 +525,12 @@ uint32_t ITLA::get_release() {
         // printf("%x ",fw_hex[j]);
     }
     // printf("\n");
-    uint32_t ret = (fw_hex[0]<<20)|(fw_hex[1]<<16)|(fw_hex[3]<<12) | (fw_hex[4] << 8)|(fw_hex[6]<<4) | fw_hex[7];
-    sys_hrc.delay(100);
-    // if (task_fsm.is_LowPwr()) {
-    //     power_down();
-    // }
+    uint32_t bcd_ret = (fw_hex[0]<<28)|(fw_hex[1]<<24)|(fw_hex[3]<<20) | (fw_hex[4] << 16)|(fw_hex[6]<<12) | (fw_hex[7] << 8);
+    uint32_t hex_ret = (fw_hex[0] *10 + fw_hex[1])<<24 |(fw_hex[3] * 10 + fw_hex[4]) << 16|(fw_hex[6] *10 + fw_hex[7])<<8;
+
     sys_msa.DISABLE_POLLING(false);
-    return ret;/*version format: 0x00100314, 10.3.14, Format:BCD*/
+    // return bcd_ret;/*version format: 0x10031400, 10.3.14.00, Format:BCD*/
+    return hex_ret;/*version format: 0x0A030E00, 10.3.14.00, Format:HEX*/
 }
 static const uint32_t BAUD_RATE_LIST[5] = {9600, 19200, 38400, 57600, 115200};
 
