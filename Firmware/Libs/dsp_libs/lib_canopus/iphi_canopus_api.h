@@ -1,6 +1,6 @@
 /*
 ####################################################
-#          Copyright (c) 2020 Inphi Corp.          #
+#          Copyright (c) 2021 Inphi Corp.          #
 ####################################################
 ####################################################
 #                Inphi Confidential                #
@@ -258,6 +258,63 @@ void IPHI_GetGpioMap (IPHI_GetGpioMap_arg_t *arg);
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+	uint8_t	ber_threshold_base;
+	uint8_t	ber_threshold_exp;
+	uint8_t	host_ber_threshold_base;
+	uint8_t	host_ber_threshold_exp;
+	uint8_t	line_gpio_id;
+	uint8_t	host_gpio_id;
+} IPHI_SetBerThresholdToGpio_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetBerThresholdToGpio_rsp_t;
+
+void IPHI_SetBerThresholdToGpio (IPHI_SetBerThresholdToGpio_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	gpio_id;
+	uint8_t	channel;
+	uint8_t	alarms_direction;
+	uint8_t	alarms_select;
+	uint8_t	operation;
+	uint8_t	enable;
+} IPHI_SetEthernetAlarmsToGpio_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetEthernetAlarmsToGpio_rsp_t;
+
+void IPHI_SetEthernetAlarmsToGpio (IPHI_SetEthernetAlarmsToGpio_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	gpio_id;
+} IPHI_GetEthernetAlarmsToGpio_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	channel;
+	uint8_t	alarms_direction;
+	uint8_t	alarms_select;
+	uint8_t	operation;
+	uint8_t	enable;
+} IPHI_GetEthernetAlarmsToGpio_rsp_t;
+
+void IPHI_GetEthernetAlarmsToGpio (IPHI_GetEthernetAlarmsToGpio_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 	uint8_t	reserved_0;
 	uint8_t	line_fec;
 	uint8_t	pilot_symbol_separation;
@@ -479,6 +536,23 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_GetPcsMode_rsp_t;
 
 void IPHI_GetPcsMode (IPHI_GetPcsMode_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	direction;
+} IPHI_GetCfecFrameSize_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint32_t	frame_size;
+	uint32_t	payload_size;
+} IPHI_GetCfecFrameSize_rsp_t;
+
+void IPHI_GetCfecFrameSize (IPHI_GetCfecFrameSize_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -1178,6 +1252,34 @@ void IPHI_GetEthernetIdleTrafficTimer (IPHI_GetEthernetIdleTrafficTimer_arg_t *a
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+	uint8_t	path;
+} IPHI_SetEthernetIdleTrafficTimerDirection_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetEthernetIdleTrafficTimerDirection_rsp_t;
+
+void IPHI_SetEthernetIdleTrafficTimerDirection (IPHI_SetEthernetIdleTrafficTimerDirection_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetEthernetIdleTrafficTimerDirection_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	path;
+} IPHI_GetEthernetIdleTrafficTimerDirection_rsp_t;
+
+void IPHI_GetEthernetIdleTrafficTimerDirection (IPHI_GetEthernetIdleTrafficTimerDirection_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 	uint8_t	channel;
 	uint8_t	maintenance_signal;
 } IPHI_SetOtnMaintenanceSignalConfig_arg_t;
@@ -1233,6 +1335,98 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_GetFlexOMaintenanceSignalConfig_rsp_t;
 
 void IPHI_GetFlexOMaintenanceSignalConfig (IPHI_GetFlexOMaintenanceSignalConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	map_level;
+} IPHI_GetOtnOhpSinkMsiConsequentActionConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	msim_ca_enable;
+} IPHI_GetOtnOhpSinkMsiConsequentActionConfig_rsp_t;
+
+void IPHI_GetOtnOhpSinkMsiConsequentActionConfig (IPHI_GetOtnOhpSinkMsiConsequentActionConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	map_level;
+	uint8_t	msim_ca_enable;
+} IPHI_SetOtnOhpSinkMsiConsequentActionConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetOtnOhpSinkMsiConsequentActionConfig_rsp_t;
+
+void IPHI_SetOtnOhpSinkMsiConsequentActionConfig (IPHI_SetOtnOhpSinkMsiConsequentActionConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+} IPHI_GetOtnOhpSinkCsfConsequentActionConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	csf_ca_enable;
+} IPHI_GetOtnOhpSinkCsfConsequentActionConfig_rsp_t;
+
+void IPHI_GetOtnOhpSinkCsfConsequentActionConfig (IPHI_GetOtnOhpSinkCsfConsequentActionConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	csf_ca_enable;
+} IPHI_SetOtnOhpSinkCsfConsequentActionConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetOtnOhpSinkCsfConsequentActionConfig_rsp_t;
+
+void IPHI_SetOtnOhpSinkCsfConsequentActionConfig (IPHI_SetOtnOhpSinkCsfConsequentActionConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	direction;
+	uint8_t	otuc_ais_enable;
+} IPHI_SetOtnOtucAis_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetOtnOtucAis_rsp_t;
+
+void IPHI_SetOtnOtucAis (IPHI_SetOtnOtucAis_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	direction;
+} IPHI_GetOtnOtucAis_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	otuc_ais_enable;
+} IPHI_GetOtnOtucAis_rsp_t;
+
+void IPHI_GetOtnOtucAis (IPHI_GetOtnOtucAis_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -1625,6 +1819,21 @@ void IPHI_SetLineEgressLaneAnalogAttenuation (IPHI_SetLineEgressLaneAnalogAttenu
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+	uint8_t	lane;
+} IPHI_GetLineEgressLaneAnalogAttenuation_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	attenuation;
+} IPHI_GetLineEgressLaneAnalogAttenuation_rsp_t;
+
+void IPHI_GetLineEgressLaneAnalogAttenuation (IPHI_GetLineEgressLaneAnalogAttenuation_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 } IPHI_GetLineSymbolRate_arg_t;
 
 typedef struct __attribute__ ((__packed__))
@@ -1635,6 +1844,36 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_GetLineSymbolRate_rsp_t;
 
 void IPHI_GetLineSymbolRate (IPHI_GetLineSymbolRate_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint32_t	coeffs[120];
+	uint8_t	polarization;
+} IPHI_SetLTxFilter_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetLTxFilter_rsp_t;
+
+void IPHI_SetLTxFilter (IPHI_SetLTxFilter_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	polarization;
+} IPHI_GetLTxFilter_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint32_t	coeffs[120];
+} IPHI_GetLTxFilter_rsp_t;
+
+void IPHI_GetLTxFilter (IPHI_GetLTxFilter_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -1800,6 +2039,40 @@ void IPHI_SetLineIngressBcdFilter (IPHI_SetLineIngressBcdFilter_arg_t *arg);
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+} IPHI_GetBcdPowerLim_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	bcd_lim;
+	uint16_t	cd1;
+	uint16_t	cd2;
+	uint16_t	cd3;
+} IPHI_GetBcdPowerLim_rsp_t;
+
+void IPHI_GetBcdPowerLim (IPHI_GetBcdPowerLim_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	enable;
+	uint16_t	cd1;
+	uint16_t	cd2;
+	uint16_t	cd3;
+} IPHI_SetBcdPowerLim_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetBcdPowerLim_rsp_t;
+
+void IPHI_SetBcdPowerLim (IPHI_SetBcdPowerLim_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 	uint8_t	window_h;
 	uint8_t	window_v;
 	uint8_t	bypass;
@@ -1944,6 +2217,68 @@ void IPHI_GetLineIngressFleCdRange (IPHI_GetLineIngressFleCdRange_arg_t *arg);
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+	uint8_t	init;
+	uint8_t	selection_filter;
+	uint8_t	real_img;
+	uint8_t	high_low;
+} IPHI_GetFFECoefficients_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	coeffs[128];
+} IPHI_GetFFECoefficients_rsp_t;
+
+void IPHI_GetFFECoefficients (IPHI_GetFFECoefficients_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	los_source;
+} IPHI_SetLineIngressLosSource_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetLineIngressLosSource_rsp_t;
+
+void IPHI_SetLineIngressLosSource (IPHI_SetLineIngressLosSource_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetLineIngressLosSource_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	los_source;
+} IPHI_GetLineIngressLosSource_rsp_t;
+
+void IPHI_GetLineIngressLosSource (IPHI_GetLineIngressLosSource_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint16_t	latency;
+	uint32_t	average_samples_amount;
+	uint32_t	iterations_per_pol;
+} IPHI_SetRxSkewCalConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetRxSkewCalConfig_rsp_t;
+
+void IPHI_SetRxSkewCalConfig (IPHI_SetRxSkewCalConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 } IPHI_GetHostEgressLanePolarity_arg_t;
 
 typedef struct __attribute__ ((__packed__))
@@ -2014,8 +2349,8 @@ typedef struct __attribute__ ((__packed__))
 	uint16_t	lfeq_pole;
 	uint16_t	vga_gain1;
 	uint16_t	vga_gain2;
-	uint16_t	dfe_even_taps[10];
-	uint16_t	dfe_odd_taps[10];
+	uint16_t	dfe_even_taps[11];
+	uint16_t	dfe_odd_taps[11];
 	uint16_t	term_att;
 	uint16_t	srx_14gdelay_in;
 	uint16_t	srx_14gdelay_ip;
@@ -2057,6 +2392,102 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_GetHostPulseResponse_rsp_t;
 
 void IPHI_GetHostPulseResponse (IPHI_GetHostPulseResponse_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	fast_relock_mode;
+} IPHI_SetHostFastRelockMode_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetHostFastRelockMode_rsp_t;
+
+void IPHI_SetHostFastRelockMode (IPHI_SetHostFastRelockMode_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetHostFastRelockMode_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	fast_relock_mode;
+	uint8_t	fast_relock_enabled;
+} IPHI_GetHostFastRelockMode_rsp_t;
+
+void IPHI_GetHostFastRelockMode (IPHI_GetHostFastRelockMode_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint16_t	start_ki;
+	uint16_t	start_kp;
+	uint16_t	steady_ki;
+	uint16_t	steady_kp;
+	uint32_t	swap_timer;
+	uint8_t	reserved;
+} IPHI_SetHostDemapPll_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetHostDemapPll_rsp_t;
+
+void IPHI_SetHostDemapPll (IPHI_SetHostDemapPll_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+} IPHI_GetHostDemapPll_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	start_ki;
+	uint16_t	start_kp;
+	uint16_t	steady_ki;
+	uint16_t	steady_kp;
+	uint32_t	swap_timer;
+} IPHI_GetHostDemapPll_rsp_t;
+
+void IPHI_GetHostDemapPll (IPHI_GetHostDemapPll_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+} IPHI_GetEgressSmInformation_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	state;
+	uint8_t	debug_field_0;
+	uint8_t	debug_field_1;
+	uint8_t	debug_field_2;
+	uint32_t	debug_field_3;
+	uint32_t	debug_field_4;
+	uint32_t	debug_field_5;
+	int16_t	debug_field_6;
+	int16_t	debug_field_7;
+	int16_t	debug_field_8;
+	int16_t	debug_field_9;
+	int16_t	debug_field_10;
+	uint8_t	debug_field_11;
+	uint8_t	debug_field_12;
+} IPHI_GetEgressSmInformation_rsp_t;
+
+void IPHI_GetEgressSmInformation (IPHI_GetEgressSmInformation_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -2149,6 +2580,34 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_GetHostIngressFilterCoefficients_rsp_t;
 
 void IPHI_GetHostIngressFilterCoefficients (IPHI_GetHostIngressFilterCoefficients_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	htx_squelch;
+} IPHI_SetAutomaticHtxSquelch_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetAutomaticHtxSquelch_rsp_t;
+
+void IPHI_SetAutomaticHtxSquelch (IPHI_SetAutomaticHtxSquelch_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetAutomaticHtxSquelch_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	htx_squelch;
+} IPHI_GetAutomaticHtxSquelch_rsp_t;
+
+void IPHI_GetAutomaticHtxSquelch (IPHI_GetAutomaticHtxSquelch_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -3225,6 +3684,7 @@ typedef struct __attribute__ ((__packed__))
 typedef struct __attribute__ ((__packed__))
 {
 	RspHeader	header;
+	uint8_t	srm_fw_ready;
 } IPHI_GetOhaFw_rsp_t;
 
 void IPHI_GetOhaFw (IPHI_GetOhaFw_arg_t *arg);
@@ -3242,6 +3702,20 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_LoadOhaFw_rsp_t;
 
 void IPHI_LoadOhaFw (IPHI_LoadOhaFw_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetOhaFwVersion_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint32_t	fw_version;
+} IPHI_GetOhaFwVersion_rsp_t;
+
+void IPHI_GetOhaFwVersion (IPHI_GetOhaFwVersion_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -3853,20 +4327,6 @@ typedef struct __attribute__ ((__packed__))
 
 void IPHI_GetCoreCfecTestPatternCheckerStatistics (IPHI_GetCoreCfecTestPatternCheckerStatistics_arg_t *arg);
 
-typedef struct __attribute__ ((__packed__))
-{
-	ArgHeader	header;
-} IPHI_GetCoreCfecTestPatternCheckerCounters_arg_t;
-
-typedef struct __attribute__ ((__packed__))
-{
-	RspHeader	header;
-	uint64_t	bit_count;
-	uint64_t	error_count;
-	uint32_t	resync_count;
-} IPHI_GetCoreCfecTestPatternCheckerCounters_rsp_t;
-
-void IPHI_GetCoreCfecTestPatternCheckerCounters (IPHI_GetCoreCfecTestPatternCheckerCounters_arg_t *arg);
 
 typedef struct __attribute__ ((__packed__))
 {
@@ -3912,10 +4372,24 @@ typedef struct __attribute__ ((__packed__))
 typedef struct __attribute__ ((__packed__))
 {
 	RspHeader	header;
-	uint32_t	disruption_time;
+	uint32_t	disruption_time_us;
 } IPHI_GetDisruptionTime_rsp_t;
 
 void IPHI_GetDisruptionTime (IPHI_GetDisruptionTime_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetIngressSmState_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	state;
+} IPHI_GetIngressSmState_rsp_t;
+
+void IPHI_GetIngressSmState (IPHI_GetIngressSmState_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -4117,6 +4591,153 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_GetErrorCorrectionStatisticsOccurrenceInfo_rsp_t;
 
 void IPHI_GetErrorCorrectionStatisticsOccurrenceInfo (IPHI_GetErrorCorrectionStatisticsOccurrenceInfo_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetIngressFifoInformation_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	isko_cha_otu_regenerator_320_fifo_accum_overflow;
+	uint16_t	isko_chb_otu_regenerator_320_fifo_accum_overflow;
+	uint16_t	isko_chc_otu_regenerator_320_fifo_accum_overflow;
+	uint16_t	isko_chd_otu_regenerator_320_fifo_accum_overflow;
+	uint16_t	crossbar_valid_sync_fifo_deskewer_resync_count_cha;
+	uint16_t	crossbar_valid_sync_fifo_deskewer_resync_count_chb;
+	uint16_t	crossbar_valid_sync_fifo_deskewer_resync_count_chc;
+	uint16_t	crossbar_valid_sync_fifo_deskewer_resync_count_chd;
+	uint16_t	hftx_opuf_aligner_valid_sync_fifo_resync_cha;
+	uint16_t	hftx_opuf_aligner_valid_sync_fifo_resync_chb;
+	uint16_t	hftx_opuf_aligner_valid_sync_fifo_resync_chc;
+	uint16_t	hftx_opuf_aligner_valid_sync_fifo_resync_chd;
+	uint16_t	hftx_cdtx_i400ge_accum_overflow;
+	uint16_t	hftx_cdtx_i400ge_accum_underflow;
+	int32_t	hftx_vco_control_max_vco_val;
+	int32_t	hftx_vco_control_min_vco_val;
+	uint8_t	hftx_vco_control_max_fifo_level;
+	uint8_t	hftx_vco_control_min_fifo_level;
+	uint32_t	zr_w_cfi_tail_cdt_underflow;
+	uint32_t	zr_w_cfi_tail_cdt_overflow;
+	uint8_t	zr_w_cfi_tail_cdt_max_level;
+	uint8_t	zr_w_cfi_tail_cdt_min_level;
+	int32_t	zr_w_cfi_tail_cdt_max_vco_level;
+	int32_t	zr_w_cfi_tail_cdt_min_vco_level;
+	uint8_t	mode;
+} IPHI_GetIngressFifoInformation_rsp_t;
+
+void IPHI_GetIngressFifoInformation (IPHI_GetIngressFifoInformation_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetEgressFifoInformation_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	hfe_fifo_overflow;
+	uint8_t	hfe_fifo_underflow;
+	uint16_t	opuf_mux_u_cdtx_opuf_mux_accum_overflow;
+	uint16_t	esof_cha_cdtx_crossbar_pc320to160_accum_overflow;
+	uint16_t	esof_cha_cdtx_crossbar_pc320to160_accum_underflow;
+	uint16_t	esof_chb_cdtx_crossbar_pc320to160_accum_overflow;
+	uint16_t	esof_chb_cdtx_crossbar_pc320to160_accum_underflow;
+	uint16_t	esof_chc_cdtx_crossbar_pc320to160_accum_overflow;
+	uint16_t	esof_chc_cdtx_crossbar_pc320to160_accum_underflow;
+	uint16_t	esof_chd_cdtx_crossbar_pc320to160_accum_overflow;
+	uint16_t	esof_chd_cdtx_crossbar_pc320to160_accum_underflow;
+	uint16_t	esoo_cha_flexo_mapper_fifo_accum_overflow;
+	uint16_t	esoo_cha_flexo_mapper_fifo_accum_underflow;
+	uint16_t	esoo_chb_flexo_mapper_fifo_accum_overflow;
+	uint16_t	esoo_chb_flexo_mapper_fifo_accum_underflow;
+	uint16_t	esoo_chc_flexo_mapper_fifo_accum_overflow;
+	uint16_t	esoo_chc_flexo_mapper_fifo_accum_underflow;
+	uint16_t	esoo_chd_flexo_mapper_fifo_accum_overflow;
+	uint16_t	esoo_chd_flexo_mapper_fifo_accum_underflow;
+	uint8_t	lambda_encoder_valid_sync_fifo_b_framer_ok_bus;
+	uint16_t	lambda_encoder_valid_sync_fifo_b_resync_cha_count;
+	uint16_t	lambda_encoder_valid_sync_fifo_b_resync_chb_count;
+	uint16_t	lambda_encoder_valid_sync_fifo_b_resync_chc_count;
+	uint16_t	lambda_encoder_valid_sync_fifo_b_resync_chd_count;
+	uint16_t	lambda_encoder_cdtx_lambda_encoder_accum_overflow;
+	uint16_t	lambda_encoder_cdtx_lambda_encoder_accum_underflow;
+	int32_t	lambda_encoder_sdfec_vco_control_max_vco_val;
+	int32_t	lambda_encoder_sdfec_vco_control_min_vco_val;
+	uint8_t	lambda_encoder_sdfec_max_fifo_level;
+	uint8_t	lambda_encoder_sdfec_min_fifo_level;
+	uint16_t	cfec_encoder_cdtx_accum_overflow;
+	uint16_t	cfec_encoder_cdtx_accum_underflow;
+	int32_t	cfec_encoder_vco_control_max_vco_val;
+	int32_t	cfec_encoder_vco_control_min_vco_val;
+	uint8_t	cfec_encoder_max_fifo_level;
+	uint8_t	cfec_encoder_min_fifo_level;
+	uint16_t	staircase_cdtx_egress_accum_overflow;
+	uint16_t	staircase_cdtx_egress_accum_underflow;
+	int32_t	staircase_vco_control_max_vco_val;
+	int32_t	staircase_vco_control_min_vco_val;
+	uint8_t	staircase_vco_max_fifo_level;
+	uint8_t	staircase_vco_min_fifo_level;
+	uint16_t	zr_w_cfe_cdt_accum_underflow;
+	uint16_t	zr_w_cfe_cdt_accum_overflow;
+	uint8_t	zr_w_cfe_max_fifo_lvl;
+	uint8_t	zr_w_cfe_min_fifo_lvl;
+	int32_t	zr_w_cfe_max_vco_val;
+	int32_t	zr_w_cfe_min_vco_val;
+	uint8_t	mode;
+} IPHI_GetEgressFifoInformation_rsp_t;
+
+void IPHI_GetEgressFifoInformation (IPHI_GetEgressFifoInformation_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+} IPHI_GetFramerIngressFifoInformation_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	iskm2_otu_regenerator_320_fifo_accum_overflow;
+	uint16_t	iskm1_otu_regenerator_320_fifo_accum_overflow;
+	uint16_t	isoo_flexo_mapper_fifo_accum_overflow;
+	uint16_t	isoo_flexo_mapper_fifo_accum_underflow;
+	uint16_t	ihi_gb_accum_overflow;
+	uint16_t	ihi_gb_accum_underflow;
+	int32_t	ihi_vco_control_max_vco_val;
+	int32_t	ihi_vco_control_min_vco_val;
+	uint8_t	ihi_vco_control_max_fifo_level;
+	uint8_t	ihi_vco_control_min_fifo_level;
+	uint8_t	mode;
+} IPHI_GetFramerIngressFifoInformation_rsp_t;
+
+void IPHI_GetFramerIngressFifoInformation (IPHI_GetFramerIngressFifoInformation_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+} IPHI_GetFramerEgressFifoInformation_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	esko_otu_regenerator_320_fifo_accum_overflow;
+	uint16_t	esoe_gmp_mapper_fifo_accum_overflow;
+	uint16_t	esoe_gmp_mapper_fifo_accum_underflow;
+	uint16_t	esom1_gmp_mapper_fifo_accum_overflow;
+	uint16_t	esom1_gmp_mapper_fifo_accum_underflow;
+	uint16_t	esom2_gmp_mapper_fifo_accum_overflow;
+	uint16_t	esom2_gmp_mapper_fifo_accum_underflow;
+	uint8_t	mode;
+} IPHI_GetFramerEgressFifoInformation_rsp_t;
+
+void IPHI_GetFramerEgressFifoInformation (IPHI_GetFramerEgressFifoInformation_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -4691,6 +5312,36 @@ void IPHI_SetOpticalMonitorsConfig (IPHI_SetOpticalMonitorsConfig_arg_t *arg);
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+	uint8_t	action;
+} IPHI_GetOpticalMonitorsConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	rsp_array[32];
+} IPHI_GetOpticalMonitorsConfig_rsp_t;
+
+void IPHI_GetOpticalMonitorsConfig (IPHI_GetOpticalMonitorsConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	row;
+} IPHI_GetOsnrCalibrationTable_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	lut[32];
+} IPHI_GetOsnrCalibrationTable_rsp_t;
+
+void IPHI_GetOsnrCalibrationTable (IPHI_GetOsnrCalibrationTable_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 } IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_arg_t;
 
 typedef struct __attribute__ ((__packed__))
@@ -4758,6 +5409,21 @@ void IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo (IPHI_GetLineOpticalChanne
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+} IPHI_GetOpticalMonitorAngle_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	angle_h;
+	uint16_t	angle_v;
+} IPHI_GetOpticalMonitorAngle_rsp_t;
+
+void IPHI_GetOpticalMonitorAngle (IPHI_GetOpticalMonitorAngle_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 	uint8_t	Ctrl;
 	uint8_t	Vstep;
 	uint16_t	CurrentV;
@@ -4784,6 +5450,36 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_ControlAvs_rsp_t;
 
 void IPHI_ControlAvs (IPHI_ControlAvs_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint32_t	persistence_time;
+	uint8_t	enable;
+} IPHI_ArmAvsBoost_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_ArmAvsBoost_rsp_t;
+
+void IPHI_ArmAvsBoost (IPHI_ArmAvsBoost_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetAvsBoostConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint32_t	persistence_time;
+	uint8_t	enable;
+} IPHI_GetAvsBoostConfig_rsp_t;
+
+void IPHI_GetAvsBoostConfig (IPHI_GetAvsBoostConfig_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -4831,6 +5527,9 @@ typedef union
 	IPHI_GetChipId_arg_t IPHI_GetChipId_t;
 	IPHI_SetGpioMap_arg_t IPHI_SetGpioMap_t;
 	IPHI_GetGpioMap_arg_t IPHI_GetGpioMap_t;
+	IPHI_SetBerThresholdToGpio_arg_t IPHI_SetBerThresholdToGpio_t;
+	IPHI_SetEthernetAlarmsToGpio_arg_t IPHI_SetEthernetAlarmsToGpio_t;
+	IPHI_GetEthernetAlarmsToGpio_arg_t IPHI_GetEthernetAlarmsToGpio_t;
 	IPHI_SetTransceiverMode_arg_t IPHI_SetTransceiverMode_t;
 	IPHI_SetLoopbackMode_arg_t IPHI_SetLoopbackMode_t;
 	IPHI_GetLoopbackMode_arg_t IPHI_GetLoopbackMode_t;
@@ -4845,6 +5544,7 @@ typedef union
 	IPHI_TriggerMonitors_arg_t IPHI_TriggerMonitors_t;
 	IPHI_SetPcsMode_arg_t IPHI_SetPcsMode_t;
 	IPHI_GetPcsMode_arg_t IPHI_GetPcsMode_t;
+	IPHI_GetCfecFrameSize_arg_t IPHI_GetCfecFrameSize_t;
 	IPHI_ReStartLineIngressDsp_arg_t IPHI_ReStartLineIngressDsp_t;
 	IPHI_ResetTransceiver_arg_t IPHI_ResetTransceiver_t;
 	IPHI_SetClientSwap_arg_t IPHI_SetClientSwap_t;
@@ -4883,10 +5583,18 @@ typedef union
 	IPHI_GetPcsMlgAlignmentMarkers_arg_t IPHI_GetPcsMlgAlignmentMarkers_t;
 	IPHI_SetEthernetIdleTrafficTimer_arg_t IPHI_SetEthernetIdleTrafficTimer_t;
 	IPHI_GetEthernetIdleTrafficTimer_arg_t IPHI_GetEthernetIdleTrafficTimer_t;
+	IPHI_SetEthernetIdleTrafficTimerDirection_arg_t IPHI_SetEthernetIdleTrafficTimerDirection_t;
+	IPHI_GetEthernetIdleTrafficTimerDirection_arg_t IPHI_GetEthernetIdleTrafficTimerDirection_t;
 	IPHI_SetOtnMaintenanceSignalConfig_arg_t IPHI_SetOtnMaintenanceSignalConfig_t;
 	IPHI_GetOtnMaintenanceSignalConfig_arg_t IPHI_GetOtnMaintenanceSignalConfig_t;
 	IPHI_SetFlexOMaintenanceSignalConfig_arg_t IPHI_SetFlexOMaintenanceSignalConfig_t;
 	IPHI_GetFlexOMaintenanceSignalConfig_arg_t IPHI_GetFlexOMaintenanceSignalConfig_t;
+	IPHI_GetOtnOhpSinkMsiConsequentActionConfig_arg_t IPHI_GetOtnOhpSinkMsiConsequentActionConfig_t;
+	IPHI_SetOtnOhpSinkMsiConsequentActionConfig_arg_t IPHI_SetOtnOhpSinkMsiConsequentActionConfig_t;
+	IPHI_GetOtnOhpSinkCsfConsequentActionConfig_arg_t IPHI_GetOtnOhpSinkCsfConsequentActionConfig_t;
+	IPHI_SetOtnOhpSinkCsfConsequentActionConfig_arg_t IPHI_SetOtnOhpSinkCsfConsequentActionConfig_t;
+	IPHI_SetOtnOtucAis_arg_t IPHI_SetOtnOtucAis_t;
+	IPHI_GetOtnOtucAis_arg_t IPHI_GetOtnOtucAis_t;
 	IPHI_SetOverrideDefaultConfig_arg_t IPHI_SetOverrideDefaultConfig_t;
 	IPHI_GetLineEgressLowSrLaneAttenuation_arg_t IPHI_GetLineEgressLowSrLaneAttenuation_t;
 	IPHI_SetLineEgressLowSrLaneAttenuation_arg_t IPHI_SetLineEgressLowSrLaneAttenuation_t;
@@ -4912,7 +5620,10 @@ typedef union
 	IPHI_GetLineEgressLanePolarity_arg_t IPHI_GetLineEgressLanePolarity_t;
 	IPHI_SetLineEgressHighSrFrequencyMaskBoost_arg_t IPHI_SetLineEgressHighSrFrequencyMaskBoost_t;
 	IPHI_SetLineEgressLaneAnalogAttenuation_arg_t IPHI_SetLineEgressLaneAnalogAttenuation_t;
+	IPHI_GetLineEgressLaneAnalogAttenuation_arg_t IPHI_GetLineEgressLaneAnalogAttenuation_t;
 	IPHI_GetLineSymbolRate_arg_t IPHI_GetLineSymbolRate_t;
+	IPHI_SetLTxFilter_arg_t IPHI_SetLTxFilter_t;
+	IPHI_GetLTxFilter_arg_t IPHI_GetLTxFilter_t;
 	IPHI_GetLineIngressDspStatus_arg_t IPHI_GetLineIngressDspStatus_t;
 	IPHI_SetLineIngressCcrBypass_arg_t IPHI_SetLineIngressCcrBypass_t;
 	IPHI_GetLineIngressCcrBypass_arg_t IPHI_GetLineIngressCcrBypass_t;
@@ -4923,6 +5634,8 @@ typedef union
 	IPHI_SetLineIngressFleCdRange_arg_t IPHI_SetLineIngressFleCdRange_t;
 	IPHI_GetLineIngressBcdFilter_arg_t IPHI_GetLineIngressBcdFilter_t;
 	IPHI_SetLineIngressBcdFilter_arg_t IPHI_SetLineIngressBcdFilter_t;
+	IPHI_GetBcdPowerLim_arg_t IPHI_GetBcdPowerLim_t;
+	IPHI_SetBcdPowerLim_arg_t IPHI_SetBcdPowerLim_t;
 	IPHI_SetLineIngressBps_arg_t IPHI_SetLineIngressBps_t;
 	IPHI_GetLineIngressBps_arg_t IPHI_GetLineIngressBps_t;
 	IPHI_GetLineIngressAgcStatus_arg_t IPHI_GetLineIngressAgcStatus_t;
@@ -4931,6 +5644,10 @@ typedef union
 	IPHI_SetLineIngressLosConfig_arg_t IPHI_SetLineIngressLosConfig_t;
 	IPHI_GetLineIngressLosConfig_arg_t IPHI_GetLineIngressLosConfig_t;
 	IPHI_GetLineIngressFleCdRange_arg_t IPHI_GetLineIngressFleCdRange_t;
+	IPHI_GetFFECoefficients_arg_t IPHI_GetFFECoefficients_t;
+	IPHI_SetLineIngressLosSource_arg_t IPHI_SetLineIngressLosSource_t;
+	IPHI_GetLineIngressLosSource_arg_t IPHI_GetLineIngressLosSource_t;
+	IPHI_SetRxSkewCalConfig_arg_t IPHI_SetRxSkewCalConfig_t;
 	IPHI_GetHostEgressLanePolarity_arg_t IPHI_GetHostEgressLanePolarity_t;
 	IPHI_SetHostEgressLanePolarity_arg_t IPHI_SetHostEgressLanePolarity_t;
 	IPHI_GetHostHistogram_arg_t IPHI_GetHostHistogram_t;
@@ -4938,12 +5655,19 @@ typedef union
 	IPHI_GetHostRxStatus_arg_t IPHI_GetHostRxStatus_t;
 	IPHI_GetHostEgressLaneStatus_arg_t IPHI_GetHostEgressLaneStatus_t;
 	IPHI_GetHostPulseResponse_arg_t IPHI_GetHostPulseResponse_t;
+	IPHI_SetHostFastRelockMode_arg_t IPHI_SetHostFastRelockMode_t;
+	IPHI_GetHostFastRelockMode_arg_t IPHI_GetHostFastRelockMode_t;
+	IPHI_SetHostDemapPll_arg_t IPHI_SetHostDemapPll_t;
+	IPHI_GetHostDemapPll_arg_t IPHI_GetHostDemapPll_t;
+	IPHI_GetEgressSmInformation_arg_t IPHI_GetEgressSmInformation_t;
 	IPHI_GetHostIngressLanePolarity_arg_t IPHI_GetHostIngressLanePolarity_t;
 	IPHI_SetHostIngressLanePolarity_arg_t IPHI_SetHostIngressLanePolarity_t;
 	IPHI_SetHostIngressLaneMute_arg_t IPHI_SetHostIngressLaneMute_t;
 	IPHI_GetHostIngressLaneMute_arg_t IPHI_GetHostIngressLaneMute_t;
 	IPHI_SetHostIngressFilterCoefficients_arg_t IPHI_SetHostIngressFilterCoefficients_t;
 	IPHI_GetHostIngressFilterCoefficients_arg_t IPHI_GetHostIngressFilterCoefficients_t;
+	IPHI_SetAutomaticHtxSquelch_arg_t IPHI_SetAutomaticHtxSquelch_t;
+	IPHI_GetAutomaticHtxSquelch_arg_t IPHI_GetAutomaticHtxSquelch_t;
 	IPHI_SetOtnOhpSourcePt_arg_t IPHI_SetOtnOhpSourcePt_t;
 	IPHI_GetOtnOhpSourcePt_arg_t IPHI_GetOtnOhpSourcePt_t;
 	IPHI_SetOtnOhpSinkDdegThreshold_arg_t IPHI_SetOtnOhpSinkDdegThreshold_t;
@@ -5005,6 +5729,7 @@ typedef union
 	IPHI_SetOhaFw_arg_t IPHI_SetOhaFw_t;
 	IPHI_GetOhaFw_arg_t IPHI_GetOhaFw_t;
 	IPHI_LoadOhaFw_arg_t IPHI_LoadOhaFw_t;
+	IPHI_GetOhaFwVersion_arg_t IPHI_GetOhaFwVersion_t;
 	IPHI_SetPcsTestPatternGeneratorConfig_arg_t IPHI_SetPcsTestPatternGeneratorConfig_t;
 	IPHI_GetPcsTestPatternGeneratorConfig_arg_t IPHI_GetPcsTestPatternGeneratorConfig_t;
 	IPHI_SetPcsTestPatternCheckerConfig_arg_t IPHI_SetPcsTestPatternCheckerConfig_t;
@@ -5044,6 +5769,7 @@ typedef union
 	IPHI_GetCoreCfecTestPatternCheckerStatistics_arg_t IPHI_GetCoreCfecTestPatternCheckerStatistics_t;
 	IPHI_GetIngressSmInformation_arg_t IPHI_GetIngressSmInformation_t;
 	IPHI_GetDisruptionTime_arg_t IPHI_GetDisruptionTime_t;
+	IPHI_GetIngressSmState_arg_t IPHI_GetIngressSmState_t;
 	IPHI_GetFawErrorStatistics_arg_t IPHI_GetFawErrorStatistics_t;
 	IPHI_GetErrorCorrectionStatistics_arg_t IPHI_GetErrorCorrectionStatistics_t;
 	IPHI_GetPcsErrorStatistics_arg_t IPHI_GetPcsErrorStatistics_t;
@@ -5053,6 +5779,10 @@ typedef union
 	IPHI_GetFawErrorStatisticsOccurrenceInfo_arg_t IPHI_GetFawErrorStatisticsOccurrenceInfo_t;
 	IPHI_GetPcsErrorStatisticsOccurrenceInfo_arg_t IPHI_GetPcsErrorStatisticsOccurrenceInfo_t;
 	IPHI_GetErrorCorrectionStatisticsOccurrenceInfo_arg_t IPHI_GetErrorCorrectionStatisticsOccurrenceInfo_t;
+	IPHI_GetIngressFifoInformation_arg_t IPHI_GetIngressFifoInformation_t;
+	IPHI_GetEgressFifoInformation_arg_t IPHI_GetEgressFifoInformation_t;
+	IPHI_GetFramerIngressFifoInformation_arg_t IPHI_GetFramerIngressFifoInformation_t;
+	IPHI_GetFramerEgressFifoInformation_arg_t IPHI_GetFramerEgressFifoInformation_t;
 	IPHI_SetEthernetMaxFrameLength_arg_t IPHI_SetEthernetMaxFrameLength_t;
 	IPHI_GetEthernetMaxFrameLength_arg_t IPHI_GetEthernetMaxFrameLength_t;
 	IPHI_GetEthernetCounters_arg_t IPHI_GetEthernetCounters_t;
@@ -5076,8 +5806,13 @@ typedef union
 	IPHI_GetLineOpticalChannelMonitorsAll_arg_t IPHI_GetLineOpticalChannelMonitorsAll_t;
 	IPHI_GetLineOpticalChannelMonitorsItem_arg_t IPHI_GetLineOpticalChannelMonitorsItem_t;
 	IPHI_SetOpticalMonitorsConfig_arg_t IPHI_SetOpticalMonitorsConfig_t;
+	IPHI_GetOpticalMonitorsConfig_arg_t IPHI_GetOpticalMonitorsConfig_t;
+	IPHI_GetOsnrCalibrationTable_arg_t IPHI_GetOsnrCalibrationTable_t;
 	IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_arg_t IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_t;
+	IPHI_GetOpticalMonitorAngle_arg_t IPHI_GetOpticalMonitorAngle_t;
 	IPHI_ControlAvs_arg_t IPHI_ControlAvs_t;
+	IPHI_ArmAvsBoost_arg_t IPHI_ArmAvsBoost_t;
+	IPHI_GetAvsBoostConfig_arg_t IPHI_GetAvsBoostConfig_t;
 	IPHI_SetMonitorClocks_arg_t IPHI_SetMonitorClocks_t;
 	IPHI_GetMonitorClocks_arg_t IPHI_GetMonitorClocks_t;
 } CanopusApi_arg_t;
@@ -5097,6 +5832,9 @@ typedef union
 	IPHI_GetChipId_rsp_t IPHI_GetChipId_t;
 	IPHI_SetGpioMap_rsp_t IPHI_SetGpioMap_t;
 	IPHI_GetGpioMap_rsp_t IPHI_GetGpioMap_t;
+	IPHI_SetBerThresholdToGpio_rsp_t IPHI_SetBerThresholdToGpio_t;
+	IPHI_SetEthernetAlarmsToGpio_rsp_t IPHI_SetEthernetAlarmsToGpio_t;
+	IPHI_GetEthernetAlarmsToGpio_rsp_t IPHI_GetEthernetAlarmsToGpio_t;
 	IPHI_SetTransceiverMode_rsp_t IPHI_SetTransceiverMode_t;
 	IPHI_SetLoopbackMode_rsp_t IPHI_SetLoopbackMode_t;
 	IPHI_GetLoopbackMode_rsp_t IPHI_GetLoopbackMode_t;
@@ -5111,6 +5849,7 @@ typedef union
 	IPHI_TriggerMonitors_rsp_t IPHI_TriggerMonitors_t;
 	IPHI_SetPcsMode_rsp_t IPHI_SetPcsMode_t;
 	IPHI_GetPcsMode_rsp_t IPHI_GetPcsMode_t;
+	IPHI_GetCfecFrameSize_rsp_t IPHI_GetCfecFrameSize_t;
 	IPHI_ReStartLineIngressDsp_rsp_t IPHI_ReStartLineIngressDsp_t;
 	IPHI_ResetTransceiver_rsp_t IPHI_ResetTransceiver_t;
 	IPHI_SetClientSwap_rsp_t IPHI_SetClientSwap_t;
@@ -5149,10 +5888,18 @@ typedef union
 	IPHI_GetPcsMlgAlignmentMarkers_rsp_t IPHI_GetPcsMlgAlignmentMarkers_t;
 	IPHI_SetEthernetIdleTrafficTimer_rsp_t IPHI_SetEthernetIdleTrafficTimer_t;
 	IPHI_GetEthernetIdleTrafficTimer_rsp_t IPHI_GetEthernetIdleTrafficTimer_t;
+	IPHI_SetEthernetIdleTrafficTimerDirection_rsp_t IPHI_SetEthernetIdleTrafficTimerDirection_t;
+	IPHI_GetEthernetIdleTrafficTimerDirection_rsp_t IPHI_GetEthernetIdleTrafficTimerDirection_t;
 	IPHI_SetOtnMaintenanceSignalConfig_rsp_t IPHI_SetOtnMaintenanceSignalConfig_t;
 	IPHI_GetOtnMaintenanceSignalConfig_rsp_t IPHI_GetOtnMaintenanceSignalConfig_t;
 	IPHI_SetFlexOMaintenanceSignalConfig_rsp_t IPHI_SetFlexOMaintenanceSignalConfig_t;
 	IPHI_GetFlexOMaintenanceSignalConfig_rsp_t IPHI_GetFlexOMaintenanceSignalConfig_t;
+	IPHI_GetOtnOhpSinkMsiConsequentActionConfig_rsp_t IPHI_GetOtnOhpSinkMsiConsequentActionConfig_t;
+	IPHI_SetOtnOhpSinkMsiConsequentActionConfig_rsp_t IPHI_SetOtnOhpSinkMsiConsequentActionConfig_t;
+	IPHI_GetOtnOhpSinkCsfConsequentActionConfig_rsp_t IPHI_GetOtnOhpSinkCsfConsequentActionConfig_t;
+	IPHI_SetOtnOhpSinkCsfConsequentActionConfig_rsp_t IPHI_SetOtnOhpSinkCsfConsequentActionConfig_t;
+	IPHI_SetOtnOtucAis_rsp_t IPHI_SetOtnOtucAis_t;
+	IPHI_GetOtnOtucAis_rsp_t IPHI_GetOtnOtucAis_t;
 	IPHI_SetOverrideDefaultConfig_rsp_t IPHI_SetOverrideDefaultConfig_t;
 	IPHI_GetLineEgressLowSrLaneAttenuation_rsp_t IPHI_GetLineEgressLowSrLaneAttenuation_t;
 	IPHI_SetLineEgressLowSrLaneAttenuation_rsp_t IPHI_SetLineEgressLowSrLaneAttenuation_t;
@@ -5178,7 +5925,10 @@ typedef union
 	IPHI_GetLineEgressLanePolarity_rsp_t IPHI_GetLineEgressLanePolarity_t;
 	IPHI_SetLineEgressHighSrFrequencyMaskBoost_rsp_t IPHI_SetLineEgressHighSrFrequencyMaskBoost_t;
 	IPHI_SetLineEgressLaneAnalogAttenuation_rsp_t IPHI_SetLineEgressLaneAnalogAttenuation_t;
+	IPHI_GetLineEgressLaneAnalogAttenuation_rsp_t IPHI_GetLineEgressLaneAnalogAttenuation_t;
 	IPHI_GetLineSymbolRate_rsp_t IPHI_GetLineSymbolRate_t;
+	IPHI_SetLTxFilter_rsp_t IPHI_SetLTxFilter_t;
+	IPHI_GetLTxFilter_rsp_t IPHI_GetLTxFilter_t;
 	IPHI_GetLineIngressDspStatus_rsp_t IPHI_GetLineIngressDspStatus_t;
 	IPHI_SetLineIngressCcrBypass_rsp_t IPHI_SetLineIngressCcrBypass_t;
 	IPHI_GetLineIngressCcrBypass_rsp_t IPHI_GetLineIngressCcrBypass_t;
@@ -5189,6 +5939,8 @@ typedef union
 	IPHI_SetLineIngressFleCdRange_rsp_t IPHI_SetLineIngressFleCdRange_t;
 	IPHI_GetLineIngressBcdFilter_rsp_t IPHI_GetLineIngressBcdFilter_t;
 	IPHI_SetLineIngressBcdFilter_rsp_t IPHI_SetLineIngressBcdFilter_t;
+	IPHI_GetBcdPowerLim_rsp_t IPHI_GetBcdPowerLim_t;
+	IPHI_SetBcdPowerLim_rsp_t IPHI_SetBcdPowerLim_t;
 	IPHI_SetLineIngressBps_rsp_t IPHI_SetLineIngressBps_t;
 	IPHI_GetLineIngressBps_rsp_t IPHI_GetLineIngressBps_t;
 	IPHI_GetLineIngressAgcStatus_rsp_t IPHI_GetLineIngressAgcStatus_t;
@@ -5197,6 +5949,10 @@ typedef union
 	IPHI_SetLineIngressLosConfig_rsp_t IPHI_SetLineIngressLosConfig_t;
 	IPHI_GetLineIngressLosConfig_rsp_t IPHI_GetLineIngressLosConfig_t;
 	IPHI_GetLineIngressFleCdRange_rsp_t IPHI_GetLineIngressFleCdRange_t;
+	IPHI_GetFFECoefficients_rsp_t IPHI_GetFFECoefficients_t;
+	IPHI_SetLineIngressLosSource_rsp_t IPHI_SetLineIngressLosSource_t;
+	IPHI_GetLineIngressLosSource_rsp_t IPHI_GetLineIngressLosSource_t;
+	IPHI_SetRxSkewCalConfig_rsp_t IPHI_SetRxSkewCalConfig_t;
 	IPHI_GetHostEgressLanePolarity_rsp_t IPHI_GetHostEgressLanePolarity_t;
 	IPHI_SetHostEgressLanePolarity_rsp_t IPHI_SetHostEgressLanePolarity_t;
 	IPHI_GetHostHistogram_rsp_t IPHI_GetHostHistogram_t;
@@ -5204,12 +5960,19 @@ typedef union
 	IPHI_GetHostRxStatus_rsp_t IPHI_GetHostRxStatus_t;
 	IPHI_GetHostEgressLaneStatus_rsp_t IPHI_GetHostEgressLaneStatus_t;
 	IPHI_GetHostPulseResponse_rsp_t IPHI_GetHostPulseResponse_t;
+	IPHI_SetHostFastRelockMode_rsp_t IPHI_SetHostFastRelockMode_t;
+	IPHI_GetHostFastRelockMode_rsp_t IPHI_GetHostFastRelockMode_t;
+	IPHI_SetHostDemapPll_rsp_t IPHI_SetHostDemapPll_t;
+	IPHI_GetHostDemapPll_rsp_t IPHI_GetHostDemapPll_t;
+	IPHI_GetEgressSmInformation_rsp_t IPHI_GetEgressSmInformation_t;
 	IPHI_GetHostIngressLanePolarity_rsp_t IPHI_GetHostIngressLanePolarity_t;
 	IPHI_SetHostIngressLanePolarity_rsp_t IPHI_SetHostIngressLanePolarity_t;
 	IPHI_SetHostIngressLaneMute_rsp_t IPHI_SetHostIngressLaneMute_t;
 	IPHI_GetHostIngressLaneMute_rsp_t IPHI_GetHostIngressLaneMute_t;
 	IPHI_SetHostIngressFilterCoefficients_rsp_t IPHI_SetHostIngressFilterCoefficients_t;
 	IPHI_GetHostIngressFilterCoefficients_rsp_t IPHI_GetHostIngressFilterCoefficients_t;
+	IPHI_SetAutomaticHtxSquelch_rsp_t IPHI_SetAutomaticHtxSquelch_t;
+	IPHI_GetAutomaticHtxSquelch_rsp_t IPHI_GetAutomaticHtxSquelch_t;
 	IPHI_SetOtnOhpSourcePt_rsp_t IPHI_SetOtnOhpSourcePt_t;
 	IPHI_GetOtnOhpSourcePt_rsp_t IPHI_GetOtnOhpSourcePt_t;
 	IPHI_SetOtnOhpSinkDdegThreshold_rsp_t IPHI_SetOtnOhpSinkDdegThreshold_t;
@@ -5271,6 +6034,7 @@ typedef union
 	IPHI_SetOhaFw_rsp_t IPHI_SetOhaFw_t;
 	IPHI_GetOhaFw_rsp_t IPHI_GetOhaFw_t;
 	IPHI_LoadOhaFw_rsp_t IPHI_LoadOhaFw_t;
+	IPHI_GetOhaFwVersion_rsp_t IPHI_GetOhaFwVersion_t;
 	IPHI_SetPcsTestPatternGeneratorConfig_rsp_t IPHI_SetPcsTestPatternGeneratorConfig_t;
 	IPHI_GetPcsTestPatternGeneratorConfig_rsp_t IPHI_GetPcsTestPatternGeneratorConfig_t;
 	IPHI_SetPcsTestPatternCheckerConfig_rsp_t IPHI_SetPcsTestPatternCheckerConfig_t;
@@ -5310,6 +6074,7 @@ typedef union
 	IPHI_GetCoreCfecTestPatternCheckerStatistics_rsp_t IPHI_GetCoreCfecTestPatternCheckerStatistics_t;
 	IPHI_GetIngressSmInformation_rsp_t IPHI_GetIngressSmInformation_t;
 	IPHI_GetDisruptionTime_rsp_t IPHI_GetDisruptionTime_t;
+	IPHI_GetIngressSmState_rsp_t IPHI_GetIngressSmState_t;
 	IPHI_GetFawErrorStatistics_rsp_t IPHI_GetFawErrorStatistics_t;
 	IPHI_GetErrorCorrectionStatistics_rsp_t IPHI_GetErrorCorrectionStatistics_t;
 	IPHI_GetPcsErrorStatistics_rsp_t IPHI_GetPcsErrorStatistics_t;
@@ -5319,6 +6084,10 @@ typedef union
 	IPHI_GetFawErrorStatisticsOccurrenceInfo_rsp_t IPHI_GetFawErrorStatisticsOccurrenceInfo_t;
 	IPHI_GetPcsErrorStatisticsOccurrenceInfo_rsp_t IPHI_GetPcsErrorStatisticsOccurrenceInfo_t;
 	IPHI_GetErrorCorrectionStatisticsOccurrenceInfo_rsp_t IPHI_GetErrorCorrectionStatisticsOccurrenceInfo_t;
+	IPHI_GetIngressFifoInformation_rsp_t IPHI_GetIngressFifoInformation_t;
+	IPHI_GetEgressFifoInformation_rsp_t IPHI_GetEgressFifoInformation_t;
+	IPHI_GetFramerIngressFifoInformation_rsp_t IPHI_GetFramerIngressFifoInformation_t;
+	IPHI_GetFramerEgressFifoInformation_rsp_t IPHI_GetFramerEgressFifoInformation_t;
 	IPHI_SetEthernetMaxFrameLength_rsp_t IPHI_SetEthernetMaxFrameLength_t;
 	IPHI_GetEthernetMaxFrameLength_rsp_t IPHI_GetEthernetMaxFrameLength_t;
 	IPHI_GetEthernetCounters_rsp_t IPHI_GetEthernetCounters_t;
@@ -5342,8 +6111,13 @@ typedef union
 	IPHI_GetLineOpticalChannelMonitorsAll_rsp_t IPHI_GetLineOpticalChannelMonitorsAll_t;
 	IPHI_GetLineOpticalChannelMonitorsItem_rsp_t IPHI_GetLineOpticalChannelMonitorsItem_t;
 	IPHI_SetOpticalMonitorsConfig_rsp_t IPHI_SetOpticalMonitorsConfig_t;
+	IPHI_GetOpticalMonitorsConfig_rsp_t IPHI_GetOpticalMonitorsConfig_t;
+	IPHI_GetOsnrCalibrationTable_rsp_t IPHI_GetOsnrCalibrationTable_t;
 	IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_rsp_t IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_t;
+	IPHI_GetOpticalMonitorAngle_rsp_t IPHI_GetOpticalMonitorAngle_t;
 	IPHI_ControlAvs_rsp_t IPHI_ControlAvs_t;
+	IPHI_ArmAvsBoost_rsp_t IPHI_ArmAvsBoost_t;
+	IPHI_GetAvsBoostConfig_rsp_t IPHI_GetAvsBoostConfig_t;
 	IPHI_SetMonitorClocks_rsp_t IPHI_SetMonitorClocks_t;
 	IPHI_GetMonitorClocks_rsp_t IPHI_GetMonitorClocks_t;
 } CanopusApi_rsp_t;

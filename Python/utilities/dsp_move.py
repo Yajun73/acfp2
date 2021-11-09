@@ -159,6 +159,7 @@ if __name__ == '__main__':
             time.sleep(1)
 
         while remaining:
+            loop_start_time = time.time()
             count = PROGRAM_FRAME_SIZE
             if remaining < PROGRAM_FRAME_SIZE:
                 count = remaining
@@ -194,11 +195,12 @@ if __name__ == '__main__':
             while broker.ddb_cip():
                 pass
 
-            print('\rProgramming Address: {:#010X} Count: {}({}/{}), dst = {:#010X}\t'.format(address,
-                                                                                        count,
-                                                                                        block_idx,
-                                                                                        block_sum,
-                                                                                        mcu_f_addr),
+            print('\rHostAddr: {:#010X}, Count: {}({}/{}), ModuleAddr = {:#010X}\t'.format(address,
+                                                                                            count,
+                                                                                            block_idx + 1,
+                                                                                            block_sum,
+                                                                                            mcu_f_addr,
+                                                                                            ),
                   end="")
             
             address += count
