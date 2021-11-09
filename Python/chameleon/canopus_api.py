@@ -22,12 +22,12 @@ class ArgHeader:
 class CanopusApi:
     def check_response(self, apiResponse, rsp):#add by hao
         pass
-      
+
     def __init__(self, com):
         self.com = com
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
-        self.api_hash = [0x18,0x99,0xc,0x6f,0xb8,0xc7,0x1f,0x16,0x25,0x3,0xea,0xde]    # 18990c6fb8c71f162503eade17a328fd12399fe1
+        self.api_hash = [0xb9,0x54,0x7b,0xd6,0xaa,0x52,0x6f,0xb1,0xc7,0xb7,0xd2,0x8c]    # b9547bd6aa526fb1c7b7d28c785f1f4b49b27fcd
 
     def enable_fw_support(self, support):
         self.check_response = support.check_response
@@ -6828,6 +6828,84 @@ class CanopusApi:
         self.add_api_exec_cb()
         return apiResponse
 
+    def GetBcdPowerLim (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2B8
+        header.Tag = 0
+        header.MaxResponse = 12
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'bcd_lim' : (response[4] & 0xFF),
+             'cd1' : (response[5] & 0xFF)|((response[6]<<8) & (0xFF<<8)),
+             'cd2' : (response[7] & 0xFF)|((response[8]<<8) & (0xFF<<8)),
+             'cd3' : (response[9] & 0xFF)|((response[10]<<8) & (0xFF<<8)),
+        }
+        self.check_response(apiResponse, CanopusApi.GetBcdPowerLim)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def SetBcdPowerLim (self, enable, cd1, cd2, cd3):
+        #Default header
+        header=ArgHeader()
+        header.Length = 16
+        header.Command = 0x2B7
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*16
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = enable>>0
+        # assert: (x == 1 || x == 0)
+        command_array[9] = cd1>>0
+        command_array[10] = cd1>>8
+        command_array[11] = cd2>>0
+        command_array[12] = cd2>>8
+        command_array[13] = cd3>>0
+        command_array[14] = cd3>>8
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetBcdPowerLim)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def SetLineIngressBps (self, window_h, window_v, bypass):
         #Default header
         header=ArgHeader()
@@ -7384,6 +7462,49 @@ class CanopusApi:
              'los_source' : (response[4] & 0xFF),
         }
         self.check_response(apiResponse, CanopusApi.GetLineIngressLosSource)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def SetRxSkewCalConfig (self, latency, average_samples_amount, iterations_per_pol):
+        #Default header
+        header=ArgHeader()
+        header.Length = 20
+        header.Command = 0x2BD
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*20
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = latency>>0
+        command_array[9] = latency>>8
+        command_array[10] = average_samples_amount>>0
+        command_array[11] = average_samples_amount>>8
+        command_array[12] = average_samples_amount>>16
+        command_array[13] = average_samples_amount>>24
+        command_array[14] = iterations_per_pol>>0
+        command_array[15] = iterations_per_pol>>8
+        command_array[16] = iterations_per_pol>>16
+        command_array[17] = iterations_per_pol>>24
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetRxSkewCalConfig)
         self.add_api_exec_cb()
         return apiResponse
 
@@ -8105,6 +8226,55 @@ class CanopusApi:
              'swap_timer' : (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8))|((response[14]<<16) & (0xFF<<16))|((response[15]<<24) & (0xFF<<24)),
         }
         self.check_response(apiResponse, CanopusApi.GetHostDemapPll)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetEgressSmInformation (self, channel):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2BF
+        header.Tag = 0
+        header.MaxResponse = 32
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel>>0
+        # assert: (x >= 0 && x <= 4)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'state' : (response[4] & 0xFF),
+             'debug_field_0' : (response[5] & 0xFF),
+             'debug_field_1' : (response[6] & 0xFF),
+             'debug_field_2' : (response[7] & 0xFF),
+             'debug_field_3' : (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8))|((response[10]<<16) & (0xFF<<16))|((response[11]<<24) & (0xFF<<24)),
+             'debug_field_4' : (response[12] & 0xFF)|((response[13]<<8) & (0xFF<<8))|((response[14]<<16) & (0xFF<<16))|((response[15]<<24) & (0xFF<<24)),
+             'debug_field_5' : (response[16] & 0xFF)|((response[17]<<8) & (0xFF<<8))|((response[18]<<16) & (0xFF<<16))|((response[19]<<24) & (0xFF<<24)),
+             'debug_field_6' : (response[20] & 0xFF)|((response[21]<<8) & (0xFF<<8)),
+             'debug_field_7' : (response[22] & 0xFF)|((response[23]<<8) & (0xFF<<8)),
+             'debug_field_8' : (response[24] & 0xFF)|((response[25]<<8) & (0xFF<<8)),
+             'debug_field_9' : (response[26] & 0xFF)|((response[27]<<8) & (0xFF<<8)),
+             'debug_field_10' : (response[28] & 0xFF)|((response[29]<<8) & (0xFF<<8)),
+             'debug_field_11' : (response[30] & 0xFF),
+             'debug_field_12' : (response[31] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetEgressSmInformation)
         self.add_api_exec_cb()
         return apiResponse
 
@@ -18644,7 +18814,7 @@ class CanopusApi:
         #Default header
         header=ArgHeader()
         header.Length = 16
-        header.Command = 0x2B3
+        header.Command = 0x2C4
         header.Tag = 0
         header.MaxResponse = 4
         header.Reserved = 0
@@ -18683,7 +18853,7 @@ class CanopusApi:
         #Default header
         header=ArgHeader()
         header.Length = 8
-        header.Command = 0x2B4
+        header.Command = 0x2C5
         header.Tag = 0
         header.MaxResponse = 12
         header.Reserved = 0

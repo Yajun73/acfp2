@@ -1,6 +1,6 @@
 /*
 ####################################################
-#          Copyright (c) 2020 Inphi Corp.          #
+#          Copyright (c) 2021 Inphi Corp.          #
 ####################################################
 ####################################################
 #                Inphi Confidential                #
@@ -132,6 +132,33 @@ void IPHI_GetGpioMap (IPHI_GetGpioMap_arg_t *arg)
 	arg->header.Reserved = 0;
 }
 
+void IPHI_SetBerThresholdToGpio (IPHI_SetBerThresholdToGpio_arg_t *arg)
+{
+	arg->header.Length = 16;
+	arg->header.Command = 0x29C;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetEthernetAlarmsToGpio (IPHI_SetEthernetAlarmsToGpio_arg_t *arg)
+{
+	arg->header.Length = 16;
+	arg->header.Command = 0x2B5;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetEthernetAlarmsToGpio (IPHI_GetEthernetAlarmsToGpio_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2B6;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 12;
+	arg->header.Reserved = 0;
+}
+
 void IPHI_SetTransceiverMode (IPHI_SetTransceiverMode_arg_t *arg)
 {
 	arg->header.Length = 32;
@@ -255,6 +282,15 @@ void IPHI_GetPcsMode (IPHI_GetPcsMode_arg_t *arg)
 	arg->header.Command = 0x108;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetCfecFrameSize (IPHI_GetCfecFrameSize_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0xFB;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 12;
 	arg->header.Reserved = 0;
 }
 
@@ -600,6 +636,24 @@ void IPHI_GetEthernetIdleTrafficTimer (IPHI_GetEthernetIdleTrafficTimer_arg_t *a
 	arg->header.Reserved = 0;
 }
 
+void IPHI_SetEthernetIdleTrafficTimerDirection (IPHI_SetEthernetIdleTrafficTimerDirection_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2A1;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetEthernetIdleTrafficTimerDirection (IPHI_GetEthernetIdleTrafficTimerDirection_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2A2;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
 void IPHI_SetOtnMaintenanceSignalConfig (IPHI_SetOtnMaintenanceSignalConfig_arg_t *arg)
 {
 	arg->header.Length = 12;
@@ -631,6 +685,60 @@ void IPHI_GetFlexOMaintenanceSignalConfig (IPHI_GetFlexOMaintenanceSignalConfig_
 {
 	arg->header.Length = 12;
 	arg->header.Command = 0x23A;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetOtnOhpSinkMsiConsequentActionConfig (IPHI_GetOtnOhpSinkMsiConsequentActionConfig_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2A7;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetOtnOhpSinkMsiConsequentActionConfig (IPHI_SetOtnOhpSinkMsiConsequentActionConfig_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2A6;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetOtnOhpSinkCsfConsequentActionConfig (IPHI_GetOtnOhpSinkCsfConsequentActionConfig_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2A4;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetOtnOhpSinkCsfConsequentActionConfig (IPHI_SetOtnOhpSinkCsfConsequentActionConfig_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2A5;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetOtnOtucAis (IPHI_SetOtnOtucAis_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2AE;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetOtnOtucAis (IPHI_GetOtnOtucAis_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2AF;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 8;
 	arg->header.Reserved = 0;
@@ -861,12 +969,39 @@ void IPHI_SetLineEgressLaneAnalogAttenuation (IPHI_SetLineEgressLaneAnalogAttenu
 	arg->header.Reserved = 0;
 }
 
+void IPHI_GetLineEgressLaneAnalogAttenuation (IPHI_GetLineEgressLaneAnalogAttenuation_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2AD;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
 void IPHI_GetLineSymbolRate (IPHI_GetLineSymbolRate_arg_t *arg)
 {
 	arg->header.Length = 8;
 	arg->header.Command = 0x23C;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetLTxFilter (IPHI_SetLTxFilter_arg_t *arg)
+{
+	arg->header.Length = 492;
+	arg->header.Command = 0x2A8;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetLTxFilter (IPHI_GetLTxFilter_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2A9;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 484;
 	arg->header.Reserved = 0;
 }
 
@@ -960,6 +1095,24 @@ void IPHI_SetLineIngressBcdFilter (IPHI_SetLineIngressBcdFilter_arg_t *arg)
 	arg->header.Reserved = 0;
 }
 
+void IPHI_GetBcdPowerLim (IPHI_GetBcdPowerLim_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2B8;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 12;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetBcdPowerLim (IPHI_SetBcdPowerLim_arg_t *arg)
+{
+	arg->header.Length = 16;
+	arg->header.Command = 0x2B7;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
 void IPHI_SetLineIngressBps (IPHI_SetLineIngressBps_arg_t *arg)
 {
 	arg->header.Length = 12;
@@ -1032,6 +1185,42 @@ void IPHI_GetLineIngressFleCdRange (IPHI_GetLineIngressFleCdRange_arg_t *arg)
 	arg->header.Reserved = 0;
 }
 
+void IPHI_GetFFECoefficients (IPHI_GetFFECoefficients_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x29D;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 260;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetLineIngressLosSource (IPHI_SetLineIngressLosSource_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2B4;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetLineIngressLosSource (IPHI_GetLineIngressLosSource_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2B3;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetRxSkewCalConfig (IPHI_SetRxSkewCalConfig_arg_t *arg)
+{
+	arg->header.Length = 20;
+	arg->header.Command = 0x2BD;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
 void IPHI_GetHostEgressLanePolarity (IPHI_GetHostEgressLanePolarity_arg_t *arg)
 {
 	arg->header.Length = 8;
@@ -1073,7 +1262,7 @@ void IPHI_GetHostRxStatus (IPHI_GetHostRxStatus_arg_t *arg)
 	arg->header.Length = 12;
 	arg->header.Command = 0x222;
 	arg->header.Tag = 0;
-	arg->header.MaxResponse = 68;
+	arg->header.MaxResponse = 72;
 	arg->header.Reserved = 0;
 }
 
@@ -1092,6 +1281,51 @@ void IPHI_GetHostPulseResponse (IPHI_GetHostPulseResponse_arg_t *arg)
 	arg->header.Command = 0x230;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 80;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetHostFastRelockMode (IPHI_SetHostFastRelockMode_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x299;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetHostFastRelockMode (IPHI_GetHostFastRelockMode_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x29E;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetHostDemapPll (IPHI_SetHostDemapPll_arg_t *arg)
+{
+	arg->header.Length = 24;
+	arg->header.Command = 0x2AB;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetHostDemapPll (IPHI_GetHostDemapPll_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2AC;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 16;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetEgressSmInformation (IPHI_GetEgressSmInformation_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2BF;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 32;
 	arg->header.Reserved = 0;
 }
 
@@ -1146,6 +1380,24 @@ void IPHI_GetHostIngressFilterCoefficients (IPHI_GetHostIngressFilterCoefficient
 	arg->header.Command = 0x113;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 16;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetAutomaticHtxSquelch (IPHI_SetAutomaticHtxSquelch_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x29F;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetAutomaticHtxSquelch (IPHI_GetAutomaticHtxSquelch_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2A0;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
 	arg->header.Reserved = 0;
 }
 
@@ -1685,7 +1937,7 @@ void IPHI_GetOhaFw (IPHI_GetOhaFw_arg_t *arg)
 	arg->header.Length = 8;
 	arg->header.Command = 0x257;
 	arg->header.Tag = 0;
-	arg->header.MaxResponse = 4;
+	arg->header.MaxResponse = 8;
 	arg->header.Reserved = 0;
 }
 
@@ -1695,6 +1947,15 @@ void IPHI_LoadOhaFw (IPHI_LoadOhaFw_arg_t *arg)
 	arg->header.Command = 0x259;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetOhaFwVersion (IPHI_GetOhaFwVersion_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x262;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
 	arg->header.Reserved = 0;
 }
 
@@ -2031,15 +2292,6 @@ void IPHI_GetCoreCfecTestPatternCheckerStatistics (IPHI_GetCoreCfecTestPatternCh
 	arg->header.Reserved = 0;
 }
 
-void IPHI_GetCoreCfecTestPatternCheckerCounters (IPHI_GetCoreCfecTestPatternCheckerCounters_arg_t *arg)
-{
-	arg->header.Length = 8;
-	arg->header.Command = 0x212;
-	arg->header.Tag = 0;
-	arg->header.MaxResponse = 24;
-	arg->header.Reserved = 0;
-}
-
 void IPHI_GetIngressSmInformation (IPHI_GetIngressSmInformation_arg_t *arg)
 {
 	arg->header.Length = 8;
@@ -2053,6 +2305,15 @@ void IPHI_GetDisruptionTime (IPHI_GetDisruptionTime_arg_t *arg)
 {
 	arg->header.Length = 8;
 	arg->header.Command = 0x23F;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetIngressSmState (IPHI_GetIngressSmState_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x261;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 8;
 	arg->header.Reserved = 0;
@@ -2136,6 +2397,42 @@ void IPHI_GetErrorCorrectionStatisticsOccurrenceInfo (IPHI_GetErrorCorrectionSta
 	arg->header.Command = 0x243;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 12;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetIngressFifoInformation (IPHI_GetIngressFifoInformation_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2BB;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 64;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetEgressFifoInformation (IPHI_GetEgressFifoInformation_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2BC;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 108;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetFramerIngressFifoInformation (IPHI_GetFramerIngressFifoInformation_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2B9;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 28;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetFramerEgressFifoInformation (IPHI_GetFramerEgressFifoInformation_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2BA;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 20;
 	arg->header.Reserved = 0;
 }
 
@@ -2346,6 +2643,24 @@ void IPHI_SetOpticalMonitorsConfig (IPHI_SetOpticalMonitorsConfig_arg_t *arg)
 	arg->header.Reserved = 0;
 }
 
+void IPHI_GetOpticalMonitorsConfig (IPHI_GetOpticalMonitorsConfig_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2B0;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 68;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetOsnrCalibrationTable (IPHI_GetOsnrCalibrationTable_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2A3;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 68;
+	arg->header.Reserved = 0;
+}
+
 void IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo (IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_arg_t *arg)
 {
 	arg->header.Length = 8;
@@ -2355,12 +2670,39 @@ void IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo (IPHI_GetLineOpticalChanne
 	arg->header.Reserved = 0;
 }
 
+void IPHI_GetOpticalMonitorAngle (IPHI_GetOpticalMonitorAngle_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2B1;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
 void IPHI_ControlAvs (IPHI_ControlAvs_arg_t *arg)
 {
 	arg->header.Length = 16;
 	arg->header.Command = 0x211;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 24;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_ArmAvsBoost (IPHI_ArmAvsBoost_arg_t *arg)
+{
+	arg->header.Length = 16;
+	arg->header.Command = 0x2C4;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetAvsBoostConfig (IPHI_GetAvsBoostConfig_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2C5;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 12;
 	arg->header.Reserved = 0;
 }
 

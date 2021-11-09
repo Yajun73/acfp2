@@ -24,7 +24,6 @@ from chameleon.config import Config
 from chameleon.ddm import DDM
 from chameleon.upgrade import Upgrade
 from chameleon.tracetone import TraceTone
-# from chameleon.canopus_api_old import CanopusApi
 from chameleon.canopus_api import CanopusApi
 from chameleon.nvr import NVR
 from chameleon.common import dumpDict,dumpHex

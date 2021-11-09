@@ -1348,7 +1348,7 @@ bool cb_901B(uint16_t val, uint16_t oldVal) {
         for (uint8_t lane = 0; lane < 4; lane++) {
             uint16_t mute_val = (val >> (3-lane)) & 0x1; //bit0:lane3
             uint16_t mute_oldval = (oldVal >> (3-lane)) & 0x1;
-            dsp_canopus.SetLineEgressLaneMute(lane, mute_val);
+            // dsp_canopus.SetLineEgressLaneMute(lane, mute_val);
             if(sys_ddm.ddm_other_inram.ltx_osr == 1) { /*HighSr*/
                 dsp_canopus.SetLineEgressHighSrLaneAmplitude(lane, mute_val? 0: sys_ddm.ddm_other_inram.lane_amp_atte);     //mute: 0  unmute:lane_amp_atte
             }else  /*LowSr*/{
@@ -1890,7 +1890,7 @@ bool cb_9611(uint16_t val, uint16_t oldVal) {
             canopus::IPHI_GetDisruptionTime_rsp_t _buf, *rsp1; 
             rsp1 = dsp_canopus.GetDisruptionTime(&_buf);
             if (rsp1 != NULL) {
-                sys_msa.internal_write_uint32(0x9699, rsp1->disruption_time, pdBIG_ENDIAN);  
+                sys_msa.internal_write_uint32(0x9699, rsp1->disruption_time_us, pdBIG_ENDIAN);  
             }
         } else /*DENEB DSP*/{ 
             //deneb no such api
