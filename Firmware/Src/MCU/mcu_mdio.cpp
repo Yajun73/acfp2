@@ -40,6 +40,7 @@
 */
 #include "mcu_mdio.h"
 #include "app_debug.h"
+#include "app_cdb.h"
 #include "app_msa.h"
 #include "app_dip.h"
 #include <cassert>
@@ -126,6 +127,10 @@ void MDIO_Int_Handler(void) {
         val = MdRxd();
         if (app::debug::DDB::within(adr)) {
             app::debug::DDB::write(adr, val);
+#if HAS_ODCC
+        } else if (app::msa::cdb::CDB::within(adr)) {
+            app::msa::cdb::CDB::write(adr, val);
+#endif
         } else if (app::msa::MSA::REG_TYPE::INVALID_REG != app::msa::MSA::within(adr)) {
             app::msa::MSA::external_write(adr, val);
         } else {
@@ -135,6 +140,10 @@ void MDIO_Int_Handler(void) {
         current_register_addr = MdAdr();
         if (app::debug::DDB::within(current_register_addr)) {
             val = app::debug::DDB::read(current_register_addr);
+#if HAS_ODCC
+        } else if (app::msa::cdb::CDB::within(current_register_addr)) {
+            val = app::msa::cdb::CDB::read(current_register_addr);
+#endif
         } else if (app::msa::MSA::REG_TYPE::INVALID_REG != (regType = app::msa::MSA::within(current_register_addr))) {
             val = app::msa::MSA::external_read_sub(current_register_addr, regType);
         } else {
@@ -145,6 +154,10 @@ void MDIO_Int_Handler(void) {
         current_register_addr++;
         if (app::debug::DDB::within(current_register_addr)) {
             val = app::debug::DDB::read(current_register_addr);
+#if HAS_ODCC
+        } else if (app::msa::cdb::CDB::within(current_register_addr)) {
+            val = app::msa::cdb::CDB::read(current_register_addr);
+#endif
         } else if (app::msa::MSA::REG_TYPE::INVALID_REG != (regType = app::msa::MSA::within(current_register_addr))) {
             val = app::msa::MSA::external_read_sub(current_register_addr, regType);
         } else {

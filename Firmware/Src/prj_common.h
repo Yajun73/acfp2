@@ -59,9 +59,8 @@
 #include "GptLib.h"
 #include "util_rtos.h"
 
-// #define HAS_ODCC
-#define HAS_ODCC  1
-
+#define HAS_ODCC        0
+#define EN_CDB_CRC      0
 #define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash
 
 #define DEBUG_FAULT_HOLDON_POWER    0       //for debug ,assert 0 in release version

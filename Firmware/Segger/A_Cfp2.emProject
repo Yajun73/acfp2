@@ -250,6 +250,14 @@
         <file file_name="../Src/Application/app_ddm.h" />
         <file file_name="../Src/Application/app_debug.cpp" />
         <file file_name="../Src/Application/app_debug.h" />
+        <file file_name="../Src/Application/app_cdb.cpp">
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
+        <file file_name="../Src/Application/app_cdb.h" >
+          <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
+          <configuration Name="ABC Release" build_exclude_from_build="Yes" />
+        </file>
         <file file_name="../Src/Application/app_dip.cpp">
           <configuration Name="ABC Debug" build_exclude_from_build="Yes" />
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />

@@ -166,6 +166,7 @@ PMTimer::PMTimer() : _clk_sec{mcu::gpio::ID::CLK_SEC} {
 void PMTimer::enable() {
     NVIC_EnableIRQ(GPT1_IRQn);
     count = 0;
+    total_seconds = 0;
 }
 
 void PMTimer::disable() {
@@ -175,12 +176,16 @@ void PMTimer::disable() {
 void PMTimer::isr(void) {
     uint64_t t;
 #if HAS_ODCC
-    sys_odcc.check_module_operation_time();
+    if (total_seconds >= 24 * 3600) {
+        total_seconds = 0;
+        pin_dip.update_operation_time();
+    }
 #endif    
     if (count % (sys_msa.pmInterval + 1) == 0) {
         task_pm.pm_int_set();
     }
     count++;
+    total_seconds ++;
 }
 
 //void PMTimer::interval(uint8_t val) {

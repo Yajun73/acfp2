@@ -630,7 +630,7 @@ class MSA {
         EXT_VENDOR_PRIVATE,
 #if HAS_ODCC        
         ODCC_PRIVATE,
-        VENDOR_0xAC00, 
+        // VENDOR_0xAC00, 
 #endif        
         VENDOR_0x9600,      //Test Function
         VENDOR_0x9700,      //Alarms&OpticalMons
@@ -693,8 +693,8 @@ class MSA {
     static constexpr int ODCC_PRIVATE_BASEADDR = 0x9400;
     static constexpr int ODCC_PRIVATE_SIZE = 0x200;
 
-    static constexpr int VENDOR_0xAC00_BASEADDR = 0xAC00;
-    static constexpr int VENDOR_0xAC00_SIZE = 0x400; // 0xAC00 - 0xB000
+    // static constexpr int VENDOR_0xAC00_BASEADDR = 0xAC00;
+    // static constexpr int VENDOR_0xAC00_SIZE = 0x400; // 0xAC00 - 0xB000
 
     static constexpr int VENDOR_0x9600_BASEADDR = 0x9600;  //Test Function
     static constexpr int VENDOR_0x9600_BUFF_ADDR = 0x9630;  //0x9630,Test Function BUFFER, before RW, after RO
@@ -842,6 +842,8 @@ class MSA {
     uint64_t accum_uncorrect_ingress_allframer;
     void clear_ErrorCorrection_regs() {
         memset((void*)(&_vendor_private[0x9050 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x9095-0x9050)));
+        memset((void*)(&_vendor_private[0x9098 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x909D-0x9098)));
+
     }
 
     void stat_pm_over_interval();  
@@ -888,6 +890,7 @@ class MSA {
     void prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t*, bool*);
     void getHostRXStatusData(uint8_t lane);     //for cb_B64x()
     uint16_t convert_to_AH_HOC_type(uint64_t decimalData);
+    void write_exponent_odcc(uint16_t addr, float val);
     // static uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);  
 
     static void wait_itla_is_ready(uint8_t seconds);
@@ -1011,7 +1014,7 @@ class MSA {
     static uint16_t _vendor_private[VENDOR_PRIVATE_SIZE];
 	static uint16_t _ext_vendor_private[EXT_VENDOR_PRIVATE_SIZE];
     static uint16_t _odcc_private[];
-    static uint16_t _vendor_0xAC00[];
+    // static uint16_t _vendor_0xAC00[];
     static uint16_t _vendor_0x9600[VENDOR_0x9600_SIZE];
     static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
     static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];

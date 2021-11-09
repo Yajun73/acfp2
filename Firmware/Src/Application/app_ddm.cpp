@@ -478,25 +478,6 @@ void DDM::getDSPTemperature() {
 
 }
 
-static constexpr int C_Idx2Frm[5] = {
-    CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_A, 
-    CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_B,
-    CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_C,
-    CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_D,
-    CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE,
-};
-
-static constexpr int C_Idx2Map[4] = {
-    CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_HOST, 
-    CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_MAP1,
-    CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_MAP2,
-    CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_LINE,
-};
-
-static constexpr int C_Idx2Dir[2] = {
-    CANOPUS_IPHI_PATH_INGRESS, 
-    CANOPUS_IPHI_PATH_EGRESS,
-};
 
 void DDM::get_PM_Framer_flag() {
     //init 0
@@ -1142,11 +1123,16 @@ void DDM::GetErrorCorrectionStatistics(){
         canopus::IPHI_GetErrorCorrectionStatistics_rsp_t buf;
         canopus::IPHI_GetErrorCorrectionStatistics_rsp_t *rsp;
         uint16_t ber_addr;
-        float ber_temp;
-        float ber_sum_line = 0.0f;
-        uint8_t ber_count_line = 0;
-        float ber_sum_host = 0.0f;
-        uint8_t ber_count_host = 0;
+        float prefec_ber_temp;
+        float postfec_ber_temp;
+        float prefec_ber_sum_line = 0.0f;
+        float postfec_ber_sum_line = 0.0f;
+        uint8_t prefec_ber_count_line = 0;
+        uint8_t postfec_ber_count_line = 0;
+        float prefec_ber_sum_host = 0.0f;
+        float postfec_ber_sum_host = 0.0f;
+        uint8_t prefec_ber_count_host = 0;
+        uint8_t postfec_ber_count_host = 0;
         sys_msa.accum_uncorrect_ingress_allframer = 0; //clear every period
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
@@ -1162,18 +1148,23 @@ void DDM::GetErrorCorrectionStatistics(){
                         sys_msa.pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum += rsp->accum_uncorrected_codeword_count;
                         sys_msa.internal_write_uint32(0x906E + direct_idx*4 + framer_idx*4*2, (sys_msa.pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum) & 0xffffffff, pdBIG_ENDIAN); 
 
-                        ber_temp = (float)rsp->accum_corrected_error_count / (float)rsp->accum_bit_count;
+                        prefec_ber_temp = (float)rsp->accum_corrected_error_count / (float)rsp->accum_bit_count;
+                        postfec_ber_temp = (float)rsp->accum_uncorrected_codeword_count / (float)rsp->accum_codeword_count;
                         if(0 == direct_idx) { // Ingress.line
                             sys_msa.accum_uncorrect_ingress_allframer += rsp->accum_uncorrected_codeword_count;
-                            ber_sum_line += ber_temp;
-                            ber_count_line++ ;
+                            prefec_ber_sum_line += prefec_ber_temp;
+                            prefec_ber_count_line++ ;
+                            postfec_ber_sum_line += postfec_ber_temp;
+                            postfec_ber_count_line++ ;
                         } else if(1 == direct_idx) { // egress,host
-                            ber_sum_host += ber_temp;
-                            ber_count_host++ ;
+                            prefec_ber_sum_host += prefec_ber_temp;
+                            prefec_ber_count_host++ ;
+                            postfec_ber_sum_host += postfec_ber_temp;
+                            postfec_ber_count_host++ ;
                         }
-                        ber_addr = 0x905A + + direct_idx*2 + framer_idx*2*2;
+                        ber_addr = 0x905A + + direct_idx*2 + framer_idx*2*2; // pre-fec Ber of every framer 
                         if (!sys_msa.check_multi_word_flag(ber_addr)) {  
-                            sys_msa.internal_write_float(ber_addr, ber_temp, pdBIG_ENDIAN); 
+                            sys_msa.internal_write_float(ber_addr, prefec_ber_temp, pdBIG_ENDIAN); 
                         }
                     }
 
@@ -1182,11 +1173,17 @@ void DDM::GetErrorCorrectionStatistics(){
             }
         }
         sys_msa.accum_uncorrect_ingress_allframer_accum += sys_msa.accum_uncorrect_ingress_allframer;
-        if (ber_count_line > 0 && (!sys_msa.check_multi_word_flag(0x9050)) ) {
-            sys_msa.internal_write_float(0x9050, ber_sum_line/ber_count_line, pdBIG_ENDIAN);
+        if (prefec_ber_count_line > 0 && (!sys_msa.check_multi_word_flag(0x9050)) ) {
+            sys_msa.internal_write_float(0x9050, prefec_ber_sum_line/prefec_ber_count_line, pdBIG_ENDIAN);
         }
-        if (ber_count_host > 0 && (!sys_msa.check_multi_word_flag(0x9098)) ) {
-            sys_msa.internal_write_float(0x9098, ber_sum_host/ber_count_host, pdBIG_ENDIAN);
+        if (postfec_ber_count_line > 0 && (!sys_msa.check_multi_word_flag(0x9098)) ) {
+            sys_msa.internal_write_float(0x9098, postfec_ber_sum_line/postfec_ber_count_line, pdBIG_ENDIAN);
+        }
+        if (prefec_ber_count_host > 0 && (!sys_msa.check_multi_word_flag(0x909A)) ) {
+            sys_msa.internal_write_float(0x909A, prefec_ber_sum_host/prefec_ber_count_host, pdBIG_ENDIAN);
+        }
+        if (postfec_ber_count_host > 0 && (!sys_msa.check_multi_word_flag(0x909C)) ) {
+            sys_msa.internal_write_float(0x909C, postfec_ber_sum_host/postfec_ber_count_host, pdBIG_ENDIAN);
         }
         sys_msa.internal_write_uint64(0x9052, sys_msa.accum_uncorrect_ingress_allframer, pdBIG_ENDIAN);
         sys_msa.internal_write_uint64(0x9056, sys_msa.accum_uncorrect_ingress_allframer_accum, pdBIG_ENDIAN);                        
@@ -1305,33 +1302,7 @@ void DDM::GetOtnOhpPmCounters(){
         }
     } else /*DENEB DSP*/{ 
     }
-    // #else
-    // typedef union {
-    //     canopus::IPHI_GetOtnOhpPmCounters_rsp_t canopus_IPHI_GetOtnOhpPmCounters_rsp_t;
-    //     deneb::IPHI_GetOtnOhpPmCounters_rsp_t deneb_IPHI_GetOtnOhpPmCounters_rsp_t;
-    // } union_IPHI_GetOtnOhpPmCounters_rsp_t;
-    // union_IPHI_GetOtnOhpPmCounters_rsp_t buf;
-    // for(int framer_idx =0; framer_idx < 5; framer_idx ++){
-    //     for(int map_idx =0; map_idx < 4; map_idx ++) {
-    //         if(0 != otn_ohp_pm_cnt_frm_map[framer_idx][map_idx] && 0==map_idx) { //only host-map
-    //             if(is_canopus()) /*CANOPUS DSP*/{
-    //                 canopus::IPHI_GetOtnOhpPmCounters_rsp_t *rsp;
-    //                 rsp = dsp_canopus.GetOtnOhpPmCounters(C_Idx2Frm[framer_idx], C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, (canopus::IPHI_GetOtnOhpPmCounters_rsp_t)&buf); //lay_level:OH_SM
-    //             } else /*DENEB DSP*/{ 
-    //                 canopus::IPHI_GetOtnOhpPmCounters_rsp_t *rsp;
-    //                 rsp = dsp_deneb.GetOtnOhpPmCounters(C_Idx2Frm[framer_idx], C_Idx2Map[map_idx], DENEB_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, (deneb::IPHI_GetOtnOhpPmCounters_rsp_t)&buf); //lay_level:OH_SM
-    //             }
-    //             sys_msa.internal_write_uint64(0x9BF0 + framer_idx*9, buf.near_ebc_count, pdBIG_ENDIAN);          // 0x9BF0 -0x9BF3
-    //             sys_msa.internal_write_uint64(0x9BF4 + framer_idx*9, buf.far_ebc_count, pdBIG_ENDIAN);          // 0x9BF0 -0x9BF3
-    //             sys_msa.internal_write_bit(0x9BF8 + framer_idx*9, 1, buf.near_ds ? 1 : 0);
-    //             sys_msa.internal_write_bit(0x9BF8 + framer_idx*9, 0, buf.far_ds ? 1 : 0);
-                
-    //             utils::rtos::delay(10);  // DSP_DELAY
-    //             if (4 == framer_idx) break; //X00GE(4) only need one map(0)
-    //         }  
-    //     }
-    // }
-    // #endif
+
 }
 
     /*Test Function*/

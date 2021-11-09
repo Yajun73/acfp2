@@ -198,6 +198,7 @@ class Package:
             flash0_data.extend(b'\xff'*8)
             SLAVE_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #SLAVE_KERNEL_TIMEOUT = 0x000000c8
             flash0_data.extend(SLAVE_KERNEL_TIMEOUT)
+            length = len(flash0_data)
             # print('ABC file block length after append key = ',hex(len(flash0_data)))
             # # padding till MAX_MAIN_BLOCK_SIZE*2
             while length < (self.MAX_MAIN_BLOCK_SIZE*2):

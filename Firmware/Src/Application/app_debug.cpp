@@ -140,7 +140,7 @@ void DDB::spin() {
 
 bool DDB::within(uint16_t addr) {
     return (addr >= DDB_BASEADDR) && (addr < DDB_BASEADDR + DDB_SIZE);
-};
+}
 
 void DDB::write(uint16_t addr, uint16_t val) {
     if (DDB_BASEADDR != addr) {
@@ -156,7 +156,7 @@ void DDB::write(uint16_t addr, uint16_t val) {
         global_ddb_put_val = val;
         global_ddb_put_flag = true; 
     }
-};
+}
 
 uint16_t DDB::read(uint16_t addr) {
     uint16_t val = _regs[addr - DDB_BASEADDR];

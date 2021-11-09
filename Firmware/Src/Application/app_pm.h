@@ -33,6 +33,7 @@ class PMTimer {
     void interval(uint8_t val);
     uint8_t interval();
     uint16_t count = 0;
+    uint32_t total_seconds = 0;
     mcu::gpio::Pin _clk_sec;
 };
 
