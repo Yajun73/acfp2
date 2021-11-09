@@ -309,19 +309,19 @@ class Canopus_DSP : public DSP {
     bool SetOverrideDefaultConfig(uint8_t param_index, uint32_t value);
     canopus::IPHI_GetDisruptionTime_rsp_t *GetDisruptionTime(canopus::IPHI_GetDisruptionTime_rsp_t *data);
 
-    canopus::IPHI_GetOtnOhpDmMode_rsp_t *GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data);
-    bool SetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_mode);
-    canopus::IPHI_RunOtnOhpDm_rsp_t *RunOtnOhpDm(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_action, canopus::IPHI_RunOtnOhpDm_rsp_t *data);
-    canopus::IPHI_GetOtnOhpSourceTti_rsp_t *GetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceTti_rsp_t *data);
-    bool SetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi, uint8_t *tti_dapi, uint8_t *tti_os, uint8_t enable);
-    canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *GetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *data);
-    bool SetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi_expected, uint8_t *tti_dapi_expected, uint8_t *tti_os_expected, uint16_t tti_sapi_expected_mask, uint16_t tti_dapi_expected_mask, uint32_t tti_os_expected_mask);
-    canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *GetOtnOhpSinkTtiAccepted(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *data);
-    canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *GetEthernetIdleTrafficTimer(uint8_t channel, canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *data);
-    bool SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t timer_value);
+//    canopus::IPHI_GetOtnOhpDmMode_rsp_t *GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data);
+    //bool SetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_mode);
+    //canopus::IPHI_RunOtnOhpDm_rsp_t *RunOtnOhpDm(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_action, canopus::IPHI_RunOtnOhpDm_rsp_t *data);
+    // canopus::IPHI_GetOtnOhpSourceTti_rsp_t *GetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceTti_rsp_t *data);
+    // bool SetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi, uint8_t *tti_dapi, uint8_t *tti_os, uint8_t enable);
+    // canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *GetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *data);
+    // bool SetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi_expected, uint8_t *tti_dapi_expected, uint8_t *tti_os_expected, uint16_t tti_sapi_expected_mask, uint16_t tti_dapi_expected_mask, uint32_t tti_os_expected_mask);
+    // canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *GetOtnOhpSinkTtiAccepted(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *data);
+//    canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *GetEthernetIdleTrafficTimer(uint8_t channel, canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *data);
+ //   bool SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t timer_value);
 
-    bool SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enable, uint8_t bypass_indication_enable);
-    canopus::IPHI_GetEthernetFec_rsp_t *GetEthernetFec(uint8_t channel, canopus::IPHI_GetEthernetFec_rsp_t *data);  
+    // bool SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enable, uint8_t bypass_indication_enable);
+    // canopus::IPHI_GetEthernetFec_rsp_t *GetEthernetFec(uint8_t channel, canopus::IPHI_GetEthernetFec_rsp_t *data);  
     bool SetBerThresholdToGpio(uint8_t ber_threshold_base, uint8_t ber_threshold_exp, uint8_t host_ber_threshold_base,	uint8_t	host_ber_threshold_exp, uint8_t	line_gpio_id, uint8_t host_gpio_id);
     
     private:

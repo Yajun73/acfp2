@@ -82,6 +82,7 @@ DSP Junction Avg Temperature: 0xb5e0
 #include "app_ddm.h"
 #include "app_debug.h"
 #include "app_msa.h"
+#include "app_odcc.h"
 #include "app_dip.h"
 #include "app_pm.h"
 #include "app_polling.h"
@@ -1490,6 +1491,10 @@ void DDM::getAllAlarms() {
     }
     sys_ddm.GetFlexOAlarms();
     sys_ddm.GetFlexEAlarms();
+
+#if HAS_ODCC
+    sys_odcc.getAllAlarms();
+#endif    
 }
 
 void DDM::PerformanceMonitor() {
