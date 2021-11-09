@@ -703,7 +703,7 @@ void ODCC::getOtnAlarms() {
             sys_msa.internal_write_bit(0x9467 + direction, 1, ((rsp[0] && rsp[0]->otu_dlof) || (rsp[1] && rsp[1]->otu_dlof) || (rsp[2] && rsp[2]->otu_dlof) || (rsp[3] && rsp[3]->otu_dlof) || (rsp[4] && rsp[4]->otu_dlof)) ? 1 : 0);
             sys_msa.internal_write_bit(0x9467 + direction, 0, ((rsp[0] && rsp[0]->otu_dlom) || (rsp[1] && rsp[1]->otu_dlom) || (rsp[2] && rsp[2]->otu_dlom) || (rsp[3] && rsp[3]->otu_dlom) || (rsp[4] && rsp[4]->otu_dlom)) ? 1 : 0);
 
-            ec::dsp::canopus::IPHI_GetFlexOAlarms_rsp_t _buf1[4], *rsp1[4];
+            ec::dsp::canopus::IPHI_GetFlexOAlarms_rsp_t _buf1[5], *rsp1[5];
             memset(rsp1, 0, sizeof(rsp1));
             for (uint8_t frame = 0; frame < 5; frame++) {
                 if (0 != sys_ddm.flexo_alm_frm_dir[frame][direction]) {
