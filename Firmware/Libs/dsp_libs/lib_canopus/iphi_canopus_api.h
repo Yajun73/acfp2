@@ -272,24 +272,6 @@ typedef struct __attribute__ ((__packed__))
 
 void IPHI_SetBerThresholdToGpio (IPHI_SetBerThresholdToGpio_arg_t *arg);
 
-typedef struct __attribute__ ((__packed__))
-{
-	ArgHeader	header;
-	uint8_t	ber_threshold_base;
-	uint8_t	ber_threshold_exp;
-	uint8_t	host_ber_threshold_base;
-	uint8_t	host_ber_threshold_exp;
-	uint8_t	line_gpio_id;
-	uint8_t	host_gpio_id;
-} IPHI_SetBerThresholdToGpio_arg_t;
-
-typedef struct __attribute__ ((__packed__))
-{
-	RspHeader	header;
-} IPHI_SetBerThresholdToGpio_rsp_t;
-
-void IPHI_SetBerThresholdToGpio (IPHI_SetBerThresholdToGpio_arg_t *arg);
-
 
 typedef struct __attribute__ ((__packed__))
 {
