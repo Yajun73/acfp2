@@ -71,8 +71,8 @@ class ODCC {
     void getAllAlarms();
     void check_module_operation_time();
 
-    int16_t host_BER_alarm_threshold = 0x1 << 15 | 3 << 10 | 15;  // 15 * (10 ** -3)
-    int16_t line_BER_alarm_threshold = 0x1 << 15 | 3 << 10 | 15;  // 15 * (10 ** -3)
+    int16_t host_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2; // default threshold is 2e-2, 1.5e-2 = 15e-3 = 0x1 << 15 | 3 << 10 | 15
+    int16_t line_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2;
 
   private:
 
