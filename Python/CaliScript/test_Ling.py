@@ -12,7 +12,7 @@ import xlrd
 import ctypes
 
 from chameleon.configuration import Configuration
-from chameleon.configurationOld import ConfigurationOld
+# from chameleon.configuration import Configuration
 from chameleon.config import Config
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus

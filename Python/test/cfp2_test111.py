@@ -19,14 +19,13 @@ from chameleon.aout import Aout
 from chameleon.abc import ABC
 from chameleon.cdm import CDM
 from chameleon.ltc import LTC
-from chameleon.configurationOld import ConfigurationOld
 
 PORTAL = 'COM25'
 b = Broker()
 b.port = PORTAL
 dsp = Canopus(b)
 ltc=LTC(b)   
-cfg = ConfigurationOld(b)
+cfg = Configuration(b)
 cfg.load()
 # rm=visa.ResourceManager()
 # n74A =ModelN7744A('USB0::0x0957::0x3718::MY48102247::INSTR',1,60)

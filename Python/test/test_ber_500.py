@@ -18,7 +18,7 @@ from chameleon.ddm import DDM
 from chameleon.ltc import LTC
 from chameleon.common import dumpHex
 from chameleon.itla import ITLA
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 
 def power_cycle(sleepTime=1):
     print("Begin to module power cycle!")

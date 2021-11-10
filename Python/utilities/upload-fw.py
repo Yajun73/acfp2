@@ -33,7 +33,7 @@ from chameleon.crc32 import CRC32
 from chameleon.common import dumpHex
 from chameleon.canopus import Canopus
 from chameleon.canopus_enum import *
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 from chameleon.star import FcrDu, AdcDu        
 
 import shutil

@@ -12,8 +12,8 @@ from Parameter import PARAMETER
 
 from chameleon.broker import Broker
 from chameleon.flash import Flash
-from chameleon.configuration_new import ConfigurationNew
-from chameleon.common import downloadNewConfigFile
+from chameleon.configuration import Configuration
+from chameleon.common import downloadConfigFile
 
 
 TEST_RX_POWER = -10
@@ -24,7 +24,7 @@ class Calibration:
         self.ConfigTab = CONFIGTAB()
         self.CaliCondition = CALICONDITION()
         self.CaliCase = CALICASE(self.b)
-        self.cfg = ConfigurationNew(self.b)
+        self.cfg = Configuration(self.b)
         self.flash = Flash(self.b)
         self.Common = COMMON(self.b)
         self.Params = PARAMETER()
@@ -101,7 +101,7 @@ class Calibration:
                     self.CaliDataDict[Mode][self.CaliItemName[22]][0][i] = self.DefaultSignalType 
                     self.CaliDataDict[Mode][self.CaliItemName[22]][1][i] = self.DefaultLineMapping
 
-        downloadNewConfigFile(self.flash, ConfFile)
+        downloadConfigFile(self.flash, ConfFile)
         
         b.pin_set('MRST',0)
         time.sleep(0.5)
@@ -217,7 +217,7 @@ class Calibration:
             b.pin_set('LPW',1)
             time.sleep(1)
 
-        downloadNewConfigFile(self.flash, ConfPath + ".xlsx")
+        downloadConfigFile(self.flash, ConfPath + ".xlsx")
         print('TimeCost:',time.time() - TimeStart)
 
             

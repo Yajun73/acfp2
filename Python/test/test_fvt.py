@@ -13,7 +13,7 @@ import math
 
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 
 class TestFVT(unittest.TestCase): 
     def setUp(self):

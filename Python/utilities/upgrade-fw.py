@@ -638,10 +638,10 @@ if __name__ == '__main__':
         sys.exit(0)
 
     if arguments.cfg:
-        from chameleon.common import downloadNewConfigFile
+        from chameleon.common import downloadConfigFile
         print('------- download config table -------')
         print(arguments.cfg)
-        downloadNewConfigFile(flash, arguments.cfg)
+        downloadConfigFile(flash, arguments.cfg)
         print('Download config table completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
@@ -656,9 +656,9 @@ if __name__ == '__main__':
         sys.exit(0)
 
     if arguments.exportcfg:
-        from chameleon.configuration_new import ConfigurationNew
+        from chameleon.configuration import Configuration
         print(arguments.exportcfg)
-        cfg = ConfigurationNew(broker)
+        cfg = Configuration(broker)
         cfg.export(arguments.exportcfg)
         print('export config table: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)

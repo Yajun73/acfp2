@@ -7,7 +7,7 @@ import struct
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus
 from chameleon.canopus_enum import *
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 
 from collections import namedtuple
 from scipy import interpolate

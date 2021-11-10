@@ -39,7 +39,7 @@ IS_FLOAT32 = 1
 IS_DOUBLE = 2
 TYPE_STR = {IS_INT : 'INT',IS_FLOAT32 : 'FLOAT32', IS_DOUBLE :'DOUBLE'}
 
-def getSheetDataStreamNew(wb, sheetName):
+def getSheetDataStream(wb, sheetName):
     sheet_collumns = wb[sheetName]
     itemsValList = []
 
@@ -100,75 +100,16 @@ def getSheetDataStreamNew(wb, sheetName):
 
     return sheetDataStream
 
-  
-def getSheetDataStream(wb, sheetName):
-    sheet_name = wb[sheetName]
-    dspSrcDatas = []
-    for i in sheet_name['E']:
-        if(None != i.value):
-            dspSrcDatas.append(i.value)
-        # else:
-        #     print('getSheetDataStream()', i.value, type(i), type(i.value)) 
-
-    dspByteArr = []
-    for i in sheet_name['C']:
-        if(None != i.value and isinstance(i.value, int)):
-            dspByteArr.append(i.value)
-    if len(dspSrcDatas) != len(dspByteArr):
-        print("error, bytes do not match value! \r\n", len(dspSrcDatas), len(dspByteArr))
-        sys.exit(1)
-
-    dspDataStream = []
-    i = 0
-    length = len(dspSrcDatas)
-    while i < length:
-        data = int(dspSrcDatas[i])
-        if data < 0:
-            print("data = {}".format(data))
-            data = 256**dspByteArr[i] + data  # completment buma
-
-        byteNum = 0
-        while byteNum < dspByteArr[i]:
-            dspDataStream.append((data >> (byteNum*8)) & 0xFF)  # little endian
-            byteNum += 1
-        i += 1
-    dspDataStream = insertCrc32Ahead(dspDataStream)    
-    # print(sheetName)
-    # print("dataStream: ", dspDataStream)
-    # print("dataStream len = ", len(dspDataStream), "\r\n")
-    return dspDataStream
-
-# def downloadConfigFile(flash, filename):
-#     from openpyxl import load_workbook
-#     wb = load_workbook(filename, data_only=True)
-#     streams = {}
-#     streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStream(wb, 'Common')]
-#     # streams['Common'] = [Flash.CFG_START_ADDR_COMMON, getSheetDataStreamNew(wb, 'Common')]
-#     # print(streams['Common'])
-#     # sys.exit(0)
-#     for row in Flash.availModes:
-#         if row[0] in wb.sheetnames:
-#             streams[row[0]] = [row[1], getSheetDataStream(wb, row[0])] # [cfg_addr, datastream]
-#             # streams[row[0]] = [row[1], getSheetDataStreamNew(wb, row[0])]  # [cfg_addr, datastream]
-#     for title in streams: # one sheet per cycle
-#         print(title, hex(streams[title][0]))
-#         # print(streams[title])
-#         addr = streams[title][0]
-#         data = streams[title][1]
-#         flash.writeConfigStreamToFlash(addr, data)
-#     print("write download flag to flash \r\n")
-#     flash.cfg_table_crccal_flg_set()
-
-def downloadNewConfigFile(flash, filename):
+def downloadConfigFile(flash, filename):
     from openpyxl import load_workbook
     wb = load_workbook(filename, data_only=True)
     streams = {}
-    streams['Common'] = [Flash.CFG_ADDR_COMMON, getSheetDataStreamNew(wb, 'Common')]
+    streams['Common'] = [Flash.CFG_ADDR_COMMON, getSheetDataStream(wb, 'Common')]
     # print(streams['Common'])
     # sys.exit(0)
     for row in Flash.availModes:
         if row[0] in wb.sheetnames:
-            streams[row[0]] = [row[1], getSheetDataStreamNew(wb, row[0])]  # [cfg_addr, datastream]
+            streams[row[0]] = [row[1], getSheetDataStream(wb, row[0])]  # [cfg_addr, datastream]
     for title in streams: # one sheet per cycle
         print(title, hex(streams[title][0]))
         # print(streams[title])

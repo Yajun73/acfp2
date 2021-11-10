@@ -15,7 +15,6 @@ from chameleon.apc import APC
 from chameleon.abc import ABC
 from chameleon.itla import ITLA
 from chameleon.configuration import Configuration
-from chameleon.configuration_new import ConfigurationNew
 from chameleon.cdm import CDM
 from chameleon.canopus import Canopus
 from chameleon.ltc import LTC
@@ -26,22 +25,23 @@ from chameleon.upgrade import Upgrade
 from chameleon.tracetone import TraceTone
 from chameleon.canopus_api import CanopusApi
 from chameleon.nvr import NVR
-from chameleon.common import dumpDict,dumpHex
+from chameleon.common import dumpDict, dumpHex
 from chameleon.eventlog import EventLog
 
 import configparser
+
 cf = configparser.ConfigParser()
 if os.path.exists("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-    cf.read("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini") 
-    SER_PORT  =  cf.get("device", "port")
+    cf.read("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    SER_PORT = cf.get("device", "port")
 elif os.path.exists("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-    cf.read("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini") 
-    SER_PORT  =  cf.get("device", "port")
+    cf.read("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    SER_PORT = cf.get("device", "port")
 elif os.path.exists("../Webview/python/settings.ini"):
     cf.read("../Webview/python/settings.ini")
-    SER_PORT  =  cf.get("device", "port")
+    SER_PORT = cf.get("device", "port")
 else:
-    SER_PORT  =  'COM3'
+    SER_PORT = 'COM3'
 
 b = Broker()
 b.port = SER_PORT
@@ -51,8 +51,7 @@ imc = IMC(b)
 abc = ABC(b)
 apc = APC(b)
 itla = ITLA(b)
-# cfg = Configuration(b)
-cfg = ConfigurationNew(b)
+cfg = Configuration(b)
 cdm = CDM(b)
 dsp = Canopus(b)
 log = Log(b)

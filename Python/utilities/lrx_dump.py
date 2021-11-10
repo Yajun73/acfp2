@@ -4,7 +4,7 @@ from time import sleep
 
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 
 def register_bit_write(dsp, addrs, bit_end, bit_init, data):
     val = dsp.ReadRegister(addrs)['value']

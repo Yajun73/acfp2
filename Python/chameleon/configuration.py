@@ -10,7 +10,6 @@ cfg.export('demo.xlsx')
 import sys
 import os
 import datetime
-
 sys.path.append("..")
 
 from .broker import Broker
@@ -31,7 +30,7 @@ IDX_BLEN = 2
 IDX_PACK_CODE = 3
 IDX_TYPE = 4
 IDX_API = 5
-IDX_NOTES = 6
+IDX_NOTES=6
 IDX_Regs = 7
 
 DSP_CFG_PARAMETERS = [
@@ -155,8 +154,7 @@ DSP_CFG_PARAMETERS = [
     ('mi_coeff_k_10', 380, 8, '<d', IS_DOUBLE, '', '', 'D4BE'),
     ('mi_coeff_b_10', 388, 8, '<d', IS_DOUBLE, '', '', 'D4C2'),
     (
-        'num_of_SIOP_re', 396, 2, '<h', IS_INT, 'OSNR Monitor by MSE', 'num of valid siop reference, (0: disable)',
-        'D4C6'),
+    'num_of_SIOP_re', 396, 2, '<h', IS_INT, 'OSNR Monitor by MSE', 'num of valid siop reference, (0: disable)', 'D4C6'),
     ('siop_re[0]', 398, 4, '<f', IS_FLOAT, '', '', 'D4C7'),
     ('mse_x4param[0]', 402, 8, '<d', IS_DOUBLE, '', '', 'D4C9'),
     ('mse_x3param[0]', 410, 8, '<d', IS_DOUBLE, '', '', 'D4CD'),
@@ -397,12 +395,11 @@ COMMON_PARAMETERS = [
 
 ]
 
-
 class Configuration:
     def __init__(self, broker):
         self._b = broker
         self.flash = Flash(self._b)
-        self.config = {}
+        self.config = {}  
         if not self.checkParameters(COMMON_PARAMETERS):
             print("COMMON_PARAMETERS has error, please check!")
             sys.exit(1)
@@ -420,7 +417,7 @@ class Configuration:
             prev_row_offset = rows[i][1]
             prev_row_bytes = rows[i][2]
         return True
-
+    
     def getParametersLength(self, rows):
         bytes = 0
         for row in rows:
@@ -433,14 +430,14 @@ class Configuration:
         self.download = struct.unpack('B', stream[0x0:0x1])[0]
         self.config = {}
         self.loadCommon()
-        found = False
+        found = False    
         for row in Flash.availModes:
             if self.config['Common']['dsp_mode'] == row[2]:
                 found = True
                 break
         if not found:
             print('invalid dsp_mode', self.config['Common']['dsp_mode'])
-            return False
+            return False        
         self.loadOne(row[0], row[1], DSP_CFG_PARAMETERS)
         return True
 
@@ -448,7 +445,7 @@ class Configuration:
         f = self.flash
         stream = f.rb(Flash.CFG_FLAGS_ADDR, 1)
         self.download = struct.unpack('B', stream[0x0:0x1])[0]
-        self.config = {}
+        self.config = {}  
         self.loadCommon()
 
         # self.loadOne('200G-QPSK', f.CFG_START_ADDR_200G_QPSK, DSP_CFG_PARAMETERS)
@@ -464,7 +461,7 @@ class Configuration:
     def save(self):
         f = self.flash
         self.saveCommon()
-        found = False
+        found = False   
         for row in Flash.availModes:
             if self.config['Common']['dsp_mode'] == row[2]:
                 found = True
@@ -478,16 +475,15 @@ class Configuration:
 
     def saveAll(self):
         f = self.flash
-        self.saveCommon()
+        self.saveCommon()   
         for row in Flash.availModes:
-            self.saveOne(row[0], row[1], DSP_CFG_PARAMETERS)
+            self.saveOne(row[0], row[1], DSP_CFG_PARAMETERS)             
         f.program(Flash.NVR_DATA_FLAG, b'\x5a')
 
     # self.loadOne('Common', Flash.CFG_ADDR_COMMON, COMMON_PARAMETERS)
     """
         config['Common'] = {item1: value1, item2: value2, ...}
     """
-
     def loadOne(self, title, startAddr, entries):
         self.config[title] = {}
         f = self.flash
@@ -497,23 +493,23 @@ class Configuration:
         self.config[title] = {}
         for entry in entries:
             # self.config[title][entry[0]] = struct.unpack(entry[3], self.raw_data[entry[1]:entry[1] + entry[2]])[0]
-            self.config[title][entry[IDX_NAME]] = \
-            struct.unpack(entry[IDX_PACK_CODE], self.raw_data[entry[IDX_OFFSET]:entry[IDX_OFFSET] + entry[IDX_BLEN]])[0]
+            self.config[title][entry[IDX_NAME]] = struct.unpack(entry[IDX_PACK_CODE], self.raw_data[entry[IDX_OFFSET]:entry[IDX_OFFSET] + entry[IDX_BLEN]])[0]
             print("{} : {}".format(entry[IDX_NAME], self.config[title][entry[IDX_NAME]]))
+
 
     def saveOne(self, title, startAddr, entries):
         f = self.flash
         self.save_data = bytearray()
         for entry in entries[1:]:
-            multiply = pow(10, entry[5])
-            # print(entry[0], self.config[title][entry[0]], multiply)
-            self.save_data += struct.pack(entry[3], int(self.config[title][entry[0]] * multiply))
-        self.save_data = insertCrc32Ahead(self.save_data)
+            # multiply = pow(10, entry[5])
+            # print(entry[0], self.config[title][entry[0]], multiply)    
+            self.save_data += struct.pack(entry[IDX_PACK_CODE], self.config[title][entry[IDX_NAME]])
+        self.save_data = insertCrc32Ahead(self.save_data) 
         f.erase_sector_4k(startAddr)
-        f.program(startAddr, self.save_data)
-
+        f.program_bulk(startAddr, self.save_data)
+    
     def loadOneByTitle(self, title):  # loadOneByTitle('16QAM-PS')
-        found = False
+        found = False   
         for row in Flash.availModes:
             if row[0] == title:
                 found = True
@@ -525,13 +521,13 @@ class Configuration:
 
     def exportOne(self, wb, title, entries):
         ws = wb.create_sheet(title)
-        ws.column_dimensions['A'].width = 30  # pre comment
-        ws.column_dimensions['B'].width = 30  # name
-        ws.column_dimensions['C'].width = 5  # bytes len
-        ws.column_dimensions['D'].width = 20  # value
-        ws.column_dimensions['E'].width = 10  # data_type
-        ws.column_dimensions['F'].width = 40  # post comment
-        ws.column_dimensions['G'].width = 10  # Regs
+        ws.column_dimensions['A'].width = 30   # pre comment
+        ws.column_dimensions['B'].width = 30   # name     
+        ws.column_dimensions['C'].width = 5    # bytes len
+        ws.column_dimensions['D'].width = 20   # value
+        ws.column_dimensions['E'].width = 10   # data_type
+        ws.column_dimensions['F'].width = 40   # post comment
+        ws.column_dimensions['G'].width = 10   # Regs
         # insert Header
         ws.cell(1, 1, "Pre_Comment")  # pre comment
         ws.cell(1, 2, "Name")  # name
@@ -541,42 +537,47 @@ class Configuration:
         ws.cell(1, 6, "Notes")  # Notes
         ws.cell(1, 7, "Regs")
         i = 2
-        for entry in entries[1:]:  # skip crc
-            ws.cell(i, 1, entry[IDX_API])  # pre comment
-            ws.cell(i, 2, entry[IDX_NAME])  # name
-            ws.cell(i, 3, entry[IDX_BLEN])  # bytes len
+        for entry in entries[1:]:                               # skip crc
+            ws.cell(i, 1, entry[IDX_API])                       # pre comment
+            ws.cell(i, 2, entry[IDX_NAME])                      # name
+            ws.cell(i, 3, entry[IDX_BLEN])                      # bytes len
             ws.cell(i, 4, self.config[title][entry[IDX_NAME]])  # raw value
-            ws.cell(i, 5, entry[IDX_TYPE])  # data_type
-            ws.cell(i, 6, entry[IDX_NOTES])  # Notes
-            ws.cell(i, 7, entry[IDX_Regs])  # Regs
+            ws.cell(i, 5, entry[IDX_TYPE])                      # data_type
+            ws.cell(i, 6, entry[IDX_NOTES])                     # Notes
+            ws.cell(i, 7, entry[IDX_Regs])                      # Regs
             i += 1
-
+    
     def exportAll(self, filename='demo.xlsx'):
         self.loadAll()
-        from openpyxl import load_workbook
+        from openpyxl import load_workbook 
         from openpyxl import Workbook
-        wb = Workbook()
+        wb = Workbook()        
         self.exportOne(wb, 'Common', COMMON_PARAMETERS)
         for row in Flash.availModes:
-            self.exportOne(wb, row[0], DSP_CFG_PARAMETERS)
+            self.exportOne(wb, row[0], DSP_CFG_PARAMETERS)        
         wb.save(filename)
 
         print('exportAll', os.path.abspath(filename))
+        # there is no formula in config-tab 
         # because openpyxl does not evalute the formula, so just use MS EXCEL to calculate the formula(open and save)
         # https://groups.google.com/forum/#!topic/openpyxl-users/TWbBZjLj8Q0
-        import win32com.client
-        xlApp = win32com.client.Dispatch('Excel.Application')
-        # xlBook = xlApp.Workbooks.Open(r'C:\hbhe\project\zte\Python\xxx.xlsx', ReadOnly = False)
-        xlBook = xlApp.Workbooks.Open(os.path.abspath(filename), ReadOnly=False)
-        xlBook.Save()
-        xlApp.quit()
+        # import win32com.client
+        # import pythoncom
+        # pythoncom.CoInitialize()
+        # xlApp = win32com.client.Dispatch('Excel.Application')
+        # # xlBook = xlApp.Workbooks.Open(r'C:\hbhe\project\zte\Python\xxx.xlsx', ReadOnly = False)
+        # xlBook = xlApp.Workbooks.Open(os.path.abspath(filename), ReadOnly=False)
+        # xlBook.Save()
+        # xlApp.quit()
+        return filename
 
-    def export(self, filename='demo.xlsx'):
-        dt = datetime.datetime.now()
-        dt_str = dt.strftime("%Y-%m-%d-%H-%M-%S")
-        module_sn_str = self._b.get_module_sn()
-        file_dir = "../../Release/CFG/"
-        if not (os.path.exists(file_dir)):
-            os.makedirs(file_dir)
-        filename = os.path.join(file_dir, 'ACFP2-'+ str(module_sn_str).strip() + '-CFG-' + dt_str + '.xlsx')
+    def export(self, filename='cfg.xlsx'):
+        if 'cfg.xlsx' == filename:
+            dt = datetime.datetime.now()
+            dt_str = dt.strftime("%Y-%m-%d-%H-%M-%S")
+            module_sn_str = self._b.get_module_sn()
+            file_dir = "../../Release/CFG/"
+            if not (os.path.exists(file_dir)):
+                os.makedirs(file_dir)
+            filename = os.path.join(file_dir, 'ACFP2-'+ str(module_sn_str).strip() + '-CFG-' + dt_str + '.xlsx')
         self.exportAll(filename)
