@@ -204,7 +204,23 @@ void GPIO_Initialize() {
         }
     }
 }
+
 #if defined(MCU_MAIN)
+void adjust_dsp_gpio_polarity() {
+    mcu::gpio::Pin gpio0(mcu::gpio::ID::DSP_GPIO0);
+    if (mcu::gpio::State::HIGH == gpio0.state()) {
+        pADI_GPIO1->POL &= (~(1 << 5)); // Interrupt on falling edge		
+    } else {
+        pADI_GPIO1->POL |= (1 << 5); // Interrupt on raising edge      
+    }
+    mcu::gpio::Pin gpio1(mcu::gpio::ID::DSP_GPIO1);
+    if (mcu::gpio::State::HIGH == gpio1.state()) {
+        pADI_GPIO1->POL &= (~(1 << 6));
+    } else {
+        pADI_GPIO1->POL |= (1 << 6);
+    }
+}
+
 void EXT_INT_Initialize() {
     // ExIntSetup(&gExIntSetup);
     // EXTINT1: LINE_LOS
@@ -276,6 +292,13 @@ void EXT_INT_Initialize() {
     PlaIntCfg(0, 1, 8);  // Index:IRQ0(0),IRQ1(1); en:enable(1),disable(0); src:element8
     // NVIC_SetPriority(PLA0_IRQn, 3); //move to  MDIO::Initialize()
     // NVIC_EnableIRQ(PLA0_IRQn); // move to dsp_bring_up()
+#endif
+
+#if HAS_ODCC
+    mcu::gpio::adjust_dsp_gpio_polarity();
+    pADI_GPIO1->IENA = 0b11 << 5; // Enable External Interrupt A on P1.5, P1.6
+    NVIC_SetPriority(GPIO_INTA_IRQn, 0);
+    NVIC_EnableIRQ(GPIO_INTA_IRQn);
 #endif
 }
 
@@ -446,6 +469,26 @@ void PLA0_Int_Handler(void) {
     }
 }
 
+void GPIO_INTA_Int_Handler(void) {
+    uint8_t uiIntSta = 0;
+    uiIntSta = pADI_GPIO1->INT;
+    
+    if (uiIntSta & (0b11 << 5)) {// interrupt expected on P1.5 or P1.6   
+        pADI_GPIO1->INT |= (0b11 << 5); // Clear the interrupts       
+        // if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
+        //     return;
+        // }
+        mcu::gpio::Pin dsp_gpio0(mcu::gpio::ID::DSP_GPIO0);
+        mcu::gpio::Pin dsp_gpio1(mcu::gpio::ID::DSP_GPIO1);
+        mcu::gpio::Pin ber_alarm(mcu::gpio::ID::BER_THD_ALRM);
+        if (mcu::gpio::State::HIGH == dsp_gpio0.state() || mcu::gpio::State::HIGH == dsp_gpio1.state()) {
+            ber_alarm.state(mcu::gpio::State::HIGH);
+        } else {
+            ber_alarm.state(mcu::gpio::State::LOW);
+        }
+        mcu::gpio::adjust_dsp_gpio_polarity();
+    }
+}
 
 #elif defined(MCU_ABC)
 //MCU_INT1

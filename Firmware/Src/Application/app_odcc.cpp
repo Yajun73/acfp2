@@ -95,6 +95,18 @@
 namespace app {
 namespace odcc {
 
+uint16_t getRegMask(uint16_t addr) {
+    uint16_t mask = 0;
+    if (addr >= 0x9466 || addr == 0x9402 || addr == 0x9403 || addr == 0x9441 || addr == 0x9442 || addr == 0x9446) {
+        return 0xFFFF;
+    } else if (addr == 0x9400 || addr == 0x9404 || addr == 0x9415 || addr == 0x9426) {
+        return 0x0003;
+    } else if (addr == 0x9445) {
+        return 0x000F;
+    }
+    return 0;
+}
+
 bool cb_9400(uint16_t val, uint16_t oldVal) {
     uint8_t channel = BITS(val, 15, 12);
     uint8_t map_level = BITS(val, 11, 8);
@@ -216,11 +228,9 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
     if (action == 0) {
         return true;
     }
-
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
-
     sys_msa.internal_write_bitx(0x9415, 1, 0, 2); // cmd in progress
     if (sys_ddm.is_canopus()) {
         ec::dsp::canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t _buf, *rsp;
@@ -244,7 +254,6 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write_bitx(0x9415, 1, 0, 1); // cmd successfully
     sys_msa.internal_write_bitx(0x9415, 3, 2, 0); // clear action
     return true;
-
 err:
     sys_msa.internal_write_bitx(0x9415, 1, 0, 3); // cmd failed
     sys_msa.write_command_error(0x9415, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -261,11 +270,9 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
     if (action == 0) {
         return true;
     }
-
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
-
     sys_msa.internal_write_bitx(0x9426, 1, 0, 2); // cmd in progress
     if (sys_ddm.is_canopus()) {
         ec::dsp::canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t _buf, *rsp;
@@ -283,7 +290,6 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write_bitx(0x9426, 1, 0, 1); // cmd successfully
     sys_msa.internal_write_bitx(0x9426, 3, 2, 0); // clear action
     return true;
-
 err:
     sys_msa.internal_write_bitx(0x9426, 1, 0, 3); // cmd failed
     sys_msa.write_command_error(0x9426, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -431,7 +437,6 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
     sys_msa.internal_write_bitx(0x9445, 3, 0, 1); // cmd successfully
     sys_msa.internal_write_bitx(0x9445, 7, 4, 0); // clear action
     return true;
-
 err:
     sys_msa.internal_write_bitx(0x9445, 3, 0, 0xf); // cmd failed
     sys_msa.write_command_error(0x9445, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -645,6 +650,90 @@ bool cb_945D(uint16_t val, uint16_t oldVal) {
 
 bool cb_945E(uint16_t val, uint16_t oldVal) {
     return func_SetEthernetFec(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x945E, val, oldVal);
+}
+
+bool cb_945F(uint16_t val, uint16_t oldVal) {
+    uint8_t dsp_mode;
+    if(!task_fsm.is_LowPwr() || val > 18) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (val == 2) {
+            dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS;
+        } else if (val == 6) {
+            dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK; // or HP?
+        } else if (val == 14) {
+            dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC;
+        } else if (val == 16) {
+            dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd;
+        } else {
+            goto err; // unsupported
+        }
+        uint16_t old_val = sys_msa.internal_read(0x900B);
+        if (!app::msa::cb_900B(old_val & 0xff00 | dsp_mode, old_val)) {
+            goto err;
+        }
+    } 
+    return true;
+err:
+    sys_msa.write_command_error(0x945F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x945F, oldVal);
+    return false;
+}
+
+bool func_set_signal_type(bool is_for_AB, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    uint16_t old_val, new_val;
+    uint8_t signal_type_hi, signal_type_lo;
+    if(!task_fsm.is_LowPwr()) {
+        goto err;
+    }
+    signal_type_hi = val >> 8;  // A (C)
+    signal_type_lo = val & 0xff; // B (D)
+    if (signal_type_hi > 0xf || signal_type_lo > 0xf) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        old_val = sys_msa.internal_read(0x9003);
+        if (is_for_AB) {
+            new_val = old_val & 0xff00 | signal_type_lo << 4 | signal_type_hi; // DCBA
+        } else {
+            new_val = old_val & 0x00ff | signal_type_lo << 12 | signal_type_hi << 8; // DCBA
+        }
+        if (!app::msa::cb_9003(new_val, old_val)) {
+            goto err;
+        }
+    } 
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_9460(uint16_t val, uint16_t oldVal) {
+    return func_set_signal_type(true, 0x9460, val, oldVal);
+}
+
+bool cb_9461(uint16_t val, uint16_t oldVal) {
+    return func_set_signal_type(false, 0x9461, val, oldVal);
+}
+
+bool cb_9462(uint16_t val, uint16_t oldVal) {
+    uint8_t dsp_mode;
+    if(!task_fsm.is_LowPwr() || val > 1) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        uint16_t old_val = sys_msa.internal_read(0x900B);
+        if (!app::msa::cb_900B(old_val & 0x0fff | val << 12, old_val)) {
+            goto err;
+        }
+    } 
+    return true;
+err:
+    sys_msa.write_command_error(0x9462, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9462, oldVal);
+    return false;
 }
 
 bool cb_9464(uint16_t val, uint16_t oldVal) {

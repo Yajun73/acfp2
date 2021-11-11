@@ -14,6 +14,7 @@ namespace odcc {
 #define THRESHOLD_EXP(x) ((x) >> 10 & 0x1f)
 #define THRESHOLD_SIGN(x) ((x) >> 15 & 0x1)
 
+uint16_t getRegMask(uint16_t addr);
 bool cb_9400(uint16_t val, uint16_t oldVal);
 bool cb_9404(uint16_t val, uint16_t oldVal);
 bool cb_9415(uint16_t val, uint16_t oldVal);
@@ -52,6 +53,10 @@ bool cb_945B(uint16_t val, uint16_t oldVal);
 bool cb_945C(uint16_t val, uint16_t oldVal);
 bool cb_945D(uint16_t val, uint16_t oldVal);
 bool cb_945E(uint16_t val, uint16_t oldVal);
+bool cb_945F(uint16_t val, uint16_t oldVal);
+bool cb_9460(uint16_t val, uint16_t oldVal);
+bool cb_9461(uint16_t val, uint16_t oldVal);
+bool cb_9462(uint16_t val, uint16_t oldVal);
 
 class ODCC {
   public:

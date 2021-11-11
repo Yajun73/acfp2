@@ -37,8 +37,7 @@ from chameleon.nvr import NVR
 from chameleon.imc import IMC
 from chameleon.version import Version
 from chameleon.canopus_enum import *
-from chameleon.star import FcrDu, AdcDu       
-
+# from chameleon.star import FcrDu, AdcDu       
 # from pyinst import *
 # import pyvisa as visa
 
@@ -1303,7 +1302,16 @@ class cfpTest(unittest.TestCase):
         b.mdio_write(0xb029, 0x8000) # set bit15 = 1
         read_clear_all_latch_registers()
         b.MOD_LOPWR = 1
-        
+
+    def test_odcc_ber_alarm(self):
+        ber_thd_alrm = DPin(b, 'BER_THD_ALRM')
+        b.MOD_RSTn = 0 
+        time.sleep(1)
+        b.MOD_RSTn = 1
+        for i in range(180):
+            print([i, b.h(0xb016), ber_thd_alrm.state]) # b.pin_get('TRACE_BER_OUT')
+            time.sleep(1)
+
     def est_switch_image_wave(self):
         # b.MOD_LOPWR = 1
         # time.sleep(1)
@@ -7277,11 +7285,11 @@ def read_clear_all_latch_registers():
 if __name__ == '__main__':
     import configparser
     cf = configparser.ConfigParser()
-    if os.path.exists("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-        cf.read("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    if os.path.exists("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+        cf.read("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
         SER_PORT = cf.get("device", "port")
-    elif os.path.exists("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-        cf.read("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    elif os.path.exists("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+        cf.read("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
         SER_PORT = cf.get("device", "port")
     elif os.path.exists("../Webview/python/settings.ini"):
         cf.read("../Webview/python/settings.ini")
