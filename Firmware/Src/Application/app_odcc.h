@@ -25,6 +25,11 @@ void init_945F();
 void init_9460_9461();
 void init_9462();
 
+#define THRESHOLD_BASE(x) ((x) & 0x3ff)
+#define THRESHOLD_EXP(x) ((x) >> 10 & 0x1f)
+#define THRESHOLD_SIGN(x) ((x) >> 15 & 0x1)
+
+uint16_t getRegMask(uint16_t addr);
 bool cb_9400(uint16_t val, uint16_t oldVal);
 bool cb_9404(uint16_t val, uint16_t oldVal);
 bool cb_9415(uint16_t val, uint16_t oldVal);
@@ -82,12 +87,9 @@ class ODCC {
         }
         return false;
     }
-    void set_BER_alarm_threshold(uint8_t is_host, int16_t threshold);
-    int16_t get_BER_alarm_threshold(uint8_t is_host);
-    float half_precision_binary16_to_float(int16_t val);
-    bool has_BER_alarm(uint8_t is_host, float real_BER);
 
     void getAllAlarms();
+
     void GetEthernetCounters();
     void GetPcsErrorStatistics();
     void GetErrorCorrectionStatistics();
@@ -109,11 +111,12 @@ class ODCC {
     ec::dsp::canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t PcsTestPattern_buf[5][2];//5framer,2direction(0, ingress, 1: egress)
     ec::dsp::canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t OtuTestPattern_buf;  //framer X00GE,
 
-  private:
-    int16_t BER_alarm_threshold[2];
 
-    void getOtnOhpAlarmsWrapper(uint8_t frame);
-    void getEthernetAlarmsWrapper(uint8_t frame, uint8_t direction);
+    int16_t BER_alarm_threshold[2];
+   
+    int16_t host_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2; // default threshold is 2e-2, 1.5e-2 = 15e-3 = 0x1 << 15 | 3 << 10 | 15
+    int16_t line_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2;
+private:
     void getOtnAlarms();
     void getOtnOhpAlarms();
     void getEthernetAlarms();

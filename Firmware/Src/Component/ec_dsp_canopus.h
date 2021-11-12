@@ -62,6 +62,8 @@
 #include "iphi_canopus_api.h"
 
 
+#define GPIO_ID_LINE 0
+#define GPIO_ID_HOST 1
 
 namespace ec {
 namespace dsp {
@@ -308,6 +310,7 @@ class Canopus_DSP : public DSP {
     bool SetOverrideDefaultConfig(uint8_t param_index, uint32_t value);
     canopus::IPHI_GetDisruptionTime_rsp_t *GetDisruptionTime(canopus::IPHI_GetDisruptionTime_rsp_t *data);
 
+    bool SetBerThresholdToGpio(uint8_t ber_threshold_base, uint8_t ber_threshold_exp, uint8_t host_ber_threshold_base,	uint8_t	host_ber_threshold_exp, uint8_t	line_gpio_id, uint8_t host_gpio_id);
 
     private:
     bool SetTransceiverMode_flag = false;

@@ -75,6 +75,7 @@
 #include "app_ddm.h"
 #include "app_debug.h"
 #include "app_msa.h"
+#include "app_odcc.h"
 #include "app_dip.h"
 #include "app_pm.h"
 #include "app_polling.h"
@@ -480,6 +481,19 @@ void Canopus_DSP::dsp_bring_up() {
     }
 
 #endif //end of QUICK-LOF
+
+#if HAS_ODCC
+    SetGpio(GPIO_ID_LINE, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT, CANOPUS_IPHI_GPIO_STATUS_LOW);  
+    SetGpio(GPIO_ID_HOST, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT, CANOPUS_IPHI_GPIO_STATUS_LOW);  
+    // SetGpioMap(0x12345678, 0, 0, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT); // map reg:bit0 to gpio0
+    // SetGpioMap(0x12345678, 1, 0, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT); // map reg:bit0 to gpio1
+    // SetBerThresholdToGpio(15, 3, 15, 3, 0, 1); // 15 * 10 ** -3 for host and line
+    SetBerThresholdToGpio(
+        THRESHOLD_BASE(sys_odcc.line_BER_alarm_threshold), THRESHOLD_EXP(sys_odcc.line_BER_alarm_threshold),
+        THRESHOLD_BASE(sys_odcc.host_BER_alarm_threshold), THRESHOLD_EXP(sys_odcc.host_BER_alarm_threshold), 
+        GPIO_ID_LINE, GPIO_ID_HOST);            
+#endif
+
     state(9);
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspBringUp, 1);
 }
@@ -2845,11 +2859,26 @@ canopus::IPHI_GetDisruptionTime_rsp_t *Canopus_DSP::GetDisruptionTime(canopus::I
     return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
 }
 
+bool Canopus_DSP::SetBerThresholdToGpio(uint8_t ber_threshold_base, uint8_t ber_threshold_exp, uint8_t host_ber_threshold_base,	uint8_t	host_ber_threshold_exp, uint8_t	line_gpio_id, uint8_t host_gpio_id) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetBerThresholdToGpio_arg_t *arg = (canopus::IPHI_SetBerThresholdToGpio_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x29C;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->ber_threshold_base = ber_threshold_base;
+    arg->ber_threshold_exp = ber_threshold_exp;
+    arg->host_ber_threshold_base = host_ber_threshold_base;
+    arg->host_ber_threshold_exp = host_ber_threshold_exp;
+    arg->line_gpio_id = line_gpio_id;
+    arg->host_gpio_id = host_gpio_id;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
 
-
-
-
- 
 
 ////**************** Canopus offical APIs ***************////
 

@@ -98,6 +98,18 @@
 namespace app {
 namespace odcc {
 
+uint16_t getRegMask(uint16_t addr) {
+    uint16_t mask = 0;
+    if (addr >= 0x9466 || addr == 0x9402 || addr == 0x9403 || addr == 0x9441 || addr == 0x9442 || addr == 0x9446) {
+        return 0xFFFF;
+    } else if (addr == 0x9400 || addr == 0x9404 || addr == 0x9415 || addr == 0x9426) {
+        return 0x0003;
+    } else if (addr == 0x9445) {
+        return 0x000F;
+    }
+    return 0;
+}
+
 bool cb_9400(uint16_t val, uint16_t oldVal) {
     uint8_t channel = BITS(val, 15, 12);
     uint8_t map_level = BITS(val, 11, 8);
@@ -219,11 +231,9 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
     if (action == 0) {
         return true;
     }
-
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
-
     sys_msa.internal_write_bitx(0x9415, 1, 0, 2); // cmd in progress
     if (sys_ddm.is_canopus()) {
         ec::dsp::canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t _buf, *rsp;
@@ -247,7 +257,6 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write_bitx(0x9415, 1, 0, 1); // cmd successfully
     sys_msa.internal_write_bitx(0x9415, 3, 2, 0); // clear action
     return true;
-
 err:
     sys_msa.internal_write_bitx(0x9415, 1, 0, 3); // cmd failed
     sys_msa.write_command_error(0x9415, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -264,11 +273,9 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
     if (action == 0) {
         return true;
     }
-
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
-
     sys_msa.internal_write_bitx(0x9426, 1, 0, 2); // cmd in progress
     if (sys_ddm.is_canopus()) {
         ec::dsp::canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t _buf, *rsp;
@@ -286,7 +293,6 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write_bitx(0x9426, 1, 0, 1); // cmd successfully
     sys_msa.internal_write_bitx(0x9426, 3, 2, 0); // clear action
     return true;
-
 err:
     sys_msa.internal_write_bitx(0x9426, 1, 0, 3); // cmd failed
     sys_msa.write_command_error(0x9426, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -422,7 +428,6 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
     sys_msa.internal_write_bitx(0x9445, 3, 0, 1); // cmd successfully
     sys_msa.internal_write_bitx(0x9445, 7, 4, 0); // clear action
     return true;
-
 err:
     sys_msa.internal_write_bitx(0x9445, 3, 0, 0xf); // cmd failed
     sys_msa.write_command_error(0x9445, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -669,6 +674,7 @@ bool cb_945E(uint16_t val, uint16_t oldVal) {
     return func_SetEthernetFec(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x945E, val, oldVal);
 }
 
+
 void init_945F() {
     uint16_t val_945F = 0;
     if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 1) { //2: 200Gbs 50GHz HP (1:200G 16QAMps)
@@ -701,13 +707,20 @@ bool cb_945F(uint16_t val, uint16_t oldVal) {
         val_900B |= 3;
     } else { //unsupported
         sys_msa.internal_write(0x945f, oldVal);
-        return false;
+        goto err;
     }
     if(U16ToU8(val_9462) < 2) {
         val_900B &= 0x0FFF;
         val_900B |= val_9462 << 12;
     }
-    app::msa::cb_900B(val_900B, oldval_900B);
+    if (!app::msa::cb_900B(val_900B, oldval_900B)) {
+        goto err;
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x945F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x945F, oldVal);
+    return false;
 }
 
 void init_9460_9461(){
@@ -734,7 +747,14 @@ bool cb_9460(uint16_t val, uint16_t oldVal) {
             val_9003 |= signal_type[i] << (4*i); 
         }
     }
-    app::msa::cb_9003(val_9003, oldval_9003);
+    if (!app::msa::cb_9003(val_9003, oldval_9003)) {
+        goto err;
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x9460, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9460, oldVal);
+    return false;
 
 }
 
@@ -754,7 +774,14 @@ bool cb_9461(uint16_t val, uint16_t oldVal) {
             val_9003 |= signal_type[i] << (4*i); 
         }
     }
-    app::msa::cb_9003(val_9003, oldval_9003);
+    if (!app::msa::cb_9003(val_9003, oldval_9003)) {
+        goto err;
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x9461, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9461, oldVal);
+    return false;
 }
 
 void init_9462() {
@@ -767,10 +794,106 @@ bool cb_9462(uint16_t val, uint16_t oldVal){
     if(U16ToU8(val) < 2) {
         val_900B &= 0x0FFF;
         val_900B |= val << 12;
+    } else {
+        goto err;
     }
-    app::msa::cb_900B(val_900B, oldval_900B);   
+    if (!app::msa::cb_900B(val_900B, oldval_900B)) {
+        goto err;
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x9462, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9462, oldVal);
+    return false;
 }
 
+
+#if 0
+bool cb_945F(uint16_t val, uint16_t oldVal) {
+    uint8_t dsp_mode;
+    if(!task_fsm.is_LowPwr() || val > 18) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        if (val == 2) {
+            dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS;
+        } else if (val == 6) {
+            dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK; // or HP?
+        } else if (val == 14) {
+            dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC;
+        } else if (val == 16) {
+            dsp_mode = ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd;
+        } else {
+            goto err; // unsupported
+        }
+        uint16_t old_val = sys_msa.internal_read(0x900B);
+        if (!app::msa::cb_900B(old_val & 0xff00 | dsp_mode, old_val)) {
+            goto err;
+        }
+    } 
+    return true;
+err:
+    sys_msa.write_command_error(0x945F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x945F, oldVal);
+    return false;
+}
+
+bool func_set_signal_type(bool is_for_AB, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    uint16_t old_val, new_val;
+    uint8_t signal_type_hi, signal_type_lo;
+    if(!task_fsm.is_LowPwr()) {
+        goto err;
+    }
+    signal_type_hi = val >> 8;  // A (C)
+    signal_type_lo = val & 0xff; // B (D)
+    if (signal_type_hi > 0xf || signal_type_lo > 0xf) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        old_val = sys_msa.internal_read(0x9003);
+        if (is_for_AB) {
+            new_val = old_val & 0xff00 | signal_type_lo << 4 | signal_type_hi; // DCBA
+        } else {
+            new_val = old_val & 0x00ff | signal_type_lo << 12 | signal_type_hi << 8; // DCBA
+        }
+        if (!app::msa::cb_9003(new_val, old_val)) {
+            goto err;
+        }
+    } 
+    return true;
+err:
+    sys_msa.write_command_error(reg, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(reg, oldVal);
+    return false;
+}
+
+bool cb_9460(uint16_t val, uint16_t oldVal) {
+    return func_set_signal_type(true, 0x9460, val, oldVal);
+}
+
+bool cb_9461(uint16_t val, uint16_t oldVal) {
+    return func_set_signal_type(false, 0x9461, val, oldVal);
+}
+
+bool cb_9462(uint16_t val, uint16_t oldVal) {
+    uint8_t dsp_mode;
+    if(!task_fsm.is_LowPwr() || val > 1) {
+        goto err;
+    }
+    if (sys_ddm.is_canopus()) {
+        uint16_t old_val = sys_msa.internal_read(0x900B);
+        if (!app::msa::cb_900B(old_val & 0x0fff | val << 12, old_val)) {
+            goto err;
+        }
+    } 
+    return true;
+err:
+    sys_msa.write_command_error(0x9462, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9462, oldVal);
+    return false;
+}
+
+#endif
 
 bool cb_9464(uint16_t val, uint16_t oldVal) {
     uint8_t is_host = BITS(val, 7, 4);
@@ -781,9 +904,17 @@ bool cb_9464(uint16_t val, uint16_t oldVal) {
     if (action == 0) {
         return true;
     } else if (action == 1) { // set
-        sys_odcc.set_BER_alarm_threshold(is_host, sys_msa.internal_read(0x9465));
+        if (is_host) {
+            sys_odcc.host_BER_alarm_threshold = sys_msa.internal_read(0x9465);
+        } else {
+            sys_odcc.line_BER_alarm_threshold = sys_msa.internal_read(0x9465);
+        }
+        dsp_canopus.SetBerThresholdToGpio(
+            THRESHOLD_BASE(sys_odcc.line_BER_alarm_threshold), THRESHOLD_EXP(sys_odcc.line_BER_alarm_threshold),
+            THRESHOLD_BASE(sys_odcc.host_BER_alarm_threshold), THRESHOLD_EXP(sys_odcc.host_BER_alarm_threshold),
+            GPIO_ID_LINE, GPIO_ID_HOST);
     } else if (action == 2) { // get
-        sys_msa.internal_write(0x9465, sys_odcc.get_BER_alarm_threshold(is_host));
+        sys_msa.internal_write(0x9465, is_host ? sys_odcc.host_BER_alarm_threshold : sys_odcc.line_BER_alarm_threshold);
     }
     return true;
 err:
@@ -793,26 +924,6 @@ err:
 }
 
 ODCC::ODCC() {
-    memset(BER_alarm_threshold, 0, sizeof(BER_alarm_threshold));
-}
-
-void ODCC::set_BER_alarm_threshold(uint8_t is_host, int16_t threshold) {
-    BER_alarm_threshold[is_host] = threshold;
-}
-
-int16_t ODCC::get_BER_alarm_threshold(uint8_t is_host) {
-    return BER_alarm_threshold[is_host];
-}
-
-float ODCC::half_precision_binary16_to_float(int16_t val) {
-    int8_t sign = val >> 15 ? -1 : 1;     // bit 15
-    uint16_t exponent = val >> 10 & 0x1f; // bit 14-10
-    uint16_t mantissa = val & 0x3ff;      // bit 9-0
-    return (float)(0.1f * mantissa * pow(2, (float)(sign * exponent)));
-}
-
-bool ODCC::has_BER_alarm(uint8_t is_host, float real_BER) {
-    return real_BER > half_precision_binary16_to_float(get_BER_alarm_threshold(is_host));
 }
 
 void ODCC::getAllAlarms() {
@@ -827,53 +938,30 @@ void ODCC::getOtnAlarms() {
     }
     if (sys_ddm.is_canopus()) {
         for (uint8_t direction = 0; direction < 2; direction++) {
-            ec::dsp::canopus::IPHI_GetOtnAlarms_rsp_t _buf[4], *rsp[4];
+            ec::dsp::canopus::IPHI_GetOtnAlarms_rsp_t _buf[5], *rsp[5];
             memset(rsp, 0, sizeof(rsp));
-            for (uint8_t frame = 0; frame < 4; frame++) {
-                if (U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]) == CANOPUS_IPHI_SIGNAL_TYPE_ST_DISABLE) {
-                    continue;
+            for (uint8_t frame = 0; frame < 5; frame++) {
+                if (0 != sys_ddm.otn_alm_frm_dir[frame][direction]) {
+                    rsp[frame] = dsp_canopus.GetOtnAlarms(frame, direction + 1, &_buf[frame]);
+                    utils::rtos::delay(DSP_DELAY_MS);
                 }
-                rsp[frame] = dsp_canopus.GetOtnAlarms(frame, direction + 1, (ec::dsp::canopus::IPHI_GetOtnAlarms_rsp_t *)&_buf[frame]);
-                utils::rtos::delay(DSP_DELAY_MS);
             }
             // TODO: dPRE-FEC-HIGH, dSF
-            sys_msa.internal_write_bit(0x9467 + direction, 2, ((rsp[0] && rsp[0]->otu_dlol) || (rsp[1] && rsp[1]->otu_dlol) || (rsp[2] && rsp[2]->otu_dlol) || (rsp[3] && rsp[3]->otu_dlol)) ? 1 : 0);
-            sys_msa.internal_write_bit(0x9467 + direction, 1, ((rsp[0] && rsp[0]->otu_dlof) || (rsp[1] && rsp[1]->otu_dlof) || (rsp[2] && rsp[2]->otu_dlof) || (rsp[3] && rsp[3]->otu_dlof)) ? 1 : 0);
-            sys_msa.internal_write_bit(0x9467 + direction, 0, ((rsp[0] && rsp[0]->otu_dlom) || (rsp[1] && rsp[1]->otu_dlom) || (rsp[2] && rsp[2]->otu_dlom) || (rsp[3] && rsp[3]->otu_dlom)) ? 1 : 0);
-        }
+            sys_msa.internal_write_bit(0x9467 + direction, 2, ((rsp[0] && rsp[0]->otu_dlol) || (rsp[1] && rsp[1]->otu_dlol) || (rsp[2] && rsp[2]->otu_dlol) || (rsp[3] && rsp[3]->otu_dlol) || (rsp[4] && rsp[4]->otu_dlol)) ? 1 : 0);
+            sys_msa.internal_write_bit(0x9467 + direction, 1, ((rsp[0] && rsp[0]->otu_dlof) || (rsp[1] && rsp[1]->otu_dlof) || (rsp[2] && rsp[2]->otu_dlof) || (rsp[3] && rsp[3]->otu_dlof) || (rsp[4] && rsp[4]->otu_dlof)) ? 1 : 0);
+            sys_msa.internal_write_bit(0x9467 + direction, 0, ((rsp[0] && rsp[0]->otu_dlom) || (rsp[1] && rsp[1]->otu_dlom) || (rsp[2] && rsp[2]->otu_dlom) || (rsp[3] && rsp[3]->otu_dlom) || (rsp[4] && rsp[4]->otu_dlom)) ? 1 : 0);
 
-        // add Flexo alarms at 0x9468 for GetFlexOAlarms just report egress alarm
-        ec::dsp::canopus::IPHI_GetFlexOAlarms_rsp_t _buf[4], *rsp[4];
-        memset(rsp, 0, sizeof(rsp));
-        for (uint8_t frame = 0; frame < 4; frame++) {
-            if (U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]) != CANOPUS_IPHI_SIGNAL_TYPE_ST_FLEXO) {
-                continue;
+            ec::dsp::canopus::IPHI_GetFlexOAlarms_rsp_t _buf1[5], *rsp1[5];
+            memset(rsp1, 0, sizeof(rsp1));
+            for (uint8_t frame = 0; frame < 5; frame++) {
+                if (0 != sys_ddm.flexo_alm_frm_dir[frame][direction]) {
+                    rsp1[frame] = dsp_canopus.GetFlexOAlarms(frame, &_buf1[frame]);
+                    utils::rtos::delay(DSP_DELAY_MS);
+                }
             }
-            rsp[frame] = dsp_canopus.GetFlexOAlarms(frame, (ec::dsp::canopus::IPHI_GetFlexOAlarms_rsp_t *)&_buf[frame]);
-            utils::rtos::delay(DSP_DELAY_MS);
-        }
-        sys_msa.internal_write_bit(0x9468, 15, ((rsp[0] && rsp[0]->flexo_dlol) || (rsp[1] && rsp[1]->flexo_dlol) || (rsp[2] && rsp[2]->flexo_dlol) || (rsp[3] && rsp[3]->flexo_dlol)) ? 1 : 0);
-        sys_msa.internal_write_bit(0x9468, 14, ((rsp[0] && rsp[0]->flexo_dloflom) || (rsp[1] && rsp[1]->flexo_dloflom) || (rsp[2] && rsp[2]->flexo_dloflom) || (rsp[3] && rsp[3]->flexo_dloflom)) ? 1 : 0);
-        sys_msa.internal_write_bit(0x9468, 13, ((rsp[0] && rsp[0]->flexo_dlom) || (rsp[1] && rsp[1]->flexo_dlom) || (rsp[2] && rsp[2]->flexo_dlom) || (rsp[3] && rsp[3]->flexo_dlom)) ? 1 : 0);
-    }
-}
-
-void ODCC::getOtnOhpAlarmsWrapper(uint8_t frame) {
-    ec::dsp::canopus::IPHI_GetOtnOhpAlarms_rsp_t _buf, *rsp;
-    uint8_t map_levels[2] = {CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_HOST, CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_LINE};
-    for (uint8_t i = 0; i < 2; i++) {
-        uint16_t start_addr = 0x9469 + i * 5 * 5 + frame * 5;                                                           // 0x9469-0x9481:HOST, 0x9482-0x949A:LINE
-        rsp = dsp_canopus.GetOtnOhpAlarms(frame, map_levels[i], (ec::dsp::canopus::IPHI_GetOtnOhpAlarms_rsp_t *)&_buf); // Host Mapping
-        if (rsp != NULL) {
-            sys_msa.internal_write(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
-            sys_msa.internal_write(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
-            sys_msa.internal_write(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
-            sys_msa.internal_write(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
-            sys_msa.internal_write_bitx(start_addr + 4, 15, 8, rsp->dlck_bus);
-            sys_msa.internal_write_bit(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
-            sys_msa.internal_write_bit(start_addr + 4, 1, rsp->dplm ? 1 : 0);
-            sys_msa.internal_write_bit(start_addr + 4, 0, rsp->dcsf ? 1 : 0);
-            utils::rtos::delay(DSP_DELAY_MS);
+            sys_msa.internal_write_bit(0x9467 + direction, 15, ((rsp1[0] && rsp1[0]->flexo_dlol) || (rsp1[1] && rsp1[1]->flexo_dlol) || (rsp1[2] && rsp1[2]->flexo_dlol) || (rsp1[3] && rsp1[3]->flexo_dlol) || (rsp1[4] && rsp1[4]->flexo_dlol)) ? 1 : 0);
+            sys_msa.internal_write_bit(0x9467 + direction, 14, ((rsp1[0] && rsp1[0]->flexo_dloflom) || (rsp1[1] && rsp1[1]->flexo_dloflom) || (rsp1[2] && rsp1[2]->flexo_dloflom) || (rsp1[3] && rsp1[3]->flexo_dloflom) || (rsp1[4] && rsp1[4]->flexo_dloflom)) ? 1 : 0);
+            sys_msa.internal_write_bit(0x9467 + direction, 13, ((rsp1[0] && rsp1[0]->flexo_dlom) || (rsp1[1] && rsp1[1]->flexo_dlom) || (rsp1[2] && rsp1[2]->flexo_dlom) || (rsp1[3] && rsp1[3]->flexo_dlom) || (rsp1[4] && rsp1[4]->flexo_dlom)) ? 1 : 0);
         }
     }
 }
@@ -883,33 +971,28 @@ void ODCC::getOtnOhpAlarms() {
         return;
     }
     if (sys_ddm.is_canopus()) {
-        if (signal_is_400GE()) {
-            getOtnOhpAlarmsWrapper(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE);
-        } else {
-            for (uint8_t frame = 0; frame < 4; frame++) {
-                if (U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]) == CANOPUS_IPHI_SIGNAL_TYPE_ST_DISABLE) {
-                    continue;
+        ec::dsp::canopus::IPHI_GetOtnOhpAlarms_rsp_t _buf, *rsp;
+        uint8_t map_levels[2] = {CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_HOST, CANOPUS_IPHI_OH_MAP_LEVEL_FRAMER_OH_SEL_LINE};
+        for (uint8_t i = 0; i < 2; i++) {
+            uint8_t map_level = map_levels[i];
+            for (uint8_t frame = 0; frame < 5; frame++) {
+                if (0 != sys_ddm.otn_ohp_alm_frm_map[frame][map_level]) {
+                    rsp = dsp_canopus.GetOtnOhpAlarms(frame, map_level, &_buf);
+                    if (rsp != NULL) {
+                        uint16_t start_addr = 0x9469 + i * 5 * 5 + frame * 5; // 0x9469-0x9481:HOST, 0x9482-0x949A:LINE
+                        sys_msa.internal_write(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
+                        sys_msa.internal_write(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
+                        sys_msa.internal_write(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
+                        sys_msa.internal_write(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
+                        sys_msa.internal_write_bitx(start_addr + 4, 15, 8, rsp->dlck_bus);
+                        sys_msa.internal_write_bit(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 4, 1, rsp->dplm ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 4, 0, rsp->dcsf ? 1 : 0);
+                    }
+                    utils::rtos::delay(DSP_DELAY_MS);
                 }
-                getOtnOhpAlarmsWrapper(frame);
             }
         }
-    }
-}
-
-void ODCC::getEthernetAlarmsWrapper(uint8_t frame, uint8_t direction) {
-    ec::dsp::canopus::IPHI_GetEthernetAlarms_rsp_t _buf, *rsp;
-    uint16_t start_addr = 0x949B + direction * 5 * 6 + frame * 6; // 0x949B:ingress, 0x94b9:egress
-    rsp = dsp_canopus.GetEthernetAlarms(frame, direction + 1, (ec::dsp::canopus::IPHI_GetEthernetAlarms_rsp_t *)&_buf);
-    if (rsp != NULL) {
-        sys_msa.internal_write_bit(start_addr + 0, 4, rsp->pcs_align_status_n ? 1 : 0);
-        sys_msa.internal_write_bit(start_addr + 0, 3, rsp->pcs_lf_detected ? 1 : 0);
-        sys_msa.internal_write_bit(start_addr + 0, 2, rsp->pcs_rf_detected ? 1 : 0);
-        sys_msa.internal_write_bit(start_addr + 0, 1, rsp->pcs_hi_ber ? 1 : 0);
-        sys_msa.internal_write_bit(start_addr + 0, 0, rsp->pcs_hi_ser ? 1 : 0);
-        sys_msa.internal_write(start_addr + 1, rsp->pcs257_am_lock_n);
-        sys_msa.internal_write_uint32(start_addr + 2, rsp->pcs66_block_lock_n, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint32(start_addr + 4, rsp->pcs66_am_lock_n, pdBIG_ENDIAN);
-        utils::rtos::delay(DSP_DELAY_MS);
     }
 }
 
@@ -918,15 +1001,23 @@ void ODCC::getEthernetAlarms() {
         return;
     }
     if (sys_ddm.is_canopus()) {
+        ec::dsp::canopus::IPHI_GetEthernetAlarms_rsp_t _buf, *rsp;
         for (uint8_t direction = 0; direction < 2; direction++) {
-            if (signal_is_400GE()) {
-                getEthernetAlarmsWrapper(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, direction);
-            } else {
-                for (uint8_t frame = 0; frame < 4; frame++) {
-                    if (!signal_is_eth(U16ToU8(sys_ddm.ddm_other_inram.signal_type[frame]))) {
-                        continue;
+            for (uint8_t frame = 0; frame < 5; frame++) {
+                if (0 != sys_ddm.eth_alm_frm_dir[frame][direction]) {
+                    rsp = dsp_canopus.GetEthernetAlarms(frame, direction + 1, &_buf);
+                    if (rsp != NULL) {
+                        uint16_t start_addr = 0x949B + direction * 5 * 6 + frame * 6; // 0x949B:ingress, 0x94b9:egress
+                        sys_msa.internal_write_bit(start_addr + 0, 4, rsp->pcs_align_status_n ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 0, 3, rsp->pcs_lf_detected ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 0, 2, rsp->pcs_rf_detected ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 0, 1, rsp->pcs_hi_ber ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 0, 0, rsp->pcs_hi_ser ? 1 : 0);
+                        sys_msa.internal_write(start_addr + 1, rsp->pcs257_am_lock_n);
+                        sys_msa.internal_write_uint32(start_addr + 2, rsp->pcs66_block_lock_n, pdBIG_ENDIAN);
+                        sys_msa.internal_write_uint32(start_addr + 4, rsp->pcs66_am_lock_n, pdBIG_ENDIAN);
                     }
-                    getEthernetAlarmsWrapper(frame, direction);
+                    utils::rtos::delay(DSP_DELAY_MS);
                 }
             }
         }
@@ -935,20 +1026,17 @@ void ODCC::getEthernetAlarms() {
 
 //update time in flash
 void ODCC::update_module_operation_time() {
-
     uint16_t operation_days;
     s25fl064.read(bd::flash::S25FL064::MODULE_STATUS_BASEADDR + bd::flash::S25FL064::MODULE_OPERATION_TIME, (uint8_t *)&operation_days, 2);
     if (operation_days == 0xffff) {
         operation_days = 0;
     }
     operation_days++;
-
     s25fl064.sector_flags_write(bd::flash::S25FL064::MODULE_OPERATION_TIME,
                                 (uint8_t *)&operation_days,
                                 2,
                                 bd::flash::S25FL064::MODULE_STATUS_BASEADDR,
                                 bd::flash::S25FL064::STA_BUF_NUM);
-
 }
 
 //refresh register by reading flash
@@ -959,7 +1047,6 @@ void ODCC::refresh_module_operation_time() {
         operation_days = 0;
     }
     sys_msa.internal_write(0x951D, operation_days);
-
 }
 
 void ODCC::GetEthernetCounters() {

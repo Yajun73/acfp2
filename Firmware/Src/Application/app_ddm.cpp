@@ -83,6 +83,7 @@ DSP Junction Avg Temperature: 0xb5e0
 #include "app_odcc.h"
 #include "app_debug.h"
 #include "app_msa.h"
+#include "app_odcc.h"
 #include "app_dip.h"
 #include "app_pm.h"
 #include "app_polling.h"

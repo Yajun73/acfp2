@@ -14,7 +14,7 @@ sys.path.append('..')
 
 from chameleon.upgrade import Upgrade
 from chameleon.crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE, CRC32_file, CRC32_old, DEFAULT_CRC32_INIT_VALUE_OLD
-from chameleon.common import dumpHex
+from chameleon.common import dumpDict,dumpHex
 from chameleon.log import Log
 from chameleon.itla import ITLA
 from chameleon.ltc import LTC
@@ -29,14 +29,15 @@ from chameleon.canopus_api import CanopusApi
 from chameleon.canopus import Canopus
 from chameleon.broker import Broker
 from chameleon.flash import Flash
-from chameleon.config import Config
+# from chameleon.config import Config
+# from chameleon.configurationOld import ConfigurationOld
 from chameleon.configuration import Configuration
+# from chameleon.configuration_new import ConfigurationNew
 from chameleon.nvr import NVR
 from chameleon.imc import IMC
 from chameleon.version import Version
 from chameleon.canopus_enum import *
-from chameleon.star import FcrDu, AdcDu       
-
+# from chameleon.star import FcrDu, AdcDu       
 # from pyinst import *
 # import pyvisa as visa
 
@@ -516,45 +517,45 @@ class cfpTest(unittest.TestCase):
         obj.get_data_from_file(filename)
         obj.show()
 
-    # def est_export_config(self):
-    #     from chameleon.common import downloadConfigFile
-    #     filename = "../tmp/tmp-{}.xlsx".format(time.strftime("%Y%m%d%H%M%S"))
-    #     cfg.exportAll(filename)
-    #
-    #     cfg.loadAll()
-    #     i = 1
-    #     for title in cfg.config:
-    #         for key in cfg.config[title]:
-    #             cfg.config[title][key] = i & 0x7f
-    #             if (key == 'txPowerTargetDefaultVoa'):
-    #                 cfg.config[title][key] = 2.345
-    #             i += 1
-    #     cfg.config['Common']['dsp_mode'] = 2
-    #     cfg.saveAll()
-    #
-    #     cfg.exportAll('../tmp/test.xlsx')
-    #     downloadConfigFile(flash, '../tmp/test.xlsx')
-    #     power_cycle(1)
-    #
-    #     cfg.loadAll()
-    #     i = 1
-    #     for title in cfg.config:
-    #         print('---' + title + '---')
-    #         for key in cfg.config[title]:
-    #             # print(key, cfg.config[title][key])
-    #             if (key == 'crc32_common' or key == 'crc32_other' or key == 'dsp_mode'):
-    #                 pass
-    #             else:
-    #                 if (key == 'txPowerTargetDefaultVoa'):
-    #                     self.assertEqual(cfg.config[title][key], 2.345)
-    #                 else:
-    #                     self.assertEqual(cfg.config[title][key], i & 0x7f)
-    #             i += 1
-    #
-    #     downloadConfigFile(flash, filename)
-    #     power_cycle(1)
-    #
-    #     return
+    def est_export_config(self):
+        from chameleon.common import downloadConfigFile
+        filename = "../tmp/tmp-{}.xlsx".format(time.strftime("%Y%m%d%H%M%S"))
+        cfg.exportAll(filename)
+
+        cfg.loadAll()
+        i = 1
+        for title in cfg.config:
+            for key in cfg.config[title]:
+                cfg.config[title][key] = i & 0x7f
+                if (key == 'txPowerTargetDefaultVoa'):
+                    cfg.config[title][key] = 2.345
+                i += 1
+        cfg.config['Common']['dsp_mode'] = 2
+        cfg.saveAll()
+
+        cfg.exportAll('../tmp/test.xlsx')
+        downloadConfigFile(flash, '../tmp/test.xlsx')
+        power_cycle(1)
+
+        cfg.loadAll()
+        i = 1
+        for title in cfg.config:
+            print('---' + title + '---')
+            for key in cfg.config[title]:
+                # print(key, cfg.config[title][key])
+                if (key == 'crc32_common' or key == 'crc32_other' or key == 'dsp_mode'):
+                    pass
+                else:
+                    if (key == 'txPowerTargetDefaultVoa'):
+                        self.assertEqual(cfg.config[title][key], 2.345)
+                    else:
+                        self.assertEqual(cfg.config[title][key], i & 0x7f)
+                i += 1
+
+        downloadConfigFile(flash, filename)
+        power_cycle(1)
+
+        return
 
     def est_export_config_temp(self):
         filename = "t-{}.xlsx".format(time.strftime("%Y%m%d%H%M%S"))
@@ -771,12 +772,11 @@ class cfpTest(unittest.TestCase):
         upgrade_epoch = time.time()
         upgrade = Upgrade(b)
         status = upgrade.start()
-        # self.assertEqual(status, True)
-        self.assertEqual(status, 'Success!')
+        self.assertEqual(status, True)   
         print('start Success')
             
         status = upgrade.download(filename)    
-        self.assertEqual(status, 'Success!')
+        self.assertEqual(status, 'Success!')   
         print('download Success!')
         
         status = upgrade.complete()
@@ -802,23 +802,252 @@ class cfpTest(unittest.TestCase):
         print('Upgrade done, time: {:.3f} s'.format(time.time() - upgrade_epoch))
 
     def est_upgrade(self):
+        import random
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        check_module_ready()
+        filenames = [
+            '../../Release/1020e26/MERGE_1020e26_o_dsp.bin',
+            '../../Release/1020e20/MERGE_1020e20_o_dsp.bin',
+            '../../Release/3020e26/MERGE_3020e26_o_dsp.bin',
+            '../../Release/1020e26/MERGE_1020e26_o_dsp.bin',
+            # '../../Release/1020e25/MERGE_1020e25_o_dsp.bin',
+            # '../../Release/20d33/MERGE_20d33_w_dsp_18_2_0.bin',
+            # '../../Release/2fd33/MERGE_2fd33_w_dsp_18_2_0.bin',
+            # '../../Release/1020ef0/MERGE_1020ef0_w_dsp_17_4_1.bin',
+            #'../../Release/MERGE_DSP_0_14_9_0.bin',
+            #'../../Release/1020ef1/MERGE_1020ef1_o_dsp.bin',
+            # '../../Release/MERGE-cfg-A1020600033.bin',
+        ]
+        for i in range(50000000):
+            print("i=", i)
+            for filename in filenames:
+                print(filename)
+                
+                seconds = random.randint(0, 40)
+                print('wait seconds=', seconds)
+                if seconds > 20:
+                    b.MOD_LOPWR = 1
+                    time.sleep(1)
+                    b.MOD_LOPWR = 0
+
+                # seconds = random.randint(0, 40)
+                # print('wait seconds=', seconds)
+                # time.sleep(seconds) 
+                self.upgrade_fw(filename, True)
+                # self.upgrade_fw(filename, False)
+                check_module_ready()
+                self.assertNotEqual(b.wait_register(0x9007, 0xff, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+                self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)                
+                    
+    def est_itla_status(self):
+        # psen = DPin(b, 'PS_EN')
+        # psen.state = 1
+        # time.sleep(1)
+        # itla.dis_n = 0
+        # time.sleep(1)
+        # itla.dis_n = 1
+        # itla.write(0x32, 0x08) # enable
+        # time.sleep(1)
+        # print('device_type=', itla.device_type)
+        # print('SN=', itla.SN)
+        # print('release=', itla.release)
+        b.MOD_LOPWR = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready         
+        print('0x20=', hex(itla.read_func(0x20))) # 0x542080b0
+        print('0x21=', hex(itla.read_func(0x21))) # 0x142180b5
+        print('0x32=', hex(itla.read_func(0x32))) # 0xd4320008
+        itla.write(0x20, 0xff) # clear fatal latch
+        itla.write(0x21, 0xff) # clear warning latch
+
+    def est_itla_xe(self):
+        psen = DPin(b, 'PS_EN')
+        psen.state = 1
+        time.sleep(1)
+        itla.dis_n = 0
+        time.sleep(1)
+        itla.dis_n = 1
+        itla.write(0x32, 0x08) # enable
+        time.sleep(1)
+
+        b.enter_vendor_password()
+        print('device_type=', itla.device_type)
+        print('SN=', itla.SN)
+        print('release=', itla.release)
+        b.disable_polling(True)
+        time.sleep(3)
+
+        # for cmd in [0x0, 0x20, 0x30, 0x65, 0x62, 0x31, 0x32, 0x34, 0x66, 0x62, 0x35, 0x36, 0x67, 0x40, 0x41, 0x68, 0x42, 0x43, 0x57, 0xb, 0x58, 0x61, 0x4f]:         
+        #     print(hex(cmd), hex(itla.read(cmd)))
+        #     time.sleep(1)
+        # sys.exit(0)
+
+        for cmd in range(0, 0x80):         
+            if cmd == 0xc:
+                continue
+            if cmd in range(0x16, 0x20):
+                continue
+            if cmd in range(0x2b, 0x30):
+                continue
+            if cmd in range(0x37, 0x40):
+                continue
+            if cmd in range(0x44, 0x4f):
+                continue
+            if cmd in range(0x6c, 0x80):
+                continue
+            result = itla.read(cmd)
+            print(hex(cmd), hex(result))
+            if result == 0xdead:
+                print('reason=', hex(itla.read(0x0)))
+            time.sleep(1)
+        # psen.state = 0
+
+    def guangpeng_upgrade_fw(self, filename, need_commit = True):
+        upgrade_epoch = time.time()
+        upgrade = Upgrade(b)
+
+        b.mdio_write_nowait(0xb04d, 0x5000)             
+        time.sleep(1)
+
+        b.mdio_write_nowait(0xb04d, 0x0000)     
+        time.sleep(1)        
+
+        b.mdio_write_nowait(0xb04d, 0x1000)     # start
+        time.sleep(15)        
+
+        # elapse = b.wait_register_bits(0xb051, 15, 14, Upgrade.UPGRADE_COMMAND_STATUS_COMPLETED, 120, 1) 
+        # if elapse == Broker.WAIT_REGISTER_TIMEOUT:
+        #     print('start err')
+        #     sys.exit(0)
+
+        status = upgrade.download(filename)    
+        self.assertEqual(status, 'Success!')   
+        print('download Success!')
+        
+        val = b.mdio_read(0xb04d)
+        b.mdio_write_nowait(0xb04d, 0x2000 | (val & 0xFFF))     # compelete
+        time.sleep(15)
+        elapse = b.wait_register_bits(0xb051, 15, 14, Upgrade.UPGRADE_COMMAND_STATUS_COMPLETED, 120, 1) 
+        if elapse == Broker.WAIT_REGISTER_TIMEOUT:
+            print('compelete err')
+            # sys.exit(0)
+        else:
+            print('compelete Success!')
+
+        if (b.mdio_read(0xB051) >> 12) & 1: 
+            print("RUN A\n")
+            val = b.mdio_read(0xb04d)
+            b.mdio_write_nowait(0xb04d, 0x3000 | (val & 0xFFF))     # run A
+            commitstate = 1
+        else:
+            print("RUN B\n")
+            val = b.mdio_read(0xb04d)
+            b.mdio_write_nowait(0xb04d, 0x4000 | (val & 0xFFF))     # run B
+            commitstate = 2
+        time.sleep(30)
+
+        # for timesleep in range(300):
+        #     data_b016 = b.mdio_read(0xb016)
+        #     print("Value of B016:%x\n", data_b016);
+        #     if (((data_b016) == 0x2)):
+        #         if (commitstate == 1):
+        #             print("commit A\n");
+        #             val = b.mdio_read(0xb04d)
+        #             b.mdio_write_nowait(0xb04d, 0x8000 | (val & 0xFFF))  # commit A
+        #             return 0
+        #         else:
+        #             print("commit B\n");
+        #             val = b.mdio_read(0xb04d)
+        #             b.mdio_write_nowait(0xb04d, 0x9000 | (val & 0xFFF)) # commit B
+        #             return 0
+                        
+        #     time.sleep(5)                        
+        # print('Upgrade done, time: {:.3f} s'.format(time.time() - upgrade_epoch))
+
+    def est_guangpeng_upgrade(self):
         # b.MOD_LOPWR = 0
         # b.TX_DIS = 0
         # check_module_ready()
         filenames = [
-            # '../../Release/20d2a/chameleon-merged-fw-20d2a.bin',
-            # '../../Release/20d2a/chameleon-merged-fw-20d2a.bin',
-            '../../Release/1020d22/MERGE_1020d22_o_dsp.bin',
-            #'../../Release/2fd33/MERGE_2fd33_o_dsp.bin',
-            # '../../Release/20d33/MERGE_20d33_w_dsp_18_2_0.bin',
-            # '../../Release/2fd33/MERGE_2fd33_w_dsp_18_2_0.bin',
+            # '../../Release/20d45-normal/MERGE_20d45_o_dsp.bin',
+            '../../Release/1020d2c/MERGE_1020d2c_o_dsp.bin',
         ]
-        for i in range(0, 1):
+        for i in range(1):
             print("i=", i)
             for filename in filenames:
                 print(filename)
-                self.upgrade_fw(filename, True)
+                self.guangpeng_upgrade_fw(filename, True)
                 # self.upgrade_fw(filename, False)
+
+    def est_upgrade_cfg(self):
+        flash.erase_cfg_sheets()
+        # filename = '../../Release/MERGE-cfg-A1020600033.bin'
+        filename = '../../Release/MERGE-8modes-cfg-A1020600033.bin'
+        with open(filename, 'rb') as f:
+            data = f.read()
+            self.upgrade_fw(filename, False)
+            cfg_info = data[256 : 2 * 256]
+            cfg_data = data[2 * 256:]
+            # dumpHex(cfg_info)
+            sheets_count = struct.unpack('<H', cfg_info[6:8])[0]
+            sum_block = 0
+            for i in range(sheets_count):
+                base_addr = 8 + i * 8
+                flash_start_addr = struct.unpack('<I', cfg_info[base_addr : base_addr + 4])[0]
+                len = struct.unpack('<H', cfg_info[base_addr + 4 : base_addr + 6])[0]
+                crc16 = struct.unpack('<H', cfg_info[base_addr + 6 : base_addr + 8])[0]
+                print(hex(flash_start_addr), len, hex(crc16))
+                
+                if len % 256:
+                    print('invalid len', len)
+                    sys.exit(0)
+
+                blocks = len // 256
+                for j in range(blocks):
+                    str_in_file = data[(2 + sum_block + j) * 256 : (2 + sum_block + j + 1) * 256]
+                    str_in_flash = flash.rb(flash_start_addr + j * 256, 256)
+                    print('from file', 2 + sum_block + j, 'from flash=', hex(flash_start_addr + j * 256))
+                    if str_in_file != str_in_flash:
+                        print('mismatch!')
+                        dumpHex(str_in_file)
+                        dumpHex(str_in_flash)
+                        sys.exit(0)
+                    else:
+                        print('match!', 2 + sum_block + j)
+                        dumpHex(str_in_file)
+                        dumpHex(str_in_flash)
+
+                sum_block = sum_block + blocks
+        print('test OK')
+                
+    def est_itla_fine_tune(self):
+        self.assertEqual(b.mdio_read(0xb430), 0)      
+        self.assertEqual(b.mdio_read(0xB00D), 0)
+        print('frequency=', ddm.itla_frequency_mhz)
+
+        b.mdio_write(0xb430, 1000)
+        b.wait_register_bit(0xb050, 15, 1, 60, 0)    
+        self.assertEqual(b.mdio_read(0xb430), 1000)
+        self.assertEqual(b.mdio_read(0xB00D), 0)
+        print('frequency=', ddm.itla_frequency_mhz)
+
+        b.mdio_write(0xb430, 5000)
+        b.wait_register_bit(0xb050, 15, 1, 60, 0)    
+        self.assertEqual(b.mdio_read(0xb430), 5000)
+        self.assertEqual(b.mdio_read(0xB00D), 0)
+        print('frequency=', ddm.itla_frequency_mhz)
+
+        b.mdio_write(0xb430, 6000)
+        b.wait_register_bit(0xb050, 15, 1, 60, 0)    
+        self.assertNotEqual(b.mdio_read(0xb430), 6000)
+        self.assertEqual(b.mdio_read(0xB00D), 6000)
+        print('frequency=', ddm.itla_frequency_mhz)
+
+        b.mdio_write(0xb430, 8000)
+        b.wait_register_bit(0xb050, 15, 1, 60, 0)    
+        self.assertNotEqual(b.mdio_read(0xb430), 8000)
+        self.assertEqual(b.mdio_read(0xB00D), 8000)
+        print('frequency=', ddm.itla_frequency_mhz)
 
     def upgrade_activate(self):
         upgrade_epoch = time.time()
@@ -834,7 +1063,7 @@ class cfpTest(unittest.TestCase):
         print('run_image Success!', run_image)
         
         import random
-        seconds = random.randint(0, 80)
+        seconds = random.randint(0, 10)
         print('seconds=', seconds)
         time.sleep(seconds) 
 
@@ -848,12 +1077,20 @@ class cfpTest(unittest.TestCase):
         for i in range(0, 1000000):
             print("i=", i)
             self.upgrade_activate()
-            # try:      
-            #     print("i=", i)
-            #     self.upgrade_activate()
-            # except:
-            #     print('failed!')
+            check_module_ready()
 
+    def est_event_log(self):
+        for i in range(200):
+            b.pin_set('MRST', 0)
+            time.sleep(1)
+            b.pin_set('MRST',1)
+
+            check_module_ready()
+            time.sleep(2)
+            b.mdio_write(0xb000, 0x8765)
+            b.mdio_write(0xb001, 0x4321)
+            b.mdio_write_bit(0x900a,3,1)
+            time.sleep(10)
 
     def est_move_nvr_common_sheet(self):
         data = []
@@ -946,7 +1183,7 @@ class cfpTest(unittest.TestCase):
                 regv = itla.read(ITLA.CMD_WIP) & 0xffff
             print('elapse time', time.time() - start)
 
-    def test_switch_image_wave(self):
+    def est_switch_image_wave_old(self):
         # b.MOD_LOPWR = 1
         # time.sleep(1)
         # b.enter_vendor_password()
@@ -993,6 +1230,249 @@ class cfpTest(unittest.TestCase):
             self.assertNotEqual(b.wait_register_bits(0x9008, 5, 3, 0b111, 45, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait 9008
             self.assertNotEqual(b.mdio_read(0xb00c), 0xb400)
             self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to DSP locked
+
+    def func_switch_waves(self, cycles):
+        result = []
+        max_channel = itla.channels_count
+        for cycle in range(cycles):
+            print('cycle=', cycle)
+            if cycle % 2 == 0:                
+                channel = 0xA000 + random.randint(max_channel - 20, max_channel)     
+            else:
+                channel = 0xA000 + random.randint(1, 20)  
+            b.mdio_write(0xb400, channel)
+            print('set channel=', hex(channel))     
+            time.sleep(1)       
+            elapsed_time = b.wait_register_bits(0x9008, 5, 3, 0b111, 45, 1)
+            self.assertNotEqual(elapsed_time, Broker.WAIT_REGISTER_TIMEOUT) # wait 9008
+            self.assertNotEqual(b.mdio_read(0xb00c), 0xb400)
+            # self.assertNotEqual(b.wait_register(0x9007, 0xff, 60, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to DSP locked
+            result.append(elapsed_time)
+        print(result, max(result), min(result), sum(result) / len(result))            
+
+    def est_3884_hang(self):
+        for n in range(30000000):
+            print('n=', n)
+            # b.mdio_write_bit(0xb010, 8, 1) 
+            power_cycle(1)
+            time.sleep(1)          
+            b.MOD_LOPWR = 0
+            b.TX_DIS = 0
+            self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+            self.assertNotEqual(b.wait_register_bits(0x9008, 5, 3, 0b111, 10, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait 9008
+            self.assertNotEqual(b.wait_register(0x9007, 0xff, 80, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+            # self.func_switch_waves(10)
+
+    def est_3884_hang_half(self):
+        for n in range(30000000):
+            print('n=', n)
+            # b.mdio_write_bit(0xb010, 8, 1) 
+            power_cycle(1)
+            time.sleep(1)          
+            b.MOD_LOPWR = 0
+            b.TX_DIS = 0
+            # self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+            # self.assertNotEqual(b.wait_register(0x927f, 185, 30, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+            # self.assertNotEqual(b.wait_register_bits(0x9008, 5, 3, 0b111, 10, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait 9008
+            # self.func_switch_waves(10)
+
+            i = 0
+            while b.mdio_read(0x927f) != 185:
+                print(i, '...')
+                i = i + 1
+                print('position=', b.mdio_read(0x927f))
+                # print('0xBD44=', hex(b.mdio_read(0xBD44)))
+                # print('0xBD45=', hex(b.mdio_read(0xBD45)))
+                print('0xBD46=', hex(b.mdio_read(0xBD46)))
+                print('0xBD47=', hex(b.mdio_read(0xBD47)))
+                print('0xBD48=', hex(b.mdio_read(0xBD48)))
+                print('0xBD49=', hex(b.mdio_read(0xBD49)))
+                print('0xBD4A=', hex(b.mdio_read(0xBD4A))) # 3884 write_byte
+                print('0xBD4B=', hex(b.mdio_read(0xBD4B))) # 3883 write_word
+                if b.mdio_read(0xBD49) == 0xDEAD or b.mdio_read(0xBD4A) == 0xDEAD or b.mdio_read(0xBD4B) == 0xDEAD:
+                    print('error!')
+                    sys.exit(0)
+                time.sleep(1)
+
+    def est_glb_alarm_n(self):
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        disable_all_enable_registers()
+        b.mdio_write(0xb029, 0x8000) # set bit15 = 1
+        read_clear_all_latch_registers()
+        b.MOD_LOPWR = 1
+
+    def test_odcc_ber_alarm(self):
+        ber_thd_alrm = DPin(b, 'BER_THD_ALRM')
+        b.MOD_RSTn = 0 
+        time.sleep(1)
+        b.MOD_RSTn = 1
+        for i in range(180):
+            print([i, b.h(0xb016), ber_thd_alrm.state]) # b.pin_get('TRACE_BER_OUT')
+            time.sleep(1)
+
+    def est_switch_image_wave(self):
+        # b.MOD_LOPWR = 1
+        # time.sleep(1)
+        # b.enter_vendor_password()
+        # b.mdio_write_bit(0x9063, 0, 1)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        result = []
+        max_channel = itla.channels_count
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        b.mdio_write(0x9f02, 0x70E0)
+        b.mdio_write(0xB011,0)
+        b.mdio_write(0xB012, 0x7000)        
+        b.mdio_write(0xB00B, 0x50)
+
+        for cycle in range(8000):
+            print('cycle=', cycle)
+
+            # current_image = b.mdio_read(0xb04d) >> 12 & 1
+            # try_image = 4 if current_image == 0 else 3  # if runing is A then try B
+            # if try_image == 4:
+            #     print('Try B')
+            # else:
+            #     print('Try A')
+            # b.mdio_write_bits(0xB04D, 0b1111 << 12, try_image << 12) 
+            # self.assertNotEqual(b.wait_register_bit(0xB050, 15, 1, 60, 0), Broker.WAIT_REGISTER_TIMEOUT) # wait b050.15 = 1
+
+            # commit_image = 9 if current_image == 0 else 8  # if runing is A then commit B
+            # if commit_image == 9:
+            #     print('Commit B')
+            # else:
+            #     print('Commit A')            
+            # b.mdio_write_bits(0xB04D, 0b1111 << 12, commit_image << 12)
+            # self.assertNotEqual(b.mdio_read(0xb050), 0xffff) 
+            # self.assertNotEqual(b.wait_register_bit(0xB050, 15, 1, 60, 0), Broker.WAIT_REGISTER_TIMEOUT) # wait b050.15 = 1
+            # # self.assertNotEqual(b.wait_register(0xB050, 0x8000, 60, 0), Broker.WAIT_REGISTER_TIMEOUT) # wait b050.15 = 1    
+            # self.assertEqual(b.mdio_read(0xb051) >> 14, 1) 
+            # print('0xb016=', hex(b.mdio_read(0xb016)))
+
+            # self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready 
+            if cycle % 2 == 0:                
+                channel = 0xA000 + random.randint(max_channel - 20, max_channel)     
+            else:
+                channel = 0xA000 + random.randint(1, 20)  
+
+            # if cycle % 2 == 0:
+            #     channel= random.randint(40961, 40981)
+            # else:
+            #     channel= random.randint(41900, 41921)
+
+            b.mdio_write(0xb400, channel)
+            print('set channel=', hex(channel))     
+            time.sleep(1)       
+            # self.assertNotEqual(b.wait_register_bit(0xB050, 15, 1, 45, 0), Broker.WAIT_REGISTER_TIMEOUT) # wait b050.15 = 1
+            # self.assertNotEqual(b.wait_register_bits(0x9008, 5, 3, 0b111, 45, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait 9008            
+            # elapsed_time = b.wait_register_bits(0x9008, 5, 3, 0b111, 45, 1)
+            elapsed_time = b.wait_register_bits(0x9008, 5, 3, 0b111, 90, 1)
+            if elapsed_time == Broker.WAIT_REGISTER_TIMEOUT:
+                print('abc timeout...')
+                sss = time.time()
+                while dsp.get_ism_status() != 0xff:
+                    time.sleep(1)
+                print('dsp ready time=', time.time() - sss)
+            # self.assertNotEqual(elapsed_time, Broker.WAIT_REGISTER_TIMEOUT) # wait 9008
+            self.assertNotEqual(b.mdio_read(0xb00c), 0xb400)
+            # self.assertNotEqual(b.wait_register(0x9007, 0xff, 60, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to DSP locked
+            result.append(elapsed_time)
+        print(result, max(result), min(result), sum(result) / len(result))            
+
+    def est_lldp(self):
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready        
+        b.mdio_write_bitx(0x90e6, 2, 0, 0) # 0: frame A, bit2-0, channel(0-3 or 4)
+        b.mdio_write_bitx(0x90e6, 4, 3, 1) # 1:ingress
+        b.mdio_write_bit(0x90e6, 5, 0) # clean_memory
+
+        #trigger to Get the capture filter
+        b.mdio_write_bit(0x90e6, 6, 1) # trigger to get filter
+        time.sleep(1)
+        b.mdio_hex(0xBC30, 14)
+        dumpDict(ca.GetEthernetPacketTrapConfig(0, 1))
+
+        # Set the capture filter
+        b.mdio_write_uint48(0xBC30, 0x010203040506, 1) # source
+        b.mdio_write_uint48(0xBC33, 0xffffffffffff, 1) # source_mask
+        b.mdio_write_uint48(0xBC36, 0x060504030201, 1) # destination
+        b.mdio_write_uint48(0xBC39, 0xffffffffffff, 1) # destination_mask
+        b.mdio_write(0xBC3C, 0x1) # type
+        b.mdio_write(0xBC3D, 0xffff) # type_mask
+        b.mdio_write_bit(0x90e6, 7, 1) # trigger
+        time.sleep(1)        
+        b.mdio_hex(0xBC30, 14)
+
+        # Get the capture filter
+        b.mdio_write_bit(0x90e6, 6, 1) # trigger to get filter
+        time.sleep(1)
+        b.mdio_hex(0xBC30, 14)
+
+        dumpDict(ca.GetEthernetPacketTrapConfig(0, 1))
+
+        while True:
+            b.mdio_write_bit(0x90e6, 8, 1) # trigger to read packet data
+            time.sleep(1)
+            b.mdio_hex(0xBC60, 2) # frame_size and remaining_bytes
+            b.mdio_hex(0xBC62, 0x80)
+            frame_size = b.mdio_read(0xbc60)
+            remaining_bytes = b.mdio_read(0xbc61)
+            print('frame_size', frame_size, 'remaining_bytes', remaining_bytes)
+            if remaining_bytes == 0:
+                break
+
+        return        
+    
+    def est_set_pid_gid(self):
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+
+        for cycle in range(10):
+            print('cycle=', cycle)
+            stm = ca.GetTransceiverMode()
+            print(stm)
+            self.assertEqual(stm['signal_type'][0], 2)
+            self.assertEqual(stm['signal_type'][2], 2)
+            self.assertEqual(stm['line_mapping'][0], 4)
+            self.assertEqual(stm['line_mapping'][2], 4)
+            for ch in [0, 2]:
+                rsp = ca.GetFlexOOhpSinkFieldsAccepted(ch)
+                print('ch=', ch, rsp)
+                b.mdio_write_bitx(0x9075, 2, 0, 1 << 2 | ch)
+                time.sleep(1)
+                pid = b.mdio_read(0x9075) >> 8            
+                gid = (b.mdio_read(0x9075) >> 4 & 0xf) << 16 | b.mdio_read(0x9076)
+                avail = b.mdio_read(0x9077)
+                # self.assertEqual(rsp['pid_accepted'], pid)
+                # self.assertEqual(rsp['gid_accepted'], gid)
+                # self.assertEqual(rsp['avail_accepted'], avail)
+                # for lane in range(8):
+                #     self.assertEqual(rsp['phy_map_accepted'][lane], b.mdio_read_uint32(0x90D0 + lane * 2, 1))
+                
+                print('begin set...')
+                new_pid = random.randint(1, 10)            
+                new_gid = random.randint(1, 10)  
+                new_avail = random.randint(1, 10)  
+                print('pid_gid_avail=', new_pid, new_gid, new_avail)
+                for lane in range(8):
+                    b.mdio_write_uint32(0x90D0 + lane * 2, random.randint(1, 100), 1)
+                    print('ip', 'lane=', lane, b.mdio_read_uint32(0x90D0 + lane * 2, 1))
+                b.mdio_write(0x9077, new_avail)
+                b.mdio_write(0x9076, new_gid & 0xffff)
+                b.mdio_write(0x9075, (new_pid << 8) | ((new_gid >> 16) << 4) | 1 << 3 | ch)
+
+                time.sleep(1)
+                rsp = ca.GetFlexOOhpSinkFieldsExpected(ch)
+                print('expected=', rsp)
+                self.assertEqual(rsp['pid_expected'], new_pid)
+                self.assertEqual(rsp['gid_expected'], new_gid)
+                for lane in range(8):
+                    self.assertEqual(rsp['phy_map_expected'][lane], b.mdio_read_uint32(0x90D0 + lane * 2, 1))
+
 
     def est_common_api_bd00(self): 
         check_module_ready()
@@ -1180,7 +1660,42 @@ class cfpTest(unittest.TestCase):
         time.sleep(1)
         self.assertEqual(b.mdio_read(0xb016), 0x40)
 
-    def est_switch_dsp_mode(self):
+    def est_switch_dsp_mode1(self):
+        b.MOD_LOPWR = 1
+        time.sleep(1) 
+        # switch 100G-QPSK       
+        # b.mdio_write(0x900b, 0x52d)
+        # b.mdio_write(0x9015, 22 << 10 | 22100 // 100)  
+        # b.mdio_write(0x9006, 0x0203)
+        # b.mdio_write(0x9005, 0x1)
+        # b.mdio_write(0x9000, 0x2)
+        b.mdio_write(0x900b, 0x32d)
+        b.mdio_write(0x9014, 0x514)
+        b.mdio_write(0x9015, 0x168) # 36000 // 100       
+        b.mdio_write(0x9020,  0x542) # 0x542, Frame A -> dual 0
+        b.mdio_write(0x9021, 0x0) # Frame B -> dual 1
+        b.mdio_write(0x9022, 0xA00) # 0xA42, Frame C -> 2
+        b.mdio_write(0x9023, 0xF00) # Frame C -> dual 3
+
+        check_module_ready()
+        self.assertEqual(b.mdio_read(0x900b), 0x32e)
+        self.assertEqual(b.mdio_read(0x9015), 36000 // 100)
+        # self.assertEqual(b.mdio_read(0x9006), 0x02)
+        # self.assertEqual(b.mdio_read(0x9005), 0x1)
+        self.assertEqual(b.mdio_read(0x9000), 0x2)
+        stm = ca.GetTransceiverMode()
+        print(stm)
+        self.assertEqual(stm['line_modulation'], 4) # 16QAM
+        self.assertEqual(stm['line_shaping'], 0)
+        self.assertEqual(stm['bcd_mode'], 36000)
+        self.assertEqual(stm['signal_type'][0], 2)
+        self.assertEqual(stm['signal_type'][2], 0)
+        b.MOD_LOPWR = 1
+        self.assertEqual(b.mdio_read(0x900b), 0x32e)
+        self.assertEqual(b.mdio_read(0x9015), 36000 // 100)
+        self.assertEqual(b.mdio_read(0x9000), 0x2)
+        print('switch to 200G-16QAM OK')       
+
         b.MOD_LOPWR = 1
         time.sleep(1) 
         # switch 200G-16QAM       
@@ -1248,13 +1763,13 @@ class cfpTest(unittest.TestCase):
         b.disable_polling(True)
         print('9006=', b.mdio_read(0x9006), '9000=', b.mdio_read(0x9000))
         for i in range(600):
-            if b.mdio_read(0xd80a) != 9:
-                print('d80a=', b.mdio_read(0xd80a), 'b016=', b.mdio_read(0xb016), '9007=', b.mdio_read(0x9007), 'ssfs=', ssf0.state, ssf1.state, ssf2.state, ssf3.state)
-            if b.mdio_read(0xd80a) == 9:
+            if b.mdio_read(0x9d7f) != 9:
+                print('9d7f=', b.mdio_read(0x9d7f), 'b016=', b.mdio_read(0xb016), '9007=', b.mdio_read(0x9007), 'ssfs=', ssf0.state, ssf1.state, ssf2.state, ssf3.state)
+            if b.mdio_read(0x9d7f) == 9:
                 ca.TriggerMonitors()
                 time.sleep(10)
                 ca.TriggerMonitors()
-                print('d80a=', b.mdio_read(0xd80a), 'b016=', b.mdio_read(0xb016), '9007=', b.mdio_read(0x9007), 'ssfs=', ssf0.state, ssf1.state, ssf2.state, ssf3.state)
+                print('9d7f=', b.mdio_read(0x9d7f), 'b016=', b.mdio_read(0xb016), '9007=', b.mdio_read(0x9007), 'ssfs=', ssf0.state, ssf1.state, ssf2.state, ssf3.state)
 
                 for ch in [dsp.get_ch1_id()]: # dsp.get_ch2_id()
                     print('ch=', ch)
@@ -1289,30 +1804,36 @@ class cfpTest(unittest.TestCase):
         self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to DSP locked
         ch1 = dsp.get_ch1_id()
         ch2 = dsp.get_ch2_id()
-
+        time.sleep(1)
         for ssf in ssfs:
             print(ssf.state)
-        self.assertEqual(ssfs[ch1].state, 0)
-        self.assertEqual(ssfs[ch2].state, 0)
-        self.assertEqual(b.PRG_ALRM1, 0)
+        for i in range(100):
+            self.assertEqual(ssfs[ch1].state, 0)
+            self.assertEqual(ssfs[ch2].state, 0)
+            self.assertEqual(b.PRG_ALRM1, 0)
+            time.sleep(0.01)
 
+        print('shutdown tx')
         b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
         time.sleep(1)
-
         for ssf in ssfs:
             print(ssf.state)
-        self.assertEqual(ssfs[ch1].state, 1)
-        self.assertEqual(ssfs[ch2].state, 1)
-        self.assertEqual(b.PRG_ALRM1, 1)
+        for i in range(100):
+            self.assertEqual(ssfs[ch1].state, 1)
+            self.assertEqual(ssfs[ch2].state, 1)
+            self.assertEqual(b.PRG_ALRM1, 1)
+            time.sleep(0.01)
 
+        print('open tx')
         b.mdio_write_bit(0xB013, 0, 0) # open TX_VOA
         time.sleep(1)
-
         for ssf in ssfs:
             print(ssf.state)
-        self.assertEqual(ssfs[ch1].state, 0)
-        self.assertEqual(ssfs[ch2].state, 0)
-        self.assertEqual(b.PRG_ALRM1, 0)
+        for i in range(100):
+            self.assertEqual(ssfs[ch1].state, 0)
+            self.assertEqual(ssfs[ch2].state, 0)
+            self.assertEqual(b.PRG_ALRM1, 0)
+            time.sleep(0.01)
 
     def est_read_itla(self):
         b.MOD_LOPWR = 0
@@ -1504,28 +2025,1140 @@ class cfpTest(unittest.TestCase):
             print('channel=', ch2, rsp2)
         b.disable_pm(False)
         
+    def est_imc_read_write_msa(self):
+        for i in range(100):
+            print(i)
+            base = random.randint(1, 0xffff)
+            imc.write_msa(0x9200, base)
+            self.assertEqual(imc.read_msa(0x9200), base)
+
+        base = random.randint(1, 0x10)
+        for i in range(0x10):
+            print(i)
+            imc.write_msa(0x9200 + i, base + i)
+            self.assertEqual(imc.read_msa(0x9200 + i), base + i)
+
+        print('main msa:')
+        for i in range(6):
+            print(hex(0xB3A0 + i * 0x10), '=', b.mdio_read(0xB3A0 + i * 0x10))
+        for i in range(9):
+            print(hex(0x92CC + i), '=', b.mdio_read(0x92CC + i))
+
+        print('slave msa:')
+        for i in range(6):
+            print(hex(0xB3A0 + i * 0x10), '=', imc.read_msa(0xB3A0 + i * 0x10))
+        for i in range(9):
+            print(hex(0x92CC + i), '=', imc.read_msa(0x92CC + i))
+
+    def est_monitor_components(self):
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        items = [
+            # title, addr, is_signed, ratio
+            ('CDM_TEC_temperature', 0x901C, True, 256),
+            ('TX_VOA(v)', 0x92B0, False, 1000),
+            ('RX_VOA(v)', 0x92B1, False, 1000),
+            ('ICR_PI_XI(v)', 0x92B2, False, 1000),
+            ('ICR_PI_YI',  0x92B3, False, 1000),
+            ('ICR_PI_XQ',  0x92B4, False, 1000),
+            ('ICR_PI_YQ',  0x92B5, False, 1000),
+            ('ICR_GA_XI',  0x92B6, False, 1000),
+            ('ICR_GA_YI',  0x92B7, False, 1000),
+            ('ICR_GA_XQ',  0x92B8, False, 1000),
+            ('ICR_GA_YQ',  0x92B9, False, 1000),
+            ('ICR_OA_XI',  0x92BA, False, 1000),
+            ('ICR_OA_XQ',  0x92BB, False, 1000),
+            ('ICR_OA_YI',  0x92BC, False, 1000),
+            ('ICR_OA_YQ',  0x92BD, False, 1000),
+            ('DRV_4V_DAC',  0x92BE, False, 1000),
+            ('ITLA_AGE',  0x92BF, False, 1),
+            ('DSP_mse_hi_dB',  0x92C0, True, 100),
+            ('DSP_mse_hq_dB',  0x92C1, True, 100),
+            ('DSP_mse_vi_dB',  0x92C2, True, 100),
+            ('DSP_mse_vq_dB',  0x92C3, True, 100),
+            ('DSP_amplitude_hi(v)',  0x92C4, False, 1000),
+            ('DSP_amplitude_hq(v)',  0x92C5, False, 1000),
+            ('DSP_amplitude_vi(v)',  0x92C6, False, 1000),
+            ('DSP_amplitude_vq(v)',  0x92C7, False, 1000),
+            ('DSP_AGC_gain_hi(v)',  0x92C8, False, 1000),
+            ('DSP_AGC_gain_hq(v)',  0x92C9, False, 1000),
+            ('DSP_AGC_gain_vi(v)',  0x92CA, False, 1000),
+            ('DSP_AGC_gain_vq(v)',  0x92CB, False, 1000),
+            ('CDM_gain_XI',  0x92CC, False, 1),
+            ('CDM_gain_XQ',  0x92CD, False, 1),
+            ('CDM_gain_YI',  0x92CE, False, 1),
+            ('CDM_gain_YQ',  0x92CF, False, 1),
+            ('CDM_peak_detector_XI',  0x92D0, False, 1),
+            ('CDM_peak_detector_XQ',  0x92D1, False, 1),
+            ('CDM_peak_detector_YI',  0x92D2, False, 1),
+            ('CDM_peak_detector_YQ',  0x92D3, False, 1),
+            ('ABC_stage_all',  0x92D4, False, 1),
+            ('PH_XI_DAC',  0xB3A0, False, 500),
+            ('PH_XQ_DAC',  0xB3B0, False, 500),
+            ('PH_XP_DAC',  0xB3C0, False, 500),
+            ('PH_YI_DAC',  0xB3D0, False, 500),
+            ('PH_YQ_DAC',  0xB3E0, False, 500),
+            ('PH_YP_DAC',  0xB3F0, False, 500),
+        ]
+        for m in range(1000):
+            for i in range(len(items)):
+                item = items[i]
+                title = item[0]
+                addr = item[1]
+                is_signed = item[2]
+                ratio = item[3]
+                value = ctypes.c_short(b.mdio_read(addr)).value / ratio if is_signed else b.mdio_read(addr) / ratio
+                print([hex(addr), title, value])
+            print('ber=', dsp.ber())
+            imc.disp_firmware_version()
+            time.sleep(1)
+
+
+    def est_dsp_bringup(self):
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        abc_ready_time = b.wait_register(0x927f, 180, 180, 0.1)
+        powerup_time = b.wait_register(0x927f, 185, 180, 0.1)
+        load_time = b.wait_register(0x9d7f, 5, 180, 0.1)
+        config_time = b.wait_register(0x9d7f, 9, 180, 0.1)
+        print('abc_ready_time', abc_ready_time, 'powerup_time=', powerup_time, 'load_time=', load_time, 'config_time=', config_time)
+        print(b.mdio_read(0x9d7f))
+        print(b.mdio_read(0xb016))
+
+    def est_dsp_dm_msa_1module(self):
+        print('port=', b.port)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0   
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+
+        channel = 0
+        map_level = Oh_Map_Level.FRAMER_OH_SEL_LINE # FRAMER_OH_SEL_HOST, FRAMER_OH_SEL_MAP1, FRAMER_OH_SEL_MAP2, FRAMER_OH_SEL_LINE
+        dm_subfield = 0
+        b.mdio_write_bitx(0x905a, 11, 9, channel)
+        b.mdio_write_bitx(0x905a, 8, 7, map_level)
+        b.mdio_write_bitx(0x905a, 6, 4, dm_subfield)        
+        print('0x905a=', hex(b.mdio_read(0x905a)))
+        for mode in [Oh_Dm_Mode.OH_DM_MODE__TRANSIT, Oh_Dm_Mode.OH_DM_MODE__LOOPBACK, Oh_Dm_Mode.OH_DM_MODE__MEASURE]:
+            b.mdio_write_bitx(0x905a, 3, 2, mode)
+            b.mdio_write_bit(0x905a, 14, 1) # trigger to write mode
+            time.sleep(1)
+            rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            b.mdio_write_bit(0x905a, 15, 1) # trigger to get mode
+            time.sleep(1)
+            self.assertEqual(mode, b.mdio_read(0x905a) >> 2 & 0b11)
+
+            b.mdio_write_bit(0x905a, 13, 1) # trigger to run
+            time.sleep(1)
+            b.mdio_write_bit(0x905a, 12, 1) # trigger to read
+            time.sleep(1)
+            if mode == Oh_Dm_Mode.OH_DM_MODE__MEASURE:
+                self.assertEqual(b.mdio_read(0x905a) & 1, 1)  # just can run under measure mode              
+            else:
+                self.assertEqual(b.mdio_read(0x905a) & 1, 0)
+
+        rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+        print(rsp)
+
+        b.mdio_write_bit(0x905a, 13, 1) # trigger to run
+        time.sleep(1)
+        b.mdio_write_bit(0x905a, 12, 1) # trigger to read
+        time.sleep(1)
+        self.assertEqual(b.mdio_read(0x905a) & 1, 1) # check whether the read result is valid 
+        if b.mdio_read(0x905a) & 1 == 1:
+            print('valid dm_measure', b.mdio_read_uint32(0x9210, 1))
+        else:
+            print('invalid dm_result')
+
+    def est_dsp_dm_msa_2modules(self):
+        print('b.port=', b.port, 'b1.port', b1.port)
+        # 200G-16QAM
+        b.mdio_write(0x900B, 0x42D)
+        b.mdio_write(0x9014, 0x114)
+        b.mdio_write(0x9015, 0xAA)
+        b.mdio_write(0x9020,  0x542) # 0x542, Frame A -> dual#1, signal_type: 2, line_mapping: 4
+        b.mdio_write(0x9021, 0x0)
+        b.mdio_write(0x9022, 0xA42)  # 0xA42, Frame C -> dual#2, signal_type: 2, line_mapping: 4
+        b.mdio_write(0x9023, 0xF00)
+
+        # 200G-16QAM
+        b1.mdio_write(0x900B, 0x42D)
+        b1.mdio_write(0x9014, 0x114)
+        b1.mdio_write(0x9015, 0xAA)
+        b1.mdio_write(0x9020,  0x542) # 0x542, Frame A -> dual#1, signal_type: 2, line_mapping: 4
+        b1.mdio_write(0x9021, 0x0)
+        b1.mdio_write(0x9022, 0xA42)  # 0xA42, Frame C -> dual#2, signal_type: 2, line_mapping: 4
+        b1.mdio_write(0x9023, 0xF00)
+
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0    
+        b1.MOD_LOPWR = 0
+        b1.TX_DIS = 0    
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        self.assertNotEqual(b1.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        time.sleep(3)        
+        channel = 0
+        for map_level in [Oh_Map_Level.FRAMER_OH_SEL_HOST, Oh_Map_Level.FRAMER_OH_SEL_LINE]:
+        # for map_level in [Oh_Map_Level.FRAMER_OH_SEL_LINE]:
+            print('map_level=', map_level)
+            dm_subfield = 0
+
+            # configure one node
+            b.mdio_write_bitx(0x905a, 11, 9, channel)
+            b.mdio_write_bitx(0x905a, 8, 7, map_level)
+            b.mdio_write_bitx(0x905a, 6, 4, dm_subfield)        
+            mode = Oh_Dm_Mode.OH_DM_MODE__MEASURE
+            b.mdio_write_bitx(0x905a, 3, 2, mode)
+            val = b.mdio_read(0x905a)
+
+            b.mdio_write_bit(0x905a, 14, 1) # trigger to write mode
+            print('write, 0x905a=', val | 1 << 14)
+            time.sleep(1)
+            rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            b.mdio_write_bit(0x905a, 15, 1) # trigger to get mode
+            print('read, 0x905a=', val | 1 << 15)
+            time.sleep(1)
+            self.assertEqual(mode, b.mdio_read(0x905a) >> 2 & 0b11)
+
+            # configure another node
+            b1.mdio_write_bitx(0x905a, 11, 9, channel)
+            b1.mdio_write_bitx(0x905a, 8, 7, map_level)
+            b1.mdio_write_bitx(0x905a, 6, 4, dm_subfield)        
+
+            mode = Oh_Dm_Mode.OH_DM_MODE__LOOPBACK
+            b1.mdio_write_bitx(0x905a, 3, 2, mode)
+            val = b1.mdio_read(0x905a)
+
+            b1.mdio_write_bit(0x905a, 14, 1) # trigger to write mode
+            print('b1,write,0x905a=', val | 1 << 14)
+            time.sleep(1)
+            rsp = ca1.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            b1.mdio_write_bit(0x905a, 15, 1) # trigger to get mode
+            print('b1,read,0x905a=', val | 1 << 15)
+            time.sleep(1)
+            self.assertEqual(mode, b1.mdio_read(0x905a) >> 2 & 0b11)
+
+            # run and read
+            val = b.mdio_read(0x905a)
+            b.mdio_write_bit(0x905a, 13, 1) # trigger to run
+            print('run, 0x905a=', val | 1 << 13)
+            time.sleep(1)
+            b.mdio_write_bit(0x905a, 12, 1) # trigger to read
+            print('read, 0x905a=', val | 1 << 12)
+            time.sleep(1)
+            self.assertEqual(b.mdio_read(0x905a) & 1, 1) # check whether the read result is valid 
+            if b.mdio_read(0x905a) & 1 == 1:
+                print('valid dm_measure(ms)', b.mdio_read_uint32(0x9210, 1))
+            else:
+                print('invalid dm_result')
+
+    def est_dsp_dm_msa_2modules_line(self):
+        print('b.port=', b.port, 'b1.port', b1.port)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0    
+        b1.MOD_LOPWR = 0
+        b1.TX_DIS = 0    
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        self.assertNotEqual(b1.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        time.sleep(3)   
+        print(ca.GetTransceiverMode(), ca1.GetTransceiverMode())
+        print(b.h(0x9007), b1.h(0x9007))     
+        channel = 0
+        for map_level in [Oh_Map_Level.FRAMER_OH_SEL_LINE]:
+            print('map_level=', map_level)
+            dm_subfield = 0
+
+            # configure one node
+            # b.mdio_write_bitx(0x905a, 11, 9, channel)
+            # b.mdio_write_bitx(0x905a, 8, 7, map_level)
+            # b.mdio_write_bitx(0x905a, 6, 4, dm_subfield)        
+            mode = Oh_Dm_Mode.OH_DM_MODE__MEASURE
+            # b.mdio_write_bitx(0x905a, 3, 2, mode)
+            # val = b.mdio_read(0x905a)
+            # b.mdio_write_bit(0x905a, 14, 1) # trigger to write mode
+            # print('write, 0x905a=', val | 1 << 14)
+            b.mdio_write(0x905a, 0x4188)
+
+            time.sleep(1)
+            rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            b.mdio_write_bit(0x905a, 15, 1) # trigger to get mode, 0x8188
+            time.sleep(1)
+            self.assertEqual(mode, b.mdio_read(0x905a) >> 2 & 0b11)
+
+            # configure another node
+            # b1.mdio_write_bitx(0x905a, 11, 9, channel)
+            # b1.mdio_write_bitx(0x905a, 8, 7, map_level)
+            # b1.mdio_write_bitx(0x905a, 6, 4, dm_subfield)        
+            mode = Oh_Dm_Mode.OH_DM_MODE__LOOPBACK
+            # b1.mdio_write_bitx(0x905a, 3, 2, mode)
+            # val = b1.mdio_read(0x905a)
+            # b1.mdio_write_bit(0x905a, 14, 1) # trigger to write mode
+            # print('b1,write,0x905a=', val | 1 << 14)
+            b1.mdio_write(0x905a, 0x4184)
+            time.sleep(1)
+            rsp = ca1.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            b1.mdio_write_bit(0x905a, 15, 1) # trigger to get mode
+            # print('b1,read,0x905a=', val | 1 << 15)
+            time.sleep(1)
+            self.assertEqual(mode, b1.mdio_read(0x905a) >> 2 & 0b11)
+
+            # run and read
+            # val = b.mdio_read(0x905a)
+            # b.mdio_write_bit(0x905a, 13, 1) # trigger to run
+            # print('run, 0x905a=', val | 1 << 13)
+            b.mdio_write(0x905a, 0x2180)             
+            time.sleep(1)
+
+            # b.mdio_write_bit(0x905a, 12, 1) # trigger to read
+            # print('read, 0x905a=', val | 1 << 12)
+            b.mdio_write(0x905a, 0x1180) 
+            time.sleep(1)
+            self.assertEqual(b.mdio_read(0x905a) & 1, 1) # check whether the read result is valid 
+            if b.mdio_read(0x905a) & 1 == 1:
+                print('valid dm_measure', b.mdio_read_uint32(0x9210, 1))
+            else:
+                print('invalid dm_result')
+
+    def est_dsp_dm_msa_2modules_line_ethernet(self):
+        b.MOD_LOPWR = 1
+        b1.MOD_LOPWR = 1
+        time.sleep(1)
+        # set 400G-16QAM-4x100GE for one module
+        b.mdio_write(0x900b, 0x82d)
+        b.mdio_write(0x9014, 0x614)
+        b.mdio_write(0x9015, 0x48)
+        b.mdio_write(0x9020, 0x075) # Frame A -> dual#0, signal_type:5(100GEBJLR)，line_mapping: 7
+        b.mdio_write(0x9021, 0x575)
+        b.mdio_write(0x9022, 0xa75)
+        b.mdio_write(0x9023, 0xf75)
+
+        # set 400G-16QAM-4x100GE for another module
+        b1.mdio_write(0x900b, 0x82d)
+        b1.mdio_write(0x9014, 0x614)
+        b1.mdio_write(0x9015, 0x48)
+        b1.mdio_write(0x9020, 0x075) # Frame A -> dual#0, signal_type:5(100GEBJLR)，line_mapping: 7
+        b1.mdio_write(0x9021, 0x575)
+        b1.mdio_write(0x9022, 0xa75)
+        b1.mdio_write(0x9023, 0xf75)
+
+        print('b.port=', b.port, 'b1.port', b1.port)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0    
+        b1.MOD_LOPWR = 0
+        b1.TX_DIS = 0    
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        self.assertNotEqual(b1.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        time.sleep(10)   
+        print(ca.GetTransceiverMode(), ca1.GetTransceiverMode())
+        # self.get_all_dsp_api_parameters(ca)
+        print(b.h(0x9007), b1.h(0x9007))     
+        channel = 0
+        for map_level in [Oh_Map_Level.FRAMER_OH_SEL_LINE]:
+            print('map_level=', map_level)
+            dm_subfield = 0
+
+            # configure one node
+            # b.mdio_write_bitx(0x905a, 11, 9, channel)
+            # b.mdio_write_bitx(0x905a, 8, 7, map_level)
+            # b.mdio_write_bitx(0x905a, 6, 4, dm_subfield)        
+            mode = Oh_Dm_Mode.OH_DM_MODE__MEASURE
+            # b.mdio_write_bitx(0x905a, 3, 2, mode)
+            # val = b.mdio_read(0x905a)
+            # b.mdio_write_bit(0x905a, 14, 1) # trigger to write mode
+            # print('write, 0x905a=', val | 1 << 14)
+            b.mdio_write(0x905a, 0x4188) # bit14=1(trigger to write), channel(11-9):0, map_level(8-7):3, dm_subfield(6-4):0, mode(3-2):2(MODE__MEASURE)
+
+            time.sleep(1)
+            rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            b.mdio_write_bit(0x905a, 15, 1) # trigger to get mode, 0x8188
+            time.sleep(1)
+            self.assertEqual(mode, b.mdio_read(0x905a) >> 2 & 0b11)
+
+            # configure another node
+            # b1.mdio_write_bitx(0x905a, 11, 9, channel)
+            # b1.mdio_write_bitx(0x905a, 8, 7, map_level)
+            # b1.mdio_write_bitx(0x905a, 6, 4, dm_subfield)        
+            mode = Oh_Dm_Mode.OH_DM_MODE__LOOPBACK
+            # b1.mdio_write_bitx(0x905a, 3, 2, mode)
+            # val = b1.mdio_read(0x905a)
+            # b1.mdio_write_bit(0x905a, 14, 1) # trigger to write mode
+            # print('b1,write,0x905a=', val | 1 << 14)
+            b1.mdio_write(0x905a, 0x4184)
+            time.sleep(1)
+            rsp = ca1.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            b1.mdio_write_bit(0x905a, 15, 1) # trigger to get mode
+            # print('b1,read,0x905a=', val | 1 << 15)
+            time.sleep(1)
+            self.assertEqual(mode, b1.mdio_read(0x905a) >> 2 & 0b11)
+
+            # run and read
+            # val = b.mdio_read(0x905a)
+            # b.mdio_write_bit(0x905a, 13, 1) # trigger to run
+            # print('run, 0x905a=', val | 1 << 13)
+            b.mdio_write(0x905a, 0x2180)             
+            time.sleep(1)
+
+            # b.mdio_write_bit(0x905a, 12, 1) # trigger to read
+            # print('read, 0x905a=', val | 1 << 12)
+            b.mdio_write(0x905a, 0x1180) 
+            time.sleep(1)
+            self.assertEqual(b.mdio_read(0x905a) & 1, 1) # check whether the read result is valid 
+            if b.mdio_read(0x905a) & 1 == 1:
+                print('valid dm_measure', b.mdio_read_uint32(0x9210, 1))
+            else:
+                print('invalid dm_result')
+
+    def est_dsp_dm_msa_2modules_line_ethernet_1(self):        
+        print('b.port=', b.port, 'b1.port', b1.port)
+        # set 400G-16QAM-4x100GE mode for module#1 under LowPower state
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        b.mdio_write(0x900b, 0x82d)
+        b.mdio_write(0x9014, 0x614)
+        b.mdio_write(0x9015, 0x48)
+        b.mdio_write(0x9020, 0x075) # Frame A -> dual#0, signal_type:5(100GEBJLR)，line_mapping: 7
+        b.mdio_write(0x9021, 0x575)
+        b.mdio_write(0x9022, 0xa75)
+        b.mdio_write(0x9023, 0xf75)
+        b.MOD_LOPWR = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        print(ca.GetTransceiverMode())
+
+        # set 400G-16QAM-4x100GE mode for module#2 under LowPower state
+        b1.MOD_LOPWR = 1
+        time.sleep(1)
+        b1.mdio_write(0x900b, 0x82d)
+        b1.mdio_write(0x9014, 0x614)
+        b1.mdio_write(0x9015, 0x48)
+        b1.mdio_write(0x9020, 0x075) # Frame A -> dual#0, signal_type:5(100GEBJLR)，line_mapping: 7
+        b1.mdio_write(0x9021, 0x575)
+        b1.mdio_write(0x9022, 0xa75)
+        b1.mdio_write(0x9023, 0xf75)
+        b1.MOD_LOPWR = 0
+        self.assertNotEqual(b1.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        print(ca1.GetTransceiverMode())
+        time.sleep(5)        
+
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 10, 1), Broker.WAIT_REGISTER_TIMEOUT) 
+        self.assertNotEqual(b1.wait_register(0x9007, 0xff, 10, 1), Broker.WAIT_REGISTER_TIMEOUT) 
+        
+        # configure module#1 into MEASURE
+        b.mdio_write(0x905a, 0x4188) # bit14=1(trigger to write), channel(11-9):0, map_level(8-7):3(LINE), dm_subfield(6-4):0, mode(3-2):2(MEASURE)
+        time.sleep(1)
+
+        # configure module#2 into LOOPBACK
+        b1.mdio_write(0x905a, 0x4184) # bit14=1(trigger to write), channel(11-9):0, map_level(8-7):3(LINE), dm_subfield(6-4):0, mode(3-2):1(LOOPBACK)
+        time.sleep(1)
+
+        for i in range(3):
+            # start to run on module#1
+            b.mdio_write(0x905a, 0x2180)             
+            time.sleep(1)
+
+            # read the result on module#1
+            b.mdio_write(0x905a, 0x1180) 
+            time.sleep(1)
+
+            self.assertEqual(b.mdio_read(0x905a) & 1, 1) # check whether the read result is valid 
+            if b.mdio_read(0x905a) & 1 == 1:
+                print('valid dm_measure', b.mdio_read_uint32(0x9210, 1))
+            else:
+                print('invalid dm_result')
+        
+    def est_dsp_dm_api_1module(self):
+        # 200G-16QAM
+        b.mdio_write(0x900B, 0x52D)
+        b.mdio_write(0x9014, 0x114)
+        b.mdio_write(0x9015, 0x58DD)
+        b.mdio_write(0x9020,  0x542) # 0x542, Frame A -> dual#1, signal_type: 2, line_mapping: 4
+        b.mdio_write(0x9021, 0x0)
+        b.mdio_write(0x9022, 0xA42)  # 0xA42, Frame C -> dual#2, signal_type: 2, line_mapping: 4
+        b.mdio_write(0x9023, 0xF00)
+
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0    
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+
+        channel = 0
+        map_level = Oh_Map_Level.FRAMER_OH_SEL_HOST
+        # map_level = Oh_Map_Level.FRAMER_OH_SEL_LINE
+        dm_subfield = 0
+        for mode in [Oh_Dm_Mode.OH_DM_MODE__TRANSIT, Oh_Dm_Mode.OH_DM_MODE__LOOPBACK, Oh_Dm_Mode.OH_DM_MODE__MEASURE]:
+            ca.SetOtnOhpDmMode(channel, map_level, dm_subfield, mode)
+            rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+        rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+        print(rsp)
+
+        rsp = ca.RunOtnOhpDm(channel, map_level, dm_subfield, 1) # run
+        print(rsp)
+        time.sleep(1)
+
+        rsp = ca.RunOtnOhpDm(channel, map_level, dm_subfield, 0) # read
+        if rsp['dm_result'] == 1:
+            print('valid', rsp)
+        else:
+            print('invalid', rsp)
+
+    def est_dsp_dm_api_2modules(self):
+        print('b.port=', b.port, 'b1.port', b1.port)
+        # 200G-16QAM
+        b.mdio_write(0x900B, 0x42D)
+        b.mdio_write(0x9014, 0x114)
+        b.mdio_write(0x9015, 0xAA)
+        b.mdio_write(0x9020,  0x542) # 0x542, Frame A -> dual#1, signal_type: 2, line_mapping: 4
+        b.mdio_write(0x9021, 0x0)
+        b.mdio_write(0x9022, 0xA42)  # 0xA42, Frame C -> dual#2, signal_type: 2, line_mapping: 4
+        b.mdio_write(0x9023, 0xF00)
+
+        # 200G-16QAM
+        b1.mdio_write(0x900B, 0x42D)
+        b1.mdio_write(0x9014, 0x114)
+        b1.mdio_write(0x9015, 0xAA)
+        b1.mdio_write(0x9020,  0x542) # 0x542, Frame A -> dual#1, signal_type: 2, line_mapping: 4
+        b1.mdio_write(0x9021, 0x0)
+        b1.mdio_write(0x9022, 0xA42)  # 0xA42, Frame C -> dual#2, signal_type: 2, line_mapping: 4
+        b1.mdio_write(0x9023, 0xF00)
+
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0    
+        b1.MOD_LOPWR = 0
+        b1.TX_DIS = 0    
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        self.assertNotEqual(b1.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        time.sleep(3)        
+        channel = 0
+        for map_level in [Oh_Map_Level.FRAMER_OH_SEL_HOST, Oh_Map_Level.FRAMER_OH_SEL_LINE]:
+            dm_subfield = 0
+
+            mode = Oh_Dm_Mode.OH_DM_MODE__MEASURE
+            ca.SetOtnOhpDmMode(channel, map_level, dm_subfield, mode)
+            rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            mode1 = Oh_Dm_Mode.OH_DM_MODE__LOOPBACK
+            ca1.SetOtnOhpDmMode(channel, map_level, dm_subfield, mode1)
+            rsp1 = ca1.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp1['dm_mode'], mode1)
+
+            time.sleep(1)
+            rsp = ca.RunOtnOhpDm(channel, map_level, dm_subfield, 1) # run
+            time.sleep(1)
+            rsp = ca.RunOtnOhpDm(channel, map_level, dm_subfield, 0) # read
+            print(rsp)
+            self.assertEqual(rsp['dm_result'], 1)                
+
+    def est_dsp_dm_api_2modules_for_line(self):
+        print('b.port=', b.port, 'b1.port', b1.port)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0    
+        b1.MOD_LOPWR = 0
+        b1.TX_DIS = 0    
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        self.assertNotEqual(b1.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        time.sleep(3)
+        print(ca.GetTransceiverMode(), ca1.GetTransceiverMode())
+        print(b.h(0x9007), b1.h(0x9007))     
+        channel = 0
+        # for map_level in [Oh_Map_Level.FRAMER_OH_SEL_HOST, Oh_Map_Level.FRAMER_OH_SEL_LINE]:
+        for map_level in [Oh_Map_Level.FRAMER_OH_SEL_LINE]:
+            dm_subfield = 0
+
+            mode = Oh_Dm_Mode.OH_DM_MODE__MEASURE
+            ca.SetOtnOhpDmMode(channel, map_level, dm_subfield, mode)
+            rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp['dm_mode'], mode)
+
+            mode1 = Oh_Dm_Mode.OH_DM_MODE__LOOPBACK
+            ca1.SetOtnOhpDmMode(channel, map_level, dm_subfield, mode1)
+            rsp1 = ca1.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            self.assertEqual(rsp1['dm_mode'], mode1)
+
+            time.sleep(1)
+            rsp = ca.RunOtnOhpDm(channel, map_level, dm_subfield, 1) # run
+            time.sleep(1)
+            rsp = ca.RunOtnOhpDm(channel, map_level, dm_subfield, 0) # read
+            print(rsp)
+            self.assertEqual(rsp['dm_result'], 1)                
+
+    def est_read_mcu320(self):
+        items = [
+            ('ADCCON', 0x40082174, 16), # ADC
+            ('ADCSEQ', 0x40086088, 32),
+            ('ADCSEQC', 0x4008608C, 32),
+            ('ADCCNVC', 0x4008609C, 32),
+            
+            ('COMIEN', 0x40005004, 16), # UART Interrupt enable register
+
+            ('I2C0MCON', 0x40003000, 16), # I2C0 for IMC
+            ('I2C0MSTA', 0x40003004, 16),
+            ('I2C0MRX', 0x40003008, 16),
+            ('I2C0MTX', 0x4000300C, 16),
+            ('I2C0MRXCNT', 0x40003010, 16),
+            ('I2C0MCRXCNT', 0x40003014, 16),
+            ('I2C0ADR0', 0x40003018, 16),
+            ('I2C0ADR1', 0x4000301C, 16),
+            ('I2C0DIV', 0x40003024, 16),
+            ('I2C0SCON', 0x40003028, 16),
+            ('I2C0SSTA', 0x4000302C, 16),
+            ('I2C0SRX', 0x40003030, 16),
+            ('I2C0STX', 0x40003034, 16),
+            ('I2C0ALT', 0x40003038, 16),
+            ('I2C0ID0', 0x4000303C, 16),
+            ('I2C0ID1', 0x40003040, 16),
+            ('I2C0ID2', 0x40003044, 16),
+            ('I2C0ID3', 0x40003048, 16),
+            ('I2C0FSTA', 0x4000304C, 16),
+            ('I2C0SHCON', 0x40003050, 16),
+            ('I2C1MCON', 0x40003400, 16), #I2C1
+            ('I2C1MSTA', 0x40003404, 16),
+            ('I2C1MRX', 0x40003408, 16),
+            ('I2C1MTX', 0x4000340C, 16),
+            ('I2C1MRXCNT', 0x40003410, 16),
+            ('I2C1MCRXCNT', 0x40003414, 16),
+            ('I2C1ADR0', 0x40003418, 16),
+            ('I2C1ADR1', 0x4000341C, 16),
+            ('I2C1DIV', 0x40003424, 16),
+            ('I2C1SCON', 0x40003428, 16),
+            ('I2C1SSTA', 0x4000342C, 16),
+            ('I2C1SRX', 0x40003430, 16),
+            ('I2C1STX', 0x40003434, 16),
+            ('I2C1ALT', 0x40003438, 16),
+            ('I2C1ID0', 0x4000343C, 16),
+            ('I2C1ID1', 0x40003440, 16),
+            ('I2C1ID2', 0x40003444, 16),
+            ('I2C1ID3', 0x40003448, 16),
+            ('I2C1FSTA', 0x4000344C, 16),
+            ('I2C0SHCON', 0x40003450, 16),
+
+        ]
+        for i in range(len(items)):
+            item = items[i]
+            title = item[0]
+            addr = item[1]
+            length = item[2]
+            if length == 32:
+                value = struct.unpack('<I', flash.mem_read(addr, 2))[0] 
+                val = '0x{:08x}'.format(value)
+            else:
+                value = struct.unpack('<H', flash.mem_read(addr, 1))[0] 
+                val = '0x{:04x}'.format(value)
+            print([hex(addr), title, val])
+        return
+
+    def est_read_mcu320_old(self):
+        b.enter_vendor_password()
+        b.mdio_write_uint32(0xbd00, 0x40082174, 1) # ADCCON
+        b.mdio_write_bit(0x900A, 7, 1)
+        time.sleep(0.5)
+        print('ADCCON=', hex(b.mdio_read_uint32(0xBD02, 1)))
+
+        b.mdio_write_uint32(0xbd00, 0x40086088, 1) # ADCSEQ
+        b.mdio_write_bit(0x900A, 7, 1)
+        time.sleep(0.5)
+        print('ADCSEQ=', hex(b.mdio_read_uint32(0xBD02, 1)))
+
+        b.mdio_write_uint32(0xbd00, 0x4008609C, 1) # ADCCNVC
+        b.mdio_write_bit(0x900A, 7, 1)
+        time.sleep(0.5)
+        print('ADCCNVC=', hex(b.mdio_read_uint32(0xBD02, 1)))
+
+        b.mdio_write_uint32(0xbd00, 0x4008608C, 1) # ADCSEQC
+        b.mdio_write_bit(0x900A, 7, 1)
+        time.sleep(0.5)
+        print('ADCSEQC=', hex(b.mdio_read_uint32(0xBD02, 1)))
+
+    def swap_64(self, addr):
+        return (b.mdio_read_swap(addr + 3) << 48) | (b.mdio_read_swap(addr + 2) << 32) | (b.mdio_read_swap(addr + 1) << 16) | b.mdio_read_swap(addr)
+
+    def get_host_dual(self):
+        dual = ca.GetHostBallMap()
+        ch1 = dsp.get_ch1_id()
+        ch2 = dsp.get_ch2_id()
+        dual1 = dual['htx_mapping'][ch1]
+        dual2 = dual['htx_mapping'][ch2]
+        return [dual1, dual2] 
+
+    def get_all_dsp_api_parameters(self, ca):        
+        print('GetHostBallMap', ca.GetHostBallMap())
+        print('GetTransceiverMode', ca.GetTransceiverMode())
+        # for frame in [dsp.get_ch1_id(), dsp.get_ch2_id()]:
+        #     print('frame=', frame)
+        #     print('GetOtnMaintenanceSignalConfig', ca.GetOtnMaintenanceSignalConfig(frame))
+        #     for direction in range(2):
+        #         print('direction=', direction + 1)
+        #         print('GetOtuClientTestPatternGeneratorConfig', ca.GetOtuClientTestPatternGeneratorConfig(frame, direction + 1))
+        #         print('GetOtuClientTestPatternCheckerConfig', ca.GetOtuClientTestPatternCheckerConfig(frame, direction + 1))
+
+        for dual in self.get_host_dual():
+            print('GetHostUnframedTestPatternGeneratorConfig', ca.GetHostUnframedTestPatternGeneratorConfig(dual))
+
+        # print('GetFlexoGroupConfig', ca.GetFlexoGroupConfig())
+        # for frame in range(4):
+        #     print('frame', ca.GetFlexOMaintenanceSignalConfig(frame))
+
+        for lane in range(4):
+            print('lane', ca.GetLineEgressHighSrPulseShaping(lane))
+
+        for lane in range(4):
+            print('lane', ca.GetLineEgressHighSrLaneAmplitude(lane))
+
+        for lane in range(4):
+            print('lane', ca.GetLineEgressHighSrLaneSkew(lane))
+
+        for lane in range(4):
+            print('lane', ca.GetLineEgressHighSrPreEmphasis(lane))
+
+        for hv in range(2):
+            print('GetLineIngressSkew', ca.GetLineIngressSkew(hv))
+        
+        print('GetHostIngressLanePolarity', ca.GetHostIngressLanePolarity())
+        print('GetHostEgressLanePolarity', ca.GetHostEgressLanePolarity())
+        for lane in range(4):
+            print('GetLineEgressLaneMute', ca.GetLineEgressLaneMute(lane))
+        print('GetLineIngressFleCdRange', ca.GetLineIngressFleCdRange())
+
+        for dual in self.get_host_dual():
+            print('GetHostIngressFilterCoefficients', ca.GetHostIngressFilterCoefficients(2 * dual))
+            print('GetHostIngressFilterCoefficients', ca.GetHostIngressFilterCoefficients(2 * dual + 1))
+
+        for lane in range(4):
+            print('GetLineIngressAgcConfig', ca.GetLineIngressAgcConfig(lane))
+        for lane in range(4):
+            print('GetLineIngressLosConfig', ca.GetLineIngressLosConfig(lane))
+
+        print('-----------------')
+        return
+
     def est_ddb_pseudocode_command_sequence(self):
-        # ca.GetTransceiverMode()
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        b.mdio_write(0x9015, 0x1a4) # 420
+        # b.mdio_write(0x907c, 0x0)      
+        b.MOD_LOPWR = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to DSP locked
+        b.h(0x9017, 4)
+        b.h(0x9026, 2)
+        b.h(0x902b, 2)        
+        b.h(0x9073, 1)
+        b.h(0x9078, 2)
+        b.h(0x907C, 4)
+        b.h(0x90EB, 1)
+        b.h(0x9062, 1)        
+        b.h(0x9017, 4)        
+        b.h(0x9014, 2)        
+        b.h(0x9020, 4)        
+        b.h(0xb011, 4)                 
+        b.h(0x9f02, 1)                
+        self.get_all_dsp_api_parameters()
+
+        print('GetOtnMaintenanceSignalConfig', ca.GetOtnMaintenanceSignalConfig(0))        
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x237)
+        b.mdio_write(0x9c05, 0x8)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 0) # 0:frame A, 1: frame B, 2:C, 3:D 
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 4) # 0x8/2, 0x9c02-9c03:status, 0x9c04-:data
+
+        print('GetLineEgressHighSrPreEmphasis', ca.GetLineEgressHighSrPreEmphasis(0))
+        for lane in range(4):
+            print('lane', ca.GetLineEgressHighSrPreEmphasis(lane))
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x125)
+        b.mdio_write(0x9c05, 0x44)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 0) # 0:HI, 1:HQ, 2:VI, 3:VQ 
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 34) # 0x44/2
+
+        print('GetLineIngressFleCdRange', ca.GetLineIngressFleCdRange())
         b.mdio_write(0x9c03, 0x8)
-        b.mdio_write(0x9c04, 0x101)
-        b.mdio_write(0x9c05, 0x18)
+        b.mdio_write(0x9c04, 0x139)
+        b.mdio_write(0x9c05, 0xC)
         b.mdio_write(0x9c06, 0x0)
         b.mdio_write(0x9c02, 0x02)
         b.mdio_write(0x9c01, 5)
         b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 6) # 0xc/2, 0x9c02-9c03:status, 0x9c04-....
+
+        print('GetHostIngressFilterCoefficients', ca.GetHostIngressFilterCoefficients(2))
+        for dual in self.get_host_dual():
+            print('GetHostIngressFilterCoefficients', ca.GetHostIngressFilterCoefficients(2 * dual))
+            print('GetHostIngressFilterCoefficients', ca.GetHostIngressFilterCoefficients(2 * dual + 1))
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x113)
+        b.mdio_write(0x9c05, 0x10)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 2) # 0~7: host lane
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 8) # 0x8/2
+
+        print('GetHostIngressLanePolarity', ca.GetHostIngressLanePolarity())
+        b.mdio_write(0x9c03, 0x8)
+        b.mdio_write(0x9c04, 0x111)
+        b.mdio_write(0x9c05, 0x8)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 5)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 4) # 0x8/2
+
+        print('GetHostEgressLanePolarity', ca.GetHostEgressLanePolarity())
+        b.mdio_write(0x9c03, 0x8)
+        b.mdio_write(0x9c04, 0x10d)
+        b.mdio_write(0x9c05, 0x8)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 5)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)        
+        b.mdio_hex(0x9c02, 4) # 0x8/2
+
+        print('GetLineEgressHighSrLaneSkew', ca.GetLineEgressHighSrLaneSkew(1))
+        for lane in range(4):
+            print('lane', ca.GetLineEgressHighSrLaneSkew(lane))
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x11f)
+        b.mdio_write(0x9c05, 0x8)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 1) # 0:HI, 1:HQ, 2:VI, 3:VQ 
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 4) # 0x8/2
+
+        print('GetLineIngressSkew', ca.GetLineIngressSkew(0))
+        for lane in range(2):
+            print('lane', ca.GetLineIngressSkew(lane))
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x12f)
+        b.mdio_write(0x9c05, 0x8)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 0) # 0:POLARIZATION_H, 1:V
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 4) # 0x8/2
+
+        print('GetLineIngressAgcConfig', ca.GetLineIngressAgcConfig(0))
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x13d)
+        b.mdio_write(0x9c05, 0xc)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 0) # 0:HI, 1:HQ, 2:VI, 3:VQ
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 6) # 0xC/2
+
+
+
+        return 
+        
+        txK = cfg.config['Common']['txK']
+        txB = cfg.config['Common']['txB']
+        txvoa = Aout(b, 'TX_VOA_DAC')
+
+        b.mdio_write(0x9c02, 0) # TX_VOA ID:0
+        # vs = struct.pack('<1f', 7)
+        # b.mdio_write(0x9c03, (vs[1] << 8) | vs[0])
+        # b.mdio_write(0x9c04, (vs[3] << 8) | vs[2])
+        # print('9c03=', hex(b.mdio_read(0x9c03)))
+        # print('9c04=', hex(b.mdio_read(0x9c04)))
+        b.mdio_write(0x9c03, 0)
+        b.mdio_write(0x9c04, 0x40e0) # txvoa = 7
+        b.mdio_write(0x9c01, 3)
+        b.mdio_write(0x9c00, 0x0f05)
+        time.sleep(1)
+        b.mdio_write(0x9c02, 8) # MPD_DC_ADC
+        b.mdio_write(0x9c01, 1)
+        b.mdio_write(0x9c00, 0x0f04)        
+        time.sleep(1) # wait 1 second
+        # print(0x9c00 - 0x9c10) 
+        # b.mdio_hex(0x9c03, 3)
+        print('dval=', hex(b.mdio_read(0x9c03))) # digital
+        print('aval=', b.mdio_read_float(0x9c04, 0))
+        print('power=', ddm.get_tx_power_adc(txK, txB))        
+        print('txvoa=', txvoa.aval)
+        # 0004 001a 0004 1415 44c4  #id=0x1a(26), dval = 4, aval= 0x1415 0x44c4
+
+        b.mdio_write(0x9c02, 0) # TX_VOA ID:0
+        # vs = struct.pack('<1f', 6.5)
+        # b.mdio_write(0x9c03, (vs[1] << 8) | vs[0])
+        # b.mdio_write(0x9c04, (vs[3] << 8) | vs[2])
+        # print('9c03=', hex(b.mdio_read(0x9c03)))
+        # print('9c04=', hex(b.mdio_read(0x9c04)))
+        b.mdio_write(0x9c03, 0)
+        b.mdio_write(0x9c04, 0x40d0) # txvoa = 6.5
+        b.mdio_write(0x9c01, 3)
+        b.mdio_write(0x9c00, 0x0f05)
+        time.sleep(1)
+        b.mdio_write(0x9c02, 8) # MPD_DC_ADC
+        b.mdio_write(0x9c01, 1)
+        b.mdio_write(0x9c00, 0x0f04)        
+        time.sleep(1) # wait 1 second
+        # print(0x9c00 - 0x9c10) 
+        # b.mdio_hex(0x9c03, 3)
+        print('dval=', hex(b.mdio_read(0x9c03))) # digital
+        print('aval=', b.mdio_read_float(0x9c04, 0))
+        print('power=', ddm.get_tx_power_adc(txK, txB))
+        print('txvoa=', txvoa.aval)
+
+        b.mdio_write(0x9c02, 0) # TX_VOA ID:0
+        # vs = struct.pack('<1f', 3)
+        # b.mdio_write(0x9c03, (vs[1] << 8) | vs[0])
+        # b.mdio_write(0x9c04, (vs[3] << 8) | vs[2])
+        # print('9c03=', hex(b.mdio_read(0x9c03)))
+        # print('9c04=', hex(b.mdio_read(0x9c04)))
+        b.mdio_write(0x9c03, 0)
+        b.mdio_write(0x9c04, 0x4040) # txvoa = 3
+        b.mdio_write(0x9c01, 3)
+        b.mdio_write(0x9c00, 0x0f05)
+        time.sleep(1)
+        b.mdio_write(0x9c02, 8) # MPD_DC_ADC
+        b.mdio_write(0x9c01, 1)
+        b.mdio_write(0x9c00, 0x0f04)        
+        time.sleep(1) # wait 1 second
+        # print(0x9c00 - 0x9c10) 
+        # b.mdio_hex(0x9c03, 3)
+        print('dval=', hex(b.mdio_read(0x9c03))) # digital
+        print('aval=', b.mdio_read_float(0x9c04, 0))
+        print('power=', ddm.get_tx_power_adc(txK, txB))
+        print('txvoa=', txvoa.aval)
+
+        b.mdio_write(0x9c02, 0) # TX_VOA ID:0
+        # vs = struct.pack('<1f', 0)
+        # b.mdio_write(0x9c03, (vs[1] << 8) | vs[0])
+        # b.mdio_write(0x9c04, (vs[3] << 8) | vs[2])
+        # print('9c03=', hex(b.mdio_read(0x9c03)))
+        # print('9c04=', hex(b.mdio_read(0x9c04)))
+        b.mdio_write(0x9c03, 0)
+        b.mdio_write(0x9c04, 0) # txvoa = 0
+        b.mdio_write(0x9c01, 3)
+        b.mdio_write(0x9c00, 0x0f05)
+        time.sleep(1)
+        b.mdio_write(0x9c02, 8) # MPD_DC_ADC
+        b.mdio_write(0x9c01, 1)
+        b.mdio_write(0x9c00, 0x0f04)        
+        time.sleep(1) # wait 1 second
+        # print(0x9c00 - 0x9c10) 
+        # b.mdio_hex(0x9c03, 3)
+        print('dval=', hex(b.mdio_read(0x9c03))) # digital
+        print('aval=', b.mdio_read_float(0x9c04, 0))
+        print('power=', ddm.get_tx_power_adc(txK, txB))
+        print('txvoa=', txvoa.aval)
+
+        b.mdio_write(0x9c02, 0) # TX_VOA ID:0
+        # vs = struct.pack('<1f', 7)
+        # b.mdio_write(0x9c03, (vs[1] << 8) | vs[0])
+        # b.mdio_write(0x9c04, (vs[3] << 8) | vs[2])
+        # print('9c03=', hex(b.mdio_read(0x9c03)))
+        # print('9c04=', hex(b.mdio_read(0x9c04)))
+        b.mdio_write(0x9c03, 0)
+        b.mdio_write(0x9c04, 0x40e0) # txvoa = 7
+        b.mdio_write(0x9c01, 3)
+        b.mdio_write(0x9c00, 0x0f05)
+        time.sleep(1)
+        b.mdio_write(0x9c02, 8) # MPD_DC_ADC
+        b.mdio_write(0x9c01, 1)
+        b.mdio_write(0x9c00, 0x0f04)        
+        time.sleep(1) # wait 1 second
+        # print(0x9c00 - 0x9c10) 
+        # b.mdio_hex(0x9c03, 3)
+        print('dval=', hex(b.mdio_read(0x9c03))) # digital
+        print('aval=', b.mdio_read_float(0x9c04, 0))
+        print('power=', ddm.get_tx_power_adc(txK, txB))        
+        print('txvoa=', txvoa.aval)
+
+        return 
+        
+        dumpDict(ca.GetEthernetAlarms(0, 1))
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x162)
+        b.mdio_write(0x9c05, 0x14)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 1 << 8 | 0) # 1:ingress, frame: 0,   0x101: ingress + frame B
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 2)
+        print(['length', b.mdio_read_swap(0x9c02)]) 
+        print(['status', b.mdio_read(0x9c03) >> 8 & 0xff])
+        print(['info', b.mdio_read(0x9c03) & 0xff])
+        print('-----')
+        b.mdio_hex(0x9c04, 5)      
+
+        # READ CONFIG
+        # GetEthernetPacketTrapConfig
+        ca.SetEthernetPacketTrapConfig(0, 1, 0x010203040506, 0xffffffffffff, 0x060504030201, 0xffffffffffff, 0x1, 0xffff) # frame:0, direction:ingress 1, 0x010203040506, 0xffffffffffff, 0x060504030201, 0xffffffffffff, 0x1, 0xffff,
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x199)
+        b.mdio_write(0x9c05, 0x28)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 1 << 8 | 0) # 1:ingress, frame: 0,   0x101: ingress + frame B
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c02, 2)
+        print(['length', b.mdio_read_swap(0x9c02)]) 
+        print(['status', b.mdio_read(0x9c03) >> 8 & 0xff])
+        print(['info', b.mdio_read(0x9c03) & 0xff])
+        print('-----')
+        b.mdio_hex(0x9c04, 18)      
+        dumpDict(ca.GetEthernetPacketTrapConfig(0, 1))
+        return
+
+        # SET CONFIG
+        # dumpDict(ca.GetEthernetPacketTrapConfig(0, 1))
+        # # ca.SetEthernetPacketTrapConfig(0, 1, 0x010203040506, 0xffffffffffff, 0x060504030201, 0xffffffffffff, 0x1, 0xffff) # frame:0, direction:ingress 1, 0x010203040506, 0xffffffffffff, 0x060504030201, 0xffffffffffff, 0x1, 0xffff,
+        # # ca.SetEthernetPacketTrapConfig(0, 1, 0, 0xffffffffffff, 0, 0xffffffffffff, 0, 0) # frame:0, direction:ingress 1, 0x010203040506, 0xffffffffffff, 0x060504030201, 0xffffffffffff, 0x1, 0xffff,
+        # # dumpDict(ca.GetEthernetPacketTrapConfig(0, 1))
+        # b.mdio_write(0x9c03, 0x30)
+        # b.mdio_write(0x9c04, 0x198)
+        # b.mdio_write(0x9c05, 0x4)
+        # b.mdio_write(0x9c06, 0x0)
+        # b.mdio_write(0x9c07, 1 << 8 | 0) # 1:ingress, frame: 0
+        # b.mdio_write(0x9c08, 0x0506)
+        # b.mdio_write(0x9c09, 0x0304)
+        # b.mdio_write(0x9c0a, 0x0102)
+        # b.mdio_write(0x9c0b, 0x0)
+
+        # b.mdio_write(0x9c0c, 0xffff)
+        # b.mdio_write(0x9c0d, 0xffff)
+        # b.mdio_write(0x9c0e, 0xffff)
+        # b.mdio_write(0x9c0f, 0x0)        
+        
+        # b.mdio_write(0x9c10, 0x0201)
+        # b.mdio_write(0x9c11, 0x0403)
+        # b.mdio_write(0x9c12, 0x0605)  
+        # b.mdio_write(0x9c13, 0x0)        
+        
+        # b.mdio_write(0x9c14, 0xffff)
+        # b.mdio_write(0x9c15, 0xffff)
+        # b.mdio_write(0x9c16, 0xffff)
+        # b.mdio_write(0x9c17, 0x0)        
+        
+        # b.mdio_write(0x9c18, 0x1)
+        # b.mdio_write(0x9c19, 0xffff)
+        # b.mdio_write(0x9c1a, 0x0)
+        # b.mdio_write(0x9c02, 0x02)
+        # b.mdio_write(0x9c01, 25)
+        # b.mdio_write(0x9c00, 0x0f07)
+        # time.sleep(3)
+        # dumpDict(ca.GetEthernetPacketTrapConfig(0, 1))
+        # return
+
+        # dumpDict(ca.ReadEthernetPacketTrap(0, 1, 0)) # 0:frame A, 1: ingress
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x19A)
+        b.mdio_write(0x9c05, 0x108)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 1 << 8 | 0) # channel: 0, direction: 1        
+        b.mdio_write(0x9c08, 0x0) # clear_memory = 0
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        # print(0x9c00-0x9c10)
+        b.mdio_hex(0x9c02, 2)
+        print(['length', b.mdio_read_swap(0x9c02)]) 
+        print(['status', b.mdio_read(0x9c03) >> 8 & 0xff])
+        print(['info', b.mdio_read(0x9c03) & 0xff])
+        print('-----')
+        b.mdio_hex(0x9c04, 2)      
+        print(['frame_size', hex(b.mdio_read_swap(0x9c04))]) 
+        print(['remaining_bytes', hex(b.mdio_read_swap(0x9c05))]) 
+        print('-----')
+        b.mdio_hex(0x9c06, 0x80) # 256 byte data
+        return
+
+        # ca.GetOtnOhpAlarms(0, 1)
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x161)
+        b.mdio_write(0x9c05, 0x10)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 1 << 8 | 0) # 1:MAP1 (0: HOST, 1: MAP1, 2: MAP2, 3:LINE), frame: 0
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
         time.sleep(2)
-        n = b.mdio_read(0x9c01)
-        length = b.mdio_read(0x9c02) 
-        status = b.mdio_read(0x9c03) >> 8 & 0xff
-        info = b.mdio_read(0x9c03) & 0xff
-        print('n=', n, 'length=', hex(length), 'status=', hex(status), 'info=', hex(info))
-        for i in range(n):
-            print(hex(0x9c02 + i), '=', hex(b.mdio_read(0x9c02 + i)))
-        sys.exit(0)
+        print(0x9c00-0x9c10)
+        b.mdio_hex(0x9c02, 2) # length, status & info        
+        b.mdio_hex(0x9c04, 6)
+        return
+
+        # ca.GetEthernetAlarms(0, 2)
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x162)
+        b.mdio_write(0x9c05, 0x14)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 2 << 8 | 0) # 2:egress, frame: 0, format: direction << 8 | frame
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(2)
+        # print(0x9c00-0x9c10)
+        b.mdio_hex(0x9c02, 2)
+        b.mdio_hex(0x9c04, 5)
+        return
+
+        # Aout(b, 'ABC_VGA_R')
+        b.mdio_write(0x9c02, 26) # ABC_VGA_R ID:26
+        b.mdio_write(0x9c01, 1)
+        b.mdio_write(0x9c00, 0x0f05)
+        time.sleep(2)
+        b.mdio_hex(0x9c01, 5)
+        # 0004 001a 0004 1415 44c4  #id=0x1a(26), dval = 4, aval= 0x1415 0x44c4
+        return 
 
         b.mdio_write(0xb000, 0x8765)
         b.mdio_write(0xb001, 0x4321)
-        b.mdio_write(0xd801, 1 << 10)
+        b.mdio_write(0x9016, 1 << 10) # PM
         time.sleep(1)      
 
         # dsp.TriggerMonitors()
@@ -1537,7 +3170,7 @@ class cfpTest(unittest.TestCase):
         b.mdio_write(0x9c01, 5)
         b.mdio_write(0x9c00, 0x0f07)
 
-        time.sleep(2)
+        time.sleep(1)
 
         # dsp.TriggerMonitors()
         b.mdio_write(0x9c03, 0x8)
@@ -1547,6 +3180,143 @@ class cfpTest(unittest.TestCase):
         b.mdio_write(0x9c02, 0x02)
         b.mdio_write(0x9c01, 5)
         b.mdio_write(0x9c00, 0x0f07)
+
+        # rsp = ca.GetEthernetCounters(0, 1)
+        # print(rsp)
+        b.mdio_write(0x9c03, 0xC)
+        b.mdio_write(0x9c04, 0x169)
+        b.mdio_write(0x9c05, 0x8C)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 1 << 8 | 3) # frame: 3, direction: 1
+        b.mdio_write(0x9c08, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 7)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        #print(0x9c00 - 0x9c80)
+        print('Response')
+        print(['length', b.mdio_read_swap(0x9c02)]) 
+        print(['status', b.mdio_read(0x9c03) >> 8 & 0xff])
+        print(['info', b.mdio_read(0x9c03) & 0xff])
+        # print('ether_stats_undersize_pkts=',  b.mdio_read_swap(0x9c07) << 48 || b.mdio_read_swap(0x9c06) << 32 || b.mdio_read_swap(0x9c05) << 16 | b.mdio_read_swap(0x9c04))
+        print('ether_stats_undersize_pkts=',  self.swap_64(0x9c04 + 0 * 4))
+        print('ether_stats_pkts_64_octets=',  self.swap_64(0x9c04 + 1 * 4))
+        print('ether_stats_pkts_127_octets=',  self.swap_64(0x9c04 + 2 * 4))
+        print('ether_stats_pkts_255_octets=',  self.swap_64(0x9c04 + 3 * 4))
+        print('ether_stats_pkts_511_octets=',  self.swap_64(0x9c04 + 4 * 4))
+        print('ether_stats_pkts_1023_octets=',  self.swap_64(0x9c04 + 5 * 4))
+        print('ether_stats_pkts_1518_octets=',  self.swap_64(0x9c04 + 6 * 4))
+        print('ether_stats_pkts_max_octets=',  self.swap_64(0x9c04 + 7 * 4))
+        print('ether_stats_pkts_oversize_octets=',  self.swap_64(0x9c04 + 8 * 4))
+        print('ether_stats_pkts=',  self.swap_64(0x9c04 + 9 * 4))
+        print('ether_stats_otc=',  self.swap_64(0x9c04 + 10 * 4))
+        print('ether_stats_boardcast=',  self.swap_64(0x9c04 + 11 * 4))
+        print('ether_stats_multicast=',  self.swap_64(0x9c04 + 12 * 4))
+        print('ether_stats_jabber=',  self.swap_64(0x9c04 + 13 * 4))
+        print('ether_stats_fragment=',  self.swap_64(0x9c04 + 14 * 4))
+        print('ether_stats_crc=',  self.swap_64(0x9c04 + 15 * 4))
+        print('ether_stats_trap=',  self.swap_64(0x9c04 + 16 * 4))
+
+        # ca.GetLineOpticalChannelMonitorsAll
+        b.mdio_write(0x9c03, 0x8)
+        b.mdio_write(0x9c04, 0x141)
+        b.mdio_write(0x9c05, 0xA8)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 5)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c01, 0x10)
+        # print(0x9c01-0x9c55)
+        n = b.mdio_read(0x9c01)
+        length = b.mdio_read_swap(0x9c02) 
+        status = b.mdio_read(0x9c03) >> 8 & 0xff
+        info = b.mdio_read(0x9c03) & 0xff
+        print('n=', n, 'length=', hex(length), 'status=', hex(status), 'info=', hex(info))
+        for i in range(n):
+            print(hex(0x9c02 + i), '=', hex(b.mdio_read(0x9c02 + i)))
+        print('q_average=', b.mdio_read_swap(0x9c04))
+        print('q_min=', b.mdio_read_swap(0x9c05))
+        print('q_max=', b.mdio_read_swap(0x9c06))
+        print('cd_average=', b.mdio_read_swap(0x9c07))
+        aaa = b.mdio_read_swap(0x9c07)
+        ccc = (-1 * aaa * 1000 / (1 << 6))
+        print(ccc)
+
+        rsp = ca.GetLineOpticalChannelMonitorsAll()
+        print(rsp)
+        b.mdio_write(0x9016, 0) # PM
+
+        sys.exit(0)
+
+        # ca.GetLineOpticalChannelMonitorsItem
+        b.mdio_write(0x9c03, 0xc)
+        b.mdio_write(0x9c04, 0x140)
+        b.mdio_write(0x9c05, 0xc)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c07, 0x0) # item, 0:q, 1:cd, 2:dgd
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 6)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        b.mdio_hex(0x9c01, 0x10)
+
+        # # ca.GetDisruptionTime()
+        b.mdio_write(0x9c03, 0x8)
+        b.mdio_write(0x9c04, 0x23F)
+        b.mdio_write(0x9c05, 0x8)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 5)
+        b.mdio_write(0x9c00, 0x0f07)
+
+        time.sleep(2)
+        # print(0x9c01-0x9c05)
+        n = b.mdio_read(0x9c01)        
+        length = b.mdio_read_swap(0x9c02) 
+        status = b.mdio_read(0x9c03) >> 8 & 0xff
+        info = b.mdio_read(0x9c03) & 0xff
+        print('n=', n, 'length=', hex(length), 'status=', hex(status), 'info=', hex(info))
+        for i in range(n):
+            print(hex(0x9c02 + i), '=', hex(b.mdio_read(0x9c02 + i)))
+        print('DisruptionTime=', b.mdio_read_swap(0x9c04) | b.mdio_read_swap(0x9c05) << 16)
+        sys.exit(0)
+
+        # ca.GetTransceiverMode()
+        b.mdio_write(0x9c03, 0x8)
+        b.mdio_write(0x9c04, 0x101)
+        b.mdio_write(0x9c05, 0x18)
+        b.mdio_write(0x9c06, 0x0)
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c01, 5)
+        b.mdio_write(0x9c00, 0x0f07)
+        time.sleep(1)
+        # print(0x9c01 - 0x9c0d) 
+        n = b.mdio_read(0x9c01)
+        length = b.mdio_read_swap(0x9c02) 
+        status = b.mdio_read(0x9c03) >> 8 & 0xff
+        info = b.mdio_read(0x9c03) & 0xff
+        print('n=', n, 'length=', hex(length), 'status=', hex(status), 'info=', hex(info))
+        for i in range(n):
+            print(hex(0x9c02 + i), '=', hex(b.mdio_read(0x9c02 + i)))
+        print('line_fec=', b.mdio_read(0x9c04) >> 8)
+        print('pilot_symbol_separation=', b.mdio_read(0x9c04) & 0xff)
+        print('line_shaping=', b.mdio_read(0x9c05) >> 8)
+        print('iine_modulation=', b.mdio_read(0x9c05) & 0xff)
+        print('bcd_mode=', b.mdio_read_swap(0x9c06) | b.mdio_read_swap(0x9c07) << 16)
+        print('ltx_osr=', b.mdio_read(0x9c08) >> 8)
+        print('lrx_osr=', b.mdio_read(0x9c08) & 0xff)
+        print('signal_type_0=', b.mdio_read(0x9c09) >> 8)
+        print('signal_type_1=', b.mdio_read(0x9c09) & 0xff)
+        print('signal_type_2=', b.mdio_read(0x9c0a) >> 8)
+        print('signal_type_3=', b.mdio_read(0x9c0a) & 0xff)
+        print('line_mapping_0=', b.mdio_read(0x9c0b) >> 8)
+        print('line_mapping_1=', b.mdio_read(0x9c0b) & 0xff)
+        print('line_mapping_2=', b.mdio_read(0x9c0c) >> 8)
+        print('line_mapping_3=', b.mdio_read(0x9c0c) & 0xff)
+        print('host_modulation=', b.mdio_read(0x9c0d) >> 8)
+        print('reserved=', b.mdio_read(0x9c0d) & 0xff)
+        sys.exit(0)
 
         # rsp1 = ca.GetOtnAlarms(ch1, 0)
         b.mdio_write(0x9c03, 0xC)
@@ -1560,7 +3330,7 @@ class cfpTest(unittest.TestCase):
         b.mdio_write(0x9c00, 0x0f07)
         time.sleep(2)
         n = b.mdio_read(0x9c01)
-        length = b.mdio_read(0x9c02) 
+        length = b.mdio_read_swap(0x9c02) 
         status = b.mdio_read(0x9c03) >> 8 & 0xff
         info = b.mdio_read(0x9c03) & 0xff
         print('n=', n, 'length=', hex(length), 'status=', hex(status), 'info=', hex(info))
@@ -1579,14 +3349,42 @@ class cfpTest(unittest.TestCase):
         b.mdio_write(0x9c00, 0x0f07)
         time.sleep(2)
         n = b.mdio_read(0x9c01)
-        length = b.mdio_read(0x9c02) 
+        length = b.mdio_read_swap(0x9c02) 
         status = b.mdio_read(0x9c03) >> 8 & 0xff
         info = b.mdio_read(0x9c03) & 0xff
         print('n=', n, 'length=', hex(length), 'status=', hex(status), 'info=', hex(info))
         for i in range(n):
             print(hex(0x9c02 + i), '=', hex(b.mdio_read(0x9c02 + i)))
 
-        b.mdio_write(0xd801, 0)
+        b.mdio_write(0x9016, 0) # open PM
+
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c03, 0) # erase DSP image A
+        b.mdio_write(0x9c01, 2)
+        b.mdio_write(0x9c00, 0x0f06)
+        time.sleep(3)
+
+        b.mdio_write(0x9c02, 0x02)
+        b.mdio_write(0x9c03, 0x600) # erase DSP image B
+        b.mdio_write(0x9c01, 2)
+        b.mdio_write(0x9c00, 0x0f06)
+        time.sleep(3)
+
+        # read ITLA cmd
+        b.mdio_write(0x9c03, 0x20) # itla register addr, for example, 0x20, 0x21, 0x32
+        b.mdio_write(0x9c02, 1)
+        b.mdio_write(0x9c01, 2) 
+        b.mdio_write(0x9c00, 0x0f09)
+        time.sleep(1)
+        b.mdio_read(0x9c02) # extra status info 
+        b.mdio_read(0x9c03) # return data
+
+        # write itla
+        b.mdio_write(0x9c04, 0xff) # value
+        b.mdio_write(0x9c03, 0x20) # register addr
+        b.mdio_write(0x9c02, 2)
+        b.mdio_write(0x9c01, 3)
+        b.mdio_write(0x9c00, 0x0f09)
 
     def func_ddb_wait_dsp_data(self):        
         time.sleep(0.1)
@@ -1751,70 +3549,99 @@ class cfpTest(unittest.TestCase):
         b.mdio_write(0xb012, 0x0) # close network checker
         ddm.tx_power_target = -8
 
-    def est_otn_line_ingress_alarms(self):
-        b.MOD_LOPWR = 1
-        time.sleep(1)
-        b.mdio_write(0x9000, Signal_Type.ST_FLEXO)
+    def est_DisruptionTime(self):
         b.MOD_LOPWR = 0
         b.TX_DIS = 0    
         self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
         self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to DSP locked
-        stm = ca.GetTransceiverMode()
-        print(stm)
+        for cycle in range(10):
+            print('cycle=', cycle)
+            b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
+            time.sleep(0.1)
+            b.mdio_write_bit(0xB013, 0, 0)
+            b.mdio_write_bit(0x902f, 6, 1)
+            time.sleep(0.5)
+            print('0x9300=', b.mdio_read_uint32(0x9300, 1))
+            rsp = ca.GetDisruptionTime()
+            print(rsp)
+            self.assertEqual(b.mdio_read_uint32(0x9300, 1), rsp['disruption_time'])
 
-        time.sleep(1)        
-        print('open')
-        for i in range(5):
-            print('0xB580=', bin(b.mdio_read(0xB580)))
-            print('0xB590=', bin(b.mdio_read(0xB590)))
-            time.sleep(1)    
-        
-        b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
-        time.sleep(1) 
-        
-        print('shutdown')
-        for i in range(5):
-            print('0xB580=', bin(b.mdio_read(0xB580)))
-            print('0xB590=', bin(b.mdio_read(0xB590)))
-            time.sleep(1)            
+    def est_otn_line_ingress_alarms(self):
+        for cycle in range(10):
+            # signal_type = Signal_Type.ST_FLEXO if cycle % 2 == 1 else Signal_Type.ST_OTL
+            # print('cycle=', cycle, 'signal_type=', signal_type)
+            b.MOD_LOPWR = 1
+            time.sleep(1)
+            # b.mdio_write(0x9000, signal_type)
+            b.MOD_LOPWR = 0
+            b.TX_DIS = 0    
+            self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+            self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to DSP locked
+            stm = ca.GetTransceiverMode()
+            print(stm)
 
-        # time.sleep(2)
-        # self.assertEqual(b.mdio_read(0xB580) >> 15 & 1, 1) # LOF
-        # self.assertEqual(b.mdio_read(0xB590) >> 15 & 1, 1)
-        # self.assertEqual(b.mdio_read(0xB580) >> 13 & 1, 1) # LOM
-        # self.assertEqual(b.mdio_read(0xB590) >> 13 & 1, 1)
-        b.mdio_write_bit(0xB013, 0, 0) # open TX_VOA
-        time.sleep(1) 
-        b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
-        time.sleep(1)
-        b.mdio_write_bit(0xB013, 0, 0) # open TX_VOA
-        time.sleep(1)
-        print('open shutdown open')
-        for i in range(5):
-            print('0xB580=', bin(b.mdio_read(0xB580)))
-            print('0xB590=', bin(b.mdio_read(0xB590)))
-            time.sleep(1)            
+            print('module ready')
+            time.sleep(1)        
+            for i in range(5):
+                print('0xB580=', '{:016b}'.format(b.mdio_read(0xB580)))
+                self.assertEqual(b.mdio_read(0xB580) >> 13 & 0b111, 0)
+                b590 = b.mdio_read(0xB590)                
+                print('0xB590=', '{:016b}'.format(b590))
+                self.assertEqual(b590 >> 13 & 0b111, 0b101 if i == 0 else 0)
+                time.sleep(1)    
+            
+            print('shutdown')
+            b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
+            time.sleep(1)             
+            for i in range(5):
+                print('0xB580=', '{:016b}'.format(b.mdio_read(0xB580)))
+                self.assertEqual(b.mdio_read(0xB580) >> 13 & 0b111, 0b101)
+                b590 = b.mdio_read(0xB590)                
+                print('0xB590=', '{:016b}'.format(b590))
+                self.assertEqual(b590 >> 13 & 0b111, 0b101 if i == 0 else 0)
+                time.sleep(1)            
 
-        b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
-        time.sleep(1) 
-        print('shutdown')
-        for i in range(5):
-            print('0xB580=', bin(b.mdio_read(0xB580)))
-            print('0xB590=', bin(b.mdio_read(0xB590)))
-            time.sleep(1)            
+            print('open shutdown open')
+            b.mdio_write_bit(0xB013, 0, 0) # open TX_VOA
+            time.sleep(1) 
+            b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
+            time.sleep(1)
+            b.mdio_write_bit(0xB013, 0, 0) # open TX_VOA
+            time.sleep(1)
+            for i in range(5):
+                print('0xB580=', '{:016b}'.format(b.mdio_read(0xB580)))
+                self.assertEqual(b.mdio_read(0xB580) >> 13 & 0b111, 0)
+                b590 = b.mdio_read(0xB590)                
+                print('0xB590=', '{:016b}'.format(b590))
+                self.assertEqual(b590 >> 13 & 0b111, 0b101 if i == 0 else 0)
+                time.sleep(1)            
 
-        b.mdio_write_bit(0xB013, 0, 0) # open TX_VOA
-        time.sleep(1)
-        print('open')
-        for i in range(5):
-            print('0xB580=', bin(b.mdio_read(0xB580)))
-            print('0xB590=', bin(b.mdio_read(0xB590)))
-            time.sleep(1)            
+            print('shutdown')
+            b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
+            time.sleep(1) 
+            for i in range(5):
+                print('0xB580=', '{:016b}'.format(b.mdio_read(0xB580)))
+                self.assertEqual(b.mdio_read(0xB580) >> 13 & 0b111, 0b101)
+                b590 = b.mdio_read(0xB590)                
+                print('0xB590=', '{:016b}'.format(b590))
+                self.assertEqual(b590 >> 13 & 0b111, 0b101 if i == 0 else 0)
+                time.sleep(1)            
+
+            print('open')
+            b.mdio_write_bit(0xB013, 0, 0) # open TX_VOA
+            time.sleep(1)
+            for i in range(5):
+                print('0xB580=', '{:016b}'.format(b.mdio_read(0xB580)))
+                self.assertEqual(b.mdio_read(0xB580) >> 13 & 0b111, 0)
+                b590 = b.mdio_read(0xB590)                
+                print('0xB590=', '{:016b}'.format(b590))
+                self.assertEqual(b590 >> 13 & 0b111, 0)
+                time.sleep(1)            
 
     def est_dynamic_config(self):
-        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
             old_bcd_mode = cfg.config['200G-QPSK']['bcd_mode']
-        elif cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_16QAM_PS:
+        elif cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:
             old_bcd_mode = cfg.config['16QAM-PS']['bcd_mode']
         b.mdio_write_bit(0x901f, 3, 1) # clear dynamic bcd_mode
         time.sleep(2)
@@ -1858,10 +3685,10 @@ class cfpTest(unittest.TestCase):
         ch1 = dsp.get_ch1_id()
         ch2 = dsp.get_ch2_id()
         print('ch1=', ch1, 'ch2=', ch2)
-        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
             sheet_name = '200G-QPSK'
             self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QPSK) # 4:LM_QPSK
-        elif cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_16QAM_PS:
+        elif cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:
             sheet_name = '16QAM-PS'
             self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QAM16) # 8:LM_QAM16
         else:
@@ -1931,6 +3758,7 @@ class cfpTest(unittest.TestCase):
         self.assertEqual(b.mdio_read(0x90CF), 0b11 << (2 * dual1) | 0b11 << (2 * dual2))
 
     def est_all_modes(self):
+
         # ddm.tx_power_target = -7.5
         self.check_default_mode()
         self.est_switch_dsp_mode()
@@ -1940,7 +3768,25 @@ class cfpTest(unittest.TestCase):
             self.switch_one_mode()
             # self.assertEqual(ddm.tx_power_target, -7.5)
         self.est_2x100GE()
+        self.est_400G_16QAM_400GEx1()
+        self.est_400G_16QAM_100GEx4()
+        self.est_200G_16QAM_PS()
+        self.est_200G_QPSK()
+        return
         # self.assertEqual(ddm.tx_power_target, -7.5)
+
+    def est_dsp_convergence_time(self):
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        for i in range(3):        
+            b.mdio_write_bit(0xB013, 0, 1) # shutdown TX_VOA
+            time.sleep(1) # time.sleep(1), time.sleep(3), time.sleep(5)
+            b.mdio_write_bit(0xB013, 0, 0) # open TX_VOA
+            time.sleep(1)
+            b.mdio_write_bit(0x902F, 6, 1)
+            time.sleep(0.05)
+            convergence_time = b.mdio_read_uint32(0x9300, 1)
+            self.assertEqual(convergence_time, ca.GetDisruptionTime()['disruption_time'])
+            print('convergence_time(us)=', convergence_time) # about 20ms, 0.6s
 
     def est_9005_nrz_0(self):
         for cycle in range(100):
@@ -2145,6 +3991,193 @@ class cfpTest(unittest.TestCase):
         self.assertEqual(stm['line_fec'], Line_Fec.SDFEC_DC)
         self.assertEqual(stm['pilot_symbol_separation'], 20)
         time.sleep(3)
+
+    def est_400G_16QAM_400GEx1(self):
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        b.mdio_write(0x900b, 0x82d)
+        b.mdio_write(0x9014, 0x614)
+        b.mdio_write(0x9015, 0x48)
+        b.mdio_write(0x9020, 0x066) # Frame A -> dual#0, signal_type:6(400GE)，line_mapping: 6
+        b.mdio_write(0x9021, 0x566)
+        b.mdio_write(0x9022, 0xa66)
+        b.mdio_write(0x9023, 0xf66)
+        time.sleep(1)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        stm = ca.GetTransceiverMode()
+        print(stm)
+        print(bin(b.mdio_read(0x90CF)))
+        self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QAM16)
+        self.assertEqual(stm['bcd_mode'], 7200)
+        self.assertEqual(stm['line_shaping'], 0)
+        self.assertEqual(stm['line_fec'], 6)
+        self.assertEqual(stm['pilot_symbol_separation'], 20)
+        self.assertEqual(stm['signal_type'][0], Signal_Type.ST_400GE)
+        self.assertEqual(stm['signal_type'][1], Signal_Type.ST_400GE)
+        self.assertEqual(stm['signal_type'][2], Signal_Type.ST_400GE)
+        self.assertEqual(stm['signal_type'][3], Signal_Type.ST_400GE)
+        self.assertEqual(stm['line_mapping'][0], 6)
+        self.assertEqual(stm['line_mapping'][1], 6)
+        self.assertEqual(stm['line_mapping'][2], 6)
+        self.assertEqual(stm['line_mapping'][3], 6)
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        time.sleep(3)
+
+    def est_400G_16QAM_100GEx4(self):
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        b.mdio_write(0x900b, 0x82d)
+        b.mdio_write(0x9014, 0x614)
+        b.mdio_write(0x9015, 0x48)
+        b.mdio_write(0x9020, 0x075) # Frame A -> dual#0, signal_type:5(100GEBJLR)，line_mapping: 7
+        b.mdio_write(0x9021, 0x575)
+        b.mdio_write(0x9022, 0xa75)
+        b.mdio_write(0x9023, 0xf75)
+        time.sleep(1)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        stm = ca.GetTransceiverMode()
+        print(stm)
+        print(bin(b.mdio_read(0x90CF)))
+        self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QAM16)
+        self.assertEqual(stm['bcd_mode'], 7200)
+        self.assertEqual(stm['line_shaping'], 0)
+        self.assertEqual(stm['line_fec'], 6)
+        self.assertEqual(stm['pilot_symbol_separation'], 20)
+        self.assertEqual(stm['signal_type'][0], Signal_Type.ST_100GEBJLR)
+        self.assertEqual(stm['signal_type'][1], Signal_Type.ST_100GEBJLR)
+        self.assertEqual(stm['signal_type'][2], Signal_Type.ST_100GEBJLR)
+        self.assertEqual(stm['signal_type'][3], Signal_Type.ST_100GEBJLR)
+        self.assertEqual(stm['line_mapping'][0], 7)
+        self.assertEqual(stm['line_mapping'][1], 7)
+        self.assertEqual(stm['line_mapping'][2], 7)
+        self.assertEqual(stm['line_mapping'][3], 7)
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        time.sleep(3)
+
+    def est_200G_16QAM_PS(self):
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        b.mdio_write(0x900B, 0x52D)  # PAM4 + 16QAM-PS
+        b.mdio_write(0x9014, 0x114)  # line_fec=1, pilot_symbol_separation = 20
+        b.mdio_write(0x9015, 0x58DD) # line_shaping=22, bcd_mode = 221 * 100
+        b.mdio_write(0x9020, 0x042)  # Frame A -> dual#0, signal_type:2(FlexO)，line_mapping: 4
+        b.mdio_write(0x9021, 0x500)
+        b.mdio_write(0x9022, 0xA42)   # Frame C -> dual#2, signal_type:2(FlexO)， line_mapping: 4
+        b.mdio_write(0x9023, 0xF00)
+        time.sleep(1)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        stm = ca.GetTransceiverMode()
+        print(stm)
+        print(bin(b.mdio_read(0x90CF)))
+        self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QAM16)
+        self.assertEqual(stm['bcd_mode'], 22100)
+        self.assertEqual(stm['line_shaping'], 22)
+        self.assertEqual(stm['line_fec'], 1)
+        self.assertEqual(stm['pilot_symbol_separation'], 20)
+        self.assertEqual(stm['signal_type'][0], Signal_Type.ST_FLEXO)
+        self.assertEqual(stm['signal_type'][2], Signal_Type.ST_FLEXO)
+        self.assertEqual(stm['line_mapping'][0], 4)
+        self.assertEqual(stm['line_mapping'][2], 4)
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        time.sleep(3)
+
+    def est_200G_QPSK(self):
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        b.mdio_write(0x900B, 0x42D)  # PAM4 + 200G-QPSK
+        b.mdio_write(0x9014, 0x114)  # line_fec=1, pilot_symbol_separation = 20
+        b.mdio_write(0x9015, 0xAA)   # line_shaping=0, bcd_mode = 170 * 100
+        b.mdio_write(0x9020, 0x61)   # Frame A -> dual#0, signal_type:1(OTL), line_mapping: 6
+        b.mdio_write(0x9021, 0x500)
+        b.mdio_write(0x9022, 0xA61)  # Frame C -> dual#2, signal_type:1(OTL), line_mapping: 6
+        b.mdio_write(0x9023, 0xF00)
+        time.sleep(1)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        stm = ca.GetTransceiverMode()
+        print(stm)
+        print(bin(b.mdio_read(0x90CF)))
+        self.assertEqual(stm['line_modulation'], Line_Modulation.LM_QPSK)
+        self.assertEqual(stm['bcd_mode'], 17000)
+        self.assertEqual(stm['line_shaping'], 0)
+        self.assertEqual(stm['line_fec'], 1)
+        self.assertEqual(stm['pilot_symbol_separation'], 20)
+        self.assertEqual(stm['signal_type'][0], Signal_Type.ST_OTL)
+        self.assertEqual(stm['signal_type'][2], Signal_Type.ST_OTL)
+        self.assertEqual(stm['line_mapping'][0], 6)
+        self.assertEqual(stm['line_mapping'][2], 6)
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
+        time.sleep(3)
+
+    def est_loopback_4frames(self):
+        b.mdio_write(0x9060, 0xf004)
+        while b.mdio_read(0xb050) >> 15 & 1 != 1:
+            time.sleep(1)
+        self.assertEqual(b.mdio_read(0x9060), 0xf004)
+
+        b.mdio_write(0x9060, 0xf001)
+        while b.mdio_read(0xb050) >> 15 & 1 != 1:
+            time.sleep(1)
+        self.assertEqual(b.mdio_read(0x9060), 0xf001)
+
+        b.mdio_write(0x9060, 0x0001)
+        while b.mdio_read(0xb050) >> 15 & 1 != 1:
+            time.sleep(1)
+        self.assertEqual(b.mdio_read(0x9060), 0x0001)
+
+        rsp = ca.GetLoopbackMode(1, 0)
+        print(rsp)
+        self.assertEqual(rsp['enable'], 0)        
+        rsp = ca.GetLoopbackMode(4, 0)
+        print(rsp)
+        self.assertEqual(rsp['enable'], 0)        
+
+        return
+
+        loopback = Lpbk_Mode.LPBK_HOST_NEAR
+        self.assertEqual(b.mdio_read(0x9060) & 0xfff, loopback)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        b.mdio_write(0x9060, 0xf001)
+        time.sleep(1)
+        while b.mdio_read(0xb050) >> 15 & 1 != 1:
+            time.sleep(1)
+        rsp = ca.GetLoopbackMode(loopback, 0)
+        print(rsp)        
+        self.assertEqual(rsp['enable'], 1)        
+        rsp = ca.GetLoopbackMode(loopback, 1)
+        self.assertEqual(rsp['enable'], 1)
+        rsp = ca.GetLoopbackMode(loopback, 2)
+        self.assertEqual(rsp['enable'], 1)
+        rsp = ca.GetLoopbackMode(loopback, 3)
+        self.assertEqual(rsp['enable'], 1)
+
+        b.mdio_write(0x9060, 0x1001)
+        time.sleep(1)
+        while b.mdio_read(0xb050) >> 15 & 1 != 1:
+            time.sleep(1)
+        rsp = ca.GetLoopbackMode(loopback, 0)
+        print(rsp)        
+        self.assertEqual(rsp['enable'], 1)        
+        rsp = ca.GetLoopbackMode(loopback, 1)
+        self.assertEqual(rsp['enable'], 0)
+        rsp = ca.GetLoopbackMode(loopback, 2)
+        self.assertEqual(rsp['enable'], 0)
+        rsp = ca.GetLoopbackMode(loopback, 3)
+        self.assertEqual(rsp['enable'], 0)
+
 
     def est_loopback(self):
         self.assertEqual(b.mdio_read(0x9060), Lpbk_Mode.LPBK_HOST_FAR)
@@ -2354,7 +4387,7 @@ class cfpTest(unittest.TestCase):
     def est_switch_mode(self):
         check_module_ready()
         # b.mdio_write_bits(0x901d, 0xff, 60) # set avs ratio = 6%
-        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
             line_fec = b.mdio_read(0x9014) >> 8
             self.assertEqual(9, line_fec)
             self.assertEqual(750, b.mdio_read(0x90EA))
@@ -2454,7 +4487,7 @@ class cfpTest(unittest.TestCase):
             self.assertEqual(stm['line_fec'], 9)
             self.assertEqual(stm['line_shaping'], 0)
 
-        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_16QAM_PS:
+        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_16QAM_PS:
             line_shaping = b.mdio_read(0x9015) >> 11
             self.assertEqual(19, line_shaping)
             self.assertEqual(750, b.mdio_read(0x90EA))
@@ -2666,7 +4699,7 @@ class cfpTest(unittest.TestCase):
             chc_ingr_prbs = dsp.get_OtuTestPatternCheckerStatistics(2, 1)
 
             print('{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n'.format(
-                time.strftime("%Y%m%d%H%M%S"),
+                time.strftime("%Y%m%d %H:%M:%S"),
                 cha_egr['accum_bit_count'],
                 cha_egr['accum_corrected_error_count'],
                 chc_egr['accum_bit_count'],
@@ -2959,7 +4992,15 @@ class cfpTest(unittest.TestCase):
             ('laser_rx_bias_current(mA)-B360', 0xB360, False, 10, 18, 480), # 0xB360/0xB370, unit 0.1mA
             ('laser_rx_bias_tec_current(mA)-90C8', 0x90C8, True, 10, -100, 100), # unit 0.1mA
             ('module_tx_power(dbm)-B4A0', 0xB4A0, True, 100, -12, -3), # 0xB4A0(unit 0.01dbm), 0xB330 (unit 0.01dbm)
+            ('module_tx_avg_power(dbm)-B4B0', 0xB4B0, True, 100, -40, -1), 
+            ('module_tx_min_power(dbm)-B4C0', 0xB4C0, True, 100, -40, -1), 
+            ('module_tx_max_power(dbm)-B4D0', 0xB4D0, True, 100, -40, -1), 
+
             ('module_rx_power(dbm)-B4E0', 0xB4E0, True, 100, -15, -3), # 0xB4E0(unit 0.01dbm), 0xB350 (unit 0.1uw) 
+            ('module_rx_avg_power(dbm)-B4F0', 0xB4F0, True, 100, -40, -1), 
+            ('module_rx_min_power(dbm)-B500', 0xB500, True, 100, -40, -1), 
+            ('module_rx_max_power(dbm)-B510', 0xB510, True, 100, -40, -1), 
+
             ('module_case_temperature(C)-B02F', 0xB02F, True, 256, 20, 60), 
             ('module_power_supply(V)-B030', 0xB030, False, 1000, 3.1, 3.6), # 0xB030 (unit 1mv)
             ('module_siop(dbm)-B5CF', 0xB5CF, True, 100, -8, -3), # 0xB5CF (unit 0.01dbm)
@@ -2979,7 +5020,7 @@ class cfpTest(unittest.TestCase):
             PH_XI_DAC = Aout(b,'PH_XI_DAC').aval
 
             values = []
-            values.append(time.strftime("%Y-%m-%d %H:%M:%S"))
+            values.append(time.strftime("%Y%m%d %H:%M:%S"))
             errorresult = 0
             for j in range(len(monitor_items)):
                 item = monitor_items[j]
@@ -3105,7 +5146,7 @@ class cfpTest(unittest.TestCase):
                 print("dsp_temperatures_3 error")
 
             values = [
-                time.strftime("%Y-%m-%d %H:%M:%S"),
+                time.strftime("%Y%m%d %H:%M:%S"),
                 laser_tec_tx_temperature,
                 laser_tec_rx_temperature,
                 laser_case_temperature,
@@ -3533,7 +5574,7 @@ class cfpTest(unittest.TestCase):
             self.assertEqual(cfg.config['Common']['max_dsp_junction_temp'], 10)
             self.assertEqual(b.mdio_read(0x8000), 0x19)
             # check_module_ready()
-            # b.mdio_write_bit(0xd801,9,1)
+            # b.mdio_write_bit(0x9016,9,1)
             epoch = time.time()
             while b.mdio_read(0xb016) != 0x40:  # fault
                 print('b016=', hex(b.mdio_read(0xb016)), 'b01e=', hex(b.mdio_read(0xb01e)), 'dsp temp', b.mdio_read(0x9090) / 256)
@@ -3721,6 +5762,80 @@ class cfpTest(unittest.TestCase):
             self.assertEqual(b.PRG_ALRM1, 1)
             self.assertEqual(b.PRG_ALRM2, 1)
             self.assertEqual(b.PRG_ALRM3, 1)
+
+    def est_timing_reset(self):
+        print(' start the test of b016 recover time')
+        result = []
+        for i in range(10):
+            b.MOD_RSTn = 0
+            time.sleep(2)
+            b.MOD_RSTn = 1
+            elapse_time = b.wait_register_bit(0xB016, 5, 0, 10, 0)
+            self.assertNotEqual(elapse_time, Broker.WAIT_REGISTER_TIMEOUT)
+            result.append(elapse_time)
+            b.mdio_hex(0x9321)
+            # T_Start = time.time()
+            # T_Stop = 0
+            # while time.time() - T_Start  <  10:
+            #     time.sleep(0.1)
+            #     # if get_reg_bitval(0xb016,5) == 0:
+            #     if (b.mdio_read(0xb016) >> 5 & 1) == 0:
+            #         T_Stop = time.time()
+            #         break
+            # if T_Stop == 0:
+            #     print('b016.5 can not become 0 in 10s')
+            # B016recovertime = T_Stop - T_Start
+            # print('the b016 recover time is :',B016recovertime)
+            # testresult.append(B016recovertime)
+            time.sleep(5)
+        print(result)
+        # print('the test is finished')
+
+    def est_evm(self):
+        for i in range(100):
+            print('0x908e=', b.mdio_read(0x908e), '0x908f=', b.mdio_read(0x908f))
+            time.sleep(0.5)
+
+    def est_txpowercheck_after_channelswitch_and_powerset_hhb(self):
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        result = []
+        max_channel = itla.channels_count
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        for cycle in range(10):
+            b.TX_DIS = 1
+            self.assertNotEqual(b.wait_register(0xb016, 8, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to txoff
+            print('cycle=', cycle)
+            # tx_power_target = random.choice(['-10','-11','-12','-13','-14','-15']) 
+            tx_power_target = -10 if cycle % 2 == 0 else -15
+            print("set tx_power_target:", tx_power_target)
+            ddm.tx_power_target = int(tx_power_target)
+            # if cycle % 2 == 0:                
+            #     channel = 0xA000 + random.randint(max_channel - 20, max_channel)     
+            # else:
+            #     channel = 0xA000 + random.randint(1, 20)  
+            channel = 0xA000 + random.randint(1, max_channel) 
+            print('set channel:', hex(channel))     
+            b.mdio_write(0xb400, channel)
+            self.assertNotEqual(b.mdio_read(0xb00c), 0xb400)
+            time.sleep(1)  
+            b.TX_DIS = 0     
+            # self.assertNotEqual(b.wait_register_bits(0x9008, 5, 3, 0b111, 60, 0), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+            get_laser_abc_abc_dsp_time(time.time())
+            outputpowerlist = []
+            errorlist = []
+            for i in range(500):
+                outputpower = ddm.tx_power
+                outputpowerlist.append(outputpower)
+                if abs(float(outputpower) - float(tx_power_target)) > 0.3:
+                    errorlist.append(outputpower)
+                time.sleep(0.001) 
+
+            print('outputpowerlist:',outputpowerlist)
+            print('errorlist:',errorlist)
+            result.append(0 if len(errorlist) == 0 else 1)
+            time.sleep(1)
+        print(result)
 
     def est_timing_prg_alarm1(self):
         power_cycle(1)
@@ -4061,7 +6176,7 @@ class cfpTest(unittest.TestCase):
         b.mdio_write(0xb012,0x200) # disable checker
 
     def est_modify_config(self):
-        if cfg.config['Common']['dsp_mode'] == Canopus.CANOPUS_MODE_200G_QPSK:
+        if cfg.config['Common']['dsp_mode'] == Canopus.DSP_MODE_200G_QPSK:
             print('old line_fec', cfg.config['200G-QPSK']['line_fec'])
             print('old avs_ratio', cfg.config['200G-QPSK']['avs_ratio'])
             # cfg.config['200G-QPSK']['line_fec'] = 9
@@ -4215,7 +6330,7 @@ class cfpTest(unittest.TestCase):
 
         for i in range(2000):
             values = [
-                time.strftime("%Y-%m-%d %H:%M:%S"),
+                time.strftime("%Y%m%d %H:%M:%S"),
                 bin(b.mdio_read(0xB580)),
                 bin(b.mdio_read(0xB590)),
                 bin(b.mdio_read(0xB602)),
@@ -4264,6 +6379,87 @@ class cfpTest(unittest.TestCase):
             print('------------')
 
 
+    def est_cd_range_power(self):
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) 
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) 
+
+        arr1 = ca.GetLineEgressHighSrPreEmphasis(0)
+        for i in range(1, 6):
+            print('i=', i)
+            # prepare LineEgressHighSrPulseShaping parameters
+            b.mdio_write(0x9024, i) # set roll_off_factor = i
+            b.mdio_write(0x9025, 1) # set pulse_shaping_filter
+
+            # prepare LineEgressHighSrPreEmphasis parameters
+            b.mdio_write(0x9026, 0)                              # coefficients[26]
+            b.mdio_write(0x9027, 0)                              # coefficients[27]
+            b.mdio_write(0x9028, (-20 + i) & 0xff)               # coefficients[28]
+            b.mdio_write(0x9029, (115 + i))                      # coefficients[29]
+            b.mdio_write(0x902A, (-20 + i) & 0xff)               # coefficients[30]
+            b.mdio_write(0x902B, 0)                              # coefficients[31]
+            b.mdio_write(0x902C, 0)                              # coefficients[32]
+            b.mdio_write(0x902D, 1)                              # enable
+            
+            # trigger to SetLineEgressHighSrPulseShaping() and SetLineEgressHighSrPreEmphasis()
+            b.mdio_write(0x902e, 0x200)
+
+            time.sleep(10)
+            self.assertEqual(ca.GetLineEgressHighSrPulseShaping(0)['roll_off_factor'], i) 
+            coefficients = ca.GetLineEgressHighSrPreEmphasis(0)['coefficients']
+            self.assertEqual(coefficients[28], (-20 + i) & 0xff)
+            self.assertEqual(coefficients[29], (115 + i))
+            self.assertEqual(coefficients[30], (-20 + i) & 0xff)
+
+        return
+
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) 
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) 
+        time.sleep(5)
+        print(ca.GetTransceiverMode())
+        print(ca.GetLineIngressFleCdRange())
+        sum = 0
+        for i in range(10):
+            sum += b.cfppwr
+            time.sleep(1)
+        power1 = sum / 10
+        print(power1)
+
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        b.mdio_write(0x9015, 0x190) # 40000
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) 
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) 
+        time.sleep(5)
+        print(ca.GetTransceiverMode())
+        print(ca.GetLineIngressFleCdRange())
+        sum = 0
+        for i in range(10):
+            sum += b.cfppwr
+            time.sleep(1)
+        power2 = sum / 10
+        print(power2)
+
+        ca.SetLineIngressFleCdRange(-17000, 17000)
+        print(ca.GetLineIngressFleCdRange())
+        time.sleep(5)
+        sum = 0
+        for i in range(10):
+            sum += b.cfppwr
+            time.sleep(1)
+        power3 = sum / 10
+        print(power3)
+
+        print('power2 - power1=', power2 - power1)
+
+        print('power2 - power3=', power2 - power3)
+
+
     def est_zte_registers(self):
         for cycle in range(500):
             print('cycle=', cycle)
@@ -4283,14 +6479,14 @@ class cfpTest(unittest.TestCase):
             self.assertEqual(b.mdio_read(0x9221), (-12 * 256) & 0xffff)
             check_module_ready()   
             # wait_dsp_locked(dsp)   
-            b.mdio_write(0x9f02, 0x70e0) # open host generator and checker,  0x4080/0x70e0
+            b.mdio_write(0x9f02, 0x70e0) # open host PRBS generator & checker, for example, 0x70e0:PRBS_2^31, 0x4080:PRBS_2^7
             # b.mdio_write(0x9f02, 0x40e0) # open dismateched pattern for host generator and checker 
-            b.mdio_write(0xb011, 0x7200) # open network generator
-            b.mdio_write(0xb012, 0x7200) # open network checker
+            b.mdio_write(0xb011, 0x7200) # open network PRBS generator
+            b.mdio_write(0xb012, 0x7200) # open network PRBS checker
 
-            b.mdio_write_bit(0x905f, 0, 1) # clear network
-            b.mdio_write_bit(0x9270, 0, 1) # clear host interface #0
-            b.mdio_write_bit(0x9271, 0, 1) # clear host interface #1
+            b.mdio_write_bit(0x905f, 0, 1) # clear statistics of network
+            b.mdio_write_bit(0x9270, 0, 1) # clear statistics of host interface #0 
+            b.mdio_write_bit(0x9271, 0, 1) # clear statistics of host interface #1
             time.sleep(5)
 
             # for i in range(0, 100000):
@@ -4305,16 +6501,15 @@ class cfpTest(unittest.TestCase):
                 # b.mdio_write_bit(0x9270, 0, 1) # clear host interface #0
                 # b.mdio_write_bit(0x9271, 0, 1) # clear host interface #1
                 # time.sleep(5)
-                # print('Network RX Pre-FEC BER(0x9070)=', b.mdio_read_float(0x9070, Broker.LITTLE_ENDIAN))
-                print('Network RX Pre-FEC BER(0x9070)=', b.mdio_read_float(0x9070, Broker.BIG_ENDIAN))
-                print('Network RX Pre-FEC BER(0x9050)=', b.mdio_read_float(0x9050, Broker.BIG_ENDIAN))
+                # print('Network RX Pre-FEC BER(0x9070)(DEPRECATED)=', b.mdio_read_float(0x9070, Broker.BIG_ENDIAN))
+                print('Network RX Pre-FEC BER(0x9050)=', b.mdio_read_float(0x9050, Broker.BIG_ENDIAN)) # valid_flag = b.mdio_read(0x901e) >> 0 & 1
                 print('Network RX TOTAL uncorrect count(0x9064)=', b.mdio_read_uint64(0x9064, Broker.BIG_ENDIAN))
                 print('Network RX corrected_error_count(0xB5C0)=', b.mdio_read_uint48(0xb5c0, Broker.BIG_ENDIAN))
                 print('Network RX uncorrect count(0xB5C3)=', b.mdio_read_uint32(0xB5C3, Broker.BIG_ENDIAN))
                 print('Network RX accum_bit_count(0xB5CB)=', b.mdio_read_uint64(0xB5CB, Broker.BIG_ENDIAN))
                 print('OSNR(0xba00)=', b.mdio_read(0xba00) / 10) # uint 1 db 
 
-                print('Host interface#0 TX Pre-FEC BER(0x9292)=', b.mdio_read_float(0x9292, Broker.BIG_ENDIAN))
+                print('Host interface#0 TX Pre-FEC BER(0x9292)=', b.mdio_read_float(0x9292, Broker.BIG_ENDIAN)) # valid_flag = b.mdio_read(0x901e) >> 2 & 1
                 print('Host interface#0 TOTAL uncorrect count(0x9272)=', b.mdio_read_uint32(0x9272, Broker.BIG_ENDIAN))
                 print('private Host interface#0 accum_bit_count(0x9030)=', b.mdio_read_uint64(0x9030, Broker.LITTLE_ENDIAN)) # private
                 print('private Host interface#0 accum_corrected_error_count(0x9034)=', b.mdio_read_uint64(0x9034, Broker.LITTLE_ENDIAN)) # private
@@ -4325,6 +6520,13 @@ class cfpTest(unittest.TestCase):
                 print('private Host interface#1 accum_bit_count(0x9038)=', b.mdio_read_uint64(0x9038, Broker.LITTLE_ENDIAN)) # private
                 print('private Host interface#1 accum_corrected_error_count(0x903c)=', b.mdio_read_uint64(0x903c, Broker.LITTLE_ENDIAN)) # private
                 print('private Host interface#1 uncorrect count(0x906f)=', b.mdio_read(0x906f)) # private
+
+                # new
+                print('Host interface#2 TX Pre-FEC BER(0x9200)=', b.mdio_read_float(0x9200, Broker.BIG_ENDIAN))
+                print('Host interface#2 TOTAL uncorrect count(0x9204)=', b.mdio_read_uint32(0x9204, Broker.BIG_ENDIAN))
+
+                print('Host interface#3 TX Pre-FEC BER(0x9202)=', b.mdio_read_float(0x9202, Broker.BIG_ENDIAN))
+                print('Host interface#3 TOTAL uncorrect count(0x9206)=', b.mdio_read_uint32(0x9206, Broker.BIG_ENDIAN))
 
                 print('Host interface#0 PRBS TOTAL error count(0x9212)=', b.mdio_read_exponent_mantissa(0x9212))
                 print('private Host interface#0 PRBS accum_prbs_bit_count(0x9040)=', b.mdio_read_uint64(0x9040, Broker.BIG_ENDIAN))
@@ -4355,6 +6557,254 @@ class cfpTest(unittest.TestCase):
             print('host interface #0 PRBS check sync=', b.mdio_read(0x9214) & 1)
             print('host interface #1 PRBS check sync=', b.mdio_read(0x9215) & 1)
 
+    def read_pm_ethernet_msa(self, start_addr, start_addr_ext, log_file):
+        rsp = {}
+        rsp['pkts'] = b.mdio_read_uint32(start_addr + 0 * 2, 1)
+        rsp['octets'] = (b.mdio_read(start_addr_ext) << 32) | b.mdio_read_uint32(start_addr + 1 * 2, 1)
+        rsp['pkts_64_octets'] = b.mdio_read_uint32(start_addr + 2 * 2, 1)
+        rsp['pkts_65_to_127_octets'] = b.mdio_read_uint32(start_addr + 3 * 2, 1)
+        rsp['pkts_128_to_255_octets'] = b.mdio_read_uint32(start_addr + 4 * 2, 1)
+        rsp['pkts_256_to_511_octets'] = b.mdio_read_uint32(start_addr + 5 * 2, 1)
+        rsp['pkts_512_to_1023_octets'] = b.mdio_read_uint32(start_addr + 6 * 2, 1)
+        rsp['pkts_1024_to_1518_octets'] = b.mdio_read_uint32(start_addr + 7 * 2, 1)
+        rsp['pkts_1519_to_max_octets'] = b.mdio_read_uint32(start_addr + 8 * 2, 1)
+        rsp['oversize_pkts'] = b.mdio_read_uint32(start_addr + 9 * 2, 1)
+        rsp['undersize_pkts'] = b.mdio_read_uint32(start_addr + 10 * 2, 1)
+        rsp['broadcast_pkts'] = b.mdio_read_uint32(start_addr + 11 * 2, 1)
+        rsp['multicast_pkts'] = b.mdio_read_uint32(start_addr + 12 * 2, 1)
+        rsp['jabbers'] = b.mdio_read_uint32(start_addr + 13 * 2, 1)
+        rsp['crcalignerrors'] = b.mdio_read_uint32(start_addr + 14 * 2, 1)
+        rsp['packet_trap'] = b.mdio_read_uint32(start_addr + 15 * 2, 1)
+        rsp['fragments'] = b.mdio_read_uint32(start_addr + 16 * 2, 1)
+        log_file.write(time.strftime("%Y%m%d %H:%M:%S") + ',')
+        log_file.write(','.join([str(rsp[key]) for key in rsp]))
+        log_file.write(',\n')
+        log_file.flush()
+        # print(rsp)
+        print('CURRENT', 'pkts=', rsp['pkts'], 'octets=', rsp['octets'])
+        return rsp
+
+    def est_pm_ethernet_msa(self):
+        b.enter_vendor_password()
+        # b.mdio_write_bit(0x9063, 2, 1) # enable PM_DATA_SYNC feature
+        b.mdio_write_bitx(0xB00B, 9, 4, 4) # 4 + 1 sec
+        b.mdio_write_bit(0x90ee, 0, 0)
+        time.sleep(1)
+        # if b.mdio_read(0xb400) != 0xa355:
+        #     b.mdio_write(0xb400, 0xa355)
+        # self.assertNotEqual(b.wait_register_bit(0xB050, 15, 1, 60, 0), Broker.WAIT_REGISTER_TIMEOUT) # wait to MDIO write ready        
+        # self.assertEqual(b.mdio_read(0xb400), 0xa355)        
+        # time.sleep(1)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        log_file = get_log_file('item')
+        log_file.write(','.join([str(i) for i in [
+            'Time',
+            'pkts',
+            'octets',
+            'pkts_64_octets',
+            'pkts_65_to_127_octets',
+            'pkts_128_to_255_octets',
+            'pkts_256_to_511_octets',
+            'pkts_512_to_1023_octets',
+            'pkts_1024_to_1518_octets',
+            'pkts_1519_to_max_octets',
+            'oversize_pkts',
+            'undersize_pkts',
+            'broadcast_pkts',
+            'multicast_pkts',
+            'jabbers',
+            'crcalignerrors',
+            'packet_trap',
+            'fragments',
+            '\n'
+        ]]))
+
+        log_file_sum = get_log_file('sum')
+        log_file_sum.write(','.join([str(i) for i in [
+            'Time',
+            'pkts',
+            'octets',
+            'pkts_64_octets',
+            'pkts_65_to_127_octets',
+            'pkts_128_to_255_octets',
+            'pkts_256_to_511_octets',
+            'pkts_512_to_1023_octets',
+            'pkts_1024_to_1518_octets',
+            'pkts_1519_to_max_octets',
+            'oversize_pkts',
+            'undersize_pkts',
+            'broadcast_pkts',
+            'multicast_pkts',
+            'jabbers',
+            'crcalignerrors',
+            'packet_trap',
+            'fragments',
+            '\n'
+        ]]))
+
+        time.sleep(1)
+        frame = 0
+        sum = {}
+        sum_egress = {}
+        item = {}
+        b.mdio_write_bit(0x901f, 0, 1) # reset_total_octets
+        while True:
+            if b.mdio_read(0x9063) >> 2 & 1:
+                while (b.mdio_read(0x90ee) >> 0 & 1) == 0:
+                    time.sleep(1)                
+
+            self.assertNotEqual(b.wait_register_bit(0xB023, 2, 1, 65, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to PM 
+
+            print('Ingress:')
+            direction = 0 # 0: ingress, 1: egress
+            start_addr = 0x92E0 + frame * 2 * 17 * 2 + direction * 17 * 2
+            start_addr_ext = 0x93F0 + frame * 2 + direction
+            item = self.read_pm_ethernet_msa(start_addr, start_addr_ext, log_file)
+
+            for key in item:
+                if key not in sum:
+                    sum[key] = item[key]
+                else:
+                    sum[key] = sum[key] + item[key]    
+
+            log_file_sum.write(time.strftime("%Y%m%d %H:%M:%S") + ',')
+            log_file_sum.write(','.join([str(sum[key]) for key in sum]))
+            log_file_sum.write(',\n')
+            log_file_sum.flush()
+            print('TOTAL', 'pkts=', sum['pkts'], 'octets=', sum['octets'])
+            internal_total = b.mdio_read_uint64(0x92B0 + frame * 2 * 4 + direction * 4, 1)
+            print('Internal Total', internal_total)
+            self.assertEqual(sum['octets'], internal_total)
+
+            # print('')
+            # print('Egress:')
+            # direction = 1
+            # start_addr = 0x92E0 + frame * 2 * 17 * 2 + direction * 17 * 2
+            # start_addr_ext = 0x93F0 + frame * 2 + direction
+            # item = self.read_pm_ethernet_msa(start_addr, start_addr_ext, log_file)
+
+            # for key in item:
+            #     if key not in sum_egress:
+            #         sum_egress[key] = item[key]
+            #     else:
+            #         sum_egress[key] = sum_egress[key] + item[key]    
+
+            # log_file_sum.write(time.strftime("%Y%m%d %H:%M:%S") + ',')
+            # log_file_sum.write(','.join([str(sum_egress[key]) for key in sum_egress]))
+            # log_file_sum.write(',\n')
+            # log_file_sum.flush()
+            # print('TOTAL', 'pkts=', sum_egress['pkts'], 'octets=', sum_egress['octets'])
+            # internal_total = b.mdio_read_uint64(0x92B0 + frame * 2 * 4 + direction * 4, 1)
+            # print('Internal Total', internal_total)
+            # self.assertEqual(sum_egress['octets'], internal_total)
+
+            # print('')            
+            # print('Max-latch-read-time=', b.mdio_read_uint32(0x92B8, 1) / 1000, '(s)')
+            # print('0x90BA=', b.mdio_read(0x92BA))            
+            print('------------')
+            print('')
+
+            b.mdio_write_bit(0x90ee, 0, 0)
+
+        log_file.close()
+        log_file_sum.close()
+        
+    def est_pm_ethernet_dsp_api(self):
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to DSP locked
+        b.mdio_write(0xb000, 0x8765)
+        b.mdio_write(0xb001, 0x4321)
+        b.mdio_write_bit(0x9016, 12, 1) # close poll
+        b.mdio_write_bit(0x9016, 10, 1) # close PM
+        time.sleep(1)
+        log_file = get_log_file('item-api')
+        log_file.write(','.join([str(i) for i in [
+            'Time',
+            'length',
+            'status',
+            'info',
+            'undersize_pkts',
+            'pkts_64_octets',
+            'pkts_65_to_127_octets',
+            'pkts_128_to_255_octets',
+            'pkts_256_to_511_octets',
+            'pkts_512_to_1023_octets',
+            'pkts_1024_to_1518_octets',
+            'pkts_1519_to_max_octets',
+            'oversize_pkts',
+            'pkts',
+            'octets',
+            'broadcast_pkts',
+            'multicast_pkts',
+            'jabbers',
+            'fragments',
+            'crcalignerrors',
+            'packet_trap',
+            '\n'
+        ]]))
+
+        log_file_sum = get_log_file('sum-api')
+        log_file_sum.write(','.join([str(i) for i in [
+            'Time',
+            'length',
+            'status',
+            'info',
+            'undersize_pkts',
+            'pkts_64_octets',
+            'pkts_65_to_127_octets',
+            'pkts_128_to_255_octets',
+            'pkts_256_to_511_octets',
+            'pkts_512_to_1023_octets',
+            'pkts_1024_to_1518_octets',
+            'pkts_1519_to_max_octets',
+            'oversize_pkts',
+            'pkts',
+            'octets',
+            'broadcast_pkts',
+            'multicast_pkts',
+            'jabbers',
+            'fragments',
+            'crcalignerrors',
+            'packet_trap',
+            '\n'
+        ]]))
+
+        ca.TriggerMonitors()
+        time.sleep(1)
+
+        sum = {}
+        while True:
+            ca.TriggerMonitors()
+            item = ca.GetEthernetCounters(0, 1) # frame:0, direction: ingress
+            print(item)
+            log_file.write(time.strftime("%Y%m%d %H:%M:%S") + ',')
+            log_file.write(','.join([str(item[key]) for key in item]))
+            log_file.write(',\n')
+            log_file.flush()                
+
+            for key in item:
+                if key not in sum:
+                    sum[key] = item[key]
+                else:
+                    sum[key] = sum[key] + item[key]    
+
+            log_file_sum.write(time.strftime("%Y%m%d %H:%M:%S") + ',')
+            log_file_sum.write(','.join([str(sum[key]) for key in sum]))
+            log_file_sum.write(',\n')
+            log_file_sum.flush()
+            print('TOTAL', sum)
+
+            print('------------')
+            time.sleep(5)
+
+
+        log_file.close()
+        log_file_sum.close()
+
 # Function list
 def is_Ready_MSA():
     return b.mdio_read(0xB016) == 0x20
@@ -4380,7 +6830,6 @@ def trap_into_fault(timeout = 30, reason = 0):
             return False
         time.sleep(1)
     return True
-
 
 def check_module_ready(op="power_cycle"):
     if b.mdio_read(0xb016) == 2:
@@ -4421,7 +6870,7 @@ def check_module_ready_nowait(op="power_cycle"):
 def wait_dsp_ready(dsp, timeout):
     start = time.time()
     i = 0
-    while b.mdio_read(0xd80a) != 9:
+    while b.mdio_read(0x9d7f) != 9:
         time.sleep(1)
         print('wait dsp ready...', i)
         i += 1
@@ -4434,7 +6883,7 @@ def wait_module_ready(timeout):
     i = 0
     while b.mdio_read(0xb016) != 0x20: # ready
         time.sleep(1)
-        print('\rWait_module_ready, i={}, 9008={},d80a={} ...'.format(i, bin(b.mdio_read(0x9008)), b.mdio_read(0xd80a)), end='')
+        print('\rWait_module_ready, i={}, 9008={},9d7f={} ...'.format(i, bin(b.mdio_read(0x9008)), b.mdio_read(0x9d7f)), end='')
         if time.time() - epoch > timeout:
             print('module can not reach ready!')
             return False
@@ -4733,20 +7182,120 @@ def get_mdio_read_timing(count = 1):
         b.mdio_read(0xb016)
     return (time.time() - epoch) / count # about 10ms
 
+def get_module_dsp():    
+    ret_txt = ""
+    ret = b.mdio_read(0x900c)
+    n1 = int('{:016b}'.format(ret)[0:8], 2)
+    n2 = int('{:016b}'.format(ret)[8:16], 2)
+    ret = b.mdio_read(0x900d)
+    n3 = int('{:016b}'.format(ret)[0:8], 2)
+    n4 = int('{:016b}'.format(ret)[8:16], 2)
+    ret_txt = str(n1) + "." + str(n2) + "." + str(n3) + "." + str(n4)
+    return ret_txt
+
+def get_log_file(info = ''):    
+    # log_file = open("Channel_Switch_stress{}-{}-{}-{}.csv".format(get_module_sn(),get_module_dsp(),get_module_fw(),time.strftime("%Y%m%d%H%M%S")), 'w')
+    log_name = os.path.splitext(os.path.basename(__file__))[0]
+    ver = Version(b)
+    log_file = open(('./logs/' + nvr.SN + '-' + hex(ver.val['A_image']) + '-' + log_name + '-' + info + "-{}.csv").format(time.strftime("%Y%m%d%H%M%S")), 'w')
+    return log_file
+
+def get_laser_abc_abc_dsp_time(begtime):
+    resultLaser = 0
+    resultABC = 0
+    resultAPC = 0
+    resultDSP = 0
+    timeLaser = -1
+    timeABC = -1
+    timeAPC = -1
+    timeDSP = -1
+    for i in range(4500):
+        val9008= b.mdio_read(0x9008)
+        valDSP= b.mdio_read(0x9007)
+
+        ret = '{:016b}'.format(val9008)
+        ret2 = ret[::-1]
+        valAPC = (int(ret2[5]))
+        valABC = (int(ret2[4]))
+        valLaser = (int(ret2[3]))
+        if valLaser == 1 and resultLaser == 0:
+            print ("laser  are ready ",)
+            timeLaser =  time.time() - begtime
+            resultLaser = 1
+
+        if valABC == 1 and resultABC == 0:
+            print ("ABC  are ready ",)
+            timeABC =  time.time() - begtime
+            resultABC = 1
+
+        if valAPC == 1 and resultAPC == 0:
+            print ("APC  are ready ",)
+            timeAPC =  time.time() - begtime
+            resultAPC = 1
+
+        if valDSP == 255 and resultDSP == 0:
+            print ("DSP  are ready ",)
+            timeDSP =  time.time() - begtime
+            resultDSP = 1
+
+        # if resultDSP and resultAPC and resultABC and  resultLaser == 1 :
+        if resultDSP == 1 and resultAPC == 1 and resultABC == 1 and  resultLaser == 1 :
+            print ("Laser ABC APC DSP  are ready ", val9008)
+            break
+        
+        time.sleep(0.01)
+                               
+    print('timeLaser :',timeLaser,'timeABC',timeABC,'timeAPC',timeAPC,'timeDSP',timeDSP)
+    return  [timeLaser,timeABC,timeAPC,timeDSP]
+
+def disable_all_enable_registers():
+    enable_registers = [0xB028, 0xB029, 0xB02A, 0xB02B, 0xB02C, 0xB02D]
+    for addr in enable_registers:
+        b.mdio_write(addr, 0)
+
+    enable_registers_ext = [0xB057, 0xB120, 0xB1E0, 0xB1F0, 0xB200, 0xB230, 0xB270, 0xB5A0]
+    for addr in enable_registers_ext:
+        b.mdio_write(addr, 0)
+
+    for i in range(0x10):
+        b.mdio_write(0xB620 + i, 0)
+    for i in range(0x10):
+        b.mdio_write(0xB670 + i, 0)
+    for i in range(0x10):
+        b.mdio_write(0xB6B0 + i, 0)
+    for i in range(0x10):
+        b.mdio_write(0xB720 + i, 0)
+
+def read_clear_all_latch_registers():
+    for i in range(6):
+        b.mdio_read(0xb022 + i)
+    addrs = [0xb054, 0xb110, 0xb1b0, 0xb1c0, 0xb1d0, 0xB220, 0xB260, 0xB590]
+    for addr in addrs:
+        b.mdio_read(addr)
+    for i in range(0x10):
+        b.mdio_read(0xB610 + i)
+    for i in range(0x10):
+        b.mdio_read(0xB660 + i)
+    for i in range(0x10):
+        b.mdio_read(0xB6A0 + i)
+    for i in range(0x10):
+        b.mdio_read(0xB710 + i)
+
+
 if __name__ == '__main__':
     import configparser
     cf = configparser.ConfigParser()
-    if os.path.exists("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-        cf.read("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    if os.path.exists("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+        cf.read("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
         SER_PORT = cf.get("device", "port")
-    elif os.path.exists("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-        cf.read("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    elif os.path.exists("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+        cf.read("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
         SER_PORT = cf.get("device", "port")
     elif os.path.exists("../Webview/python/settings.ini"):
         cf.read("../Webview/python/settings.ini")
         SER_PORT = cf.get("device", "port")
     else:
-        SER_PORT = 'COM25'
+        SER_PORT = 'COM3'
 
     b = Broker()
     b.port = SER_PORT
@@ -4760,11 +7309,27 @@ if __name__ == '__main__':
     apc = APC(b)
     log = Log(b)
     flash = Flash(b)
-    config = Config(b)
     cfg = Configuration(b)
+    
     nvr = NVR(b)
     imc = IMC(b)
     cfg.load()
+    b.enter_vendor_password()
+
+    b1 = Broker()
+    b1.port = 'COM7'
+    dsp1 = Canopus(b1)
+    ca1 = CanopusApi(dsp1)
+    abc1 = ABC(b1)
+    itla1 = ITLA(b1)
+    ltc1 = LTC(b1)
+    cdm1 = CDM(b1)
+    ddm1 = DDM(b1)
+    apc1 = APC(b1)
+    log1 = Log(b1)
+    flash1 = Flash(b1)
+    cfg1 = Configuration(b1)
+    nvr1 = NVR(b1)
+    imc1 = IMC(b1)
 
     unittest.main()
-    b.enter_vendor_password()

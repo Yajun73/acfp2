@@ -677,6 +677,9 @@ class Broker(serial.Serial):
         if rest != 0:
             print(' '.join(format(b, '04x') for b in arr[row * width: row * width + rest]))
 
+    def h(self, start_addr, len = 1, step = 1, width = 0x10):
+        return self.mdio_hex(start_addr, len, step, width)
+
     def mdio_read_int16(self, start_addr):
         return ctypes.c_int16(self.mdio_read(start_addr)).value
 
@@ -818,7 +821,14 @@ class Broker(serial.Serial):
     def wait_register_bits(self, addr, bit_index_end, bit_index_start, value, timeout, sleep_time=1):
         mask = self.get_mask(bit_index_end, bit_index_start)
         epoch = time.time()
-        while ((self.mdio_read(addr) & mask) >> bit_index_start) != value:
+        if type(value) == int:
+            values = [value]
+        elif type(value) == list:
+            values = value
+        else:
+            print('invalid value!')
+            sys.exit(0)        
+        while ((self.mdio_read(addr) & mask) >> bit_index_start) not in values:
             if time.time() - epoch > timeout:
                 return self.WAIT_REGISTER_TIMEOUT
             time.sleep(sleep_time)

@@ -510,6 +510,10 @@ REG_CALLBACK reg_cb[] = {
     {0x945C, app::odcc::cb_945C},
     {0x945D, app::odcc::cb_945D},
     {0x945E, app::odcc::cb_945E},
+    {0x945F, app::odcc::cb_945F},
+    {0x9460, app::odcc::cb_9460},
+    {0x9461, app::odcc::cb_9461},
+    {0x9462, app::odcc::cb_9462},
 #endif
 
 /*0x9600 - 0x9700 */
@@ -4137,12 +4141,7 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         break;
 #if HAS_ODCC        
     case REG_TYPE::ODCC_PRIVATE /* value */:
-        // if((addr >= 0x960B && addr <=0x960F) || (addr >= 0x9605 && addr <=0x9606)) {
-        //     regMask = 0x0000;
-        // } else {
-        //     regMask = 0xffff;
-        // }
-        regMask = 0x0000;
+        regMask = app::odcc::getRegMask(addr);
         finalVal = _odcc_private[addr - ODCC_PRIVATE_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
         _odcc_private[addr - ODCC_PRIVATE_BASEADDR] = finalVal;
@@ -4581,6 +4580,14 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
         break;
     case REG_TYPE::EXT_VENDOR_PRIVATE:
         break;
+#if HAS_ODCC
+    case REG_TYPE::ODCC_PRIVATE /* value */:
+        if (((addr >= 0x9467) && (addr <= 0x94D6)) ||
+            ((addr >= 0x9441) && (addr <= 0x9442))) {
+            _odcc_private[addr - ODCC_PRIVATE_BASEADDR] = 0;
+        }
+        break;
+#endif        
     default:
         break;
     }

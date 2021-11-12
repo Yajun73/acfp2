@@ -254,7 +254,6 @@ typedef struct __attribute__ ((__packed__))
 
 void IPHI_GetGpioMap (IPHI_GetGpioMap_arg_t *arg);
 
-
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
