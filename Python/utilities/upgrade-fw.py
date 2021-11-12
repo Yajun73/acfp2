@@ -25,7 +25,10 @@ python upgrade-fw.py --clearcfg -p COM3
 python upgrade-fw.py --eraseimageb -p COM3
 
 itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-2.ray')
+itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-14.ray')
+
 python upgrade-fw.py --itla ../../Release/itla_fw/ECL_nITLA_V10.03-2.ray -p COM3
+python upgrade-fw.py --itla ../../Release/itla_fw/ECL_nITLA_V10.03-14.ray -p COM3
 
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 --dspimg A -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin -dr 0x010D0400 --dspimg B -p COM3
