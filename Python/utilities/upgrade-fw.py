@@ -441,16 +441,23 @@ if __name__ == '__main__':
         #                                                                         dir_name,
         #                                                                         "Release.bin"))
         # os.system(cmd)
+        # cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} -b {} -w -v'.format(mainBin, slaveBin,
+        #                                                                     '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
+        #                                                                     '0x01060000',
+        #                                                                     os.path.join(
+        #                                                                         dir_name,
+        #                                                                         "Release.bin"))
+        # os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} -b {} -w -v'.format(mainBin, slaveBin,
-                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
-                                                                            '0x01060000',
+                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin',
+                                                                            '0x010D0400',
                                                                             os.path.join(
                                                                                 dir_name,
                                                                                 "Release.bin"))
         os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} -b {} -w -v'.format(mainBin, slaveBin,
-                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin',
-                                                                            '0x010D0400',
+                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin',
+                                                                            '0x010E0200',
                                                                             os.path.join(
                                                                                 dir_name,
                                                                                 "Release.bin"))
@@ -469,24 +476,16 @@ if __name__ == '__main__':
                                                                                           dir_name,
                                                                                           "Release.bin"))
         os.system(cmd)
+        
         # cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
-        #                                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin',
-        #                                                                                            '0x01050000',
+        #                                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
+        #                                                                                            '0x01060000',
         #                                                                                            '../../Release/itla_fw/ECL_nITLA_V10.03-2.ray',
         #                                                                                            '0x0A030200',
         #                                                                                            os.path.join(
         #                                                                                                dir_name,
         #                                                                                                "Release.bin"))
         # os.system(cmd)
-        cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
-                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
-                                                                                                   '0x01060000',
-                                                                                                   '../../Release/itla_fw/ECL_nITLA_V10.03-2.ray',
-                                                                                                   '0x0A030200',
-                                                                                                   os.path.join(
-                                                                                                       dir_name,
-                                                                                                       "Release.bin"))
-        os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
                                                                                                    '../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin',
                                                                                                     '0x010D0400',
@@ -496,18 +495,28 @@ if __name__ == '__main__':
                                                                                                        dir_name,
                                                                                                        "Release.bin"))
         os.system(cmd)
+        cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
+                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin',
+                                                                                                    '0x010E0200',
+                                                                                                   '../../Release/itla_fw/ECL_nITLA_V10.03-2.ray',
+                                                                                                   '0x0A030200',
+                                                                                                   os.path.join(
+                                                                                                       dir_name,
+                                                                                                       "Release.bin"))
+        os.system(cmd)
+        
         # cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
-        #                                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin',
-        #                                                                                            '0x01050000',
+        #                                                                                            '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
+        #                                                                                            '0x01060000',
         #                                                                                            '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray',
         #                                                                                            '0x0A030E00',
         #                                                                                            os.path.join(
         #                                                                                                dir_name,
         #                                                                                                "Release.bin"))
-        # # os.system(cmd)
+        # os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
-                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin',
-                                                                                                   '0x01060000',
+                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin',
+                                                                                                   '0x010D0400',
                                                                                                    '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray',
                                                                                                    '0x0A030E00',
                                                                                                    os.path.join(
@@ -515,8 +524,8 @@ if __name__ == '__main__':
                                                                                                        "Release.bin"))
         os.system(cmd)
         cmd = 'python npsbf.py -m {} -s {} -d {} -dr {} --itla {} --itlaver {} -b {} -w -v'.format(mainBin, slaveBin,
-                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin',
-                                                                                                   '0x010D0400',
+                                                                                                   '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin',
+                                                                                                    '0x010E0200',
                                                                                                    '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray',
                                                                                                    '0x0A030E00',
                                                                                                    os.path.join(

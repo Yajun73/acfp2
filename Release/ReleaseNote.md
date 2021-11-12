@@ -2,6 +2,10 @@
 # Release Note for ACFP2 Module Firmware
 
 ### 2021-11-12
+    Release 01010107(v0.1.1.1.7)
+    1.fixed bug in performance-monitor trigger
+
+### 2021-11-12
     Release 01010106(v0.1.1.1.6)
     1.updated Canopus-DSP c-Lib/py-Lib to v010E0200(v1.14.2.0)
     2.fixed bugs in regs(0x901B)

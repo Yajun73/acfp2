@@ -960,6 +960,11 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
     if (!sys_msa.anyNvrPasswordIsVerified()) {
         return false;
     }
+    #ifdef DEBUG_RTOS
+    if((val >> 0) & 1) {
+        app::debug::DDB::print_RtosTask_status();
+    }
+    #endif
 
     return true;
 }

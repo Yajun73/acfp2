@@ -1559,7 +1559,7 @@ void DDM::PerformanceMonitor() {
     // sys_odcc.GetErrorCorrectionStatistics();     // merged to  sys_ddm.GetErrorCorrectionStatistics();
     sys_odcc.GetOtnOhpPmCounters();                 // can not merged
     sys_odcc.ReadEthernetPacketTrap();
-    #endif // HAS_ODCC
+    #endif 
 
     #if HAS_ODCC
     //Ethernet Control

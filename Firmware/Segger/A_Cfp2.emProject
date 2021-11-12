@@ -428,7 +428,7 @@
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
       speed="2000" />
     <configuration
-      Connection="USB 50105185"
+      Connection="USB 59768857"
       Name="Main Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-m$(EXE)"
       speed="2000" />

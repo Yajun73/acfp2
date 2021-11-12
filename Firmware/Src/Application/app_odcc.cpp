@@ -1139,23 +1139,25 @@ uint16_t ODCC::ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction,
     ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t *rsp;
     while(1) {
         rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory, &buf);
-        if (rsp != NULL) {
-            buf_sum->frame_size = rsp->frame_size;
-            buf_sum->remaining_bytes = rsp->remaining_bytes;
-            if(0 == rsp->remaining_bytes){
-                return buf_sum->frame_size;
-            }
-            memcpy(buf_sum->data + buf_addr_offset, rsp->data, block_size);
-            buf_addr_offset +=block_size;
-            buf_left -=block_size;
-            buf_sum->data_size = buf_addr_offset;
-
-            if(buf_left <=0) {
-                return buf_sum->frame_size;
-            } else if (buf_left <= 256) {
-                block_size = buf_left;
-            }
+        if (rsp == NULL) {
+            return 0;
         }
+        buf_sum->frame_size = rsp->frame_size;
+        buf_sum->remaining_bytes = rsp->remaining_bytes;
+        if(0 == rsp->remaining_bytes){
+            return buf_sum->frame_size;
+        }
+        memcpy(buf_sum->data + buf_addr_offset, rsp->data, block_size);
+        buf_addr_offset +=block_size;
+        buf_left -=block_size;
+        buf_sum->data_size = buf_addr_offset;
+
+        if(buf_left <=0) {
+            return buf_sum->frame_size;
+        } else if (buf_left <= 256) {
+            block_size = buf_left;
+        }
+
         utils::rtos::delay(DSP_DELAY_MS);
     }
 }
