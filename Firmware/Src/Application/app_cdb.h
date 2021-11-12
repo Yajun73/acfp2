@@ -47,6 +47,7 @@
 #include "app_vio.h"
 #include "mcu_flash.h"
 
+
 #define CDB_STATUS_IDLE 0x00
 #define CDB_STATUS_CMD_COMPLETED_SUCCEED 0x01
 #define CDB_STATUS_CMD_IN_PROGRESS 0x02
@@ -123,7 +124,13 @@ class CDB : public utils::ActiveObject {
     static bool within(uint16_t addr);
     static void write(uint16_t addr, uint16_t val);
     static uint16_t read(uint16_t addr);
-    void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static void internal_write(uint16_t addr, uint16_t val);
+    static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static uint16_t internal_read(uint16_t addr);
+    static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
+    static uint64_t internal_read_uint48(uint16_t start_addr, uint8_t endian);
+
     static void swap_big_endian_to_little(uint16_t addr, uint16_t len);
     void crc_insert();
     bool crc_check();

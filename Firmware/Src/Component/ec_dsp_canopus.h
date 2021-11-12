@@ -189,7 +189,8 @@ class Canopus_DSP : public DSP {
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET
 
-    canopus::IPHI_ReadEthernetPacketTrap_rsp_t *ReadEthernetPacketTrap(uint8_t channel, uint8_t direction, uint8_t clean_memory);
+    // canopus::IPHI_ReadEthernetPacketTrap_rsp_t *ReadEthernetPacketTrap(uint8_t channel, uint8_t direction, uint8_t clean_memory);
+    canopus::IPHI_ReadEthernetPacketTrap_rsp_t *ReadEthernetPacketTrap(uint8_t channel, uint8_t direction, uint8_t clean_memory, canopus::IPHI_ReadEthernetPacketTrap_rsp_t *data);
     bool SetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction, uint64_t mac_source_address, uint64_t mac_source_address_mask,
                                      uint64_t mac_destination_address, uint64_t mac_destination_address_mask, uint16_t mac_ethertype,
                                      uint16_t mac_ethertype_mask);

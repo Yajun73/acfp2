@@ -472,7 +472,9 @@ bool ITLA::download_complete() {
     baud_rate(9600);
 
     write(oc::itla::ITLA::CMD_RESET_ENABLE, 8); // reset to 9600 
-
+#if HAS_ODCC
+    sys_msa.internal_write(0x9520, get_release() >> 16 & 0xFFFF);
+#endif  
     sys_msa.DISABLE_POLLING(false);
     return true;
 }

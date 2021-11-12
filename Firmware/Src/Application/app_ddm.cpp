@@ -80,6 +80,7 @@ DSP Junction Avg Temperature: 0xb5e0
 
 #if defined(MCU_MAIN) 
 #include "app_ddm.h"
+#include "app_odcc.h"
 #include "app_debug.h"
 #include "app_msa.h"
 #include "app_dip.h"
@@ -333,7 +334,7 @@ float DDM::getDDMRxPower() {
     app::vio::AIN rx_adc(app::vio::AIN::ID::RX_MPD_ADC);
     float dbm = ddm_common_inram.rxK * rx_adc.dval() + ddm_common_inram.rxB; //  unit: dbm
     // if (dbm < ddm_other_inram.rxLosAssert - 2) {
-    if (dbm < -35.5f) {
+    if (dbm < -34.0f) {
         return -40.0f;
     }
 
@@ -1067,6 +1068,7 @@ void DDM::GetLineIngressDspStatus() {
             utils::rtos::delay(10); // DSP_DELAY
             return;
         }
+        #if 0
         float mse_hi_dB = 10 * log10(((float)(rsp->mse_hi)) / (float)(1<<11));
         float mse_hq_dB = 10 * log10(((float)(rsp->mse_hq)) / (float)(1<<11));
         float mse_vi_dB = 10 * log10(((float)(rsp->mse_vi)) / (float)(1<<11));
@@ -1083,6 +1085,21 @@ void DDM::GetLineIngressDspStatus() {
         sys_msa.internal_write(0x97D1, (int16_t)(rsp->cg_v));
         sys_msa.internal_write(0x97D2, (uint16_t)(100 * sqrt((float)rsp->evm_h / (1<<11)))); //0.01
         sys_msa.internal_write(0x97D3, (uint16_t)(100 * sqrt((float)rsp->evm_v / (1<<11))));
+        #else //Raw data
+        sys_msa.internal_write(0x97C8, rsp->amplitude_hi);    
+        sys_msa.internal_write(0x97C9, rsp->amplitude_hq);
+        sys_msa.internal_write(0x97CA, rsp->amplitude_vi);
+        sys_msa.internal_write(0x97CB, rsp->amplitude_vq);
+        sys_msa.internal_write(0x97CC, rsp->mse_hi); 
+        sys_msa.internal_write(0x97CD, rsp->mse_hq);
+        sys_msa.internal_write(0x97CE, rsp->mse_vi);
+        sys_msa.internal_write(0x97CF, rsp->mse_vq);
+        sys_msa.internal_write(0x97D0, rsp->cg_h);
+        sys_msa.internal_write(0x97D1, rsp->cg_v);
+        sys_msa.internal_write(0x97D2, rsp->evm_h); 
+        sys_msa.internal_write(0x97D3, rsp->evm_v);
+            
+        #endif
         utils::rtos::delay(10); // DSP_DELAY
     } else /*DENEB DSP*/{ 
     }
@@ -1099,6 +1116,7 @@ void DDM::GetLineIngressAgcStatus() {
         if (rsp == NULL) {
             return;
         }
+        #if 0
         sys_msa.internal_write(0x97D4, (uint16_t)(1000 * rsp->amplitude_hi / (1 << 15))); //0.001
         sys_msa.internal_write(0x97D5, (uint16_t)(1000 * rsp->amplitude_hq / (1 << 15)));
         sys_msa.internal_write(0x97D6, (uint16_t)(1000 * rsp->amplitude_vi / (1 << 15)));
@@ -1107,6 +1125,16 @@ void DDM::GetLineIngressAgcStatus() {
         sys_msa.internal_write(0x97D9, (uint16_t)(1000 * rsp->gain_hq / (1 << 8)));
         sys_msa.internal_write(0x97DA, (uint16_t)(1000 * rsp->gain_vi / (1 << 8)));
         sys_msa.internal_write(0x97DB, (uint16_t)(1000 * rsp->gain_vq / (1 << 8)));
+        #else 
+        sys_msa.internal_write(0x97D4, rsp->amplitude_hi); 
+        sys_msa.internal_write(0x97D5, rsp->amplitude_hq);
+        sys_msa.internal_write(0x97D6, rsp->amplitude_vi);
+        sys_msa.internal_write(0x97D7, rsp->amplitude_vq);
+        sys_msa.internal_write(0x97D8, rsp->gain_hi); 
+        sys_msa.internal_write(0x97D9, rsp->gain_hq);
+        sys_msa.internal_write(0x97DA, rsp->gain_vi);
+        sys_msa.internal_write(0x97DB, rsp->gain_vq);
+        #endif 
         utils::rtos::delay(10); // DSP_DELAY
     } else /*DENEB DSP*/{ 
     }
@@ -1138,6 +1166,11 @@ void DDM::GetErrorCorrectionStatistics(){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != err_corr_stat_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetErrorCorrectionStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf); //direct_idx(0) : Ingress(1); direct_idx(1) : Egress(2)
+                    #if HAS_ODCC
+                    if(direct_idx ==1) {
+                        memcpy(&sys_odcc.ErrorCorrection_buf[framer_idx], &buf, sizeof(buf));
+                    }
+                    #endif
                     if(rsp->accum_bit_count > 0) { // valid rsp
                     // if (rsp != NULL) {
                         sys_msa.internal_write_uint64(0x9800 + direct_idx*16 + framer_idx*16*2, rsp->accum_bit_count, pdBIG_ENDIAN);                    // 0x9800-0x9803
@@ -1157,6 +1190,7 @@ void DDM::GetErrorCorrectionStatistics(){
                             postfec_ber_sum_line += postfec_ber_temp;
                             postfec_ber_count_line++ ;
                         } else if(1 == direct_idx) { // egress,host
+                            sys_msa.accum_uncorrect_egress_allframer += rsp->accum_uncorrected_codeword_count;
                             prefec_ber_sum_host += prefec_ber_temp;
                             prefec_ber_count_host++ ;
                             postfec_ber_sum_host += postfec_ber_temp;
@@ -1173,6 +1207,7 @@ void DDM::GetErrorCorrectionStatistics(){
             }
         }
         sys_msa.accum_uncorrect_ingress_allframer_accum += sys_msa.accum_uncorrect_ingress_allframer;
+        sys_msa.accum_uncorrect_egress_allframer_accum += sys_msa.accum_uncorrect_egress_allframer;
         if (prefec_ber_count_line > 0 && (!sys_msa.check_multi_word_flag(0x9050)) ) {
             sys_msa.internal_write_float(0x9050, prefec_ber_sum_line/prefec_ber_count_line, pdBIG_ENDIAN);
         }
@@ -1186,7 +1221,9 @@ void DDM::GetErrorCorrectionStatistics(){
             sys_msa.internal_write_float(0x909C, postfec_ber_sum_host/postfec_ber_count_host, pdBIG_ENDIAN);
         }
         sys_msa.internal_write_uint64(0x9052, sys_msa.accum_uncorrect_ingress_allframer, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x9056, sys_msa.accum_uncorrect_ingress_allframer_accum, pdBIG_ENDIAN);                        
+        sys_msa.internal_write_uint64(0x9056, sys_msa.accum_uncorrect_ingress_allframer_accum, pdBIG_ENDIAN);  
+        sys_msa.internal_write_uint64(0x909E, sys_msa.accum_uncorrect_egress_allframer, pdBIG_ENDIAN);
+        sys_msa.internal_write_uint64(0x90A2, sys_msa.accum_uncorrect_egress_allframer_accum, pdBIG_ENDIAN);                        
 
     } else /*DENEB DSP*/{ 
     }
@@ -1204,6 +1241,9 @@ void DDM::GetPcsErrorStatistics(){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != pcs_err_stat_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetPcsErrorStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf); //direct_idx(0) : Ingress(1); direct_idx(1) : Egress(2)
+                    #if HAS_ODCC
+                    memcpy(&sys_odcc.PcsErrorStatistics_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                    #endif
                     if (rsp != NULL) {
                         sys_msa.internal_write_uint64(0x98A0 + direct_idx*16 + framer_idx*16*2, rsp->accum_bip8_count, pdBIG_ENDIAN); // 0x98A0-0x98A3
                         sys_msa.internal_write_uint64(0x98A4 + direct_idx*16 + framer_idx*16*2, rsp->accum_bip8_error_count, pdBIG_ENDIAN); // 0x98A4-0x98A7
@@ -1249,6 +1289,9 @@ void DDM::GetEthernetCounters(){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != eth_cnts_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetEthernetCounters(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
+                    #if HAS_ODCC
+                    memcpy(&sys_odcc.EthernetCounter_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                    #endif
                     if (rsp != NULL) {
                         sys_msa.internal_write_uint64(0x9948 + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_undersize_pkts, pdBIG_ENDIAN);          // 0x9948 -0x994B
                         sys_msa.internal_write_uint64(0x994C + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_pkts_64_octets, pdBIG_ENDIAN);          // 0x994C -0x994F
@@ -1340,6 +1383,9 @@ void DDM::GetPcsTestPatternCheckerStatistics() {
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetPcsTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
+                    // #if HAS_ODCC
+                    // memcpy(&sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                    // #endif
                     if (rsp != NULL) {
                         sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633 
                         sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_error_count, pdBIG_ENDIAN);   //0x9634-0x9637 
@@ -1482,6 +1528,7 @@ void DDM::GetHostPulseResponse() {
 
 
 void DDM::getAllAlarms() {
+
     sys_ddm.GetOtnOhpAlarms();
     sys_ddm.GetOtnAlarms();
     sys_ddm.GetOtnGmpAlarms();
@@ -1490,16 +1537,43 @@ void DDM::getAllAlarms() {
     }
     sys_ddm.GetFlexOAlarms();
     sys_ddm.GetFlexEAlarms();
+
+    #if HAS_ODCC
+    sys_odcc.getAllAlarms();
+    #endif
+
 }
 
 void DDM::PerformanceMonitor() {
     sys_ddm.GetErrorCorrectionStatistics();
     sys_ddm.GetPcsErrorStatistics();
     sys_ddm.GetFawErrorStatistics();
-    sys_ddm.GetEthernetCounters();
-    sys_ddm.GetOtnOhpPmCounters();
+    sys_ddm.GetOtnOhpPmCounters();  
 
     sys_ddm.GetLineOpticalChannelMonitorsAll();
+
+    #if HAS_ODCC
+    // sys_odcc.GetEthernetCounters();              // merged to sys_ddm.GetEthernetCounters()
+    // sys_odcc.GetPcsErrorStatistics();            // merged to  sys_ddm.GetPcsErrorStatistics()
+    // sys_odcc.GetErrorCorrectionStatistics();     // merged to  sys_ddm.GetErrorCorrectionStatistics();
+    sys_odcc.GetOtnOhpPmCounters();                 // can not merged
+    sys_odcc.ReadEthernetPacketTrap();
+    #endif // HAS_ODCC
+
+    #if HAS_ODCC
+    //Ethernet Control
+    if(sys_msa.internal_read_bit(0x9459,8)) /*Auto Update Enable*/ {
+        sys_ddm.GetEthernetCounters();
+    } else /*Manual Update Enable*/ {
+        if(sys_msa.internal_read_bit(0x9459,0)) {
+        // while (sys_msa.internal_read_bit(0x9459,0)) {
+            sys_ddm.GetEthernetCounters();
+            sys_msa.internal_write_bit(0x9459, 0, 0); //clear control-bit
+        }
+    }
+    #else 
+        sys_ddm.GetEthernetCounters();
+    #endif
 
 }
 
@@ -1509,6 +1583,12 @@ void DDM::TestPatternStat() {
     } else if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PCS_ENABLE) {
         sys_ddm.GetPcsTestPatternCheckerStatistics(); //PCS
     }
+
+    #if HAS_ODCC
+    sys_odcc.GetPcsTestPatternCheckerStatistics();
+    sys_odcc.GetOtuTestPatternCheckerStatistics();
+    #endif // HAS_ODCC
+
     if(sys_ddm.core_cfec_enable){
         sys_ddm.GetCoreCfecTestPatternCheckerStatistics();
     }

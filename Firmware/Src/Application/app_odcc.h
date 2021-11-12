@@ -6,9 +6,24 @@
 #include "util_ao.h"
 #include "util_debug.h"
 #include <stdint.h>
+#include "ec_dsp.h"
+#include "ec_dsp_canopus.h"
+#include "ec_dsp_deneb.h"
 
 namespace app {
 namespace odcc {
+#define LLDP_DATA_LEN   256    //max: 2022(no enough memory)
+typedef struct __attribute__ ((__packed__))
+{
+	uint16_t	frame_size;
+	uint16_t	remaining_bytes;
+	uint8_t	  data[LLDP_DATA_LEN]; //max: 2022, AC0B ~ AFFD,  AFFE/AFFF reserved for CRC32
+  uint16_t  data_size;
+} LLDP_ReadEthernetPacketTrap_rsp_t;
+
+void init_945F();
+void init_9460_9461();
+void init_9462();
 
 bool cb_9400(uint16_t val, uint16_t oldVal);
 bool cb_9404(uint16_t val, uint16_t oldVal);
@@ -48,6 +63,10 @@ bool cb_945B(uint16_t val, uint16_t oldVal);
 bool cb_945C(uint16_t val, uint16_t oldVal);
 bool cb_945D(uint16_t val, uint16_t oldVal);
 bool cb_945E(uint16_t val, uint16_t oldVal);
+bool cb_945F(uint16_t val, uint16_t oldVal);
+bool cb_9460(uint16_t val, uint16_t oldVal);
+bool cb_9461(uint16_t val, uint16_t oldVal);
+bool cb_9462(uint16_t val, uint16_t oldVal);
 
 class ODCC {
   public:
@@ -69,9 +88,27 @@ class ODCC {
     bool has_BER_alarm(uint8_t is_host, float real_BER);
 
     void getAllAlarms();
+    void GetEthernetCounters();
+    void GetPcsErrorStatistics();
+    void GetErrorCorrectionStatistics();
+    void GetOtnOhpPmCounters();
+    void ReadEthernetPacketTrap();
+    void GetPcsTestPatternCheckerStatistics();
+    void GetOtuTestPatternCheckerStatistics();
+
     // void check_module_operation_time();
     void update_module_operation_time();
     static void refresh_module_operation_time();
+
+    //data buff
+    ec::dsp::canopus::IPHI_GetEthernetCounters_rsp_t EthernetCounter_buf[5][2]; //5framer,2direction(0, ingress, 1: egress)
+    ec::dsp::canopus::IPHI_GetPcsErrorStatistics_rsp_t PcsErrorStatistics_buf[5][2];//5framer,2direction(0, ingress, 1: egress)
+    ec::dsp::canopus::IPHI_GetErrorCorrectionStatistics_rsp_t ErrorCorrection_buf[5];//5framer, 1direction(egress, Host)
+    ec::dsp::canopus::IPHI_GetOtnOhpPmCounters_rsp_t OtnOhpPmCounter_buf[5][2][2]; //5framer, 2map-level(0:host-map ,1:line-map), 2 layer-level(0,PM 1:SM)
+    LLDP_ReadEthernetPacketTrap_rsp_t LLDPEthernetPacket_buf[5][2]; //5framer,2direction(0, ingress, 1: egress)
+    ec::dsp::canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t PcsTestPattern_buf[5][2];//5framer,2direction(0, ingress, 1: egress)
+    ec::dsp::canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t OtuTestPattern_buf;  //framer X00GE,
+
   private:
     int16_t BER_alarm_threshold[2];
 
@@ -80,6 +117,8 @@ class ODCC {
     void getOtnAlarms();
     void getOtnOhpAlarms();
     void getEthernetAlarms();
+    uint16_t ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum);
+
 };
 
 } // namespace odcc
