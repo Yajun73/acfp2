@@ -266,7 +266,11 @@ class Upgrade:
                 blockSize = self.get_max_upgrade_data_block_size() * 2  # 128 registers = 256 bytes
                 if (sendindex + blockSize) > len0:
                     blockSize = len0 - sendindex
-                print("\rsendindex:{:#x}, blockSize:{:#x},({}/{})\t".format(sendindex,blockSize, (int)(sendindex/blockSize) +1, len0//blockSize), end='')
+                print("\rsendindex:{:#x}, blockSize:{:#x}, ({:05d}/{:05d}) ".format(sendindex,
+                                                                                   blockSize,
+                                                                                   (int)(sendindex/blockSize) +1,
+                                                                                   len0//blockSize),
+                      end='')
                 data = bin0[sendindex:(sendindex + blockSize)]
 
                 self.wait_upgrade_data_block_is_ready()
@@ -284,7 +288,7 @@ class Upgrade:
                 crc32_new = CRC32_new(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
                 self._b.mdio_write_nowait(0xbc01 + sendlen, crc32 >> 16)            # big-endian
                 self._b.mdio_write_nowait(0xbc01 + sendlen + 1, crc32 & 0xffff)     # big-endian
-                print('crc: {:#x}\t'.format(crc32), end='')
+                print(' crc: {:#x}'.format(crc32), end='')
                 # print('crc: {:#x}, crc_new: {:#x}\t'.format(crc32, crc32_new), end='')
                 self._b.mdio_write_nowait(0xbc00, sendlen)  # length, little-endian
 
@@ -485,8 +489,14 @@ class Upgrade:
         MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00' * 3 + b'\x00' * 4
         flash.mem_erase(Flash.K1B1_ADDR)
         flash.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_m + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
+        flash.mem_erase(Flash.INACTIVE_LAST_2nd_PAGE_ADDRESS)
+        flash.mem_write(Flash.INACTIVE_COMMIT_FLAG_ADDR, struct.pack('<q', Flash.COMMITED_VALUE))
+        flash.mem_write(Flash.INACTIVE_VALID_FLAG_ADDR, struct.pack('<q', Flash.STA_VALID_VALUE))
 
         k1b0_s, = struct.unpack('<I', imc.mem_read(Flash.K1B0_ADDR, 2))
         imc.mem_erase(Flash.K1B1_ADDR)
         imc.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_s + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
+        imc.mem_erase(Flash.INACTIVE_LAST_2nd_PAGE_ADDRESS)
+        imc.mem_write(Flash.INACTIVE_COMMIT_FLAG_ADDR, struct.pack('<q', Flash.COMMITED_VALUE))
+        imc.mem_write(Flash.INACTIVE_VALID_FLAG_ADDR, struct.pack('<q', Flash.STA_VALID_VALUE))
         print("Force to activate OK, Please restart module!")

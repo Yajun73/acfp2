@@ -105,7 +105,7 @@ class ODCC {
     //data buff
     ec::dsp::canopus::IPHI_GetEthernetCounters_rsp_t EthernetCounter_buf[5][2]; //5framer,2direction(0, ingress, 1: egress)
     ec::dsp::canopus::IPHI_GetPcsErrorStatistics_rsp_t PcsErrorStatistics_buf[5][2];//5framer,2direction(0, ingress, 1: egress)
-    ec::dsp::canopus::IPHI_GetErrorCorrectionStatistics_rsp_t ErrorCorrection_buf[5];//5framer, 1direction(egress, Host)
+    ec::dsp::canopus::IPHI_GetErrorCorrectionStatistics_rsp_t HostErrorCorrection_buf[5];//5framer, 1direction(egress, Host)
     ec::dsp::canopus::IPHI_GetOtnOhpPmCounters_rsp_t OtnOhpPmCounter_buf[5][2][2]; //5framer, 2map-level(0:host-map ,1:line-map), 2 layer-level(0,PM 1:SM)
     LLDP_ReadEthernetPacketTrap_rsp_t LLDPEthernetPacket_buf[5][2]; //5framer,2direction(0, ingress, 1: egress)
     ec::dsp::canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t PcsTestPattern_buf[5][2];//5framer,2direction(0, ingress, 1: egress)

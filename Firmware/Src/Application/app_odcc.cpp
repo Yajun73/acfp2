@@ -100,12 +100,19 @@ namespace odcc {
 
 uint16_t getRegMask(uint16_t addr) {
     uint16_t mask = 0;
-    if (addr >= 0x9466 || addr == 0x9402 || addr == 0x9403 || addr == 0x9441 || addr == 0x9442 || addr == 0x9446) {
-        return 0xFFFF;
-    } else if (addr == 0x9400 || addr == 0x9404 || addr == 0x9415 || addr == 0x9426) {
+    if (addr == 0x9400 || addr == 0x9404 || addr == 0x9415 || addr == 0x9426) {
         return 0x0003;
     } else if (addr == 0x9445) {
         return 0x000F;
+    } else if ( addr == 0x9446
+        || (addr >=0x9402 && addr <=0x9403)
+        || (addr >=0x9427 && addr <=0x942E)
+        || (addr >=0x942F && addr <=0x9436)
+        || (addr >=0x9441 && addr <=0x9442)
+        || (addr >=0x9466)) {
+        return 0xFFFF;
+    } else if (addr == 0x9463) {
+        return 0xFF00;
     }
     return 0;
 }
@@ -1093,7 +1100,7 @@ void ODCC::GetErrorCorrectionStatistics() {
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
             int direct_idx = 1; //only 1:egress, Host
             if(0 != sys_ddm.err_corr_stat_frm_dir[framer_idx][direct_idx]) {
-                rsp = dsp_canopus.GetErrorCorrectionStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &ErrorCorrection_buf[framer_idx]); 
+                rsp = dsp_canopus.GetErrorCorrectionStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &HostErrorCorrection_buf[framer_idx]); 
                 utils::rtos::delay(10);  // DSP_DELAY
             }
         }

@@ -1,6 +1,11 @@
 
 # Release Note for ACFP2 Module Firmware
 
+### 2021-11-xx
+    Release 01010107(v0.1.1.1.8)
+    1.fixed bug in itla upgrade
+    
+
 ### 2021-11-12
     Release 01010107(v0.1.1.1.7)
     1.fixed bug in performance-monitor trigger
