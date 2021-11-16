@@ -1600,7 +1600,7 @@ void DDM::PerformanceMonitor() {
     if(sys_msa.internal_read_bit(0x9459,8)) /*Auto Update Enable*/ {
         sys_ddm.GetEthernetCounters();
     } else /*Manual Update Enable*/ {
-        if(sys_msa.internal_read_bit(0x9459,0)) {
+        if(sys_msa.internal_read_bit(0x9459,0)) {   //Synchronization Control 
         // while (sys_msa.internal_read_bit(0x9459,0)) {
             sys_ddm.GetEthernetCounters();
             sys_msa.internal_write_bit(0x9459, 0, 0); //clear control-bit

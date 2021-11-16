@@ -37,49 +37,6 @@ from chameleon.nvr import NVR
 from chameleon.version import Version
 from chameleon.canopus_enum import *
 
-"""
-import argparse
-import ctypes
-import struct
-import time
-import secrets
-import numpy as np
-import random
-import unittest
-import sys
-import os
-import copy
-import json
-sys.path.append('..')
-from chameleon.log import Log
-from chameleon.itla import ITLA
-from chameleon.ltc import LTC
-from chameleon.apc import APC
-from chameleon.ddm import DDM
-from chameleon.cdm import CDM
-from chameleon.abc import ABC
-from chameleon.aout import Aout
-from chameleon.ain import Ain
-from chameleon.dpin import DPin
-from chameleon.canopus_api import CanopusApi
-from chameleon.canopus import Canopus
-from chameleon.broker import Broker
-from chameleon.flash import Flash
-SER_PORT = 'COM3'
-b = Broker()
-b.port = SER_PORT
-dsp = Canopus(b)
-ca = CanopusApi(dsp)
-abc = ABC(b)
-itla = ITLA(b)
-ltc = LTC(b)
-cdm = CDM(b)
-ddm = DDM(b)
-apc = APC(b)
-log = Log(b)
-flash = Flash(b)
-"""
-
 
 class cfpTest(unittest.TestCase):
     @classmethod
@@ -103,6 +60,35 @@ class cfpTest(unittest.TestCase):
         b.MOD_LOPWR = 0
         b.TX_DIS = 0
         self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 0.01), b.WAIT_REGISTER_TIMEOUT)
+
+    def test_odcc_otn_delay_measurement(self):
+        if (1 == b.MOD_LOPWR) or (1 == b.TX_DIS):
+            b.MOD_LOPWR = 0
+            b.TX_DIS = 0
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 0.01), b.WAIT_REGISTER_TIMEOUT)
+        dm_mode = 1
+        b.mdio_write(0x9401, dm_mode)  # OH_DM_MODE__LOOPBACK (1)
+        status = odcc_9400_otn_dm(framer=0, map=1, dm_subfield=0, control=1)  # set
+        if status != 'Success!':
+            print('set failed:', status)
+            sys.exit(0)
+        print('set Success')
+
+        status = odcc_9400_otn_dm(framer=0, map=1, dm_subfield=0, control=2)  # get
+        if status != 'Success!':
+            print('get failed:', status)
+            sys.exit(0)
+        print('get Success')
+        if dm_mode != b.mdio_read(0x9401):
+            print("fail to set")
+            sys.exit(0)
+
+        status = odcc_9400_otn_dm(framer=0, map=1, dm_subfield=0, control=3)  # run measure
+        if status != 'Success!':
+            print('run measure failed:', status)
+            sys.exit(0)
+        print('run measure Success')
+        print("Number of frames of the delay measure: {}".format(b.mdio_read_uint32(0x9402, 1)))
 
     def est_zte_burst_err(self):
         icr_sd_n = DPin(b, "ICR_SD_N")
@@ -222,20 +208,23 @@ class cfpTest(unittest.TestCase):
         while True:
             sys.stdout.write("cycle: {}\twait ready from rst...\t".format(cycle))
             sys.stdout.flush()
-            cycle_time_start =time.time()
+            cycle_time_start = time.time()
             b.MOD_RSTn = 0
             b.MOD_RSTn = 1
-            self.assertNotEqual(b.wait_register_withoutprint(0xb016, 0x20, 180, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to ready
-            self.assertNotEqual(b.wait_register_withoutprint(0x9008, 0x3f, 10), b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock
-            self.assertNotEqual(b.wait_register_withoutprint(0x9007, 0xff, 10, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
+            self.assertNotEqual(b.wait_register_withoutprint(0xb016, 0x20, 180, 1),
+                                b.WAIT_REGISTER_TIMEOUT)  # wait to ready
+            self.assertNotEqual(b.wait_register_withoutprint(0x9008, 0x3f, 10),
+                                b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock
+            self.assertNotEqual(b.wait_register_withoutprint(0x9007, 0xff, 10, 1),
+                                b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
             sys.stdout.write("wait 30s...\t")
             sys.stdout.flush()
             time.sleep(30)
             max_txPowerTarget = apc.target
-            setting_power = random.choice([-2,-1,])
+            setting_power = random.choice([-2, -1, ])
             tx_power_real = (int(b.mdio_read(0xB4A0)) - 0x10000) / 100
             final_err = 0
-            b.mdio_write(0xb410, (0x10000 +(setting_power)*100))
+            b.mdio_write(0xb410, (0x10000 + (setting_power) * 100))
             log_file = open(
                 os.path.join(test_dir, "cycle{}-detail_{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
             log_file.write('Time,'
@@ -251,14 +240,14 @@ class cfpTest(unittest.TestCase):
             loop_timeout = 30
             loop_time_start = time.time()
             while True:  # check tx power stability
-                tx_power_real = (int(b.mdio_read(0xB4A0)) - 0x10000)/ 100
+                tx_power_real = (int(b.mdio_read(0xB4A0)) - 0x10000) / 100
                 final_err = setting_power - tx_power_real
                 log_file.write(
                     '{},{},{},{},{},{}\n'.format(
                         datetime.datetime.now().strftime("%H:%M:%S:%f"),
-                        tx_power_real, # TX_Power
+                        tx_power_real,  # TX_Power
                         setting_power,  # TX_Power target
-                        final_err, # error
+                        final_err,  # error
                         hex(b.mdio_read(0x9008)),
                         hex(b.mdio_read(0x9007)),
                     ))
@@ -278,11 +267,12 @@ class cfpTest(unittest.TestCase):
             ))
             log_sum_file.flush()
 
-            sys.stdout.write("FinalTxPower={}\tFinalErr = {:.2f}\tTimeElapsed:{:.0f}s\n".format(tx_power_real,final_err,time.time()-cycle_time_start))
+            sys.stdout.write(
+                "FinalTxPower={}\tFinalErr = {:.2f}\tTimeElapsed:{:.0f}s\n".format(tx_power_real, final_err,
+                                                                                   time.time() - cycle_time_start))
             sys.stdout.flush()
             cycle += 1
         log_sum_file.close()
-
 
     def est_output_power_stability(self):
         # b.MOD_LOPWR = 1
@@ -315,9 +305,9 @@ class cfpTest(unittest.TestCase):
             # wait for state-machine
             self.assertNotEqual(b.wait_register(0xb016, 0x08, 10, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to ready
             # set tx_power target
-            setting_power = random.randint(-15,-9)
+            setting_power = random.randint(-15, -9)
             self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 80, 1), b.WAIT_REGISTER_TIMEOUT)
-            b.mdio_write(0xb410, setting_power*100)
+            b.mdio_write(0xb410, setting_power * 100)
             # set tx channel
             chan_src = b.mdio_read(0xb400)
             chan_dest = 0xa001 + random.randint(0, channel_count)  # 随机切波
@@ -348,14 +338,14 @@ class cfpTest(unittest.TestCase):
             loop_timeout = 2
             time_begin = time.time()
             while True:  # check tx power stability
-                tx_power_real = (int(b.mdio_read(0xB4A0)) - 0x10000)/ 100
+                tx_power_real = (int(b.mdio_read(0xB4A0)) - 0x10000) / 100
                 final_err = setting_power - tx_power_real
                 log_file.write(
                     '{},{},{},{}\n'.format(
                         datetime.datetime.now().strftime("%H:%M:%S:%f"),
-                        tx_power_real, # TX_Power
+                        tx_power_real,  # TX_Power
                         setting_power,  # TX_Power target
-                        final_err, # error
+                        final_err,  # error
                     ))
                 log_file.flush()
                 time.sleep(loop_period)
@@ -423,17 +413,17 @@ class cfpTest(unittest.TestCase):
         loop_timeout = 120
         time_start = time.time()
         setting_power = apc.target
-        tx_voa = Aout(b,"TX_VOA_DAC")
+        tx_voa = Aout(b, "TX_VOA_DAC")
         while True:  # check tx power stability
-            tx_power_real = (int(b.mdio_read(0xb4a0)) -65536)/100
+            tx_power_real = (int(b.mdio_read(0xb4a0)) - 65536) / 100
             final_err = setting_power - tx_power_real
             tx_voa_dc = tx_voa.aval
             log_file.write(
                 '{},{},{},{},{},{},{}\n'.format(
                     datetime.datetime.now().strftime("%H:%M:%S:%f"),
-                    tx_power_real, # TX_Power
+                    tx_power_real,  # TX_Power
                     setting_power,  # TX_Power target
-                    final_err, # error
+                    final_err,  # error
                     tx_voa_dc,
                     (b.mdio_read(0x9305)) / 1000,  # apc_diff
                     (b.mdio_read(0x9306)) / 1000,  # apc_output
@@ -454,7 +444,7 @@ class cfpTest(unittest.TestCase):
                 break
         log_file.close()
 
-    def test_pid_lock_track_fvt_err(self):
+    def est_pid_lock_track_fvt_err(self):
         # b.MOD_LOPWR = 1
         # b.TX_DIS = 1
         # time.sleep(5)
@@ -470,17 +460,18 @@ class cfpTest(unittest.TestCase):
         cycle = 0
         run_ver = Version(b)
         # test_dir = "./logs/test_pid/record_{}".format(time.strftime("%Y%m%d%H%M%S"))
-        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/pid_lock_track_fvt_err/record_FW({})_{}".format(hex(run_ver.val['A_image']),time.strftime("%Y%m%d%H%M%S"))
+        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/pid_lock_track_fvt_err/record_FW({})_{}".format(
+            hex(run_ver.val['A_image']), time.strftime("%Y%m%d%H%M%S"))
         chan_min = 0xa001
         chan_max = 0xa001 + channel_count
         print(test_dir)
         if not (os.path.exists(test_dir)):
             os.makedirs(test_dir)
-        log_sum_file = open(os.path.join(test_dir,"log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
+        log_sum_file = open(os.path.join(test_dir, "log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
         log_sum_file.write('cycle, PreChannel, DestChannel, 0x9008_final, 0x9007_final, locktime\n')
-        while True: # loop of sw_channel
+        while True:  # loop of sw_channel
             chan_src = b.mdio_read(0xb400)
-            chan_dest = 0xa001 + random.randint(0, channel_count) #随机切波
+            chan_dest = 0xa001 + random.randint(0, channel_count)  # 随机切波
             # chan_dest = chan_max if chan_src == chan_min else chan_min # 最大幅度切波
             b.mdio_write(0xb400, chan_dest)  # switch channel, auto disable polling
             sys.stdout.write("cycle: {}\tPreChannel={}\tDestChannel={}".format(cycle, hex(chan_src), hex(chan_dest)))
@@ -491,7 +482,7 @@ class cfpTest(unittest.TestCase):
             time_start = time.time()
 
             log_file = open(
-                os.path.join(test_dir,"cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
+                os.path.join(test_dir, "cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
             log_file.write('0x9008, '
                            '0x9007, '
                            'TX_Power,'
@@ -507,20 +498,21 @@ class cfpTest(unittest.TestCase):
             i = 0
             loop_period = 1
             loop_timeout = 200
-            while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(0x9008) !=0x3f: # record until Module Ready for MDIO Write
+            while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(
+                    0x9008) != 0x3f:  # record until Module Ready for MDIO Write
 
                 log_file.write('{},{},{},{},{},{},{},{},{},{},{}\n'.format(
-                    hex(b.mdio_read(0x9008)),       # 0x9008
-                    hex(b.mdio_read(0x9007)),       # 0x9007
-                    (int(b.mdio_read(0xb4a0)) - 65536) / 100,   # TX_Power
-                    (txpower_target - (int(b.mdio_read(0xb4a0)) - 65536) / 100), # TX_Power diff
-                    (b.mdio_read(0x92b0)/1000),                 # TX_VOA_DAC
-                    (b.mdio_read_float(0x9310,0)),              # PH0_demod
-                    (b.mdio_read_float(0x9312,0)),              # PH1_demod
-                    (b.mdio_read_float(0x9314,0)),              # PH2_demod
-                    (b.mdio_read_float(0x9316,0)),              # PH3_demod
-                    (b.mdio_read_float(0x9318,0)),              # PH4_demod
-                    (b.mdio_read_float(0x931A,0)),              # PH5_demod
+                    hex(b.mdio_read(0x9008)),  # 0x9008
+                    hex(b.mdio_read(0x9007)),  # 0x9007
+                    (int(b.mdio_read(0xb4a0)) - 65536) / 100,  # TX_Power
+                    (txpower_target - (int(b.mdio_read(0xb4a0)) - 65536) / 100),  # TX_Power diff
+                    (b.mdio_read(0x92b0) / 1000),  # TX_VOA_DAC
+                    (b.mdio_read_float(0x9310, 0)),  # PH0_demod
+                    (b.mdio_read_float(0x9312, 0)),  # PH1_demod
+                    (b.mdio_read_float(0x9314, 0)),  # PH2_demod
+                    (b.mdio_read_float(0x9316, 0)),  # PH3_demod
+                    (b.mdio_read_float(0x9318, 0)),  # PH4_demod
+                    (b.mdio_read_float(0x931A, 0)),  # PH5_demod
                 ))
                 log_file.flush()
                 time.sleep(loop_period)
@@ -583,17 +575,18 @@ class cfpTest(unittest.TestCase):
         cycle = 0
         run_ver = Version(b)
         # test_dir = "./logs/test_pid/record_{}".format(time.strftime("%Y%m%d%H%M%S"))
-        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/PID_Incremental/record_FW({})_{}".format(hex(run_ver.val['A_image']),time.strftime("%Y%m%d%H%M%S"))
+        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/PID_Incremental/record_FW({})_{}".format(
+            hex(run_ver.val['A_image']), time.strftime("%Y%m%d%H%M%S"))
         chan_min = 0xa001
         chan_max = 0xa001 + channel_count
         print(test_dir)
         if not (os.path.exists(test_dir)):
             os.makedirs(test_dir)
-        log_sum_file = open(os.path.join(test_dir,"log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
+        log_sum_file = open(os.path.join(test_dir, "log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
         log_sum_file.write('cycle, PreChannel, DestChannel, 0x9008_final, 0x9007_final, locktime\n')
-        while True: # loop of sw_channel
+        while True:  # loop of sw_channel
             chan_src = b.mdio_read(0xb400)
-            chan_dest = 0xa001 + random.randint(0, channel_count) #随机切波
+            chan_dest = 0xa001 + random.randint(0, channel_count)  # 随机切波
             # chan_dest = chan_max if chan_src == chan_min else chan_min # 最大幅度切波
             b.mdio_write(0xb400, chan_dest)  # switch channel, auto disable polling
             sys.stdout.write("cycle: {}\tPreChannel={}\tDestChannel={}".format(cycle, hex(chan_src), hex(chan_dest)))
@@ -604,7 +597,7 @@ class cfpTest(unittest.TestCase):
             time_start = time.time()
 
             log_file = open(
-                os.path.join(test_dir,"cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
+                os.path.join(test_dir, "cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
             log_file.write('0x9008, '
                            '0x9007, '
                            'APC_Active, '
@@ -639,51 +632,53 @@ class cfpTest(unittest.TestCase):
             i = 0
             loop_period = 1
             loop_timeout = 200
-            while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(0x9008) & 0x30 != 0x30: # record until Module Ready for MDIO Write
+            while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(
+                    0x9008) & 0x30 != 0x30:  # record until Module Ready for MDIO Write
 
-                log_file.write('{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n'.format(
-                    hex(b.mdio_read(0x9008)),       # 0x9008
-                    hex(b.mdio_read(0x9007)),       # 0x9007
-                    hex(b.mdio_read(0x9303)),       # APC_Active
-                    1 if(b.mdio_read(0x9008) & 0x20) else 0,    # APC_state
-                    int(b.mdio_read(0xB4A0))/100,   # TX_Power
-                    (b.mdio_read(0x9304))/1000,     # MPD_DC_ADC
-                    (b.mdio_read(0x9305))/1000,     # TX_VOA_DAC
-                    (b.mdio_read_float(0x9306,1)),  # apc_diff
-                    (b.mdio_read(0x9308))/1000,     # apc_output
+                log_file.write(
+                    '{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n'.format(
+                        hex(b.mdio_read(0x9008)),  # 0x9008
+                        hex(b.mdio_read(0x9007)),  # 0x9007
+                        hex(b.mdio_read(0x9303)),  # APC_Active
+                        1 if (b.mdio_read(0x9008) & 0x20) else 0,  # APC_state
+                        int(b.mdio_read(0xB4A0)) / 100,  # TX_Power
+                        (b.mdio_read(0x9304)) / 1000,  # MPD_DC_ADC
+                        (b.mdio_read(0x9305)) / 1000,  # TX_VOA_DAC
+                        (b.mdio_read_float(0x9306, 1)),  # apc_diff
+                        (b.mdio_read(0x9308)) / 1000,  # apc_output
 
-                    (b.mdio_read(0x930B)) / 1000,   # MZ_MPD1_DC_ADC
-                    bin(b.mdio_read(0x9309)),       # abc_active
-                    bin(b.mdio_read(0x930A)),       # abc_stage
+                        (b.mdio_read(0x930B)) / 1000,  # MZ_MPD1_DC_ADC
+                        bin(b.mdio_read(0x9309)),  # abc_active
+                        bin(b.mdio_read(0x930A)),  # abc_stage
 
-                    1 if(b.mdio_read(0x930A) & 0x01) else 0,    # PH0_stage
-                    (b.mdio_read_float(0x9310,0)),              # PH0_demod
-                    (b.mdio_read(0xB3E0)) / 500,                # PH0_DAC
+                        1 if (b.mdio_read(0x930A) & 0x01) else 0,  # PH0_stage
+                        (b.mdio_read_float(0x9310, 0)),  # PH0_demod
+                        (b.mdio_read(0xB3E0)) / 500,  # PH0_DAC
 
-                    1 if b.mdio_read(0x930A) & 0x02 else 0,     # PH1_stage
-                    (b.mdio_read_float(0x9312,0)),              # PH1_demod
-                    (b.mdio_read(0xB3A0)) / 500,                # PH1_DAC
+                        1 if b.mdio_read(0x930A) & 0x02 else 0,  # PH1_stage
+                        (b.mdio_read_float(0x9312, 0)),  # PH1_demod
+                        (b.mdio_read(0xB3A0)) / 500,  # PH1_DAC
 
-                    1 if b.mdio_read(0x930A) & 0x04 else 0,     # PH2_stage
-                    (b.mdio_read_float(0x9314,0)),              # PH2_demod
-                    (b.mdio_read(0xB3B0)) / 500,                # PH2_DAC
+                        1 if b.mdio_read(0x930A) & 0x04 else 0,  # PH2_stage
+                        (b.mdio_read_float(0x9314, 0)),  # PH2_demod
+                        (b.mdio_read(0xB3B0)) / 500,  # PH2_DAC
 
-                    1 if b.mdio_read(0x930A) & 0x08 else 0,     # PH3_stage
-                    (b.mdio_read_float(0x9316,0)),              # PH3_demod
-                    (b.mdio_read(0xB3F0)) / 500,                # PH3_DAC
+                        1 if b.mdio_read(0x930A) & 0x08 else 0,  # PH3_stage
+                        (b.mdio_read_float(0x9316, 0)),  # PH3_demod
+                        (b.mdio_read(0xB3F0)) / 500,  # PH3_DAC
 
-                    1 if b.mdio_read(0x930A) & 0x10 else 0,     # PH4_stage
-                    (b.mdio_read_float(0x9318,0)),              # PH4_demod
-                    (b.mdio_read(0xB3C0)) / 500,                # PH4_DAC
+                        1 if b.mdio_read(0x930A) & 0x10 else 0,  # PH4_stage
+                        (b.mdio_read_float(0x9318, 0)),  # PH4_demod
+                        (b.mdio_read(0xB3C0)) / 500,  # PH4_DAC
 
-                    1 if b.mdio_read(0x930A) & 0x20 else 0,     # PH5_stage
-                    (b.mdio_read_float(0x931A,0)),              # PH5_demod
-                    (b.mdio_read(0xB3D0)) / 500,                # PH5_DAC
-                ))
+                        1 if b.mdio_read(0x930A) & 0x20 else 0,  # PH5_stage
+                        (b.mdio_read_float(0x931A, 0)),  # PH5_demod
+                        (b.mdio_read(0xB3D0)) / 500,  # PH5_DAC
+                    ))
                 log_file.flush()
                 time.sleep(loop_period)
                 i += 1
-                if time.time() - time_start > loop_timeout: # 60*2s
+                if time.time() - time_start > loop_timeout:  # 60*2s
                     break
             time_lock = time.time() - time_start
             time.sleep(2)
@@ -780,7 +775,8 @@ class cfpTest(unittest.TestCase):
             i = 0
             loop_period = 1
             loop_timeout = 200
-            while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(0x9008) != 0x3f:  # record until Module Ready for MDIO Write
+            while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(
+                    0x9008) != 0x3f:  # record until Module Ready for MDIO Write
 
                 log_file.write(
                     '{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{}\n'.format(
@@ -885,25 +881,26 @@ class cfpTest(unittest.TestCase):
         cycle = 0
         run_ver = Version(b)
         print('running FW version = {}'.format(hex(run_ver.val['A_image'])))
-        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/Stress_lowpwr/record_FW({})_{}".format(hex(run_ver.val['A_image']),time.strftime("%Y%m%d%H%M%S"))
+        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/Stress_lowpwr/record_FW({})_{}".format(
+            hex(run_ver.val['A_image']), time.strftime("%Y%m%d%H%M%S"))
         # test_dir = "C:\\Users\\xianqing.shao62\\Documents\\Private documents\\Test_Records\\Stress_Lowpwr\\record_{}".format(time.strftime("%Y%m%d%H%M%S"))
         print(test_dir)
         if not (os.path.exists(test_dir)):
             os.makedirs(test_dir)
-        log_sum_file = open(os.path.join(test_dir,"log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
+        log_sum_file = open(os.path.join(test_dir, "log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
         log_sum_file.write('cycle, 0x9008_final, ReadyTime\n')
-        while True: # loop of Stress_lowpwr
+        while True:  # loop of Stress_lowpwr
             b.MOD_LOPWR = 1
             time.sleep(5)
             b.MOD_LOPWR = 0
-            print("cycle:", cycle,'\tLowpower Stress Test')
+            print("cycle:", cycle, '\tLowpower Stress Test')
             # self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 60, 0),
             #                     Broker.WAIT_REGISTER_TIMEOUT)  # Module Ready for MDIO Write
             # self.assertEqual(b.mdio_read(0xb400), chan_dest)  # check channel
             time_start = time.time()
 
             log_file = open(
-                os.path.join(test_dir,"cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
+                os.path.join(test_dir, "cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
             log_file.write('0x9008, '
                            '0x9007, '
                            '0xb016, '
@@ -912,12 +909,12 @@ class cfpTest(unittest.TestCase):
             i = 0
             loop_period = 1
             loop_timeout = 200
-            while b.mdio_read(0xb016) != 0x20 : # record until Module Ready for MDIO Write
+            while b.mdio_read(0xb016) != 0x20:  # record until Module Ready for MDIO Write
 
                 log_file.write('{},{},{},{}\n'.format(
-                    hex(b.mdio_read(0x9008)),       # 0x9008
-                    hex(b.mdio_read(0x9007)),       # 0x9007
-                    hex(b.mdio_read(0xb016)),       # 0xb016
+                    hex(b.mdio_read(0x9008)),  # 0x9008
+                    hex(b.mdio_read(0x9007)),  # 0x9007
+                    hex(b.mdio_read(0xb016)),  # 0xb016
                     abc_vga.aval
                 ))
                 log_file.flush()
@@ -944,6 +941,7 @@ class cfpTest(unittest.TestCase):
             log_sum_file.flush()
             cycle += 1
         log_sum_file.close()
+
 
 # Function list
 def print_all_alarm_reg(b, cycle):
@@ -1385,6 +1383,60 @@ def get_mdio_read_timing(count=1):
     return (time.time() - epoch) / count  # about 10ms
 
 
+ODCC_STATUS = ["Idle", "Complete", "In_progress", "Failed", ]
+
+
+def get_odcc_command_status(addr):
+    status = b.mdio_read(addr) & 0b11
+    return ODCC_STATUS[status]
+
+
+def wait_odcc_cmd_completed(addr, time_out=10):
+    returnStatus = 'In_progress'
+    timeStartTick = time.time()
+    status = get_odcc_command_status(addr)
+    while (1):
+        if status == 'Complete':
+            returnStatus = 'Complete'
+            break
+        elif status == 'Failed':
+            returnStatus = 'Failed'
+            break
+        elif status == 'Idle':
+            returnStatus = 'Idle'
+            break
+        else:  # in progress
+            # print(status)
+            if (time.time() - timeStartTick) > time_out:
+                returnStatus = status
+                print('wait_command_complete time out, status=', status)
+                break
+
+        status = get_odcc_command_status(addr)
+    return returnStatus
+
+
+def odcc_9400_otn_dm(framer, map, dm_subfield, control):
+    # val_9400 = 0
+    # val_9400 |= ((framer & 0xf) << 12)
+    # val_9400 |= ((map & 0xf) << 8)
+    # val_9400 |= ((dm_subfield & 0xf) << 4)
+    # val_9400 |= ((control & 0b11) << 2)
+    # # status = b.mdio_read(0x9400) & 0b11
+    # # print("Status:{}".format(ODCC_STATUS[status]))
+    # # b.mdio_write(0x9400, val_9400)
+    # b.mdio_write_bitx(0x9400, 15, 2, val_9400)
+    b.mdio_write(0x9400, framer << 12 | map << 8 | dm_subfield << 4 | control << 2)
+    time.sleep(0.1)
+    if not b.mdio_write_wait_ready(20):
+        print('complete timeout!')
+        return "Failed!"
+    if wait_odcc_cmd_completed(0x9400) == 'Complete':
+        return "Success!"
+    else:
+        return "Failed!"
+
+
 if __name__ == '__main__':
     import configparser
 
@@ -1416,7 +1468,6 @@ if __name__ == '__main__':
     config = Config(b)
     cfg = Configuration(b)
     nvr = NVR(b)
-    cfg.load()
+    # cfg.load()
 
     unittest.main()
-

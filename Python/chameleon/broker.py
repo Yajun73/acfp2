@@ -436,15 +436,15 @@ class Broker(serial.Serial):
         self.close()
         return str(rx).split('>')[1].split('\\')[0]
 
-    def get_FW_crc(self, addr):
-        self.open()
-        tx = ("*s25fl -r %d 4 \r\n" % dst).encode()
-        self.write(tx)
-        self.readline()
-        rx = self.readline()
-        self.close()
-        print(rx)
-        return int(str(rx).split('>')[1].split('\\')[0], 16)
+    # def get_FW_crc(self, addr):
+    #     self.open()
+    #     tx = ("*s25fl -r %d 4 \r\n" % dst).encode()
+    #     self.write(tx)
+    #     self.readline()
+    #     rx = self.readline()
+    #     self.close()
+    #     print(rx)
+    #     return int(str(rx).split('>')[1].split('\\')[0], 16)
 
     def get_FW_len(self):
         self.open()
@@ -948,3 +948,4 @@ class Broker(serial.Serial):
         exp = exp_polarity * ((reg_val >> 10) & 0x1f)
         print("{}e{}".format(mantissa, exp))
         return mantissa * (10 ** exp)
+

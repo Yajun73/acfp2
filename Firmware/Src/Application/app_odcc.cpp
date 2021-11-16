@@ -725,13 +725,13 @@ bool cb_945E(uint16_t val, uint16_t oldVal) {
 
 void init_945F() {
     uint16_t val_945F = 0;
-    if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 1) { //2: 200Gbs 50GHz HP (1:200G 16QAMps)
+    if((sys_ddm.ddm_common_inram.dsp_mode & 0xff) == 1) { //2: 200Gbs 50GHz HP (1:200G 16QAMps)
         val_945F = 2;
-    } else if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 0) { //6: 200Gbs 75GHz HP (0:200G QPSK)   
+    } else if((sys_ddm.ddm_common_inram.dsp_mode & 0xff) == 0) { //6: 200Gbs 75GHz HP (0:200G QPSK)   
         val_945F = 6;
-    } else if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 2) { //14: 400Gbs 75GHz HP (2:400G 16QAM)   
+    } else if((sys_ddm.ddm_common_inram.dsp_mode & 0xff) == 2) { //14: 400Gbs 75GHz HP (2:400G 16QAM)   
         val_945F = 14;
-    } else if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 3) { //16:400Gbs 87.5GHz HP (3:400G 16QAMps 67Gbd)
+    } else if((sys_ddm.ddm_common_inram.dsp_mode & 0xff) == 3) { //16:400Gbs 87.5GHz HP (3:400G 16QAMps 67Gbd)
         val_945F = 16;
     }
     sys_msa.internal_write(0x945F, val_945F);

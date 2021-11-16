@@ -4673,10 +4673,6 @@ void MSA::prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, ui
     }
 }
 
-// uint32_t MSA::get_mask(uint8_t bit_end, uint8_t bit_start) { // bit_end <= 31, bit_start >= 0
-//     uint32_t mask = ((0xffffffff >> (31 - bit_end)) & ~(0xffffffff >> (31 - bit_start + 1)));
-//     return mask;
-// }
 
 uint16_t MSA::convert_to_AH_HOC_type(uint64_t decimalData) {
     AD_HOC_TYPE_u ah_hoc_data;

@@ -399,7 +399,7 @@ int CDB::oh_cnt() {
                         rsp = &sys_odcc.OtnOhpPmCounter_buf[framer_idx][map_idx][layer_idx]; //map-level:host, lay_level:OH_PM
                         internal_write_uint64(0xAC02 + framer_idx*9 + layer_idx*9*5 + map_idx*9*5*2, rsp->near_ebc_count, pdBIG_ENDIAN);          
                         internal_write_uint64(0xAC06 + framer_idx*9 + layer_idx*9*5 + map_idx*9*5*2, rsp->far_ebc_count, pdBIG_ENDIAN);         
-                        write(0xAC0A + framer_idx*9 + layer_idx*9*5 + map_idx*9*5*2, (rsp->near_ds ? 1 : 0)>>8 | (rsp->far_ds ? 1 : 0));
+                        internal_write(0xAC0A + framer_idx*9 + layer_idx*9*5 + map_idx*9*5*2, (rsp->near_ds ? 1 : 0)>>8 | (rsp->far_ds ? 1 : 0));
                     }
                 }
             }
