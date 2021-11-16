@@ -514,6 +514,8 @@ REG_CALLBACK reg_cb[] = {
     {0x9460, app::odcc::cb_9460},
     {0x9461, app::odcc::cb_9461},
     {0x9462, app::odcc::cb_9462},
+    {0x9463, app::odcc::cb_9463},
+    {0x9464, app::odcc::cb_9464},
 #endif
 
 /*0x9600 - 0x9700 */
@@ -4556,8 +4558,8 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
         break;
 #if HAS_ODCC
     case REG_TYPE::ODCC_PRIVATE /* value */:
-        if (((addr >= 0x9467) && (addr <= 0x94D6)) ||
-            ((addr >= 0x9441) && (addr <= 0x9442))) {
+        if ((addr >= 0x9467 && addr <= 0x94D6) ||
+            (addr >= 0x9441 && addr <= 0x9442)) {
             _odcc_private[addr - ODCC_PRIVATE_BASEADDR] = 0;
         }
         break;

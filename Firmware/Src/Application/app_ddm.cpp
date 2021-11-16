@@ -1552,7 +1552,11 @@ void DDM::get_dsp_ism_status() {
         canopus::IPHI_GetDisruptionTime_rsp_t _buf, *rsp1; 
         rsp1 = dsp_canopus.GetDisruptionTime(&_buf);
         if (rsp1 != NULL) {
-            sys_msa.internal_write_uint32(0x9441, rsp1->disruption_time_us, pdBIG_ENDIAN);  
+            static uint32_t last_disruption_time = 0;
+            if (rsp1->disruption_time_us != last_disruption_time) {
+                sys_msa.internal_write_uint32(0x9441, rsp1->disruption_time_us, pdBIG_ENDIAN);  
+                last_disruption_time = rsp1->disruption_time_us;
+            }
         }
 #endif
     } else /*DENEB DSP*/{ 

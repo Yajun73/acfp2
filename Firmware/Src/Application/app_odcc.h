@@ -10,7 +10,16 @@
 namespace app {
 namespace odcc {
 
-#define THRESHOLD_BASE(x) ((x) & 0x3ff)
+#define ODCC_CMD_IDLE 0
+#define ODCC_CMD_SUCCESS 1
+#define ODCC_CMD_IN_PROGRESS 2
+#define ODCC_CMD_FAILED 3
+
+#define ODCC_ACTION_IDLE 0
+#define ODCC_ACTION_SET 1
+#define ODCC_ACTION_GET 2
+
+#define THRESHOLD_BASE(x) ((x)&0x3ff)
 #define THRESHOLD_EXP(x) ((x) >> 10 & 0x1f)
 #define THRESHOLD_SIGN(x) ((x) >> 15 & 0x1)
 
@@ -57,6 +66,8 @@ bool cb_945F(uint16_t val, uint16_t oldVal);
 bool cb_9460(uint16_t val, uint16_t oldVal);
 bool cb_9461(uint16_t val, uint16_t oldVal);
 bool cb_9462(uint16_t val, uint16_t oldVal);
+bool cb_9463(uint16_t val, uint16_t oldVal);
+bool cb_9464(uint16_t val, uint16_t oldVal);
 
 class ODCC {
   public:
@@ -74,14 +85,25 @@ class ODCC {
     }
 
     void getAllAlarms();
-    
-    int16_t host_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2; // default threshold is 2e-2, 1.5e-2 = 15e-3 = 0x1 << 15 | 3 << 10 | 15
-    int16_t line_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2;
+
+    inline void set_ber_alarm_source(uint8_t src) { _ber_alarm_source = src; }
+    inline bool ber_alarm_source_is_host() { return _ber_alarm_source == 126; }
+    inline bool ber_alarm_source_is_line() { return _ber_alarm_source == 127; }
+
+    inline void set_host_BER_alarm_threshold(uint16_t threshold) { _host_BER_alarm_threshold = threshold; }
+    inline uint16_t get_host_BER_alarm_threshold() { return _host_BER_alarm_threshold; }
+    inline void set_line_BER_alarm_threshold(uint16_t threshold) { _line_BER_alarm_threshold = threshold; }
+    inline uint16_t get_line_BER_alarm_threshold() { return _line_BER_alarm_threshold; }
 
     void update_module_operation_time();
     static void refresh_module_operation_time();
 
   private:
+    uint16_t _host_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2; // default threshold is 2e-2, 1.5e-2 = 15e-3 = 0x1 << 15 | 3 << 10 | 15
+    uint16_t _line_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2;
+
+    uint8_t _ber_alarm_source = 0;
+
     void getOtnAlarms();
     void getOtnOhpAlarms();
     void getEthernetAlarms();

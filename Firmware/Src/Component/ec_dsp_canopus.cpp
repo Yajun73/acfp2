@@ -486,12 +486,11 @@ void Canopus_DSP::dsp_bring_up() {
     SetGpio(GPIO_ID_LINE, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT, CANOPUS_IPHI_GPIO_STATUS_LOW);  
     SetGpio(GPIO_ID_HOST, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT, CANOPUS_IPHI_GPIO_STATUS_LOW);  
     // SetGpioMap(0x12345678, 0, 0, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT); // map reg:bit0 to gpio0
-    // SetGpioMap(0x12345678, 1, 0, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT); // map reg:bit0 to gpio1
-    // SetBerThresholdToGpio(15, 3, 15, 3, 0, 1); // 15 * 10 ** -3 for host and line
+    // SetGpioMap(0x12345678, 1, 0, CANOPUS_IPHI_GPIO_DIRECTION_OUTPUT); // map reg:bit0 to gpio1    
     SetBerThresholdToGpio(
-        THRESHOLD_BASE(sys_odcc.line_BER_alarm_threshold), THRESHOLD_EXP(sys_odcc.line_BER_alarm_threshold),
-        THRESHOLD_BASE(sys_odcc.host_BER_alarm_threshold), THRESHOLD_EXP(sys_odcc.host_BER_alarm_threshold), 
-        GPIO_ID_LINE, GPIO_ID_HOST);            
+        THRESHOLD_BASE(sys_odcc.get_line_BER_alarm_threshold()), THRESHOLD_EXP(sys_odcc.get_line_BER_alarm_threshold()),
+        THRESHOLD_BASE(sys_odcc.get_host_BER_alarm_threshold()), THRESHOLD_EXP(sys_odcc.get_host_BER_alarm_threshold()), 
+        GPIO_ID_LINE, GPIO_ID_HOST); // line -> dsp_gpio0, host -> dsp_gpio1
 #endif
 
     state(9);
