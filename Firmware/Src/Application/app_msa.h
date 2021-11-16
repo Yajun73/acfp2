@@ -20,11 +20,38 @@ static constexpr uint16_t RW_BLOCK_START_ADDR = 0xBC00;
 
 typedef struct
 {
-	uint64_t	accum_bit_count;
-	uint64_t	accum_corrected_error_count;
-	uint64_t	accum_uncorrected_codeword_count;
+	// uint64_t	accum_bit_count;
+	// uint64_t	accum_corrected_error_count;
+	// uint64_t	accum_uncorrected_codeword_count;
     uint64_t	accum_uncorrected_codeword_count_accum;
 } PM_STAT;
+
+typedef struct
+{
+	uint64_t	accum_corrected_error_count;
+    uint64_t	accum_bit_count;
+    float       accum_prefec_ber;
+
+	uint64_t	accum_uncorrected_codeword_count;
+    uint64_t	accum_codeword_count;
+    float       accum_postfec_ber;
+
+    uint64_t	max_corrected_error_count;
+    uint64_t	max_corrected_bit_count;
+    float       max_prefec_ber;
+
+	uint64_t	max_uncorrected_codeword_count;
+	uint64_t	max_codeword_count;
+    float       max_postfec_ber;
+
+    uint64_t	min_corrected_error_count;
+	uint64_t	min_corrected_bit_count;
+    float       min_prefec_ber;
+
+	uint64_t	min_uncorrected_codeword_count;
+	uint64_t	min_codeword_count;
+    float       min_postfec_ber;
+} PM_STAT_ALL;
 
 typedef struct
 {
@@ -838,38 +865,18 @@ class MSA {
 
     //  performance monitor
     PM_STAT pm_count[5][2];
+ 
     uint64_t accum_uncorrect_ingress_allframer_accum;
-    uint64_t accum_uncorrect_ingress_allframer;
+    uint64_t accum_uncorrect_egress_allframer_accum;
+
     void clear_ErrorCorrection_regs() {
         memset((void*)(&_vendor_private[0x9050 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x9095-0x9050)));
-        memset((void*)(&_vendor_private[0x9098 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x909D-0x9098)));
+        memset((void*)(&_vendor_private[0x9098 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x90A5-0x9098)));
 
     }
 
     void stat_pm_over_interval();  
 
-    // void performance_monitoring();
-    // void fec_stat(void);
-    // void fill_b800_b880_cd_report(void); 
-    // void otn_pm(void); 
-    // void refresh_b051();
-
-    // void reset_total_pm_ingress();
-    // void reset_total_pm_egress(uint8_t i);
-    // void host_frame_tx_prbs_stat(void); 
-    // void host_frame_tx_prbs_clear(uint8_t i);
-    // void network_rx_prbs_stat(void);
-    // void network_rx_prbs_clear(void);   
-    // void host_unframe_tx_prbs_stat(void); 
-    // void host_unframe_tx_prbs_clear(void);  
-    
-    // static uint8_t detect_signal_type();
-// #if HAS_ETHERNET    
-//     void ethernet_pm(void);
-//     void ethernet_stat_clear(uint8_t direction);
-//     void ethernet_stat_two_frame(uint8_t direction);
-//     void ethernet_stat_four_frame(uint8_t direction);  
-// #endif      
 
     bool is_TX_DISs();
     bool is_MOD_LOPWRs();

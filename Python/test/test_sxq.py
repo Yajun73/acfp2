@@ -27,7 +27,7 @@ from chameleon.abc import ABC
 from chameleon.aout import Aout
 from chameleon.ain import Ain
 from chameleon.dpin import DPin
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 from chameleon.canopus import Canopus
 from chameleon.broker import Broker
 from chameleon.flash import Flash

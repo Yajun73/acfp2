@@ -14,8 +14,8 @@ from TestCase import TESTCASE
 
 from chameleon.broker import Broker
 from chameleon.flash import Flash
-from chameleon.configuration_new import ConfigurationNew
-from chameleon.common import downloadNewConfigFile
+from chameleon.configuration import Configuration
+from chameleon.common import downloadConfigFile
 from chameleon.ddm import DDM
 
 
@@ -28,7 +28,7 @@ class TEST:
         self.CaliCondition = CALICONDITION()
         self.CaliCase = CALICASE(self.b)
         self.TestCase = TESTCASE(self.b)
-        self.cfg = ConfigurationNew(self.b)
+        self.cfg = Configuration(self.b)
         self.flash = Flash(self.b)
         self.Common = COMMON(self.b)
         self.Params = PARAMETER()

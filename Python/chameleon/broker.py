@@ -939,3 +939,12 @@ class Broker(serial.Serial):
         self.mdio_set_phyaddr(6)
         print("set BM-pin to HIGH, then reboot")
 
+    def mdio_read_exponent(self, addr):
+        reg_val = self.mdio_read(addr)
+        mantissa = (reg_val & 0x3ff)/10
+        exp_polarity = 1
+        if reg_val >> 15 &0b1:
+            exp_polarity = -1
+        exp = exp_polarity * ((reg_val >> 10) & 0x1f)
+        print("{}e{}".format(mantissa, exp))
+        return mantissa * (10 ** exp)

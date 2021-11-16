@@ -24,7 +24,7 @@ from chameleon.common import dumpHex
 
 from chameleon.itla import ITLA
 
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 #from pyinst import Model81635A
 
 # random.seed(time.time()

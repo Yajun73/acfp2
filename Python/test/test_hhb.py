@@ -31,8 +31,8 @@ from chameleon.broker import Broker
 from chameleon.flash import Flash
 # from chameleon.config import Config
 # from chameleon.configurationOld import ConfigurationOld
-# from chameleon.configuration import Configuration
-from chameleon.configuration_new import ConfigurationNew
+from chameleon.configuration import Configuration
+# from chameleon.configuration_new import ConfigurationNew
 from chameleon.nvr import NVR
 from chameleon.imc import IMC
 from chameleon.version import Version
@@ -7351,7 +7351,7 @@ if __name__ == '__main__':
     apc = APC(b)
     log = Log(b)
     flash = Flash(b)
-    cfg = ConfigurationNew(b)
+    cfg = Configuration(b)
     
     nvr = NVR(b)
     imc = IMC(b)
@@ -7370,7 +7370,7 @@ if __name__ == '__main__':
     apc1 = APC(b1)
     log1 = Log(b1)
     flash1 = Flash(b1)
-    cfg1 = ConfigurationNew(b1)
+    cfg1 = Configuration(b1)
     nvr1 = NVR(b1)
     imc1 = IMC(b1)
 

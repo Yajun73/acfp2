@@ -103,7 +103,7 @@ class Canopus:
         #dumpHex('resp:', resArray)
         return struct.pack('%sB'%len(resArray), *resArray)
 
-    def send_command(self, data):#use this command for inphi canopus_api_old.py
+    def send_command(self, data):#use this command for inphi canopus_api.py
         # print(data)
         length = len(data)
         i = 0

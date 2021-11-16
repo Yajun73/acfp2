@@ -423,6 +423,10 @@ class DDM {
     uint8_t prbs_pcs_enable = 0;               //0 DISABLE,  1 PRBS,  2 PCS 
     //GetOtuTestPatternCheckerStatistics, from SetOtuClientTestPatternCheckerConfig
     uint8_t otu_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+  
+    //GetOtuTestPatternCheckerStatistics, from SetOtuServerTestPatternCheckerConfig
+    uint8_t otu_server_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+
     //GetPcsTestPatternCheckerStatistics, from SetPcsTestPatternCheckerConfig
     uint8_t pcs_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
 

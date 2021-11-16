@@ -152,7 +152,7 @@ loop:
         logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA, retry_times, regaddr);
 #endif
         retry_times ++;
-        reset();
+        // reset();
         goto loop;
     }
 #endif 
@@ -214,7 +214,7 @@ loop:
             reset();    //only reset while first writing
         }
 #endif
-        reset();
+        // reset();
         goto loop;
     }
 #endif 
@@ -268,7 +268,7 @@ void ITLA::reset(){
     sys_hrc.wait_us(10000);
 }
 /*
-Freq (GHz) = (Laser_Channel – 1) * Grid_Spacing_GHz + First_Channel_Frequency_GHz + Fine_Tune_GHz.
+Freq (GHz) = (Laser_Channel - 1) * Grid_Spacing_GHz + First_Channel_Frequency_GHz + Fine_Tune_GHz.
 Where:
 Laser_Channel = ChannelH(0x65) * 216 + Channel(0x30)
 Grid_Spacing_GHz = GRID(0x34) * 10-1 + GRID2(0x66) * 10-3
@@ -282,7 +282,7 @@ Fine_Tune_GHz == b.mdio_read(0xb430) * 1e-3
 MSA_Channel = b.mdio_read(0xb400) & 0x3ff
 MSA_grid_ghz = get_itla_grid()
 
-MSA_grid_ghz=6.25:    Grid_Spacing_GHz = 0.1,           Laser_Channel = 1 + 62*(MSA_Channel – 1)
+MSA_grid_ghz=6.25:    Grid_Spacing_GHz = 0.1,           Laser_Channel = 1 + 62*(MSA_Channel - 1)
 MSA_grid_ghz=other:   Grid_Spacing_GHz == MSA_grid_ghz, Laser_Channel = MSA_Channel
 */
 
@@ -296,11 +296,11 @@ void ITLA::change_channel(int channel, int grid) {
     int local_channel = 1;
     if (6250 == grid) {
         /*
-            (Laser_Channel – 1) * Grid_Spacing_GHz = (MSA_Channel – 1) * Grid_MSA_GHz
+            (Laser_Channel �1) * Grid_Spacing_GHz = (MSA_Channel -1) * Grid_MSA_GHz
             Grid_Spacing_GHz = 0.1GHz
             Grid_MSA = 6.25GHz
-            Laser_Channel = 1 + 62.5*(MSA_Channel – 1)
-            int: Laser_Channel = 1 + 62*(MSA_Channel – 1), so gird 6.25GHz is grid 6.2GHz in reality
+            Laser_Channel = 1 + 62.5*(MSA_Channel -1)
+            int: Laser_Channel = 1 + 62*(MSA_Channel - 1), so gird 6.25GHz is grid 6.2GHz in reality
         */
         local_channel = grid * (channel - 1) / 100 + 1; //local_channel(grid:0.1GHz), channel(grid:6.25GHz)
     } else {
@@ -452,29 +452,45 @@ bool ITLA::download_block(uint8_t *str, int16_t byte_len) {
 }
 
 bool ITLA::download_complete() {
+    uint32_t res;
+    uint8_t times = 0;
+    if (!_ITLA_FW_START) {
+        goto err;
+    }
     _ITLA_FW_START = false;
     write(CMD_DLConfig, 0x04); // Indicate to the module that the transfer is done by asserting DONE=1
     sys_hrc.delay(10);
     write(CMD_DLConfig, 0x10); // Indicate to the module to perform consistency check by asserting INIT_CHECK=1
     while (is_pending()) {
-        sys_hrc.delay(100);
+        sys_hrc.delay(200);
+        if (++times > 10) {
+            goto err;
+        }
     }
-    uint32_t res = read(CMD_DLStatus);
+    res = read(CMD_DLStatus);
     if (res == ITLA_RETURN_ERROR || (res & 0x01) == 0) { // check valid bit 
 #ifdef DEBUG
         utils::debug::printf("download_complete,ret=%x \n", res);
 #endif    
-        sys_msa.DISABLE_POLLING(false);
-        return false;
+        goto err;
     }
-    write(CMD_DLConfig, 0x0320); // Set INIT_RUN=1 and RUNV=3 (same as TYPE in step#2)
-    sys_hrc.delay(500);
     baud_rate(9600);
 
-    write(oc::itla::ITLA::CMD_RESET_ENABLE, 8); // reset to 9600 
+    write(CMD_DLConfig, 0x0320); // Set INIT_RUN=1 and RUNV=3 (same as TYPE in step#2), reset to 9600 
 
+    sys_hrc.delay(500);
+    // baud_rate(9600);
+
+    write(oc::itla::ITLA::CMD_RESET_ENABLE, 8); // reset to 9600 
+#if HAS_ODCC
+    sys_msa.internal_write(0x9520, get_release() >> 16 & 0xFFFF);
+#endif 
     sys_msa.DISABLE_POLLING(false);
     return true;
+err:
+    baud_rate(9600);
+    sys_msa.DISABLE_POLLING(false);
+    return false;    
 }
 #endif
 
@@ -499,12 +515,18 @@ uint8_t AsciiToHex(uint8_t cNum)
 
 uint32_t ITLA::get_release() {
     // power_up();
-    sys_msa.DISABLE_POLLING(true); // stop polling itla
+    bool dis_polling = app::msa::MSA::DISABLE_POLLING();
+    if(!dis_polling) {  //make sure polling is dis, but if already dis, don't turn-on/off(in upgrade.start())
+        sys_msa.DISABLE_POLLING(true);
+        sys_hrc.delay(100);
+    } 
     sys_hrc.delay(100);
     uint16_t byteslen = read(0x6) & 0xFFFF;
     uint8_t recv[50];
     if(byteslen > 50) {
-        sys_msa.DISABLE_POLLING(false);
+        if(!dis_polling) {
+            sys_msa.DISABLE_POLLING(false);
+        }
         return -1;
     } 
     for(uint16_t i =0; i< byteslen;) {
@@ -528,7 +550,9 @@ uint32_t ITLA::get_release() {
     uint32_t bcd_ret = (fw_hex[0]<<28)|(fw_hex[1]<<24)|(fw_hex[3]<<20) | (fw_hex[4] << 16)|(fw_hex[6]<<12) | (fw_hex[7] << 8);
     uint32_t hex_ret = (fw_hex[0] *10 + fw_hex[1])<<24 |(fw_hex[3] * 10 + fw_hex[4]) << 16|(fw_hex[6] *10 + fw_hex[7])<<8;
 
-    sys_msa.DISABLE_POLLING(false);
+    if(!dis_polling) {
+        sys_msa.DISABLE_POLLING(false);
+    }
     // return bcd_ret;/*version format: 0x10031400, 10.3.14.00, Format:BCD*/
     return hex_ret;/*version format: 0x0A030E00, 10.3.14.00, Format:HEX*/
 }
@@ -544,27 +568,39 @@ bool ITLA::baud_rate(uint32_t baud) {
         }
     }
     if (index >= 5) return false; // 0x05 Undefined
-    //set baud
-    sys_msa.DISABLE_POLLING(true);
-    sys_hrc.delay(100);
+        
     uint16_t iocap_set = read(IOCap) & 0xffff;
-    if(ITLA_RETURN_ERROR != iocap_set) {
-        if((iocap_set & 0xf) < index) return false; //max-available baud
-        if (((iocap_set >>4) & 0xf) == index) return true;  //same
-        iocap_set |= (index << 4);
-        write(IOCap, iocap_set);
+    if(ITLA_RETURN_ERROR & 0xffff == iocap_set) {
+        return false;
+    }
+    
+    if((iocap_set & 0xf) < index) return false; //max-available baud
+    if (((iocap_set >>4) & 0xf) == index) return true;  //same
+
+    //set baud
+    bool dis_polling = app::msa::MSA::DISABLE_POLLING();
+    if(!dis_polling) {  //make sure polling is dis, but if already dis, don't turn-on/off(in upgrade.start())
+        sys_msa.DISABLE_POLLING(true);
         sys_hrc.delay(100);
-        uart1.baud_rate(baud);
-        sys_hrc.delay(100);
-        //check
-        if((read(IOCap) & 0xffff) == iocap_set){
-            _baud_rate = baud;
+    } 
+    iocap_set &= 0xff0f; //clear current setting
+    iocap_set |= (index << 4);
+    write(IOCap, iocap_set);
+    sys_hrc.delay(100);
+    uart1.baud_rate(baud);
+    sys_hrc.delay(100);
+    //check
+    if((read(IOCap) & 0xffff) == iocap_set){
+        _baud_rate = baud;
+        if(!dis_polling) {
             sys_msa.DISABLE_POLLING(false);
-            return true;
-        } else {
-            sys_msa.DISABLE_POLLING(false);
-            return false;
         }
+        return true; 
+    } else {
+        if(!dis_polling) {
+            sys_msa.DISABLE_POLLING(false);
+        }
+        return false; 
     }
 
 }

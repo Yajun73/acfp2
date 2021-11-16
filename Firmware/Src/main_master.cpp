@@ -183,13 +183,11 @@ utils::imc::IMC_ABC_MCU imc_abc_mcu;
 app::ddm::DDM sys_ddm __attribute__((section(".state_hitless")));
 
 app::debug::DDB sys_ddbg;
-
-
 app::msa::MSA sys_msa;
 
 #if HAS_ODCC
 app::msa::cdb::CDB sys_cdb;
-app::odcc::ODCC sys_odcc;
+app::odcc::ODCC sys_odcc __attribute__((section(".buffer")));
 #endif
 
 app::msa::DIP task_dip;

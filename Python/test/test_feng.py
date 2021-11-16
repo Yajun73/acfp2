@@ -13,7 +13,7 @@ from chameleon.configuration import Configuration
 from chameleon.config import Config
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 from chameleon.ain import Ain
 from chameleon.aout import Aout
 from chameleon.abc import ABC

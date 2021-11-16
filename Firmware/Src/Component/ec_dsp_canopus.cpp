@@ -1672,7 +1672,7 @@ bool Canopus_DSP::SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET
 
-canopus::IPHI_ReadEthernetPacketTrap_rsp_t *Canopus_DSP::ReadEthernetPacketTrap(uint8_t channel, uint8_t direction, uint8_t clean_memory) {
+canopus::IPHI_ReadEthernetPacketTrap_rsp_t *Canopus_DSP::ReadEthernetPacketTrap(uint8_t channel, uint8_t direction, uint8_t clean_memory, canopus::IPHI_ReadEthernetPacketTrap_rsp_t *data) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_ReadEthernetPacketTrap_arg_t *arg = (canopus::IPHI_ReadEthernetPacketTrap_arg_t *)&arg_;
@@ -1685,8 +1685,9 @@ canopus::IPHI_ReadEthernetPacketTrap_rsp_t *Canopus_DSP::ReadEthernetPacketTrap(
     arg->direction = direction;
     arg->clean_memory = clean_memory;
     api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
-    return (canopus::IPHI_ReadEthernetPacketTrap_rsp_t *)&rsp_;
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
 }        
 
 bool Canopus_DSP::SetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction, uint64_t mac_source_address, uint64_t mac_source_address_mask, 
@@ -1811,7 +1812,21 @@ bool Canopus_DSP::SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enab
     res_release();
     return true;
 }    
-
+canopus::IPHI_GetEthernetFec_rsp_t *Canopus_DSP::GetEthernetFec(uint8_t channel) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetEthernetFec_arg_t *arg = (canopus::IPHI_GetEthernetFec_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x197;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return (canopus::IPHI_GetEthernetFec_rsp_t *)&rsp_;
+}
+ 
 bool Canopus_DSP::SetEthernetMaxFrameLength(uint8_t channel, uint8_t direction, uint16_t max_packet_length,
                                         uint16_t max_broad_multi_length, uint16_t max_jabber_length) {
     res_acquire(WAIT);

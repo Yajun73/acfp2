@@ -12,7 +12,7 @@ import ctypes
 
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 
 def printBER( error_count , bit_count ):
     if bit_count > 0:

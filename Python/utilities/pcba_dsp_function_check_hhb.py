@@ -14,7 +14,7 @@ import random
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus
 from chameleon.dpin import DPin
-from chameleon.canopus_api_old import CanopusApi
+from chameleon.canopus_api import CanopusApi
 
 def dsp_power_on(b, dsp):
     #Phase 2: Host SPI Communication Bring Up

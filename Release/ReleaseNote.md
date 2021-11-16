@@ -1,6 +1,23 @@
 
 # Release Note for ACFP2 Module Firmware
 
+### 2021-11-xx
+    Release 01010107(v0.1.1.1.8)
+    1.fixed bug in itla upgrade
+    
+
+### 2021-11-12
+    Release 01010107(v0.1.1.1.7)
+    1.fixed bug in performance-monitor trigger
+
+### 2021-11-12
+    Release 01010106(v0.1.1.1.6)
+    1.updated Canopus-DSP c-Lib/py-Lib to v010E0200(v1.14.2.0)
+    2.fixed bugs in regs(0x901B)
+    3.added regs (0X909E-0X90A5)(client all framer uncorrected codeword count/accumulated)
+    4.RxPower lower than -34.0dBm(preval was -35.5dBm) will report -40.0dBm; BCDmax of 200G-16QAMps was changed to 151ns/nm(preval was 40ns/nm); corrected data unit of regs(0x97AF-0x97DB), refer to lastest MIS
+    5.supported ODCCv0.4(except BER-alarm-Pin&LinePerformance), related regs: 0x9400`0x95FF, 0xACXX~0xAFFF, refer to lastest ODCCv0.4_RegisterMap
+
 ### 2021-11-08
     Release 01010105(v0.1.1.1.5)
     1.update UserNVR CRC16 algorithm

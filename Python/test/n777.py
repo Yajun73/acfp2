@@ -23,7 +23,7 @@ from chameleon.aout import Aout
 from chameleon.abc import ABC
 from chameleon.cdm import CDM
 from chameleon.ltc import LTC
-from chameleon.configurationOld import ConfigurationOld
+from chameleon.configuration import Configuration
 
 PORTAL = 'COM25'
 b = Broker()
@@ -31,7 +31,7 @@ b.port = PORTAL
 # b.open()
 dsp = Canopus(b)
 ltc=LTC(b)   
-cfg = ConfigurationOld(b)
+cfg = Configuration(b)
 
 # rm=visa.ResourceManager()
 # ps= ModelE3631A('GPIB0::5::INSTR', 1)

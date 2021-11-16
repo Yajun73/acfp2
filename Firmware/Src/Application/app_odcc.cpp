@@ -68,6 +68,7 @@
 #if defined(MCU_MAIN)
 #include "app_ddm.h"
 #include "app_debug.h"
+#include "app_cdb.h"
 #include "app_dip.h"
 #include "app_msa.h"
 #include "app_pm.h"
@@ -92,17 +93,26 @@
 
 #include "app_odcc.h"
 
+// using namespace ec::dsp;
+
 namespace app {
 namespace odcc {
 
 uint16_t getRegMask(uint16_t addr) {
     uint16_t mask = 0;
-    if (addr >= 0x9466 || addr == 0x9402 || addr == 0x9403 || (addr >= 0x9427 && addr <= 0x9436) || addr == 0x9441 || addr == 0x9442 || addr == 0x9446) {
-        return 0xFFFF;
-    } else if (addr == 0x9400 || addr == 0x9404 || addr == 0x9415 || addr == 0x9426) {
+    if (addr == 0x9400 || addr == 0x9404 || addr == 0x9415 || addr == 0x9426) {
         return 0x0003;
     } else if (addr == 0x9445) {
         return 0x000F;
+    } else if ( addr == 0x9446
+        || (addr >=0x9402 && addr <=0x9403)
+        || (addr >=0x9427 && addr <=0x942E)
+        || (addr >=0x942F && addr <=0x9436)
+        || (addr >=0x9441 && addr <=0x9442)
+        || (addr >=0x9466)) {
+        return 0xFFFF;
+    } else if (addr == 0x9463) {
+        return 0xFF00;
     }
     return 0;
 }
@@ -214,7 +224,7 @@ bool cb_9404(uint16_t val, uint16_t oldVal) {
             if (rsp == NULL) {
                 goto err;
             }
-            sys_msa.internal_write_string(0x9405, rsp->tti_sapi, 16); // 0x9405 - 0x940c
+            sys_msa.internal_write_string(0x9405, rsp->tti_sapi, 16); // 0x9405 - 0x940c,//big-endian
             sys_msa.internal_write_string(0x940D, rsp->tti_dapi, 16); // 0x940d - 0x9414
         } else if (action == ODCC_ACTION_SET) {
             sys_msa.internal_read_string(0x9405, 8, tti_sapi);
@@ -450,7 +460,8 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
                                                     mac_destination_address, 0xffffffffffff, mac_ethertype,
                                                     0xffff);
         } else if (action == 3) {
-            ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t *rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory);
+            ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t _buf, *rsp; 
+            rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory, &_buf);
             if (rsp != NULL) {
                 sys_msa.internal_write(rw_start_addr + 0, rsp->frame_size);
                 sys_msa.internal_write(rw_start_addr + 1, rsp->remaining_bytes);
@@ -475,6 +486,11 @@ bool func_SetPcsTestPatternGeneratorConfig(uint8_t channel, uint16_t reg, uint16
     uint8_t enable = BITS(val, 15, 12);
     uint8_t direction = BITS(val, 11, 8);
     uint8_t pcs_signal_type = BITS(val, 7, 0);
+    if( enable > 1
+        ||direction<1 || direction >2
+        ||pcs_signal_type >2) {
+        goto err;       //invalid value
+    }
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
@@ -514,12 +530,22 @@ bool func_SetPcsTestPatternCheckerConfig(uint8_t channel, uint16_t reg, uint16_t
     uint8_t enable = BITS(val, 15, 12);
     uint8_t direction = BITS(val, 11, 8);
     uint8_t pcs_signal_type = BITS(val, 7, 0);
+    if( enable > 1
+        ||direction<1 || direction >2
+        ||pcs_signal_type >2) {
+        goto err;       //invalid value
+    }
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
     if (sys_ddm.is_canopus()) {
         if (!dsp_canopus.SetPcsTestPatternCheckerConfig(channel, direction, pcs_signal_type, enable ? 1 : 0)) {
             goto err;
+        } else {
+            sys_ddm.pcs_tpcheck_stat_frm_dir[channel][direction==1? 0: 1] = enable ? 1 : 0;  //0:Ingress(direction=1) ,1:Egress(direction=2)
+            if(enable) {
+                sys_ddm.pcs_tpcheck_stat_frm_dir[channel][direction==1? 1: 0] = 0;              //only one direction  
+            }
         }
     }
     return true;
@@ -552,6 +578,7 @@ bool cb_9450(uint16_t val, uint16_t oldVal) {
 bool func_SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
     uint8_t enable = BITS(val, 15, 8);
     uint8_t signal_type = BITS(val, 7, 0);
+
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
@@ -580,6 +607,9 @@ bool func_SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint16_t reg, ui
     if (sys_ddm.is_canopus()) {
         if (!dsp_canopus.SetOtuServerTestPatternCheckerConfig(channel, signal_type, enable ? 1 : 0)) {
             goto err;
+        } else {
+            sys_ddm.otu_server_tpcheck_stat_frm_dir[channel][0] = 0;  //0:Ingress ,1:Egress(only)
+            sys_ddm.otu_server_tpcheck_stat_frm_dir[channel][1] = enable ? 1 : 0;  //0:Ingress ,1:Egress(only)
         }
     }
     return true;
@@ -609,6 +639,12 @@ bool func_SetLoopbackMode(uint8_t channel, uint16_t reg, uint16_t val, uint16_t 
         goto err;
     }
     if (sys_ddm.is_canopus()) {
+        if(enable) { //DISABLE ALL FRAMER LOOPBACK before enable
+            for(uint8_t frame; frame<5; frame ++) {
+                dsp_canopus.SetLoopbackMode(lpbk_mode, channel, 0);
+                utils::rtos::delay(DSP_DELAY_MS);
+            }
+        }
         if (!dsp_canopus.SetLoopbackMode(lpbk_mode, channel, enable ? 1 : 0)) {
             goto err;
         }
@@ -645,11 +681,17 @@ bool cb_9458(uint16_t val, uint16_t oldVal) {
 }
 
 bool func_SetEthernetFec(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
+    uint8_t corr_en = val >> 8 & 0xff;
+    uint8_t indi_en = val >> 0 & 0xff;
+    if (corr_en > 1 || indi_en >1) {
+        sys_msa.internal_write(reg, oldVal);
+        goto err;
+    }
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
     if (sys_ddm.is_canopus()) {
-        if (!dsp_canopus.SetEthernetFec(channel, (val >> 8 & 0xff) ? 1 : 0, (val & 0xff) ? 1 : 0)) {
+        if (!dsp_canopus.SetEthernetFec(channel, corr_en? 1 : 0, indi_en? 1 : 0)) {
             goto err;
         }
     }
@@ -680,6 +722,141 @@ bool cb_945E(uint16_t val, uint16_t oldVal) {
     return func_SetEthernetFec(CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_X00GE, 0x945E, val, oldVal);
 }
 
+
+void init_945F() {
+    uint16_t val_945F = 0;
+    if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 1) { //2: 200Gbs 50GHz HP (1:200G 16QAMps)
+        val_945F = 2;
+    } else if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 0) { //6: 200Gbs 75GHz HP (0:200G QPSK)   
+        val_945F = 6;
+    } else if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 2) { //14: 400Gbs 75GHz HP (2:400G 16QAM)   
+        val_945F = 14;
+    } else if(sys_ddm.ddm_common_inram.dsp_mode & 0xff == 3) { //16:400Gbs 87.5GHz HP (3:400G 16QAMps 67Gbd)
+        val_945F = 16;
+    }
+    sys_msa.internal_write(0x945F, val_945F);
+}
+
+bool cb_945F(uint16_t val, uint16_t oldVal) {
+    uint16_t val_900B = sys_msa.internal_read(0x900B);
+    uint16_t oldval_900B = val_900B;
+    uint16_t val_9462 = sys_msa.internal_read(0x9462);
+    if(val == 2) {  //2: 200Gbs 50GHz HP (1:200G 16QAMps)
+        val_900B &= 0xFF00;
+        val_900B |= 1;
+    } else if(val == 6) {  //6: 200Gbs 75GHz HP (0:200G QPSK) 
+        val_900B &= 0xFF00;
+        val_900B |= 0;
+    } else if (val == 14) {  //14: 400Gbs 75GHz HP (2:400G 16QAM)   
+        val_900B &= 0xFF00;
+        val_900B |= 2;
+    } else if (val == 16) {  //16:400Gbs 87.5GHz HP (3:400G 16QAMps 67Gbd)   
+        val_900B &= 0xFF00;
+        val_900B |= 3;
+    } else { //unsupported
+        sys_msa.internal_write(0x945f, oldVal);
+        goto err;
+    }
+    if(U16ToU8(val_9462) < 2) {
+        val_900B &= 0x0FFF;
+        val_900B |= val_9462 << 12;
+    }
+    if (!app::msa::cb_900B(val_900B, oldval_900B)) {
+        goto err;
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x945F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x945F, oldVal);
+    return false;
+}
+
+void init_9460_9461(){
+    uint16_t val_9460 = U16ToU8(sys_ddm.ddm_other_inram.signal_type[0]) << 8 | U16ToU8(sys_ddm.ddm_other_inram.signal_type[1]);
+    uint16_t val_9461 = U16ToU8(sys_ddm.ddm_other_inram.signal_type[2]) << 8 | U16ToU8(sys_ddm.ddm_other_inram.signal_type[3]);
+
+    sys_msa.internal_write(0x9460, val_9460);  
+    sys_msa.internal_write(0x9461, val_9461);   
+}
+
+bool cb_9460(uint16_t val, uint16_t oldVal) {
+    uint16_t val_9003 = sys_msa.internal_read(0x9003);
+    uint16_t oldval_9003 = val_9003;
+    uint16_t val_9461 = sys_msa.internal_read(0x9461);
+    uint8_t signal_type[4] = {0};
+    signal_type[0] = (val >> 8) & 0xff;
+    signal_type[1] = (val >> 0) & 0xff;
+    signal_type[2] = (val_9461 >> 8) & 0xff;
+    signal_type[3] = (val_9461 >> 0) & 0xff;
+    uint16_t mask_9003[4] = {0xfff0, 0xff0f, 0xf0ff, 0x0fff};
+    for(uint8_t i = 0; i<4; i++) {
+        if(signal_type[i] < 8) {
+            val_9003 &= mask_9003[i];
+            val_9003 |= signal_type[i] << (4*i); 
+        }
+    }
+    if (!app::msa::cb_9003(val_9003, oldval_9003)) {
+        goto err;
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x9460, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9460, oldVal);
+    return false;
+
+}
+
+bool cb_9461(uint16_t val, uint16_t oldVal) {
+    uint16_t val_9003 = sys_msa.internal_read(0x9003);
+    uint16_t oldval_9003 = val_9003;
+    uint16_t val_9460 = sys_msa.internal_read(0x9460);
+    uint8_t signal_type[4] = {0};
+    signal_type[0] = (val_9460 >> 8) & 0xff;
+    signal_type[1] = (val_9460 >> 0) & 0xff;
+    signal_type[2] = (val >> 8) & 0xff;
+    signal_type[3] = (val >> 0) & 0xff;
+    uint16_t mask_9003[4] = {0xfff0, 0xff0f, 0xf0ff, 0x0fff};
+    for(uint8_t i = 0; i<4; i++) {
+        if(signal_type[i] < 8) {
+            val_9003 &= mask_9003[i];
+            val_9003 |= signal_type[i] << (4*i); 
+        }
+    }
+    if (!app::msa::cb_9003(val_9003, oldval_9003)) {
+        goto err;
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x9461, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9461, oldVal);
+    return false;
+}
+
+void init_9462() {
+    sys_msa.internal_write(0x9462, sys_ddm.ddm_other_inram.host_modulation);
+}
+
+bool cb_9462(uint16_t val, uint16_t oldVal){
+    uint16_t val_900B = sys_msa.internal_read(0x900B);
+    uint16_t oldval_900B = val_900B;
+    if(U16ToU8(val) < 2) {
+        val_900B &= 0x0FFF;
+        val_900B |= val << 12;
+    } else {
+        goto err;
+    }
+    if (!app::msa::cb_900B(val_900B, oldval_900B)) {
+        goto err;
+    }
+    return true;
+err:
+    sys_msa.write_command_error(0x9462, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    sys_msa.internal_write(0x9462, oldVal);
+    return false;
+}
+
+
+#if 0
 bool cb_945F(uint16_t val, uint16_t oldVal) {
     uint8_t dsp_mode;
     if (!task_fsm.is_LowPwr() || val > 18) {
@@ -763,6 +940,7 @@ err:
     sys_msa.internal_write(0x9462, oldVal);
     return false;
 }
+#endif
 
 bool cb_9463(uint16_t val, uint16_t oldVal) {
     uint8_t src = val & 0xff;
@@ -916,6 +1094,7 @@ void ODCC::getEthernetAlarms() {
     }
 }
 
+//update time in flash
 void ODCC::update_module_operation_time() {
     uint16_t operation_days;
     s25fl064.read(bd::flash::S25FL064::MODULE_STATUS_BASEADDR + bd::flash::S25FL064::MODULE_OPERATION_TIME, (uint8_t *)&operation_days, 2);
@@ -930,6 +1109,7 @@ void ODCC::update_module_operation_time() {
                                 bd::flash::S25FL064::STA_BUF_NUM);
 }
 
+//refresh register by reading flash
 void ODCC::refresh_module_operation_time() {
     uint16_t operation_days;
     s25fl064.read(bd::flash::S25FL064::MODULE_STATUS_BASEADDR + bd::flash::S25FL064::MODULE_OPERATION_TIME, (uint8_t *)&operation_days, 2);
@@ -937,6 +1117,179 @@ void ODCC::refresh_module_operation_time() {
         operation_days = 0;
     }
     sys_msa.internal_write(0x951D, operation_days);
+}
+
+void ODCC::GetEthernetCounters() {
+    if (!ec::dsp::dsp_is_ready()) {
+        return;
+    }
+    if (sys_ddm.is_canopus()) {
+        ec::dsp::canopus::IPHI_GetEthernetCounters_rsp_t *rsp;
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++){  // A B C D X00GE
+            for(int direct_idx =0; direct_idx < 2; direct_idx ++) { //0, ingress, tx, 1: egress rx
+                if(0 != sys_ddm.eth_cnts_frm_dir[framer_idx][direct_idx]) {
+                    rsp = dsp_canopus.GetEthernetCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &EthernetCounter_buf[framer_idx][direct_idx]);
+                }
+            }
+        }
+    } else /*DENEB DSP*/{ 
+    }   
+}
+
+void ODCC::GetPcsErrorStatistics() {
+    if (!ec::dsp::dsp_is_ready()) {
+        return;
+    }
+    if (sys_ddm.is_canopus()) {
+        ec::dsp::canopus::IPHI_GetPcsErrorStatistics_rsp_t *rsp;
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++){
+            for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
+                if(0 != sys_ddm.pcs_err_stat_frm_dir[framer_idx][direct_idx]) {
+                    rsp = dsp_canopus.GetPcsErrorStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &PcsErrorStatistics_buf[framer_idx][direct_idx]); //direct_idx(0) : Ingress(1); direct_idx(1) : Egress(2)
+                    utils::rtos::delay(10);  // DSP_DELAY
+                }
+            }
+        }
+    } else /*DENEB DSP*/{ 
+    } 
+}
+
+void ODCC::GetErrorCorrectionStatistics() {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
+        return;
+    }
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        ec::dsp::canopus::IPHI_GetErrorCorrectionStatistics_rsp_t *rsp;
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
+            int direct_idx = 1; //only 1:egress, Host
+            if(0 != sys_ddm.err_corr_stat_frm_dir[framer_idx][direct_idx]) {
+                rsp = dsp_canopus.GetErrorCorrectionStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &HostErrorCorrection_buf[framer_idx]); 
+                utils::rtos::delay(10);  // DSP_DELAY
+            }
+        }
+    } else /*DENEB DSP*/{ 
+    }    
+}
+
+void ODCC::GetOtnOhpPmCounters() {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
+        return;
+    }
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        ec::dsp::canopus::IPHI_GetOtnOhpPmCounters_rsp_t *rsp;
+        ec::dsp::canopus::IPHI_GetOtnOhpPmCounters_rsp_t buf;
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++){
+            // for(int map_idx =0; map_idx < 4; map_idx ++) {
+                uint8_t map_idx =0; //host-map
+                if(0 != sys_ddm.otn_ohp_pm_cnt_frm_map[framer_idx][map_idx]) { 
+                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_PM, &OtnOhpPmCounter_buf[framer_idx][0][0]); //map-level:host, lay_level:OH_PM
+                    utils::rtos::delay(10);  // DSP_DELAY
+                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, &OtnOhpPmCounter_buf[framer_idx][0][1]); //map-level:host, lay_level:OH_SM
+                    utils::rtos::delay(10);  // DSP_DELAY
+                }  
+                map_idx = 3; //line-map
+                if(0 != sys_ddm.otn_ohp_pm_cnt_frm_map[framer_idx][map_idx]) { 
+                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_PM, &OtnOhpPmCounter_buf[framer_idx][1][0]); //map-level:line, lay_level:OH_PM
+                    utils::rtos::delay(10);  // DSP_DELAY
+                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, &OtnOhpPmCounter_buf[framer_idx][1][1]); //map-level:line, lay_level:OH_SM
+                    utils::rtos::delay(10);  // DSP_DELAY
+                } 
+            // }
+        }
+
+    } else /*DENEB DSP*/{ 
+    }    
+}
+
+uint16_t ODCC::ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum) {
+    uint16_t buf_addr_offset = 0;
+    int16_t buf_left = LLDP_DATA_LEN; //BYTES
+    uint16_t block_size =256;
+    ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t buf;   
+    ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t *rsp;
+    while(1) {
+        rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory, &buf);
+        if (rsp == NULL) {
+            return 0;
+        }
+        buf_sum->frame_size = rsp->frame_size;
+        buf_sum->remaining_bytes = rsp->remaining_bytes;
+        if(0 == rsp->remaining_bytes){
+            return buf_sum->frame_size;
+        }
+        memcpy(buf_sum->data + buf_addr_offset, rsp->data, block_size);
+        buf_addr_offset +=block_size;
+        buf_left -=block_size;
+        buf_sum->data_size = buf_addr_offset;
+
+        if(buf_left <=0) {
+            return buf_sum->frame_size;
+        } else if (buf_left <= 256) {
+            block_size = buf_left;
+        }
+
+        utils::rtos::delay(DSP_DELAY_MS);
+    }
+}
+
+void ODCC::ReadEthernetPacketTrap() {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
+        return;
+    }
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        uint8_t clean_memory = 0;
+        uint16_t frame_size = 0;
+
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++){  // A B C D X00GE
+            for(int direct_idx =0; direct_idx < 2; direct_idx ++) { //0, ingress, tx, 1: egress rx
+                frame_size = ReadEthernetPacketTrapWrapper(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], clean_memory, &LLDPEthernetPacket_buf[framer_idx][direct_idx]);
+                uint8_t bit_status = direct_idx==0? /*ingress*/(4 - framer_idx) + 8: /*egress*/(4 - framer_idx);
+                sys_msa.internal_write_bit(0x9446, bit_status, frame_size == 0? 0:1); //data-captured flag                  
+            }
+        }
+    } else /*DENEB DSP*/{ 
+    }    
+}
+
+void ODCC::GetPcsTestPatternCheckerStatistics() {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
+        return;
+    }
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        //Get PCS Test Pattern BER per Channel GetPcsTestPatternCheckerStatistics
+        ec::dsp::canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *rsp_pcs; 
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
+            for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
+                if(0 != sys_ddm.pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {//only one direction 
+                    rsp_pcs = dsp_canopus.GetPcsTestPatternCheckerStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &PcsTestPattern_buf[framer_idx][direct_idx]);
+                    utils::rtos::delay(10); // DSP_DELAY
+                }
+            }
+        }
+    } else /*DENEB DSP*/{ 
+    }
+
+}
+
+void ODCC::GetOtuTestPatternCheckerStatistics() {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
+        return;
+    }
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        //Get OTU Test Pattern BER per Channel , GetOtuTestPatternCheckerStatistics
+        ec::dsp::canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *rsp_otu; 
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
+            for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
+                //1 framer, 1 direction
+                if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir[framer_idx][direct_idx] && framer_idx==4 && direct_idx==1) { //odcc: only one frame(x00GE), only one direction(egress)
+                    rsp_otu = dsp_canopus.GetOtuTestPatternCheckerStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &OtuTestPattern_buf);
+                    utils::rtos::delay(10); // DSP_DELAY
+                }
+            }
+        }
+    } else /*DENEB DSP*/{ 
+    }
+    
 }
 
 } // namespace odcc

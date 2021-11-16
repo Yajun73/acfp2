@@ -613,6 +613,9 @@ void init_9003() {
  
     }
     MSA::internal_write(0x9003, val);
+    #if HAS_ODCC
+    app::odcc::init_9460_9461();
+    #endif
 }
 // loadRegisterFromConfig()
 void init_9004() {
@@ -649,7 +652,13 @@ void init_900B() {
     val |= ((sys_ddm.ddm_other_inram.ltx_osr & 0x3) << 10);
     val |= ((sys_ddm.ddm_other_inram.host_modulation & 0xf) << 12);
     MSA::internal_write(0x900B, val);
+
+    #if HAS_ODCC
+    app::odcc::init_945F();
+    app::odcc::init_9462();
+    #endif
 }
+
 // via dsp-api, dsp_bring_up()
 void init_900C_900D() {
     if (ec::dsp::dsp_state() < 5) { //DSP FW LOAD
@@ -872,6 +881,9 @@ bool cb_9003(uint16_t val, uint16_t oldVal) {
 
     MSA::internal_write(0x9003, val_9003);
     MSA::internal_write(0x9004, val_9004);
+    #if HAS_ODCC
+    app::odcc::init_9460_9461();
+    #endif
     return true;  
 }
 #if 0
@@ -905,9 +917,10 @@ bool cb_9005(uint16_t val, uint16_t oldVal) {
     }
     uint16_t bcd_mode_max_10ps = 5000; //init default  /unit: 10ps/nm
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
-        if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK
-            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
+        if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
             bcd_mode_max_10ps = 4000;
+        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
+            bcd_mode_max_10ps = 15100;
         } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
             bcd_mode_max_10ps = 4000;
         } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
@@ -949,6 +962,11 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
     if (!sys_msa.anyNvrPasswordIsVerified()) {
         return false;
     }
+    #ifdef DEBUG_RTOS
+    if((val >> 0) & 1) {
+        app::debug::DDB::print_RtosTask_status();
+    }
+    #endif
 
     return true;
 }
@@ -992,6 +1010,12 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
     val_set |= ((sys_ddm.ddm_other_inram.host_modulation & 0xf) << 12);
 
     MSA::internal_write(0x900B, val_set);
+    
+    #if HAS_ODCC
+    app::odcc::init_945F();
+    app::odcc::init_9462();
+    #endif
+    
     return true;
 }
 
@@ -1441,7 +1465,7 @@ bool cb_904F(uint16_t val, uint16_t oldVal) {
     if((val>>0) & 1) {
         memset(sys_msa.pm_count, 0, sizeof(sys_msa.pm_count));
         sys_msa.accum_uncorrect_ingress_allframer_accum = 0 ;
-        sys_msa.accum_uncorrect_ingress_allframer = 0 ;
+        sys_msa.accum_uncorrect_egress_allframer_accum = 0 ;
         sys_msa.clear_ErrorCorrection_regs();
     }
     sys_msa.internal_write(0x904F, 0); //self clear
@@ -2551,8 +2575,8 @@ void upload_GetDiagnosticUnitCaptureData() {
     last_upload_rest_len = upload_rest_len;
 }
 #endif
-// itla_grid_100mhz: ITLA CMD_GRID setting(Unit:0.1GHz)
-// return: Unit:GHz
+
+// itla_grid_100mhz: ITLA CMD_GRID setting(Unit:0.1GHz),return: Unit:GHz
 float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *itla_grid_100mhz) {
     uint16_t grid_100mhz;
     float msa_grid_ghz;
@@ -2578,7 +2602,7 @@ float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *itla_grid_100mhz) {
         msa_grid_ghz = 12.5f; 
         break;
     case 5:
-        grid_100mhz = 1; // for our ITLA has no 6.25 Ghz grid, use 0.1 Ghz insteadly
+        grid_100mhz = 1; // for our ITLA has no 6.25 Ghz grid, use 0.1 Ghz insteadly, so grid is 6.2GHz in reality
         msa_grid_ghz = 6.25f;
         break;
     }
@@ -2849,9 +2873,10 @@ void MSA::regs_init() {
     init_vendor_nvr();
 
 #if HAS_ODCC
-    internal_write(0x9521, SCB->CPUID & 0xffff);
-    internal_write(0x9523, 0x20);
-    internal_write(0x9466, 0x20);
+    // internal_write(0x9521, SCB->CPUID & 0xffff);
+    internal_write(0x9521, pADI_MISC->CHIPID & 0xffff);
+    internal_write(0x9523, 0x20);   //ICT&ICR  version identification 
+    internal_write(0x9466, 0x20);   //Line side PRE-FEC limit for the running line mode
 #endif
     // internal_write(0xb050, 1 << 15); // Module Ready for MDIO Write  // move it at the end
     internal_write_bit(0x9008, app::msa::Bit_9008_RSVD0, 1);
@@ -3914,18 +3939,10 @@ void MSA::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endi
     }
 }
 
-uint64_t MSA::internal_read_uint48(uint16_t start_addr, uint8_t endian) {
-    if (endian == pdLITTLE_ENDIAN) {
-        return ((uint64_t)sys_msa.internal_read(start_addr + 2) << 32) | ((uint32_t)sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr);
-    } else {
-        return ((uint64_t)sys_msa.internal_read(start_addr) << 32) | ((uint32_t)sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr + 2);
-    }
-}
-
 void MSA::internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len) { // data_len must be a even number
         uint16_t i, val;
         for (i = 0; i < data_len / 2; i++) {
-            uint16_t val = data[2 * i] << 8 | data[ 2 * i + 1];
+            uint16_t val = data[2 * i] << 8 | data[ 2 * i + 1]; //big-endian
             MSA::internal_write(start_addr, val);
             start_addr += 1;
         }
@@ -3935,7 +3952,7 @@ void MSA::internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *d
         uint16_t i, val;
         for (i = 0; i < reg_len; i++) {
             val = MSA::internal_read(start_addr);
-            data[2 * i] = val >> 8 & 0xff;
+            data[2 * i] = val >> 8 & 0xff;  //big-endian
             data[2 * i + 1] = val & 0xff;
             start_addr += 1;
         }
@@ -3966,7 +3983,11 @@ void MSA::internal_write_float(uint16_t start_addr, float data, uint8_t endian) 
 
 void MSA::internal_word_write(uint16_t addr, uint16_t val) { // internal write, without regMask/RegCb
     REG_TYPE regType = within(addr);
-    internal_word_write_sub(addr, val, regType);
+    if(REG_TYPE::INVALID_REG != regType) {
+        internal_word_write_sub(addr, val, regType);
+    } else if (cdb::CDB::within(addr)) {
+        cdb::CDB::internal_write(addr, val);
+    }
 }
 
 void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
@@ -4241,10 +4262,12 @@ void MSA::clear_all_9600_test_buffer() {
 // internal read, no cor
 uint16_t MSA::internal_read(uint16_t addr) { // internal read, no cor
     REG_TYPE regType = within(addr);
-    if (REG_TYPE::INVALID_REG == regType) {
-        return 0xffff;
+    if (REG_TYPE::INVALID_REG != regType) {
+        return internal_read_sub(addr, regType);
+    } else if (cdb::CDB::within(addr)) {
+        return cdb::CDB::internal_read(addr);
     }
-    return internal_read_sub(addr, regType);
+    return 0xffff;
 }
 
 uint16_t MSA::internal_read_sub(uint16_t addr, REG_TYPE regType) { // internal read, no cor
@@ -4337,6 +4360,13 @@ uint32_t MSA::internal_read_uint32(uint16_t start_addr, uint8_t endian) {
     }
 }
 
+uint64_t MSA::internal_read_uint48(uint16_t start_addr, uint8_t endian) {
+    if (endian == pdLITTLE_ENDIAN) {
+        return ((uint64_t)sys_msa.internal_read(start_addr + 2) << 32) | ((uint32_t)sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr);
+    } else {
+        return ((uint64_t)sys_msa.internal_read(start_addr) << 32) | ((uint32_t)sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr + 2);
+    }
+}
 // external read, with cor at last
 uint16_t MSA::external_read(uint16_t addr) { // add cor func at last
     REG_TYPE regType = within(addr);
@@ -4425,6 +4455,12 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         break;
 #if HAS_ODCC        
     case REG_TYPE::ODCC_PRIVATE /* value */:
+        if (0x951E == addr) {
+            return (utils::version::Active_version() >> 16) & 0x0fff;
+        } else if (0x951F == addr) {
+            return utils::version::Inactive_version() >> 16 & 0x0fff;
+        }
+
         ret = _odcc_private[addr - ODCC_PRIVATE_BASEADDR];
         break;
     // case REG_TYPE::VENDOR_0xAC00 /* value */:
@@ -4466,14 +4502,7 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             return utils::version::Inactive_version() >> 16;
         } else if (0xD810 == addr) {
             return utils::version::Inactive_version() & 0xffff;
-        }
-#if HAS_ODCC
-        if (0x951E == addr) {
-            return utils::version::Active_version() >> 16;
-        } else if (0x951F == addr) {
-            return utils::version::Inactive_version() >> 16;
-        }
-#endif        
+        }     
         ret = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         break;
     }
@@ -4659,23 +4688,42 @@ uint16_t MSA::convert_to_AH_HOC_type(uint64_t decimalData) {
     ah_hoc_data.data_bit.Mantissa = (uint16_t)decimalData;
     return ah_hoc_data.data_word;
 }
-void MSA::write_exponent_odcc(uint16_t addr, float val) {
-    uint16_t reg_val = 0;
-    int exp = (int)(log10(val));
 
+int16_t GetfloatExponent(float num, float *mantissa)
+{
+   int exp=0;
+   if (num<0.) num=-num;
+   if(num == 0.0) return 0;
+   if (num<10 && num>=1.) return 0;
+   if (num>=10) {
+      while (num>=10.) {
+         exp++;
+         num/=10.;
+      }
+   } else {
+      while (num<1.) {
+         exp--;
+         num*=10.;
+      }
+   }
+   *mantissa = num;
+   return exp;
+}
+
+void MSA::write_exponent_odcc(uint16_t addr, float val) {
+    float mantissa = 0.0f;
+    int16_t exp = GetfloatExponent(val, &mantissa);
+    uint16_t reg_val;
     if(abs(exp)<=31) {
         if(exp < 0) {
             reg_val |= (1<<15); //bit 15
         }
         reg_val |= (abs(exp) & 0x1f) << 10; //bit 14-10
-        float mantissa = val /(10 ^ exp);
-        reg_val |= (uint8_t)(mantissa *10) & 0x3ff; //bit 9-0, unit 0.1
-    }
-    if (app::msa::cdb::CDB::within(addr)) {
-        app::msa::cdb::CDB::write(addr, reg_val);
-    } else if (app::msa::MSA::REG_TYPE::INVALID_REG != app::msa::MSA::within(addr)) {
-        app::msa::MSA::internal_write(addr, reg_val);
-    } 
+
+        reg_val |= (uint16_t)(mantissa *10) & 0x3ff; //bit 9-0, unit 0.1
+
+        internal_write(addr, reg_val);
+    }   
 }
 
 #if 0
