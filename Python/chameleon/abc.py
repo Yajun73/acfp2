@@ -504,6 +504,24 @@ class ABC:
         b.append(val2 >> 8)
         return struct.unpack('<1f', b)[0] 
 
+    def dma_demod_table(self, ph):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x16)
+        self._b.mdio_write(0x9c03, ph)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+        data = []
+        length = self._b.mdio_read(0x9c01)
+        for i in range(length):
+            val1 = self._b.mdio_read(0x9c02 + i)            
+            data.append(val1)        
+        return data
+    
+
     def target_get(self, ph):
         while not self._b.ddb_idle():
             pass

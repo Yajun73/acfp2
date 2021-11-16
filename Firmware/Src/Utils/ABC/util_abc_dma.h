@@ -62,6 +62,7 @@ typedef struct
     int16_t 	ssLoCosineTab[ABC_LCM_LEN];
     uint32_t 	uDitherSineTab[2][ABC_LCM_LEN];
     uint32_t    uAdcDataTab[ABC_DATA_LEN];
+    uint16_t    usDemodTab[ABC_LCM_LEN];
     float       fAdcCalcTab[ABC_DATA_LEN];
      
 }ABC_DATA_BUF_t;

@@ -207,6 +207,7 @@ void AbcDma_CosineWaveData(int16_t *pssDataTab, uint16_t usDatalen, float fDivle
 void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
 {
     uint32_t i = 0;
+    uint32_t j = 0;
     
     float fCalcTempSine = 0.0;
     float fCalcTempCosine = 0.0;    
@@ -249,6 +250,11 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     for(i = 0; i < ABC_DATA_LEN; i++)
     {		
         gAbcDataBuf.uAdcDataTab[i] = gAbcDataBuf.uAdcDataTab[i] >> 4;
+        if((i >= gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN) && (i < (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + 1) * ABC_LCM_LEN))
+        {
+            gAbcDataBuf.usDemodTab[j] = gAbcDataBuf.uAdcDataTab[i];
+            j = j + 1;
+        }
     }
     AbcDma_Filter(pAbcFilterCoeff_t,gAbcDataBuf.uAdcDataTab,gAbcDataBuf.fAdcCalcTab,ABC_DATA_LEN);
 

@@ -203,6 +203,7 @@ class MZ_Controller_PID : public utils::PID {
 
     void demod_now(float &i,float &q) {i = fDemod[0]; q = fDemod[1];}
     float curr_demod(void) { return _curr_demod; }
+    uint16_t *Dma_Demod_Table(uint16_t &Length);
 
     virtual F32 x(void) override;
     virtual F32 y(void) override;

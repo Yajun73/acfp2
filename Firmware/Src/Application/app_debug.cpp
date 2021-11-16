@@ -1445,6 +1445,17 @@ int DDB::abc(uint16_t _9c00) {
             return -1;
         }
     } break;
+    case 0x16: /* dma Demodulation Table */ { 
+        uint8_t ph = _regs[3];
+        uint16_t length;
+        uint16_t *data;
+        
+        data = abc_mzms[ph].Dma_Demod_Table(length);
+        for (int i = 0; i < length; i++) {            
+            _regs[2 + i] = data[i];            
+        }
+        _regs[1] = length;
+    } break;
     }; //end of switch
     return 0;
 }

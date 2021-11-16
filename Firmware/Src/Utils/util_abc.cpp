@@ -484,6 +484,10 @@ float *Servo::demod_table(int method, int &length) {
     return _iir_raw;
 
 }
+uint16_t *MZ_Controller_PID::Dma_Demod_Table(uint16_t &Length) {
+    Length = ABC_LCM_LEN;
+    return gAbcDataBuf.usDemodTab;
+}
 
 void MZ_Controller_PID::active(bool state) {
     _stage = COARSE_STAGE;
