@@ -361,7 +361,7 @@ int CDB::host_fec() {
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
             int direct_idx = 1; //1:egress, Host
             if(0 != sys_ddm.err_corr_stat_frm_dir[framer_idx][direct_idx]) {
-                rsp = &sys_odcc.ErrorCorrection_buf[framer_idx];
+                rsp = &sys_odcc.HostErrorCorrection_buf[framer_idx];
                 if(rsp->accum_bit_count > 0) { // valid rsp
                     //Post FEC                       
                     sys_msa.write_exponent_odcc(0xAC02 + framer_idx*9, (float)(rsp->accum_uncorrected_codeword_count/rsp->accum_codeword_count));//BER

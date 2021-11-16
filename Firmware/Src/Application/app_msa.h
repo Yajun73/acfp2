@@ -20,11 +20,38 @@ static constexpr uint16_t RW_BLOCK_START_ADDR = 0xBC00;
 
 typedef struct
 {
-	uint64_t	accum_bit_count;
-	uint64_t	accum_corrected_error_count;
-	uint64_t	accum_uncorrected_codeword_count;
+	// uint64_t	accum_bit_count;
+	// uint64_t	accum_corrected_error_count;
+	// uint64_t	accum_uncorrected_codeword_count;
     uint64_t	accum_uncorrected_codeword_count_accum;
 } PM_STAT;
+
+typedef struct
+{
+	uint64_t	accum_corrected_error_count;
+    uint64_t	accum_bit_count;
+    float       accum_prefec_ber;
+
+	uint64_t	accum_uncorrected_codeword_count;
+    uint64_t	accum_codeword_count;
+    float       accum_postfec_ber;
+
+    uint64_t	max_corrected_error_count;
+    uint64_t	max_corrected_bit_count;
+    float       max_prefec_ber;
+
+	uint64_t	max_uncorrected_codeword_count;
+	uint64_t	max_codeword_count;
+    float       max_postfec_ber;
+
+    uint64_t	min_corrected_error_count;
+	uint64_t	min_corrected_bit_count;
+    float       min_prefec_ber;
+
+	uint64_t	min_uncorrected_codeword_count;
+	uint64_t	min_codeword_count;
+    float       min_postfec_ber;
+} PM_STAT_ALL;
 
 typedef struct
 {
@@ -838,10 +865,10 @@ class MSA {
 
     //  performance monitor
     PM_STAT pm_count[5][2];
+ 
     uint64_t accum_uncorrect_ingress_allframer_accum;
-    uint64_t accum_uncorrect_ingress_allframer;
     uint64_t accum_uncorrect_egress_allframer_accum;
-    uint64_t accum_uncorrect_egress_allframer;
+
     void clear_ErrorCorrection_regs() {
         memset((void*)(&_vendor_private[0x9050 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x9095-0x9050)));
         memset((void*)(&_vendor_private[0x9098 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x90A5-0x9098)));

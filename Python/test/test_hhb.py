@@ -1303,7 +1303,7 @@ class cfpTest(unittest.TestCase):
         read_clear_all_latch_registers()
         b.MOD_LOPWR = 1
 
-    def test_odcc_ber_alarm(self):
+    def est_odcc_ber_alarm(self):
         ber_thd_alrm = DPin(b, 'BER_THD_ALRM')
         b.MOD_RSTn = 0 
         time.sleep(1)
@@ -1381,45 +1381,38 @@ class cfpTest(unittest.TestCase):
             result.append(elapsed_time)
         print(result, max(result), min(result), sum(result) / len(result))            
 
-    def est_lldp(self):
+    def test_0x9445_lldp(self):
         b.MOD_LOPWR = 0
         b.TX_DIS = 0
         self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready        
-        b.mdio_write_bitx(0x90e6, 2, 0, 0) # 0: frame A, bit2-0, channel(0-3 or 4)
-        b.mdio_write_bitx(0x90e6, 4, 3, 1) # 1:ingress
-        b.mdio_write_bit(0x90e6, 5, 0) # clean_memory
+        b.mdio_write_bitx(0x9445, 15, 12, 0) # 0: frame A, bit2-0, channel(0-3 or 4)
+        b.mdio_write_bitx(0x9445, 11, 8, 1) # 1:ingress
+        print('old=', ca.GetEthernetPacketTrapConfig(0, 1))
 
-        #trigger to Get the capture filter
-        b.mdio_write_bit(0x90e6, 6, 1) # trigger to get filter
-        time.sleep(1)
-        b.mdio_hex(0xBC30, 14)
-        dumpDict(ca.GetEthernetPacketTrapConfig(0, 1))
-
-        # Set the capture filter
-        b.mdio_write_uint48(0xBC30, 0x010203040506, 1) # source
-        b.mdio_write_uint48(0xBC33, 0xffffffffffff, 1) # source_mask
-        b.mdio_write_uint48(0xBC36, 0x060504030201, 1) # destination
-        b.mdio_write_uint48(0xBC39, 0xffffffffffff, 1) # destination_mask
-        b.mdio_write(0xBC3C, 0x1) # type
-        b.mdio_write(0xBC3D, 0xffff) # type_mask
-        b.mdio_write_bit(0x90e6, 7, 1) # trigger
+        b.mdio_write_uint48(0xAC02 + 2, 0x010203040506, 1) # source
+        b.mdio_write_uint48(0xAC02 + 5, 0x060504030201, 1) # destination
+        b.mdio_write(0xAC02 + 8, 0x1) # type
+        b.mdio_write_bitx(0x9445, 7, 4, 1) # trigger to set
         time.sleep(1)        
-        b.mdio_hex(0xBC30, 14)
+        rsp = ca.GetEthernetPacketTrapConfig(0, 1)
+        self.assertEqual(rsp['mac_source_address'], 0x010203040506)
+        self.assertEqual(rsp['mac_destination_address'], 0x060504030201)
+        self.assertEqual(rsp['mac_ethertype'], 0x1)
 
-        # Get the capture filter
-        b.mdio_write_bit(0x90e6, 6, 1) # trigger to get filter
+        for i in range(0x80):
+            b.mdio_write(0xAC00 + i, 0)            
+        b.mdio_write_bitx(0x9445, 7, 4, 2) # trigger to get                
         time.sleep(1)
-        b.mdio_hex(0xBC30, 14)
-
-        dumpDict(ca.GetEthernetPacketTrapConfig(0, 1))
+        self.assertEqual(b.mdio_read_uint48(0xAC02 + 2, 1), 0x010203040506)         
+        self.assertEqual(b.mdio_read_uint48(0xAC02 + 5, 1), 0x060504030201)         
 
         while True:
-            b.mdio_write_bit(0x90e6, 8, 1) # trigger to read packet data
+            b.mdio_write_bitx(0x9445, 7, 4, 3) # trigger to read                
             time.sleep(1)
-            b.mdio_hex(0xBC60, 2) # frame_size and remaining_bytes
-            b.mdio_hex(0xBC62, 0x80)
-            frame_size = b.mdio_read(0xbc60)
-            remaining_bytes = b.mdio_read(0xbc61)
+            b.mdio_hex(0xAC02, 9) # frame_size and remaining_bytes
+            b.mdio_hex(0xAC0B, 0x80)
+            frame_size = b.mdio_read(0xAC02)
+            remaining_bytes = b.mdio_read(0xAC03)
             print('frame_size', frame_size, 'remaining_bytes', remaining_bytes)
             if remaining_bytes == 0:
                 break
@@ -2128,6 +2121,65 @@ class cfpTest(unittest.TestCase):
         print(b.mdio_read(0x9d7f))
         print(b.mdio_read(0xb016))
 
+    def est_tti_sapi_dapi(self):
+        print('port=', b.port)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0   
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        for i in range(8):            
+            b.mdio_write(0x9405 + i, i)
+            b.mdio_write(0x940d + i, 0x100 + i)
+        channel = 0
+        field_level = 7
+        map_level = 1            
+        b.mdio_write_bitx(0x9404, 15, 12, channel)
+        b.mdio_write_bitx(0x9404, 11, 8, field_level)
+        b.mdio_write_bitx(0x9404, 7, 4, map_level)        
+        print('0x9404=', hex(b.mdio_read(0x9404)))
+        b.mdio_write_bitx(0x9404, 3, 2, 1) # trigger to set
+        time.sleep(1)
+        self.assertEqual(b.mdio_read(0x9404) & 0x3, 1)
+        rsp = ca.GetOtnOhpSourceTti(channel, field_level, 3)
+        print(rsp)
+        for i in range(8):     
+            self.assertEqual(rsp['tti_sapi'][2*i], 0)       
+            self.assertEqual(rsp['tti_sapi'][2*i + 1], i)       
+            self.assertEqual(rsp['tti_dapi'][2*i], 1)       
+            self.assertEqual(rsp['tti_dapi'][2*i + 1], i)   
+        self.assertEqual(rsp['enable'], 1)
+
+        for i in range(8):     
+            b.mdio_write(0x9405 + i, 0)
+            b.mdio_write(0x940d + i, 0)
+        b.mdio_write_bitx(0x9404, 3, 2, 2) # trigger to get
+        time.sleep(1)
+        self.assertEqual(b.mdio_read(0x9404) & 0x3, 1)
+        for i in range(8):            
+            self.assertEqual(b.mdio_read(0x9405 + i), i)
+            self.assertEqual(b.mdio_read(0x940d + i), 0x100 + i)
+            
+        b.mdio_write_bitx(0x9404, 3, 2, 3) # trigger to disable
+        time.sleep(1)
+        self.assertEqual(b.mdio_read(0x9404) & 0x3, 1)
+        rsp = ca.GetOtnOhpSourceTti(channel, field_level, 3)
+        print(rsp)
+        self.assertEqual(rsp['enable'], 0)
+
+    def est_SetEthernetIdleTrafficTimer(self):
+        print('port=', b.port)
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0   
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
+        b.mdio_write(0x9438, 5000)
+        time.sleep(1)
+        rsp = ca.GetEthernetIdleTrafficTimer(1)
+        self.assertEqual(rsp['timer_value'], 5000)
+        b.mdio_write(0x943C, 2)
+        time.sleep(1)
+        rsp = ca.GetPcsMode(0)
+        self.assertEqual(rsp['mode'], 2)
+
+
     def est_dsp_dm_msa_1module(self):
         print('port=', b.port)
         b.MOD_LOPWR = 0
@@ -2135,42 +2187,32 @@ class cfpTest(unittest.TestCase):
         self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready
 
         channel = 0
-        map_level = Oh_Map_Level.FRAMER_OH_SEL_LINE # FRAMER_OH_SEL_HOST, FRAMER_OH_SEL_MAP1, FRAMER_OH_SEL_MAP2, FRAMER_OH_SEL_LINE
+        map_level = 1
         dm_subfield = 0
-        b.mdio_write_bitx(0x905a, 11, 9, channel)
-        b.mdio_write_bitx(0x905a, 8, 7, map_level)
-        b.mdio_write_bitx(0x905a, 6, 4, dm_subfield)        
-        print('0x905a=', hex(b.mdio_read(0x905a)))
+        b.mdio_write_bitx(0x9400, 15, 12, channel)
+        b.mdio_write_bitx(0x9400, 11, 8, map_level)
+        b.mdio_write_bitx(0x9400, 7, 4, dm_subfield)        
+        print('0x9400=', hex(b.mdio_read(0x9400)))
         for mode in [Oh_Dm_Mode.OH_DM_MODE__TRANSIT, Oh_Dm_Mode.OH_DM_MODE__LOOPBACK, Oh_Dm_Mode.OH_DM_MODE__MEASURE]:
-            b.mdio_write_bitx(0x905a, 3, 2, mode)
-            b.mdio_write_bit(0x905a, 14, 1) # trigger to write mode
+            b.mdio_write(0x9401, mode)
+            b.mdio_write_bitx(0x9400, 3, 2, 1) # trigger to write mode
             time.sleep(1)
-            rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+            rsp = ca.GetOtnOhpDmMode(channel, 3, dm_subfield)
             self.assertEqual(rsp['dm_mode'], mode)
 
-            b.mdio_write_bit(0x905a, 15, 1) # trigger to get mode
+            b.mdio_write(0x9401, 0)
+            b.mdio_write_bitx(0x9400, 3, 2, 2) # trigger to read mode
             time.sleep(1)
-            self.assertEqual(mode, b.mdio_read(0x905a) >> 2 & 0b11)
+            self.assertEqual(mode, b.mdio_read(0x9401))
 
-            b.mdio_write_bit(0x905a, 13, 1) # trigger to run
-            time.sleep(1)
-            b.mdio_write_bit(0x905a, 12, 1) # trigger to read
-            time.sleep(1)
-            if mode == Oh_Dm_Mode.OH_DM_MODE__MEASURE:
-                self.assertEqual(b.mdio_read(0x905a) & 1, 1)  # just can run under measure mode              
-            else:
-                self.assertEqual(b.mdio_read(0x905a) & 1, 0)
-
-        rsp = ca.GetOtnOhpDmMode(channel, map_level, dm_subfield)
+        rsp = ca.GetOtnOhpDmMode(channel, 3, dm_subfield)
         print(rsp)
+        self.assertEqual(rsp['dm_mode'], Oh_Dm_Mode.OH_DM_MODE__MEASURE)
 
-        b.mdio_write_bit(0x905a, 13, 1) # trigger to run
-        time.sleep(1)
-        b.mdio_write_bit(0x905a, 12, 1) # trigger to read
-        time.sleep(1)
-        self.assertEqual(b.mdio_read(0x905a) & 1, 1) # check whether the read result is valid 
-        if b.mdio_read(0x905a) & 1 == 1:
-            print('valid dm_measure', b.mdio_read_uint32(0x9210, 1))
+        b.mdio_write_bitx(0x9400, 3, 2, 3) # trigger to run
+        time.sleep(2)
+        if b.mdio_read(0x9400) & 0x3 == 1:
+            print('valid dm_measure', b.mdio_read_uint32(0x9402, 1))
         else:
             print('invalid dm_result')
 

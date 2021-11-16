@@ -514,6 +514,8 @@ REG_CALLBACK reg_cb[] = {
     {0x9460, app::odcc::cb_9460},
     {0x9461, app::odcc::cb_9461},
     {0x9462, app::odcc::cb_9462},
+    {0x9463, app::odcc::cb_9463},
+    {0x9464, app::odcc::cb_9464},
 #endif
 
 /*0x9600 - 0x9700 */
@@ -1463,9 +1465,7 @@ bool cb_904F(uint16_t val, uint16_t oldVal) {
     if((val>>0) & 1) {
         memset(sys_msa.pm_count, 0, sizeof(sys_msa.pm_count));
         sys_msa.accum_uncorrect_ingress_allframer_accum = 0 ;
-        sys_msa.accum_uncorrect_ingress_allframer = 0 ;
         sys_msa.accum_uncorrect_egress_allframer_accum = 0 ;
-        sys_msa.accum_uncorrect_egress_allframer = 0 ;
         sys_msa.clear_ErrorCorrection_regs();
     }
     sys_msa.internal_write(0x904F, 0); //self clear
@@ -4587,8 +4587,8 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
         break;
 #if HAS_ODCC
     case REG_TYPE::ODCC_PRIVATE /* value */:
-        if (((addr >= 0x9467) && (addr <= 0x94D6)) ||
-            ((addr >= 0x9441) && (addr <= 0x9442))) {
+        if ((addr >= 0x9467 && addr <= 0x94D6) ||
+            (addr >= 0x9441 && addr <= 0x9442)) {
             _odcc_private[addr - ODCC_PRIVATE_BASEADDR] = 0;
         }
         break;
@@ -4688,24 +4688,42 @@ uint16_t MSA::convert_to_AH_HOC_type(uint64_t decimalData) {
     ah_hoc_data.data_bit.Mantissa = (uint16_t)decimalData;
     return ah_hoc_data.data_word;
 }
-void MSA::write_exponent_odcc(uint16_t addr, float val) {
-    uint16_t reg_val = 0;
-    int exp = (int)(log10(val));
 
+int16_t GetfloatExponent(float num, float *mantissa)
+{
+   int exp=0;
+   if (num<0.) num=-num;
+   if(num == 0.0) return 0;
+   if (num<10 && num>=1.) return 0;
+   if (num>=10) {
+      while (num>=10.) {
+         exp++;
+         num/=10.;
+      }
+   } else {
+      while (num<1.) {
+         exp--;
+         num*=10.;
+      }
+   }
+   *mantissa = num;
+   return exp;
+}
+
+void MSA::write_exponent_odcc(uint16_t addr, float val) {
+    float mantissa = 0.0f;
+    int16_t exp = GetfloatExponent(val, &mantissa);
+    uint16_t reg_val;
     if(abs(exp)<=31) {
         if(exp < 0) {
             reg_val |= (1<<15); //bit 15
         }
         reg_val |= (abs(exp) & 0x1f) << 10; //bit 14-10
-        float mantissa = val /(10 ^ exp);
-        reg_val |= (uint8_t)(mantissa *10) & 0x3ff; //bit 9-0, unit 0.1
-    }
-    internal_write(addr, reg_val);
-    // if (app::msa::cdb::CDB::within(addr)) {
-    //     app::msa::cdb::CDB::internal_write(addr, reg_val);
-    // } else if (app::msa::MSA::REG_TYPE::INVALID_REG != app::msa::MSA::within(addr)) {
-    //     app::msa::MSA::internal_write(addr, reg_val);
-    // } 
+
+        reg_val |= (uint16_t)(mantissa *10) & 0x3ff; //bit 9-0, unit 0.1
+
+        internal_write(addr, reg_val);
+    }   
 }
 
 #if 0

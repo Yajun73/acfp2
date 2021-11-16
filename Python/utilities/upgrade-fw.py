@@ -4,7 +4,8 @@ python upgrade-fw.py -h
 python upgrade-fw.py -m chameleon-merged-fw-v247.bin
 python upgrade-fw.py -r 01010101 -p COM13
 
-python upgrade-fw.py -b ../../Release/1010101/MERGE_1010101_o_dsp.bin -p COM3
+python upgrade-fw.py -b ../../Release/01010108/Release-FW_01010108.bin -p COM3
+python upgrade-fw.py -b ../../Release/01010108/Release-FW_01010108-ITLA_0A030E00.bin -p COM3
 python upgrade-fw.py --activatex -p COM3
 python upgrade-fw.py --activate -p COM3
 python upgrade-fw.py --copy -p COM3
@@ -25,7 +26,10 @@ python upgrade-fw.py --clearcfg -p COM3
 python upgrade-fw.py --eraseimageb -p COM3
 
 itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-2.ray')
+itla.upgrade('../Release/itla_fw/ECL_nITLA_V10.03-14.ray')
+
 python upgrade-fw.py --itla ../../Release/itla_fw/ECL_nITLA_V10.03-2.ray -p COM3
+python upgrade-fw.py --itla ../../Release/itla_fw/ECL_nITLA_V10.03-14.ray -p COM3
 
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 --dspimg A -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin -dr 0x010D0400 --dspimg B -p COM3
