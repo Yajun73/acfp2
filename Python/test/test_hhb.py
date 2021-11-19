@@ -840,6 +840,36 @@ class cfpTest(unittest.TestCase):
                 self.assertNotEqual(b.wait_register(0x9007, 0xff, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
                 self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)                
                     
+    def test_itla_extern_status(self):        
+        import itla_x99_decode as x99
+        from chameleon.uart import UART
+        b.enter_vendor_password()
+        b.disable_polling(True)
+        time.sleep(3)
+        uart = UART(b)
+        rsp = uart.trx([0x11, 0x99, 0x00, 0x00], 4)
+        print(dumpHex(rsp))
+        rsp = uart.trx([0xA1, 0x99, 0x02, 0x09], 4)
+        print(dumpHex(rsp))
+        rsp = uart.trx([0x31, 0x99, 0xEE, 0x75], 4)
+        print(dumpHex(rsp))
+        rsp = uart.trx([0x71, 0x99, 0xC3, 0xB2], 4)
+        print(dumpHex(rsp))
+        rsp = uart.trx([0x40, 0x99, 0x12, 0x34], 2 + 0x50)
+        print(dumpHex(rsp))
+        print('format=', rsp[0], 'len=', rsp[1])
+        print(x99.itla_x99_decode(rsp))
+        return
+
+        print('FILTER1_TEMPERATURE_0x0', itla.write(0xf3, 0) & 0xffff)
+        print('FILTER2_TEMPERATURE_0x1', itla.write(0xf3, 1) & 0xffff)
+        print('SLED_TEMPERATURE_0x2', itla.write(0xf3, 2) & 0xffff)
+        print('SI_BLOCK_TEMPERATURE_0x3', itla.write(0xf3, 3) & 0xffff)
+        print('PHOTODIODE_CURRENT_0x4', itla.write(0xf3, 4) & 0xffff)
+        print('N5VOLT_MONITOR_VOLTAGE_0x5', itla.write(0xf3, 5) & 0xffff)
+        print('PCB_TEMPERATURE_0x6', itla.write(0xf3, 6) & 0xffff)
+        print('GAIN_MEDIUM_CURRENT_0x10', itla.write(0xf3, 0x10) & 0xffff)
+
     def est_itla_status(self):
         # psen = DPin(b, 'PS_EN')
         # psen.state = 1
