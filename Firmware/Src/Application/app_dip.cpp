@@ -222,12 +222,10 @@ void PIN_DIP::spin() {
             if (LPWR_INT_ACTION == data[0]) {
                 task_polling.dis_vcc_detect = false;
 #if !DEBUG_FAULT_HOLDON_POWER
-                app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
-                itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
-                sys_hrc.wait_us(50);
+
                 app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
                 psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
-                
+
                 app::vio::DIO en_icr_n(app::vio::DIO::ID::EN_3V3_ICR);
                 en_icr_n.state(app::vio::DIO::State::LOW);// Poweroff ICR
 

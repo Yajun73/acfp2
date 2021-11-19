@@ -50,7 +50,7 @@ namespace ctrl {
 
 class APC : public utils::PID, public utils::ActiveObject {
   constexpr static int FINE_TUNE_PERIOD = 100;
-  constexpr static int COARSE_TUNE_PERIOD = 10;
+  constexpr static int COARSE_TUNE_PERIOD = 20;
   
   public:
     virtual float x(void) override;
@@ -98,7 +98,7 @@ class APC : public utils::PID, public utils::ActiveObject {
 
 class APC_SOA : public utils::PID, public utils::ActiveObject {
   constexpr static int FINE_TUNE_PERIOD = 500;
-  constexpr static int COARSE_TUNE_PERIOD = 50;
+  constexpr static int COARSE_TUNE_PERIOD = 250;
   
   public:
     virtual float x(void) override;

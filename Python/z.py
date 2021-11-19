@@ -27,6 +27,7 @@ from chameleon.canopus_api import CanopusApi
 from chameleon.nvr import NVR
 from chameleon.common import dumpDict, dumpHex
 from chameleon.eventlog import EventLog
+from chameleon.odcc import ODCC
 
 import configparser
 
@@ -41,7 +42,7 @@ elif os.path.exists("../Webview/python/settings.ini"):
     cf.read("../Webview/python/settings.ini")
     SER_PORT = cf.get("device", "port")
 else:
-    SER_PORT = 'COM3'
+    SER_PORT = 'COM25'
 
 b = Broker()
 b.port = SER_PORT
@@ -64,4 +65,5 @@ ca = CanopusApi(dsp)
 tt = TraceTone(b)
 nvr = NVR(b)
 elog = EventLog(b)
+odcc = ODCC(b)
 # b.enter_vendor_password()

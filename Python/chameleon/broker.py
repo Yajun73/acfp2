@@ -220,42 +220,50 @@ class Broker(serial.Serial):
                 return False
         return True
 
-    def ddb_idle_old(self):
-        val = self.mdio_read(0x9c00)
-        return val == 0x0001
+    # def ddb_idle_old(self):
+    #     val = self.mdio_read(0x9c00)
+    #     return val == 0x0001
 
-    def ddb_cip_old(self):
-        time.sleep(0.001)
-        val = self.mdio_read(0x9c00)
-        return val & 0xff00 == 0x0200 or val == 0x0001
+    # def ddb_cip_old(self):
+    #     time.sleep(0.001)
+    #     val = self.mdio_read(0x9c00)
+    #     return val & 0xff00 == 0x0200 or val == 0x0001
 
-    def HAS_IMC_PIN(self):
-        return True
-        # return self.mdio_read(0x90B7) >> 3 & 1
-
-    def HAS_FORWARD_DDB(self):
-        return True
-        # return self.mdio_read(0x90B7) >> 4 & 1
+    # def HAS_IMC_PIN(self):
+    #     return True
+    #     # return self.mdio_read(0x90B7) >> 3 & 1
+    #
+    # def HAS_FORWARD_DDB(self):
+    #     return True
+    #     # return self.mdio_read(0x90B7) >> 4 & 1
 
     def ddb_idle(self):
-        # if self.HAS_IMC_PIN():
         return not self.ddb_cip()
-        # else:
-        #     return self.ddb_idle_old()
 
     def ddb_cip(self):
-        # if self.HAS_IMC_PIN():
         time.sleep(0.001)
         val = self.mdio_read(0x9c00)
         return val == (self.DDB_STATUS_CMD_IN_PROGRESS << 8 | self.DDB_CIP_MESSAGE_CMD_EXEC)  # 0x0203
-        # else:
-        #     return self.ddb_cip_old()
+
 
     def ddb_success(self):
         val = self.mdio_read(0x9c00)
-        print('ddb success val %04x\n' % val)
+        # print('ddb success val %04x\n' % val)
         return val & 0xff00 == 0x0100
 
+    def cdb_idle(self):
+        return not self.ddb_cip()
+
+    def cdb_cip(self):
+        time.sleep(0.001)
+        val = self.mdio_read(0xac00)
+        return val == (0x02 << 8 | 0x03)  # 0x0203
+
+    def cdb_success(self):
+        val = self.mdio_read(0xac00)
+        # print('ddb success val %04x\n' % val)
+        return val & 0xff00 == 0x0100
+    
     @property
     def PRG_CNTL1(self):
         return self.pin_get("PCNTL1")
@@ -742,11 +750,33 @@ class Broker(serial.Serial):
         val = self.mdio_read(addr)
         exponent = val >> 10 & 0x3f  # bit 15-10
         mantissa = val & 0x3ff  # bit 9-0
-        # import math
-        # float_val = math.ldexp(m, e)
         float_val = mantissa * pow(exponent_base, exponent)
         # print('mantissa=', mantissa, 'exponent=', exponent, 'float_val=', float_val)
         return float_val
+
+    def mdio_read_string(self,start_addr, reg_len, endian):
+        data = []
+        for i in range(reg_len):
+            reg_val = self.mdio_read(start_addr)
+            if endian == self.LITTLE_ENDIAN:
+                data.append(reg_val&0xff)
+                data.append(reg_val>>8 &0xff)
+            else:
+                data.append(reg_val>>8 &0xff)
+                data.append(reg_val&0xff)
+            start_addr += 1
+        return data
+
+    def mdio_write_string(self,start_addr, data, endian):
+        val = 0
+        reg_len = len(data)//2
+        for i in range(reg_len):
+            if endian == self.LITTLE_ENDIAN:
+                val = data[2 * i + 1] << 8 | data[2 * i]
+            else:
+                val = data[2 * i] << 8 | data[2 * i + 1]
+            self.mdio_write(start_addr, val)
+            start_addr += 1
 
     @property
     def cfppwr(self):
@@ -939,13 +969,13 @@ class Broker(serial.Serial):
         self.mdio_set_phyaddr(6)
         print("set BM-pin to HIGH, then reboot")
 
-    def mdio_read_exponent(self, addr):
+    def mdio_read_odcc_exponent(self, addr):
         reg_val = self.mdio_read(addr)
         mantissa = (reg_val & 0x3ff)/10
         exp_polarity = 1
         if reg_val >> 15 &0b1:
             exp_polarity = -1
         exp = exp_polarity * ((reg_val >> 10) & 0x1f)
-        print("{}e{}".format(mantissa, exp))
+        # print("{}e{}".format(mantissa, exp))
         return mantissa * (10 ** exp)
 

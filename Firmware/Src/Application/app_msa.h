@@ -819,7 +819,7 @@ class MSA {
     static void internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
     static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
-    static void internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len);
+    static void internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len, uint8_t endian);
 
     static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
     static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);
@@ -833,7 +833,7 @@ class MSA {
     static inline bool internal_read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(internal_read(addr) >> bit_idx & 1); }                      
     static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
     static uint64_t internal_read_uint48(uint16_t start_addr, uint8_t endian);
-    static void internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data);
+    static void internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data, uint8_t endian);
 
     //external_read
     static uint16_t external_read(uint16_t addr);

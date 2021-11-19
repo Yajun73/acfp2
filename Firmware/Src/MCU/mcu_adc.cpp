@@ -73,7 +73,7 @@ ADC_SETUP_t gAdcSetup =
 #elif defined(MCU_MAIN)
     .cnvFreqHighDiv = 16, //16,   //conversion frequency = ADC clock Freq/16
 #endif
-   .cnvFreqLowDiv = 320,     //conversion frequency = ADC clock/160
+   .cnvFreqLowDiv = 80,     //conversion frequency = ADC clock/160
    .bypassPChanPreBuf = 0, //bypass P channel precharge buffer
    .bypassNChanPreBuf = 0, //bypass N channel precharge buffer
 //------------ sequence ---------

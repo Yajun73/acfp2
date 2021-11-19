@@ -1,9 +1,13 @@
 
 # Release Note for ACFP2 Module Firmware
 
-### 2021-11-xx
+### 2021-11-19
     Release 01010107(v0.1.1.1.8)
-    1.fixed bug in itla upgrade
+    1.fixed bug in itla upgrade, fixed bugs in regs(0x9012-0x901A) in BringUp_DSP(LowPwr),fixed hardware reset while goto_Fault
+    2.optimized MOD_LOWPWR transient current
+    3.optimized RX-LOS timing
+    4.optimized APC/SOA control
+    5.supported ODCCv0.4
     
 
 ### 2021-11-12

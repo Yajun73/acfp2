@@ -61,34 +61,186 @@ class cfpTest(unittest.TestCase):
         b.TX_DIS = 0
         self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 0.01), b.WAIT_REGISTER_TIMEOUT)
 
-    def test_odcc_otn_delay_measurement(self):
+    def check_module_ready(self, timeout=180):
         if (1 == b.MOD_LOPWR) or (1 == b.TX_DIS):
             b.MOD_LOPWR = 0
             b.TX_DIS = 0
-        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 0.01), b.WAIT_REGISTER_TIMEOUT)
-        dm_mode = 1
-        b.mdio_write(0x9401, dm_mode)  # OH_DM_MODE__LOOPBACK (1)
-        status = odcc_9400_otn_dm(framer=0, map=1, dm_subfield=0, control=1)  # set
-        if status != 'Success!':
-            print('set failed:', status)
-            sys.exit(0)
-        print('set Success')
+        if b.mdio_read(0xb010)!=0:
+            b.mdio_write(0xb010,0)
+        self.assertNotEqual(b.wait_register(0xb016, 0x20, timeout, 0.01), b.WAIT_REGISTER_TIMEOUT)
 
-        status = odcc_9400_otn_dm(framer=0, map=1, dm_subfield=0, control=2)  # get
-        if status != 'Success!':
-            print('get failed:', status)
-            sys.exit(0)
-        print('get Success')
-        if dm_mode != b.mdio_read(0x9401):
-            print("fail to set")
-            sys.exit(0)
+    def est_odcc_otn_delay_measurement(self, log_en=True):
+        test_dir =None
+        log_file = None
+        if log_en:
+            run_ver = Version(b)
+            test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/ODCC/reg_9400/record_FW({})".format(
+                hex(run_ver.val['active']))
+            print(test_dir)
+            if not (os.path.exists(test_dir)):
+                os.makedirs(test_dir)
+        if log_en:
+            log_file = open(
+                os.path.join(test_dir, "record-{}.csv".format(time.strftime("%Y-%m-%d-%H-%M-%S"))),
+                'w')
+            log_file.write('cycle,'
+                           'framer,'
+                           'map,'
+                           'dm_subfield,'
+                           'dm_mode,'
+                           'control,'
+                           'delay,'
+                           'Result,'
+                           '\n')
+        self.check_module_ready()
+        cycle = 0
+        for framer in range(5):
+            for map in range(4):
+                for dm_subfield in range(3):
+                    for dm_mode in range(3):
+                        cycle += 1
 
-        status = odcc_9400_otn_dm(framer=0, map=1, dm_subfield=0, control=3)  # run measure
-        if status != 'Success!':
-            print('run measure failed:', status)
-            sys.exit(0)
-        print('run measure Success')
-        print("Number of frames of the delay measure: {}".format(b.mdio_read_uint32(0x9402, 1)))
+                        b.mdio_write(0x9401, dm_mode)
+                        control = 1 # set
+                        status = odcc_9400_otn_dm(framer=framer, map=map, dm_subfield=dm_subfield, control=control)
+                        if status != 'Success!':
+                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(framer,
+                                                                                                                map,
+                                                                                                                dm_subfield,
+                                                                                                                dm_mode,
+                                                                                                                control))
+                            if log_en:
+                                log_file.write(
+                                    '{:d},{:d},{:d},{:d},{:d},{},{},{}\n'.format(
+                                        cycle,
+                                        framer,
+                                        map,
+                                        dm_subfield,
+                                        dm_mode,
+                                        control,
+                                        0,
+                                        "Fail",
+                                    ))
+                                log_file.flush()
+                            continue
+                        control = 2  # get
+                        status = odcc_9400_otn_dm(framer=framer, map=map, dm_subfield=dm_subfield, control=control)  # get
+                        if status != 'Success!':
+                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(framer,
+                                                                                                                map,
+                                                                                                                dm_subfield,
+                                                                                                                dm_mode,
+                                                                                                                control))
+                            if log_en:
+                                log_file.write(
+                                    '{:d},{:d},{:d},{:d},{:d},{},{},{}\n'.format(
+                                        cycle,
+                                        framer,
+                                        map,
+                                        dm_subfield,
+                                        dm_mode,
+                                        control,
+                                        0,
+                                        "Fail",
+                                    ))
+                                log_file.flush()
+                            continue
+                            # print('get failed:', status)
+                            # sys.exit(0)
+                        if dm_mode != b.mdio_read(0x9401):
+                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(framer,
+                                                                                                                map,
+                                                                                                                dm_subfield,
+                                                                                                                dm_mode,
+                                                                                                                control))
+                            if log_en:
+                                log_file.write(
+                                    '{:d},{:d},{:d},{:d},{:d},{},{},{}\n'.format(
+                                        cycle,
+                                        framer,
+                                        map,
+                                        dm_subfield,
+                                        dm_mode,
+                                        control,
+                                        0,
+                                        "Fail",
+                                    ))
+                                log_file.flush()
+                            continue
+                            # print("fail to set")
+                            # sys.exit(0)
+                        control = 3  # run measure
+                        status = odcc_9400_otn_dm(framer=framer, map=map, dm_subfield=dm_subfield, control=3)  # run measure
+                        if status != 'Success!':
+                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(framer,
+                                                                                                                map,
+                                                                                                                dm_subfield,
+                                                                                                                dm_mode,
+                                                                                                                control))
+                            if log_en:
+                                log_file.write(
+                                    '{:d},{:d},{:d},{:d},{:d},{},{},{}\n'.format(
+                                        cycle,
+                                        framer,
+                                        map,
+                                        dm_subfield,
+                                        dm_mode,
+                                        control,
+                                        0,
+                                        "Fail",
+                                    ))
+                                log_file.flush()
+                            continue
+                            # print('run measure failed:', status)
+                            # sys.exit(0)
+                        print('Succeed: \tFramer({}), map({}), dm_subfield({}), dm_mode({}), delay:{}'.format(
+                                                                                        framer,
+                                                                                        map,
+                                                                                        dm_subfield,
+                                                                                        dm_mode,
+                                                                                        b.mdio_read_uint32(0x9402, 1)
+                                                                                        ))
+                        if log_en:
+                            log_file.write(
+                                '{:d},{:d},{:d},{:d},{:d},{:d},{},{}\n'.format(
+                                    cycle,
+                                    framer,
+                                    map,
+                                    dm_subfield,
+                                    dm_mode,
+                                    control,
+                                    b.mdio_read_uint32(0x9402, 1),
+                                    "Succeed",
+                                ))
+                            log_file.flush()
+        log_file.close()
+
+
+    def est_mdio_read_speed(self):
+        repeat = 500
+        time_start = time.time()
+        for i in range(repeat):
+            b.mdio_read(0xb016)
+        time_per_read = (time.time() - time_start)/repeat
+        print("mdio read time_per_read:{:f}".format(time_per_read))
+
+    def est_tx_turn_off_max(self):
+        self.check_module_ready()
+        i = 1
+        b.mdio_write_bit(0xb010, 13, 1)
+        T_Start = time.time()
+        while True:
+            if b.mdio_read(0xb016) == 0x8:
+            # if b.mdio_read(0xb022) &0b1000:
+                print("tx turn off : {:f} ".format(time.time() - T_Start))
+                print("Module enter txoff")
+                break
+            # time.sleep(0.001)
+            i +=1
+            if i>30:
+                print("tx turn off timeout > 30ms")
+                break
+        b.mdio_write_bit(0xb010, 13, 0) #turn-on to ready
 
     def est_zte_burst_err(self):
         icr_sd_n = DPin(b, "ICR_SD_N")
@@ -1385,7 +1537,6 @@ def get_mdio_read_timing(count=1):
 
 ODCC_STATUS = ["Idle", "Complete", "In_progress", "Failed", ]
 
-
 def get_odcc_command_status(addr):
     status = b.mdio_read(addr) & 0b11
     return ODCC_STATUS[status]
@@ -1417,15 +1568,6 @@ def wait_odcc_cmd_completed(addr, time_out=10):
 
 
 def odcc_9400_otn_dm(framer, map, dm_subfield, control):
-    # val_9400 = 0
-    # val_9400 |= ((framer & 0xf) << 12)
-    # val_9400 |= ((map & 0xf) << 8)
-    # val_9400 |= ((dm_subfield & 0xf) << 4)
-    # val_9400 |= ((control & 0b11) << 2)
-    # # status = b.mdio_read(0x9400) & 0b11
-    # # print("Status:{}".format(ODCC_STATUS[status]))
-    # # b.mdio_write(0x9400, val_9400)
-    # b.mdio_write_bitx(0x9400, 15, 2, val_9400)
     b.mdio_write(0x9400, framer << 12 | map << 8 | dm_subfield << 4 | control << 2)
     time.sleep(0.1)
     if not b.mdio_write_wait_ready(20):

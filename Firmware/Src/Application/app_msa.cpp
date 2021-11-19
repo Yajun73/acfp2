@@ -141,9 +141,9 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFFFF,
         0xFFFF, // 9016
         0x0000, // 9017
-        0xFFFF, // 9018
+        0x0000, // 9018
         0x0000, // 9019
-        0xFFFF, // 901A
+        0x0000, // 901A
         0xFFFF, 
         0xFFFF, // 901C
         0x0000, // 901D
@@ -720,20 +720,24 @@ void init_9016() {
 }
 // loadRegisterFromConfig()
 void init_9017_901A() { //unit: ps/nm, init regs 9017_901A according to the bcd_mode
+    #if 0
     int32_t min_cd_set = sys_msa.internal_read_uint32(0x9017, pdBIG_ENDIAN);
     if(min_cd_set >=0 || abs(min_cd_set) > sys_ddm.ddm_other_inram.bcd_mode) {
         sys_ddm.min_cd = (-1)*sys_ddm.ddm_other_inram.bcd_mode;
     } else {
         sys_ddm.min_cd = min_cd_set;
     }
-    sys_msa.internal_write_uint32(0x9017, sys_ddm.min_cd, pdBIG_ENDIAN);
-
+    
     int32_t max_cd_set = sys_msa.internal_read_uint32(0x9019, pdBIG_ENDIAN);
     if(max_cd_set <=0 || max_cd_set > sys_ddm.ddm_other_inram.bcd_mode) {
         sys_ddm.max_cd = sys_ddm.ddm_other_inram.bcd_mode;
     } else {
         sys_ddm.max_cd = max_cd_set;
     }
+    #endif
+    sys_ddm.min_cd = (-1)*sys_ddm.ddm_other_inram.bcd_mode;
+    sys_ddm.max_cd = sys_ddm.ddm_other_inram.bcd_mode;
+    sys_msa.internal_write_uint32(0x9017, sys_ddm.min_cd, pdBIG_ENDIAN);
     sys_msa.internal_write_uint32(0x9019, sys_ddm.max_cd, pdBIG_ENDIAN);
 
 }
@@ -1108,6 +1112,13 @@ bool cb_9011(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9012(uint16_t val, uint16_t oldVal) {
+    if(task_fsm.is_LowPwr()){   //BringUp_DSP(LowPwr)
+        sys_ddm.ddm_other_inram.host_engress_lane_polarity = ((val >> 0) & 0xff);
+        sys_ddm.ddm_other_inram.host_ingress_lane_polarity = ((val >> 8) & 0xff);
+        sys_msa.internal_write(0x9012, val);
+        return true;
+    }
+    //On_Demand(Ready)
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
         app::msa::MSA::write_command_error(0x9012, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9012, oldVal);
@@ -1156,6 +1167,12 @@ bool cb_9013_func(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9013(uint16_t val, uint16_t oldVal) {
+    if(task_fsm.is_LowPwr()){   //BringUp_DSP(LowPwr)
+        sys_msa.the9013ValOld = val;
+        sys_msa.internal_write(0x9013, val);
+        return true;
+    }
+    //On_Demand(Ready)
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
         app::msa::MSA::write_command_error(0x9013, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9013, oldVal);
@@ -1196,6 +1213,12 @@ bool cb_9014_func(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9014(uint16_t val, uint16_t oldVal) {
+    if(task_fsm.is_LowPwr()){   //BringUp_DSP(LowPwr)
+        sys_msa.the9014ValOld = val;
+        sys_msa.internal_write(0x9014, val);
+        return true;
+    }
+    //On_Demand(Ready)
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
         app::msa::MSA::write_command_error(0x9014, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9014, oldVal);
@@ -1247,6 +1270,12 @@ bool cb_9015_func(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9015(uint16_t val, uint16_t oldVal) {
+    if(task_fsm.is_LowPwr()){   //BringUp_DSP(LowPwr)
+        sys_msa.the9015ValOld = val;
+        sys_msa.internal_write(0x9015, val);
+        return true;
+    }
+    //On_Demand(Ready)
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
         app::msa::MSA::write_command_error(0x9015, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9015, oldVal);
@@ -1288,6 +1317,12 @@ bool cb_9016_func(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9016(uint16_t val, uint16_t oldVal) {
+    if(task_fsm.is_LowPwr()){   //BringUp_DSP(LowPwr)
+        sys_msa.the9016ValOld = val;
+        sys_msa.internal_write(0x9016, val);
+        return true;
+    }
+    //On_Demand(Ready)    
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
         app::msa::MSA::write_command_error(0x9016, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9016, oldVal);
@@ -1297,6 +1332,17 @@ bool cb_9016(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9018(uint16_t val, uint16_t oldVal) {
+    if(task_fsm.is_LowPwr()){   //BringUp_DSP(LowPwr)
+        int32_t min_cd_set = sys_msa.internal_read_uint32(0x9017, pdBIG_ENDIAN);
+        if(min_cd_set < 0 && abs(min_cd_set) < sys_ddm.ddm_other_inram.bcd_mode) {
+            sys_ddm.min_cd = min_cd_set;
+        } else {
+            sys_ddm.min_cd = -1*sys_ddm.ddm_other_inram.bcd_mode;
+        }
+        MSA::internal_write_uint32(0x9017, sys_ddm.min_cd, pdBIG_ENDIAN);
+        return true;
+    }
+    //On_Demand(Ready)
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
         app::msa::MSA::write_command_error(0x9018, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9018, oldVal);
@@ -1305,6 +1351,8 @@ bool cb_9018(uint16_t val, uint16_t oldVal) {
     int32_t min_cd_set = sys_msa.internal_read_uint32(0x9017, pdBIG_ENDIAN);
     if(min_cd_set < 0 && abs(min_cd_set) < sys_ddm.ddm_other_inram.bcd_mode) {
         sys_ddm.min_cd = min_cd_set;
+    } else {
+        sys_ddm.min_cd = -1*sys_ddm.ddm_other_inram.bcd_mode;
     }
 
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
@@ -1330,14 +1378,27 @@ bool cb_9018(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_901A(uint16_t val, uint16_t oldVal) {
+    if(task_fsm.is_LowPwr()){   //BringUp_DSP(LowPwr)
+        int32_t max_cd_set = sys_msa.internal_read_uint32(0x9019, pdBIG_ENDIAN);
+        if(max_cd_set > 0 && max_cd_set < sys_ddm.ddm_other_inram.bcd_mode) {
+            sys_ddm.max_cd = max_cd_set;
+        } else {
+            sys_ddm.max_cd = sys_ddm.ddm_other_inram.bcd_mode;
+        }
+        MSA::internal_write_uint32(0x9019, sys_ddm.max_cd, pdBIG_ENDIAN);
+        return true;
+    }
+    //On_Demand(Ready)
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
         app::msa::MSA::write_command_error(0x901A, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x901A, oldVal);
         return false;
     }
     int32_t max_cd_set = sys_msa.internal_read_uint32(0x9019, pdBIG_ENDIAN);
-    if(max_cd_set > 0 || max_cd_set < sys_ddm.ddm_other_inram.bcd_mode) {
+    if(max_cd_set > 0 && max_cd_set < sys_ddm.ddm_other_inram.bcd_mode) {
         sys_ddm.max_cd = max_cd_set;
+    } else {
+        sys_ddm.max_cd = sys_ddm.ddm_other_inram.bcd_mode;
     }
 
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
@@ -1402,7 +1463,8 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
     }
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         if(1 == sys_ddm.ddm_other_inram.ltx_osr) {
-            if((val>>0) & 0x1) /*bit 0*/{   //write to dsp
+            // if((val>>0) & 0x1) /*bit 0*/{   //write to dsp
+            if(val == 1) /*1*/{   //write to dsp
                 int8_t emphasis[7];
                 for (int i=0; i<7; i++) {  
                     emphasis[i] = (int8_t)(sys_msa.internal_read(0x901D + i) & 0xff);
@@ -1420,7 +1482,8 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
                                                                 emphasis[5],
                                                                 emphasis[6]);
                 }
-            } else if((val>>1) & 0x1) /*bit 1*/{   //read from dsp
+            // } else if((val>>1) & 0x1) /*bit 1*/{   //read from dsp
+            } else if(val == 2) /*2*/{   //read from dsp
                 canopus::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *rsp;
                 rsp = dsp_canopus.GetLineEgressHighSrPreEmphasis(0); //4 same lane
                 for (int i=0; i<7; i++) {
@@ -1429,7 +1492,8 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
                 }                 
             }
         } else { // ltx_osr = 0/2
-            if((val>>0) & 0x1) /*bit 0*/{   //write to dsp
+            // if((val>>0) & 0x1) /*bit 0*/{   //write to dsp
+            if(val == 1) /*1*/{   //write to dsp
                 int16_t coefs[7];
                 for (int i=0; i<7; i++) {
                     coefs[i] = sys_msa.internal_read(0x901D + i) & 0x1ff;
@@ -1439,7 +1503,8 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
                     
                     dsp_canopus.SetLineEgressLowSrFilterCoefficients( lane, coefs);
                 }
-            } else if((val>>1) & 0x1) /*bit 1*/{   //read from dsp
+            // } else if((val>>1) & 0x1) /*bit 1*/{   //read from dsp
+            } else if(val == 2) /*2*/{   //read from dsp
                 canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *rsp;
                 rsp = dsp_canopus.GetLineEgressLowSrFilterCoefficients(0); //4 same lane
                 for (int i=0; i<7; i++) {
@@ -3939,21 +4004,30 @@ void MSA::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endi
     }
 }
 
-void MSA::internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len) { // data_len must be a even number
+void MSA::internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len, uint8_t endian) { // data_len must be a even number
         uint16_t i, val;
         for (i = 0; i < data_len / 2; i++) {
-            uint16_t val = data[2 * i] << 8 | data[ 2 * i + 1]; //big-endian
+            if (endian == pdLITTLE_ENDIAN) {
+                val = data[2 * i + 1] << 8 | data[2 * i]; //little-endian
+            }else {
+                val = data[2 * i] << 8 | data[ 2 * i + 1]; //big-endian
+            }
             MSA::internal_write(start_addr, val);
             start_addr += 1;
         }
 }
 
-void MSA::internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data) {
+void MSA::internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data, uint8_t endian) {
         uint16_t i, val;
         for (i = 0; i < reg_len; i++) {
             val = MSA::internal_read(start_addr);
-            data[2 * i] = val >> 8 & 0xff;  //big-endian
-            data[2 * i + 1] = val & 0xff;
+            if (endian == pdLITTLE_ENDIAN) {
+                data[2 * i] = val & 0xff;  //little-endian
+                data[2 * i + 1] = val >> 8 & 0xff;
+            }else {
+                data[2 * i] = val >> 8 & 0xff;  //big-endian
+                data[2 * i + 1] = val & 0xff;
+            }
             start_addr += 1;
         }
 }
@@ -4709,7 +4783,7 @@ int16_t GetfloatExponent(float num, float *mantissa)
 void MSA::write_exponent_odcc(uint16_t addr, float val) {
     float mantissa = 0.0f;
     int16_t exp = GetfloatExponent(val, &mantissa);
-    uint16_t reg_val;
+    uint16_t reg_val = 0;
     if(abs(exp)<=31) {
         if(exp < 0) {
             reg_val |= (1<<15); //bit 15

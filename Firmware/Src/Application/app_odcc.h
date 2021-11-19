@@ -16,9 +16,9 @@ namespace odcc {
 typedef struct __attribute__ ((__packed__))
 {
 	uint16_t	frame_size;
-	uint16_t	remaining_bytes;
-	uint8_t	  data[LLDP_DATA_LEN]; //max: 2022, AC0B ~ AFFD,  AFFE/AFFF reserved for CRC32
-  uint16_t  data_size;
+	uint16_t    remaining_bytes;
+	uint8_t	    data[LLDP_DATA_LEN]; //max: 2022, AC0B ~ AFFD,  AFFE/AFFF reserved for CRC32
+    uint16_t    data_size;
 } LLDP_ReadEthernetPacketTrap_rsp_t;
 
 void init_945F();

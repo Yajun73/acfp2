@@ -314,6 +314,16 @@ void EXT_INT_Initialize() {
     NVIC_EnableIRQ(EINT8_IRQn);
     // NVIC_SetPriority(EINT8_IRQn, 1);    //move to main-abc
 
+    //GPIO INT FOR MOD_LOWPWR
+    mcu::gpio::Pin lowpwr_s(mcu::gpio::ID::LOW_PWR_SLAVE); //p2.0
+    if (mcu::gpio::State::HIGH == lowpwr_s.state()) {
+        pADI_GPIO2->POL &= (~(0b1 << 0)); // Interrupt on falling edge		
+    } else {
+        pADI_GPIO2->POL |= (0b1 << 0); // Interrupt on raising edge      
+    }
+    pADI_GPIO2->IENA = 0b1 << 0; // Enable External Interrupt A on P2.0(LOW_PWR_SLAVE)
+    NVIC_SetPriority(GPIO_INTA_IRQn, 0);
+    NVIC_EnableIRQ(GPIO_INTA_IRQn);
     // //PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)
     // DioCfgPin(pADI_GPIO2, PIN0, P2_0_PLA8_IN);
 
@@ -337,6 +347,7 @@ void EXT_INT_Initialize() {
 }
 
 void ABC_Process_Lowpwr(void){
+    mcu::gpio::Pin itla_dis(mcu::gpio::ID::ITLA_DIS);
     mcu::gpio::Pin en_n4v(mcu::gpio::ID::EN_N4V);
     mcu::gpio::Pin en_5v_rx(mcu::gpio::ID::EN_5V_RX);
     mcu::gpio::Pin en_5v_tx(mcu::gpio::ID::EN_5V_TX);
@@ -347,7 +358,8 @@ void ABC_Process_Lowpwr(void){
     mcu::gpio::Pin en_dsp_vdda12(mcu::gpio::ID::EN_DSP_VDDA12);
     mcu::gpio::Pin en_dsp_vddm(mcu::gpio::ID::EN_DSP_VDDM);
     mcu::gpio::Pin en_dsp_vdd(mcu::gpio::ID::EN_DSP_VDD);
-     
+    
+    itla_dis.state(mcu::gpio::State::LOW);
     en_n4v.state(mcu::gpio::State::LOW);
     en_5v_rx.state(mcu::gpio::State::LOW);
     en_5v_tx.state(mcu::gpio::State::LOW);
@@ -437,6 +449,8 @@ void Ext_Int9_Handler(void) {
     mcu::gpio::Pin low_pwr_m(mcu::gpio::ID::LOW_PWR_MAIN);
     if (mcu::gpio::State::HIGH == low_pwr_m.state()) {
         sys_msa.internal_bits_write(0xb010, 1 << 4, 1 << 4);        //lpwrPinState_RO
+        uint16_t i;
+        for (i = 0; i < 2000; i++); //delay
         // dsp_canopus.reset_state();
         if (task_fsm.is_HighPowerDown()||task_fsm.is_HighPowerUp()||task_fsm.is_TxOff()) {
             pin_dip.lowpwr_int_ToHiPwrDown(); //goto highPowerDown
@@ -497,7 +511,23 @@ void Ext_Int8_Handler(void) {
     // sys_ddbg.initialize();
     // sys_ddbg.restart();
 }
-
+// MOD_LOWPWR
+void GPIO_INTA_Int_Handler(void) {
+    uint8_t uiIntSta = 0;
+    uiIntSta = pADI_GPIO2->INT;    
+    if (uiIntSta & (0b1 << 0)) {// interrupt expected on P2.0
+        pADI_GPIO2->INT |= (0b1 << 0); // Clear the interrupts  
+        mcu::gpio::Pin lowpwr_s(mcu::gpio::ID::LOW_PWR_SLAVE); //p2.0    
+        if (mcu::gpio::State::HIGH == lowpwr_s.state()) { //MOD_LOPWRs_Asserted
+            mcu::gpio::Pin itla_dis(mcu::gpio::ID::ITLA_DIS);
+            itla_dis.state(mcu::gpio::State::LOW);
+            pADI_GPIO2->POL &= (~(0b1 << 0)); // Interrupt on falling edge		
+        } else {    //MOD_LOPWRs_Deasserted
+            pADI_GPIO2->POL |= (0b1 << 0); // Interrupt on raising edge      
+        }
+        
+    }
+}
 //PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)
 // void PLA0_Int_Handler(void) {  
 //     pADI_PLA->PLA_DIN0 &= ~(1<<8);      //disable E8_INT by PLA_DINx Input Low

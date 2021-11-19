@@ -360,9 +360,9 @@ void ITLA::Initialize() {
 
 uint32_t ITLA::getMHz() {
     uint16_t freq_THz = (0xFFFF & read(oc::itla::ITLA::CMD_LF1_R));
-    uint16_t freq_10GHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));
+    uint16_t freq_100MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));
     uint16_t freq_MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF3_R));
-    return 1000000 * freq_THz + 100 * freq_10GHz + freq_MHz;
+    return 1000000 * freq_THz + 100 * freq_100MHz + freq_MHz;
 }
 
 uint32_t ITLA::getGHz() {
@@ -376,7 +376,7 @@ float ITLA::getTHz() {
 void ITLA::refreshRegister() {
 
     uint16_t freq_THz = (0xFFFF & read(oc::itla::ITLA::CMD_LF1_R));     // Unit:THz
-    uint16_t freq_10GHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));   // Unit:10GHz
+    uint16_t freq_100MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF2_R));   // Unit:100MHz(not 10GHz)
     uint16_t freq_MHz = (0xFFFF & read(oc::itla::ITLA::CMD_LF3_R));     // Unit:MHz
     uint16_t freq_fine_tune_MHz = read(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY) & 0xffff; // Unit:MHz
 
@@ -384,10 +384,10 @@ void ITLA::refreshRegister() {
     sys_msa.internal_write(0xB440, freq_fine_tune_MHz); //rx
 
     sys_msa.internal_write(0xB450, freq_THz);
-    sys_msa.internal_write(0xB460, (uint16_t)(freq_10GHz * 2 + freq_MHz / 50)); // (freq_10GHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz
+    sys_msa.internal_write(0xB460, (uint16_t)(freq_100MHz * 2 + freq_MHz / 50)); // (freq_100MHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz
 
     sys_msa.internal_write(0xB470, freq_THz);
-    sys_msa.internal_write(0xB480, (uint16_t)(freq_10GHz * 2 + freq_MHz / 50)); // (freq_10GHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz
+    sys_msa.internal_write(0xB480, (uint16_t)(freq_100MHz * 2 + freq_MHz / 50)); // (freq_100MHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz
 }
 
 void ITLA::getCaseTemperatures() {

@@ -81,7 +81,7 @@ class LTC3884 {
     }
 
     inline float get_mv_by_dac(uint16_t dac) {
-      return (float)(dac * 1000 / 4096.0f);
+      return (float)(dac * 1000) / 4096.0f;
     }
     static constexpr int RD_SHIFT = 0;
     static const uint8_t VOUT_COMMAND = 0x21;

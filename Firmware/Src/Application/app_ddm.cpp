@@ -1161,13 +1161,14 @@ void DDM::GetErrorCorrectionStatistics(){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {     //0:ingress(LINE), 1:egress(HOST)
                 if(0 != err_corr_stat_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetErrorCorrectionStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf); //direct_idx(0) : Ingress(1); direct_idx(1) : Egress(2)
-                    #if HAS_ODCC
-                    if(direct_idx ==1) {
-                        memcpy(&sys_odcc.HostErrorCorrection_buf[framer_idx], &buf, sizeof(buf));
-                    }
-                    #endif
-                    if(rsp->accum_bit_count > 0) { // valid rsp
+
+                    if(rsp->accum_bit_count > 0 && rsp != NULL) { // valid rsp
                     // if (rsp != NULL) {
+                        #if HAS_ODCC
+                        if(direct_idx ==1) {
+                            memcpy(&sys_odcc.HostErrorCorrection_buf[framer_idx], &buf, sizeof(buf));
+                        }
+                        #endif
                         sys_msa.internal_write_uint64(0x9800 + direct_idx*16 + framer_idx*16*2, rsp->accum_bit_count, pdBIG_ENDIAN);                    // 0x9800-0x9803
                         sys_msa.internal_write_uint64(0x9804 + direct_idx*16 + framer_idx*16*2, rsp->accum_corrected_error_count, pdBIG_ENDIAN);        // 0x9804-0x9807
                         sys_msa.internal_write_uint64(0x9808 + direct_idx*16 + framer_idx*16*2, rsp->accum_uncorrected_codeword_count, pdBIG_ENDIAN);   // 0x9808-0x980B
@@ -1276,10 +1277,11 @@ void DDM::GetPcsErrorStatistics(){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != pcs_err_stat_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetPcsErrorStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf); //direct_idx(0) : Ingress(1); direct_idx(1) : Egress(2)
-                    #if HAS_ODCC
-                    memcpy(&sys_odcc.PcsErrorStatistics_buf[framer_idx][direct_idx], &buf, sizeof(buf));
-                    #endif
+
                     if (rsp != NULL) {
+                        #if HAS_ODCC
+                        memcpy(&sys_odcc.PcsErrorStatistics_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                        #endif
                         sys_msa.internal_write_uint64(0x98A0 + direct_idx*16 + framer_idx*16*2, rsp->accum_bip8_count, pdBIG_ENDIAN); // 0x98A0-0x98A3
                         sys_msa.internal_write_uint64(0x98A4 + direct_idx*16 + framer_idx*16*2, rsp->accum_bip8_error_count, pdBIG_ENDIAN); // 0x98A4-0x98A7
                         sys_msa.internal_write_uint64(0x98A8 + direct_idx*16 + framer_idx*16*2, rsp->accum_sh_count, pdBIG_ENDIAN); // 0x98A8-0x98AB
@@ -1324,10 +1326,10 @@ void DDM::GetEthernetCounters(){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != eth_cnts_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetEthernetCounters(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
-                    #if HAS_ODCC
-                    memcpy(&sys_odcc.EthernetCounter_buf[framer_idx][direct_idx], &buf, sizeof(buf));
-                    #endif
                     if (rsp != NULL) {
+                        #if HAS_ODCC
+                        memcpy(&sys_odcc.EthernetCounter_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                        #endif
                         sys_msa.internal_write_uint64(0x9948 + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_undersize_pkts, pdBIG_ENDIAN);          // 0x9948 -0x994B
                         sys_msa.internal_write_uint64(0x994C + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_pkts_64_octets, pdBIG_ENDIAN);          // 0x994C -0x994F
                         sys_msa.internal_write_uint64(0x9950 + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_pkts_65_to_127_octets, pdBIG_ENDIAN);   // 0x9950 -0x9954
@@ -1418,10 +1420,11 @@ void DDM::GetPcsTestPatternCheckerStatistics() {
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetPcsTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
-                    // #if HAS_ODCC
-                    // memcpy(&sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx], &buf, sizeof(buf));
-                    // #endif
+
                     if (rsp != NULL) {
+                        // #if HAS_ODCC
+                        // memcpy(&sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                        // #endif
                         sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633 
                         sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_error_count, pdBIG_ENDIAN);   //0x9634-0x9637 
                     }

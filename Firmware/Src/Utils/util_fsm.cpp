@@ -84,14 +84,14 @@ void State_Fault::enter(void) {
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
     app::msa::glb_alrm_summary();
     sys_msa.prgAlrm_process();
-    
+
 #if !DEBUG_FAULT_HOLDON_POWER
-    app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
-    itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
-    sys_hrc.wait_us(50);
+    // app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
+    // itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla, cause reset
+
     app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
     psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
-    
+
     app::vio::DIO en_icr_n(app::vio::DIO::ID::EN_3V3_ICR);
     en_icr_n.state(app::vio::DIO::State::LOW);// Poweroff ICR
 
@@ -107,6 +107,8 @@ void State_Fault::enter(void) {
     imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
 
     imc_abc.service(0);
+    apc.active(false);
+    soa_dac.aval(0);
     dsp_canopus.reset_state();
     dsp_canopus.dsp_power_down();
     oc_cdm.power(false);
@@ -481,7 +483,7 @@ void State_HighPowerUp::process_events(uint32_t events) {
 void State_TxOff::enter(void) {
     _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_TxOff;
-    utils::rtos::delay(10);
+    utils::rtos::delay(5); //Fast Turn-off, prev is 10ms
 
     sys_msa.internal_write(0xb016, 1 << 3); // B016, module state, txoff state
     sys_msa.internal_write_bit(0xb022, 3, 1);
@@ -643,7 +645,7 @@ void State_Ready::process_events(uint32_t events) {
 void State_TxTurnOff::enter(void) {
     _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_TxTurnOff;
-    utils::rtos::delay(3); 
+    utils::rtos::delay(1); //Fast Turn-off, prev is 3ms
 
     pm_timer.disable();                     //disable internal pm tick
     sys_msa.internal_write(0xb016, 1 << 7); // B016, module state, tx turn off state
@@ -658,9 +660,6 @@ void State_TxTurnOff::enter(void) {
     tx_voa.aval(sys_ddm.tx_voa_shutdown);
     sys_msa.internal_write(0xb4a0, -4000);
     sys_msa.internal_write(0xb330, -4000);
-
-    // apc.active(false); // place before shutdown tx_voa
-    // utils::rtos::delay(1); 
 
     if (sys_msa.is_MOD_LOPWRs()) {
         fsmp_->to_state(&state_HighPowerDown);

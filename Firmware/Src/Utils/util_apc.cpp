@@ -203,8 +203,12 @@ void APC_SOA::active(bool state) {
 //VOA_ATT Target
 void APC_SOA::target(float value) {
     //initialize output-y()
-    float output = sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz);
+    #if 0
+    float output = sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz); 
+    output = output > 0.1? output * 0.8: output;    // avoid tx-power overshoot
     if (!sys_msa.is_TX_DISs()) _dac_soa.aval(output);
+    #endif
+    if (!sys_msa.is_TX_DISs()) _dac_soa.aval(_dac_soa.aval());
     //set target-x()     
     utils::PID::target(value);
 }
@@ -305,7 +309,7 @@ APC_SOA::APC_SOA()
     y(0.0f);
     // gain(0.05, 0.0, 0.0);
     // gain(0.03, 0.0, 0.0);
-    gain(0.001, 0.001, 0.0);
+    gain(0.01, 0.005, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
 }

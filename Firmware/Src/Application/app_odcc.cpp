@@ -224,17 +224,17 @@ bool cb_9404(uint16_t val, uint16_t oldVal) {
             if (rsp == NULL) {
                 goto err;
             }
-            sys_msa.internal_write_string(0x9405, rsp->tti_sapi, 16); // 0x9405 - 0x940c,//big-endian
-            sys_msa.internal_write_string(0x940D, rsp->tti_dapi, 16); // 0x940d - 0x9414
+            sys_msa.internal_write_string(0x9405, rsp->tti_sapi, 16, pdBIG_ENDIAN); // 0x9405 - 0x940c,//big-endian
+            sys_msa.internal_write_string(0x940D, rsp->tti_dapi, 16, pdBIG_ENDIAN); // 0x940d - 0x9414
         } else if (action == ODCC_ACTION_SET) {
-            sys_msa.internal_read_string(0x9405, 8, tti_sapi);
-            sys_msa.internal_read_string(0x940D, 8, tti_dapi);
+            sys_msa.internal_read_string(0x9405, 8, tti_sapi, pdBIG_ENDIAN);
+            sys_msa.internal_read_string(0x940D, 8, tti_dapi, pdBIG_ENDIAN);
             if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, CANOPUS_IPHI_ENABLE_ENABLE)) {
                 goto err;
             }
         } else if (action == 3) { // disable
-            sys_msa.internal_read_string(0x9405, 8, tti_sapi);
-            sys_msa.internal_read_string(0x940D, 8, tti_dapi);
+            sys_msa.internal_read_string(0x9405, 8, tti_sapi, pdBIG_ENDIAN);
+            sys_msa.internal_read_string(0x940D, 8, tti_dapi, pdBIG_ENDIAN);
             if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, CANOPUS_IPHI_ENABLE_DISABLE)) {
                 goto err;
             }
@@ -278,11 +278,11 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
             if (rsp == NULL) {
                 goto err;
             }
-            sys_msa.internal_write_string(0x9416, rsp->tti_sapi_expected, 16); // 0x9416 - 0x941D
-            sys_msa.internal_write_string(0x941E, rsp->tti_dapi_expected, 16); // 0x941E - 0x9425
+            sys_msa.internal_write_string(0x9416, rsp->tti_sapi_expected, 16, pdBIG_ENDIAN); // 0x9416 - 0x941D
+            sys_msa.internal_write_string(0x941E, rsp->tti_dapi_expected, 16, pdBIG_ENDIAN); // 0x941E - 0x9425
         } else if (action == ODCC_ACTION_SET) {
-            sys_msa.internal_read_string(0x9416, 8, tti_sapi);
-            sys_msa.internal_read_string(0x941E, 8, tti_dapi);
+            sys_msa.internal_read_string(0x9416, 8, tti_sapi, pdBIG_ENDIAN);
+            sys_msa.internal_read_string(0x941E, 8, tti_dapi, pdBIG_ENDIAN);
             if (!dsp_canopus.SetOtnOhpSinkTtiExpected(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, 0, 0, 0)) {
                 goto err;
             }
@@ -326,8 +326,8 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
             if (rsp == NULL) {
                 goto err;
             }
-            sys_msa.internal_write_string(0x9427, rsp->tti_sapi_accepted, 16); // 0x9427 - 0x942E
-            sys_msa.internal_write_string(0x942F, rsp->tti_dapi_accepted, 16); // 0x942F - 0x9436
+            sys_msa.internal_write_string(0x9427, rsp->tti_sapi_accepted, 16, pdBIG_ENDIAN); // 0x9427 - 0x942E
+            sys_msa.internal_write_string(0x942F, rsp->tti_dapi_accepted, 16, pdBIG_ENDIAN); // 0x942F - 0x9436
         } else {
             goto err;
         }
@@ -448,14 +448,14 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
         if (action == ODCC_ACTION_GET) {
             ec::dsp::canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *rsp = dsp_canopus.GetEthernetPacketTrapConfig(channel, direction);
             if (rsp != NULL) {
-                sys_msa.internal_write_uint48(rw_start_addr + 2, rsp->mac_source_address, pdBIG_ENDIAN);
-                sys_msa.internal_write_uint48(rw_start_addr + 5, rsp->mac_destination_address, pdBIG_ENDIAN);
-                sys_msa.internal_write(rw_start_addr + 8, rsp->mac_ethertype & 0xffff);
+                sys_msa.internal_write_uint48(0xAC04, rsp->mac_source_address, pdBIG_ENDIAN);
+                sys_msa.internal_write_uint48(0xAC07, rsp->mac_destination_address, pdBIG_ENDIAN);
+                sys_msa.internal_write(0xAC0A, rsp->mac_ethertype & 0xffff);
             }
         } else if (action == ODCC_ACTION_SET) {
-            mac_source_address = sys_msa.internal_read_uint48(rw_start_addr + 2, pdBIG_ENDIAN);
-            mac_destination_address = sys_msa.internal_read_uint48(rw_start_addr + 5, pdBIG_ENDIAN);
-            mac_ethertype = sys_msa.internal_read(rw_start_addr + 8);
+            mac_source_address = sys_msa.internal_read_uint48(0xAC04, pdBIG_ENDIAN);
+            mac_destination_address = sys_msa.internal_read_uint48(0xAC07, pdBIG_ENDIAN);
+            mac_ethertype = sys_msa.internal_read(0xAC0A);
             dsp_canopus.SetEthernetPacketTrapConfig(channel, direction, mac_source_address, 0xffffffffffff,
                                                     mac_destination_address, 0xffffffffffff, mac_ethertype,
                                                     0xffff);
@@ -463,10 +463,11 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
             ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t _buf, *rsp; 
             rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory, &_buf);
             if (rsp != NULL) {
-                sys_msa.internal_write(rw_start_addr + 0, rsp->frame_size);
-                sys_msa.internal_write(rw_start_addr + 1, rsp->remaining_bytes);
+                sys_msa.internal_write(0xAC02, rsp->frame_size);
+                sys_msa.internal_write(0xAC03, rsp->remaining_bytes);
                 for (int i = 0; i < 128; i++) {
-                    sys_msa.internal_write(rw_start_addr + 9 + i, (rsp->data[2 * i] << 8) | rsp->data[2 * i + 1]);
+                    // sys_msa.internal_write(0xAC0B, (rsp->data[2 * i] << 8) | rsp->data[2 * i + 1]); //big-endian
+                    sys_msa.internal_write(0xAC0B + i, (rsp->data[2 * i + 1] << 8) | rsp->data[2 * i]);  //little-endian
                 }
             }
         } else {
@@ -1125,10 +1126,15 @@ void ODCC::GetEthernetCounters() {
     }
     if (sys_ddm.is_canopus()) {
         ec::dsp::canopus::IPHI_GetEthernetCounters_rsp_t *rsp;
+        ec::dsp::canopus::IPHI_GetEthernetCounters_rsp_t buf;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){  // A B C D X00GE
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) { //0, ingress, tx, 1: egress rx
                 if(0 != sys_ddm.eth_cnts_frm_dir[framer_idx][direct_idx]) {
-                    rsp = dsp_canopus.GetEthernetCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &EthernetCounter_buf[framer_idx][direct_idx]);
+                    rsp = dsp_canopus.GetEthernetCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &buf);
+                    if(rsp != NULL) {
+                        memcpy(&EthernetCounter_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                    }
+                    utils::rtos::delay(10);  // DSP_DELAY                  
                 }
             }
         }
@@ -1142,10 +1148,14 @@ void ODCC::GetPcsErrorStatistics() {
     }
     if (sys_ddm.is_canopus()) {
         ec::dsp::canopus::IPHI_GetPcsErrorStatistics_rsp_t *rsp;
+        ec::dsp::canopus::IPHI_GetPcsErrorStatistics_rsp_t buf;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != sys_ddm.pcs_err_stat_frm_dir[framer_idx][direct_idx]) {
-                    rsp = dsp_canopus.GetPcsErrorStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &PcsErrorStatistics_buf[framer_idx][direct_idx]); //direct_idx(0) : Ingress(1); direct_idx(1) : Egress(2)
+                    rsp = dsp_canopus.GetPcsErrorStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &buf); //direct_idx(0) : Ingress(1); direct_idx(1) : Egress(2)
+                    if(rsp != NULL) {
+                        memcpy(&PcsErrorStatistics_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                    }                    
                     utils::rtos::delay(10);  // DSP_DELAY
                 }
             }
@@ -1160,10 +1170,14 @@ void ODCC::GetErrorCorrectionStatistics() {
     }
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         ec::dsp::canopus::IPHI_GetErrorCorrectionStatistics_rsp_t *rsp;
+        ec::dsp::canopus::IPHI_GetErrorCorrectionStatistics_rsp_t buf;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
             int direct_idx = 1; //only 1:egress, Host
             if(0 != sys_ddm.err_corr_stat_frm_dir[framer_idx][direct_idx]) {
-                rsp = dsp_canopus.GetErrorCorrectionStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &HostErrorCorrection_buf[framer_idx]); 
+                rsp = dsp_canopus.GetErrorCorrectionStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &buf); 
+                if(rsp != NULL) {
+                    memcpy(&HostErrorCorrection_buf[framer_idx], &buf, sizeof(buf));
+                }
                 utils::rtos::delay(10);  // DSP_DELAY
             }
         }
@@ -1182,16 +1196,28 @@ void ODCC::GetOtnOhpPmCounters() {
             // for(int map_idx =0; map_idx < 4; map_idx ++) {
                 uint8_t map_idx =0; //host-map
                 if(0 != sys_ddm.otn_ohp_pm_cnt_frm_map[framer_idx][map_idx]) { 
-                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_PM, &OtnOhpPmCounter_buf[framer_idx][0][0]); //map-level:host, lay_level:OH_PM
+                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_PM, &buf); //map-level:host, lay_level:OH_PM
+                    if(rsp != NULL) {
+                        memcpy(&OtnOhpPmCounter_buf[framer_idx][0][0], &buf, sizeof(buf));
+                    }
                     utils::rtos::delay(10);  // DSP_DELAY
-                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, &OtnOhpPmCounter_buf[framer_idx][0][1]); //map-level:host, lay_level:OH_SM
+                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, &buf); //map-level:host, lay_level:OH_SM
+                    if(rsp != NULL) {
+                        memcpy(&OtnOhpPmCounter_buf[framer_idx][0][1], &buf, sizeof(buf));
+                    }
                     utils::rtos::delay(10);  // DSP_DELAY
                 }  
                 map_idx = 3; //line-map
                 if(0 != sys_ddm.otn_ohp_pm_cnt_frm_map[framer_idx][map_idx]) { 
-                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_PM, &OtnOhpPmCounter_buf[framer_idx][1][0]); //map-level:line, lay_level:OH_PM
+                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_PM, &buf); //map-level:line, lay_level:OH_PM
+                    if(rsp != NULL) {
+                        memcpy(&OtnOhpPmCounter_buf[framer_idx][1][0], &buf, sizeof(buf));
+                    }
                     utils::rtos::delay(10);  // DSP_DELAY
-                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, &OtnOhpPmCounter_buf[framer_idx][1][1]); //map-level:line, lay_level:OH_SM
+                    rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, &buf); //map-level:line, lay_level:OH_SM
+                    if(rsp != NULL) {
+                        memcpy(&OtnOhpPmCounter_buf[framer_idx][1][1], &buf, sizeof(buf));
+                    }
                     utils::rtos::delay(10);  // DSP_DELAY
                 } 
             // }
@@ -1258,10 +1284,14 @@ void ODCC::GetPcsTestPatternCheckerStatistics() {
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         //Get PCS Test Pattern BER per Channel GetPcsTestPatternCheckerStatistics
         ec::dsp::canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *rsp_pcs; 
+        ec::dsp::canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t buf_pcs;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 if(0 != sys_ddm.pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {//only one direction 
-                    rsp_pcs = dsp_canopus.GetPcsTestPatternCheckerStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &PcsTestPattern_buf[framer_idx][direct_idx]);
+                    rsp_pcs = dsp_canopus.GetPcsTestPatternCheckerStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &buf_pcs);
+                    if(rsp_pcs != NULL) {
+                        memcpy(&PcsTestPattern_buf[framer_idx][direct_idx], &buf_pcs, sizeof(buf_pcs));
+                    }
                     utils::rtos::delay(10); // DSP_DELAY
                 }
             }
@@ -1277,12 +1307,16 @@ void ODCC::GetOtuTestPatternCheckerStatistics() {
     }
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         //Get OTU Test Pattern BER per Channel , GetOtuTestPatternCheckerStatistics
-        ec::dsp::canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *rsp_otu; 
+        ec::dsp::canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *rsp_otu;
+        ec::dsp::canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t buf_otu; 
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 //1 framer, 1 direction
                 if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir[framer_idx][direct_idx] && framer_idx==4 && direct_idx==1) { //odcc: only one frame(x00GE), only one direction(egress)
-                    rsp_otu = dsp_canopus.GetOtuTestPatternCheckerStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &OtuTestPattern_buf);
+                    rsp_otu = dsp_canopus.GetOtuTestPatternCheckerStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &buf_otu);
+                    if(rsp_otu != NULL) {
+                        memcpy(&OtuTestPattern_buf, &buf_otu, sizeof(buf_otu));
+                    }                    
                     utils::rtos::delay(10); // DSP_DELAY
                 }
             }
