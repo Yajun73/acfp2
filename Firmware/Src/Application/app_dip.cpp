@@ -222,7 +222,9 @@ void PIN_DIP::spin() {
             if (LPWR_INT_ACTION == data[0]) {
                 task_polling.dis_vcc_detect = false;
 #if !DEBUG_FAULT_HOLDON_POWER
-
+                #if ITLA_RST_LOWPWR
+                itla.power_down();
+                #endif
                 app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
                 psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
 

@@ -127,7 +127,8 @@ class ITLA {
     static const uint8_t CMD_AGE = 0x61;
     static const uint8_t CMD_FTFR = 0x4F; // max fine tune range
     static const uint8_t IOCap = 0x0D;
-
+    static constexpr uint32_t BAUD_RATE_LIST[5] = {9600, 19200, 38400, 57600, 115200};
+    
     void deInitialize();
     void reset();
 
@@ -141,11 +142,14 @@ class ITLA {
 #endif
     bool baud_rate(uint32_t baud);
     uint32_t baud_rate();
-
+    void power_on();
+    bool is_power_on();
+    void power_down();
 #if ITLA_MUTEX_EN
     utils::rtos::mutex mutex_;
 #endif
     bool initialized;
+    app::vio::DIO rst_n;
 
    private:
     mcu::uart::UART & _uart;
@@ -168,7 +172,8 @@ class ITLA {
     uint8_t response_[4];
 
     bool _ITLA_FW_START;
-    uint32_t _baud_rate; 
+    uint32_t _baud_rate;
+    bool fw_dld_turn_on_flag;
 };
 
 

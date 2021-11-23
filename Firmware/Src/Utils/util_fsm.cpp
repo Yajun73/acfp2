@@ -87,7 +87,10 @@ void State_Fault::enter(void) {
 
 #if !DEBUG_FAULT_HOLDON_POWER
     // app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
-    // itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla, cause reset
+    // itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
+    #if ITLA_RST_LOWPWR
+    itla.power_down();
+    #endif
 
     app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
     psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
@@ -292,8 +295,8 @@ void State_HighPowerUp::enter(void) {
     // imc_abc.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
     task_polling_slow.dis_abc_polling = true;
     imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
-    task_fsm.point(101);
-    sys_ddm.itla_thz = itla.getTHz();
+    // task_fsm.point(101);
+    // sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);
     task_fsm.point(105);
     app::msa::glb_alrm_summary();

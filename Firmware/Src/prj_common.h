@@ -59,6 +59,7 @@
 #include "GptLib.h"
 #include "util_rtos.h"
 
+#define ITLA_RST_LOWPWR 1   //1:ReSeT Itla in lowpwr  0: only DIS itla in lowpwr
 #define HAS_ODCC        1
 #define EN_CDB_CRC      0
 #define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash

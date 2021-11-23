@@ -463,10 +463,10 @@ void Canopus_DSP::dsp_bring_up() {
 
         }
         // set map begin
-        SetOtnHardwareAlarmsInterfacesConfig(0, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer A, 1:ingress, otu_dlof, SSF0 -> p0.3 PLAI3
-        SetOtnHardwareAlarmsInterfacesConfig(1, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer B, 1:ingress, otu_dlof, SSF1 -> p1.2 PLAI6
-        SetOtnHardwareAlarmsInterfacesConfig(2, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer C, 1:ingress, otu_dlof, SSF2 -> p1.3 PLAI7
-        SetOtnHardwareAlarmsInterfacesConfig(3, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer D, 1:ingress, otu_dlof, SSF3 -> p3.3 PLAI15
+        SetOtnHardwareAlarmsInterfacesConfig(0, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer A, 1:ingress, otu_dlof, SSF0
+        SetOtnHardwareAlarmsInterfacesConfig(1, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer B, 1:ingress, otu_dlof, SSF1
+        SetOtnHardwareAlarmsInterfacesConfig(2, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer C, 1:ingress, otu_dlof, SSF2
+        SetOtnHardwareAlarmsInterfacesConfig(3, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer D, 1:ingress, otu_dlof, SSF3
 
         // SetGpio(0, IPHI_GPIO_DIRECTION_OUTPUT, IPHI_GPIO_STATUS_LOW); // GPIO0 -> p1.3 
         // SetGpio(1, IPHI_GPIO_DIRECTION_OUTPUT, IPHI_GPIO_STATUS_LOW); // GPIO1 -> p3.3 

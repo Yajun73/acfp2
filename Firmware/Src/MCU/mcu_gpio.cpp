@@ -94,7 +94,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO5, PIN0, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_TEC,      // P5.0    1 = enable, 0 = disable
     {pADI_GPIO5, PIN1, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_DRV,      // P5.1    1 = enable, 0 = disable
     {pADI_GPIO5, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_ICR,      // P5.2    1 = enable, 0 = disable
-    {pADI_GPIO5, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},            // ITLA_OIF_RST_N,  // P5.3    1 = not reset,  0 = reset
+    {pADI_GPIO5, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // ITLA_OIF_RST_N,  // P5.3    1 = not reset,  0 = reset
     {pADI_GPIO5, PIN4, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL1,       // P5.4
     {pADI_GPIO5, PIN5, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL3,       // P5.5
     {pADI_GPIO5, PIN6, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // INNER_RST2,      // P5.6
@@ -257,7 +257,7 @@ void EXT_INT_Initialize() {
                 (ENUM_PLA_PLA_ELEM_N__MUX2_EVEN << BITP_PLA_PLA_ELEM_N__MUX2) |     // Even Feedback Mux. ---> A    Mux Between PLA_DINx Register or Even Feedback.
                 (ENUM_PLA_PLA_ELEM_N__MUX3_GPIO << BITP_PLA_PLA_ELEM_N__MUX3) |     // GPIO. ---> B                 Mux Between GPIO Bus Input or Odd Feedback Input.
                 (ENUM_PLA_PLA_ELEM_N__TBL_B << BITP_PLA_PLA_ELEM_N__TBL) |          //      B,                      Lookup Table Configuration
-                ENUM_PLA_PLA_ELEM_N__MUX4_BYPASS                                    // Bypass Output.               Flip Flop Output 
+                ENUM_PLA_PLA_ELEM_N__MUX4_BYPASS                                        // Bypass Output.               Flip Flop Output 
                 )                   
             );  
     PlaConfig(  7,                                                                  // element 7 config: E7=P1_3_PLA7_IN
@@ -315,6 +315,7 @@ void EXT_INT_Initialize() {
     // NVIC_SetPriority(EINT8_IRQn, 1);    //move to main-abc
 
     //GPIO INT FOR MOD_LOWPWR
+#if !ITLA_RST_LOWPWR
     mcu::gpio::Pin lowpwr_s(mcu::gpio::ID::LOW_PWR_SLAVE); //p2.0
     if (mcu::gpio::State::HIGH == lowpwr_s.state()) {
         pADI_GPIO2->POL &= (~(0b1 << 0)); // Interrupt on falling edge		
@@ -324,22 +325,7 @@ void EXT_INT_Initialize() {
     pADI_GPIO2->IENA = 0b1 << 0; // Enable External Interrupt A on P2.0(LOW_PWR_SLAVE)
     NVIC_SetPriority(GPIO_INTA_IRQn, 0);
     NVIC_EnableIRQ(GPIO_INTA_IRQn);
-    // //PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)
-    // DioCfgPin(pADI_GPIO2, PIN0, P2_0_PLA8_IN);
-
-    // PlaClkCfg(ENUM_PLA_PLA_CLK_BLOCK1_PCLK0, ENUM_PLA_PLA_CLK_BLOCK1_PCLK0);
-    // PlaConfig(  8,                                                                  // element 8 config
-    //             ((ENUM_PLA_PLA_ELEM_N__MUX0_ELEM0 << BITP_PLA_PLA_ELEM_N__MUX0) |   // element 0(no used)           Mux for Even Element Feedback
-    //             (ENUM_PLA_PLA_ELEM_N__MUX1_ELEM1 << BITP_PLA_PLA_ELEM_N__MUX1) |    // element 1(no used)           Mux for Odd Element Feedback 
-    //             (ENUM_PLA_PLA_ELEM_N__MUX2_MMR << BITP_PLA_PLA_ELEM_N__MUX2) |      // PLA_DINx Input. ---> A       Mux Between PLA_DINx Register or Even Feedback.
-    //             (ENUM_PLA_PLA_ELEM_N__MUX3_GPIO << BITP_PLA_PLA_ELEM_N__MUX3) |     // GPIO Input. ---> B           Mux Between GPIO Bus Input or Odd Feedback Input.
-    //             (ENUM_PLA_PLA_ELEM_N__TBL_FUN_AND << BITP_PLA_PLA_ELEM_N__TBL) |    // A AND B,                     Lookup Table Configuration
-    //             ENUM_PLA_PLA_ELEM_N__MUX4_BYPASS));                                 // Bypass Output.               Flip Flop Output 
-
-    // PlaIntCfg(0, 1, 8);  // Index:IRQ(0-3); en:enable(1),disable(0); src:element8
-    // // NVIC_SetPriority(PLA0_IRQn, 3); //PLA0-->IRQ0-1,PLA1-->IRQ2-3 //move to main-abc
-    // NVIC_EnableIRQ(PLA0_IRQn);
-    // pADI_PLA->PLA_DIN0 |= (1<<8);    //enable E8_INT by PLA_DINx Input High
+#endif
 
 #if HAS_IMC_PIN
     set_imc_idle();
@@ -449,8 +435,10 @@ void Ext_Int9_Handler(void) {
     mcu::gpio::Pin low_pwr_m(mcu::gpio::ID::LOW_PWR_MAIN);
     if (mcu::gpio::State::HIGH == low_pwr_m.state()) {
         sys_msa.internal_bits_write(0xb010, 1 << 4, 1 << 4);        //lpwrPinState_RO
+        #if !ITLA_RST_LOWPWR
         uint16_t i;
         for (i = 0; i < 2000; i++); //delay
+        #endif
         // dsp_canopus.reset_state();
         if (task_fsm.is_HighPowerDown()||task_fsm.is_HighPowerUp()||task_fsm.is_TxOff()) {
             pin_dip.lowpwr_int_ToHiPwrDown(); //goto highPowerDown
@@ -467,7 +455,7 @@ void Ext_Int9_Handler(void) {
 bool has_lof_alarm = false;
 void PLA0_Int_Handler(void) {
     // bool has_alarm;
-    if ((pADI_PLA->PLA_IRQ0 | BITM_PLA_PLA_IRQ0_IRQ0_SRC)== 8) { //Trigger by E8
+    if ((pADI_PLA->PLA_IRQ0 & BITM_PLA_PLA_IRQ0_IRQ0_SRC)== 8) { //Trigger by E8
         has_lof_alarm = true;
         PlaIntCfg(0, 1, 9);  // PLA0_IRQn monitor E9
     } else {    //Trigger by E9
@@ -519,6 +507,10 @@ void GPIO_INTA_Int_Handler(void) {
         pADI_GPIO2->INT |= (0b1 << 0); // Clear the interrupts  
         mcu::gpio::Pin lowpwr_s(mcu::gpio::ID::LOW_PWR_SLAVE); //p2.0    
         if (mcu::gpio::State::HIGH == lowpwr_s.state()) { //MOD_LOPWRs_Asserted
+            #if ITLA_RST_LOWPWR
+            uint16_t i;
+            for (i = 0; i < 2000; i++); //delay
+            #endif
             mcu::gpio::Pin itla_dis(mcu::gpio::ID::ITLA_DIS);
             itla_dis.state(mcu::gpio::State::LOW);
             pADI_GPIO2->POL &= (~(0b1 << 0)); // Interrupt on falling edge		
@@ -528,12 +520,7 @@ void GPIO_INTA_Int_Handler(void) {
         
     }
 }
-//PLA_E8_INT for MOD_LOWPWR, triggered when (MOD_LOWPWR_pin=high && PLA_DIN0.bit8 =HIGH)
-// void PLA0_Int_Handler(void) {  
-//     pADI_PLA->PLA_DIN0 &= ~(1<<8);      //disable E8_INT by PLA_DINx Input Low
-//     // pADI_PLA->PLA_DIN0 |= (1<<8);    //enable E8_INT by PLA_DINx Input High
-//     //TODO
-// }
+
 #endif
 }  //end of extern C
 

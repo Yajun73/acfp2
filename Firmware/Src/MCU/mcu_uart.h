@@ -50,7 +50,7 @@ namespace uart {
 
 static constexpr int UART_RETURN_OK = 0;
 static constexpr int UART_RETURN_ERROR = 1;
-static constexpr int UART_CHIP_TRY_COUNT = 3;
+static constexpr int UART_CHIP_TRY_COUNT = 9;
 
 class UART {
    public:

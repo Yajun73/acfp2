@@ -66,8 +66,9 @@ const osMutexAttr_t ITLA_MUTEX_ATTR = {
     0U                                     // size for control block
 };
 
-ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart}, mutex_{&ITLA_MUTEX_ATTR} {
+ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart}, mutex_{&ITLA_MUTEX_ATTR}, rst_n{app::vio::DIO::ID::ITLA_OIF_RST_N} {
     _baud_rate = 9600;
+    fw_dld_turn_on_flag = false;
 }
 #else
 ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart} {}
@@ -152,7 +153,9 @@ loop:
         logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA, retry_times, regaddr);
 #endif
         retry_times ++;
-        // reset();
+        if(!_ITLA_FW_START) {
+            reset();
+        }
         goto loop;
     }
 #endif 
@@ -209,12 +212,10 @@ loop:
         logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA, retry_times, regaddr);
 #endif
         retry_times ++;
-#if 0 
-        if(oc::itla::ITLA::CMD_FCF1_R == regaddr){
-            reset();    //only reset while first writing
+
+        if(!_ITLA_FW_START) {
+            reset();
         }
-#endif
-        // reset();
         goto loop;
     }
 #endif 
@@ -317,7 +318,10 @@ void ITLA::deInitialize() {
 }
 
 void ITLA::Initialize() {
-
+#if ITLA_RST_LOWPWR
+    power_on();
+    utils::rtos::delay(1000);
+#endif 
     app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
     itla_dis.state(app::vio::DIO::State::LOW);
     utils::rtos::delay(100);
@@ -355,7 +359,8 @@ void ITLA::Initialize() {
     }
 #if HAS_ODCC
     sys_msa.internal_write(0x9520, get_release() >> 16 & 0xFFFF);
-#endif    
+#endif
+    initialized = true;    
 }
 
 uint32_t ITLA::getMHz() {
@@ -413,10 +418,15 @@ void ITLA::getCaseTemperatures() {
 #if HAS_ITLA_DOWNLOAD 
 
 bool ITLA::download_start() {
-   
+#if ITLA_RST_LOWPWR
+    fw_dld_turn_on_flag = false;
+    if(!is_power_on()){
+        power_on();
+        fw_dld_turn_on_flag =true;
+    }
+#endif    
     sys_msa.DISABLE_POLLING(true); // stop poll to avoid reading itla
     sys_hrc.delay(200);
-    baud_rate(115200);  //high baud-rate
 
     write(CMD_DLConfig, 2); // abort current operation
     sys_hrc.delay(5);
@@ -427,15 +437,26 @@ bool ITLA::download_start() {
         sys_hrc.delay(200);
         if (++times > 10) {
             sys_msa.DISABLE_POLLING(false);
+            #if ITLA_RST_LOWPWR
+            if(fw_dld_turn_on_flag){
+                power_down();
+                fw_dld_turn_on_flag = false;
+            }
+            #endif
             return false;
         }
     }
+    baud_rate(115200);  //high baud-rate
     _ITLA_FW_START = true;
     return true;
 }
+
 // *str: data in little-endian , byte_len: sizeof byte
 bool ITLA::download_block(uint8_t *str, int16_t byte_len) {
     if (!_ITLA_FW_START) {
+        return false;
+    }
+    if(!is_power_on()){
         return false;
     }
     uint16_t i = 0;
@@ -486,10 +507,22 @@ bool ITLA::download_complete() {
     sys_msa.internal_write(0x9520, get_release() >> 16 & 0xFFFF);
 #endif 
     sys_msa.DISABLE_POLLING(false);
+#if ITLA_RST_LOWPWR
+    if(fw_dld_turn_on_flag){
+        power_down();
+        fw_dld_turn_on_flag = false;
+    }
+#endif
     return true;
 err:
     baud_rate(9600);
     sys_msa.DISABLE_POLLING(false);
+#if ITLA_RST_LOWPWR
+    if(fw_dld_turn_on_flag){
+        power_down();
+        fw_dld_turn_on_flag = false;
+    }
+#endif
     return false;    
 }
 #endif
@@ -515,16 +548,30 @@ uint8_t AsciiToHex(uint8_t cNum)
 
 uint32_t ITLA::get_release() {
     // power_up();
-    bool dis_polling = app::msa::MSA::DISABLE_POLLING();
-    if(!dis_polling) {  //make sure polling is dis, but if already dis, don't turn-on/off(in upgrade.start())
+    bool dis_polling_flag = false;
+    if(!app::msa::MSA::DISABLE_POLLING()) {  //make sure polling is dis, but if already dis, don't turn-on/off(in upgrade.start())
         sys_msa.DISABLE_POLLING(true);
         sys_hrc.delay(100);
-    } 
+        dis_polling_flag = true;
+    }
+#if ITLA_RST_LOWPWR
+    bool turn_on_flag = false;
+    if(!is_power_on()){
+        power_on();
+        turn_on_flag =true;
+    }
+#endif 
     sys_hrc.delay(100);
     uint16_t byteslen = read(0x6) & 0xFFFF;
     uint8_t recv[50];
     if(byteslen > 50) {
-        if(!dis_polling) {
+    #if ITLA_RST_LOWPWR
+        if(turn_on_flag){
+            power_down();
+            turn_on_flag = false;
+        }
+    #endif
+        if(dis_polling_flag) {
             sys_msa.DISABLE_POLLING(false);
         }
         return -1;
@@ -550,13 +597,18 @@ uint32_t ITLA::get_release() {
     uint32_t bcd_ret = (fw_hex[0]<<28)|(fw_hex[1]<<24)|(fw_hex[3]<<20) | (fw_hex[4] << 16)|(fw_hex[6]<<12) | (fw_hex[7] << 8);
     uint32_t hex_ret = (fw_hex[0] *10 + fw_hex[1])<<24 |(fw_hex[3] * 10 + fw_hex[4]) << 16|(fw_hex[6] *10 + fw_hex[7])<<8;
 
-    if(!dis_polling) {
+#if ITLA_RST_LOWPWR
+    if(turn_on_flag){
+        power_down();
+        turn_on_flag = false;
+    }
+#endif
+    if(dis_polling_flag) {
         sys_msa.DISABLE_POLLING(false);
     }
     // return bcd_ret;/*version format: 0x10031400, 10.3.14.00, Format:BCD*/
     return hex_ret;/*version format: 0x0A030E00, 10.3.14.00, Format:HEX*/
 }
-static const uint32_t BAUD_RATE_LIST[5] = {9600, 19200, 38400, 57600, 115200};
 
 bool ITLA::baud_rate(uint32_t baud) {
     //check baud valid
@@ -568,21 +620,29 @@ bool ITLA::baud_rate(uint32_t baud) {
         }
     }
     if (index >= 5) return false; // 0x05 Undefined
-        
-    uint16_t iocap_set = read(IOCap) & 0xffff;
-    if(ITLA_RETURN_ERROR & 0xffff == iocap_set) {
-        return false;
-    }
-    
-    if((iocap_set & 0xf) < index) return false; //max-available baud
-    if (((iocap_set >>4) & 0xf) == index) return true;  //same
 
-    //set baud
-    bool dis_polling = app::msa::MSA::DISABLE_POLLING();
-    if(!dis_polling) {  //make sure polling is dis, but if already dis, don't turn-on/off(in upgrade.start())
+    bool dis_polling_flag = false;
+    if(!app::msa::MSA::DISABLE_POLLING()) {  //make sure polling is dis, but if already dis, don't turn-on/off(in upgrade.start())
         sys_msa.DISABLE_POLLING(true);
         sys_hrc.delay(100);
+        dis_polling_flag = true;
     } 
+#if ITLA_RST_LOWPWR
+    bool turn_on_flag = false;
+    if(!is_power_on()){
+        power_on();
+        turn_on_flag =true;
+    }
+#endif        
+    uint16_t iocap_set = read(IOCap) & 0xffff;
+    if((ITLA_RETURN_ERROR & 0xffff) == iocap_set) {
+        goto err;
+    }
+    
+    if((iocap_set & 0xf) < index) goto err; //max-available baud
+    if (((iocap_set >>4) & 0xf) == index) goto success;  //same
+
+    //set baud
     iocap_set &= 0xff0f; //clear current setting
     iocap_set |= (index << 4);
     write(IOCap, iocap_set);
@@ -592,26 +652,72 @@ bool ITLA::baud_rate(uint32_t baud) {
     //check
     if((read(IOCap) & 0xffff) == iocap_set){
         _baud_rate = baud;
-        if(!dis_polling) {
-            sys_msa.DISABLE_POLLING(false);
-        }
-        return true; 
+        goto success;
     } else {
-        if(!dis_polling) {
-            sys_msa.DISABLE_POLLING(false);
-        }
-        return false; 
+        goto err;
     }
 
+err:
+#if ITLA_RST_LOWPWR
+    if(turn_on_flag){
+        power_down();
+        turn_on_flag = false;
+    }
+#endif
+    if(dis_polling_flag) {
+        sys_msa.DISABLE_POLLING(false);
+    }
+    return false;
+
+success:
+#if ITLA_RST_LOWPWR
+    if(turn_on_flag){
+        power_down();
+        turn_on_flag = false;
+    }
+#endif
+    if(dis_polling_flag) {
+        sys_msa.DISABLE_POLLING(false);
+    }
+    return true;
 }
 
 uint32_t ITLA::baud_rate() {
+#if ITLA_RST_LOWPWR
+    bool turn_on_flag = false;
+    if(!is_power_on()){
+        power_on();
+        turn_on_flag =true;
+    }
+#endif
     uint32_t iocap_set = read(IOCap);
     uint8_t idx = (iocap_set >> 4) & 0xf;
     if(idx < 5) {
         _baud_rate = BAUD_RATE_LIST[idx];
     }
+#if ITLA_RST_LOWPWR
+    if(turn_on_flag){
+        power_down();
+        turn_on_flag = false;
+    }
+#endif
     return _baud_rate;
+}
+
+void ITLA::power_on() {
+    #if ITLA_RST_LOWPWR
+    rst_n.state(app::vio::DIO::State::HIGH);// turn-on itla
+    #endif
+}
+
+bool ITLA::is_power_on() {
+    return app::vio::DIO::State::HIGH == rst_n.state();
+}
+
+void ITLA::power_down() {
+    #if ITLA_RST_LOWPWR
+    rst_n.state(app::vio::DIO::State::LOW);// turn-off itla
+    #endif
 }
 
 } // namespace itla
