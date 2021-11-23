@@ -106,6 +106,7 @@ class DDB : public utils::ActiveObject {
         TRACE_TONE = 0x0e05,
         CFG = 0x0e06,
         LOG = 0x0e07,
+        UART = 0x0e08,
         VERSION = 0x0f01,
         DIN = 0x0f02,
         DOUT = 0x0f03,
@@ -153,6 +154,7 @@ class DDB : public utils::ActiveObject {
     void spin(void);
 
     int i2c2();
+    int uart();
     int spi();
     int imc();
     int ver();

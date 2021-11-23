@@ -241,6 +241,9 @@ void DDB::cmdDecode(uint16_t val) {
         case DDB_CMD_CODE::I2C2:
             ret = i2c2();
             break;
+    case DDB_CMD_CODE::UART:
+            ret = uart();
+            break;
         case DDB_CMD_CODE::SPI:
             ret = spi();
             break;
@@ -361,6 +364,47 @@ int DDB::i2c2() {
 }
 #endif
  
+#if defined(MCU_MAIN)
+int DDB::uart() {
+    utils::debug::printf("uart.\n");
+    int subcode = _regs[2];
+    uint8_t buf[128];    
+    if (0x01 /* Tx */ == subcode) {
+        size_t len = _regs[1] - 1;
+        for (int i = 0; i < len; i++) {
+            buf[i] = (uint8_t)_regs[3 + i];
+        }
+        uart1.write(buf, len);
+        _regs[1] = 0;
+    } else if (0x02 /* Rx */ == subcode) {
+        size_t len = _regs[3];
+        bool ret = uart1.read(buf, len);
+        for (int i = 0; i < len; i++) {
+            _regs[2 + i] = buf[i];
+        }
+        _regs[1] = len;
+    } else if (0x03 /* Rx */ == subcode) { // trx
+        size_t send_len = _regs[1] - 2;
+        size_t recv_len = _regs[3];
+        for (int i = 0; i < send_len; i++) {
+            buf[i] = (uint8_t)_regs[4 + i];
+        }
+        uart1.write(buf, send_len);
+        bool ret = uart1.read(buf, recv_len);
+        for (int i = 0; i < recv_len; i++) {
+            _regs[2 + i] = buf[i];
+        }
+        _regs[1] = recv_len;
+    }
+    return 0;
+}
+#elif defined(MCU_ABC) 
+int DDB::uart() {
+    _regs[1] = 0;
+    return 0;
+}
+#endif
+
 #if defined(MCU_MAIN)
 int DDB::spi() {
     utils::debug::printf("SPI.\n");
