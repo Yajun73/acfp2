@@ -4568,8 +4568,12 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;
-    case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
-        ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
+    case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:     
+        if(0x926f == addr) {
+            ret = sys_msa.vendorNvrPasswordVerified ? _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR] : 0xffff;
+        } else {
+            ret = _ext_vendor_private[addr - EXT_VENDOR_PRIVATE_BASEADDR];
+        }
         break;
 #if HAS_ODCC        
     case REG_TYPE::ODCC_PRIVATE /* value */:

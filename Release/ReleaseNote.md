@@ -1,8 +1,20 @@
 
 # Release Note for ACFP2 Module Firmware
 
+### 2021-11-25
+    Release 01010109(v0.1.1.1.9), customer version (1.1.1)
+    1.fixed itla/uart timeout fault bug, add uart debug DDB
+    2.fixed bugs in odcc regs
+    3.added 0x9024(PulseShaping)
+    4.redefined 0x926f(module type), 0: CFP2, 1:aCFP2 with CDM, 2: aCFP2 with aCDM, read only, needed vendor password verified.
+    5.added item "cdm_type" in config tab("Common" Sheet)(0: aCDM; 1:CDM)
+    6.  redefined PIN-25 and PIN_20 source: 
+        by default, PIN-25(RX_LOS) will be asserted High if RX_LOS or LOF asserted, deasserted if both RX_LOS and LOF deasserted. 
+        if 0xB00A(PRG_ALRM1 Source Select) == 11(LOF), PIN_20(PRG_ALRM1) will be equal to LOF state, RX_LOS(PIN-25) will be equal to RX_LOS state
+
+
 ### 2021-11-19
-    Release 01010107(v0.1.1.1.8)
+    Release 01010108(v0.1.1.1.8)
     1.fixed bug in itla upgrade, fixed bugs in regs(0x9012-0x901A) in BringUp_DSP(LowPwr),fixed hardware reset while goto_Fault
     2.optimized MOD_LOWPWR transient current
     3.optimized RX-LOS timing

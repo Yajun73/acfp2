@@ -423,7 +423,7 @@
       linker_additional_files="" />
     <configuration Connection="USB 59768857" Name="Main Debug" speed="2000" />
     <configuration
-      Connection="USB 59768857"
+      Connection="USB 71000839"
       Name="ABC Release"
       build_output_file_name="$(OutDir)/$(ProjectName)-s$(EXE)"
       speed="2000" />
