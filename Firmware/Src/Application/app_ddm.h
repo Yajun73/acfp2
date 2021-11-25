@@ -301,6 +301,11 @@ class DDM {
     /*global params*/
     uint8_t hw_version = 0;
     uint8_t avs_step = 5; // 5mv, avs_ratio in other_params
+    uint8_t has_rx_los = 0;
+    uint8_t has_rx_los_last = 0;
+    uint8_t has_rx_lof = 0;
+    uint8_t has_rx_lof_los = 0;
+    uint8_t has_rx_lof_los_last = 0;
     uint8_t los_thres;
     bool rxLosEn;
     float itla_thz;               

@@ -296,25 +296,43 @@ void ADC_Sequencer::adc_mode_switch(uint8_t mode) {
 }
 
 #if defined(MCU_MAIN)
-uint8_t has_rx_los = 0;
+// uint8_t has_rx_los = 0;
 uint16_t rxLosAssertAdc, rxLosDeassertAdc;
 uint16_t rxLosAin;
 int rxLos_id;
 float rxLosSop;
 
 void ADC_Sequencer::handle_rx_los() {
-    app::vio::DIO rx_los_pin(app::vio::DIO::ID::RX_LOS);
-    if (has_rx_los) {
-        rx_los_pin.state(app::vio::DIO::State::HIGH);
-        sys_msa.internal_bits_write(0xb01d, 1 << 5, 1 << 5);
-        sys_msa.internal_bits_write(0xb1a0, 1 << 4, 1 << 4); // LANE RX_LOS
-        sys_msa.internal_bits_write(0xb1d0, 1 << 4, 1 << 4); // LANE RX_LOS latch, 0 -> 1
+    //get has_rx_lof_los
+    if (app::msa::MSA::internal_read_sub(0xB00A, app::msa::MSA::REG_TYPE::MODULE_VR1) == app::msa::MSA::PRGALRM_RX_LOF) {
+        sys_ddm.has_rx_lof_los = sys_ddm.has_rx_los;
     } else {
-        rx_los_pin.state(app::vio::DIO::State::LOW);
-        sys_msa.internal_bits_write(0xb01d, 1 << 5, 0);
-        sys_msa.internal_bits_write(0xb1a0, 1 << 4, 0); // LANE RX_LOS
+        sys_ddm.has_rx_lof_los = (sys_ddm.has_rx_los || sys_ddm.has_rx_lof)? 1: 0;
     }
-    sys_msa.internal_bits_write(0xb023, 1 << 5, 1 << 5); // Assert RX_LOS latch if 0->1 or 1->0
+    //refresh pin.state
+    if (sys_ddm.has_rx_lof_los_last != sys_ddm.has_rx_lof_los) {
+        app::vio::DIO rx_los_pin(app::vio::DIO::ID::RX_LOS);
+        if(sys_ddm.has_rx_lof_los) {
+            rx_los_pin.state(app::vio::DIO::State::HIGH);
+        } else {
+            rx_los_pin.state(app::vio::DIO::State::LOW);
+        }
+    }
+    sys_ddm.has_rx_lof_los_last = sys_ddm.has_rx_lof_los;
+
+    //refresh rx_los register
+    if(sys_ddm.has_rx_los_last != sys_ddm.has_rx_los) {
+        if (sys_ddm.has_rx_los) {
+            sys_msa.internal_bits_write(0xb01d, 1 << 5, 1 << 5);
+            sys_msa.internal_bits_write(0xb1a0, 1 << 4, 1 << 4); // LANE RX_LOS
+            sys_msa.internal_bits_write(0xb1d0, 1 << 4, 1 << 4); // LANE RX_LOS latch, 0 -> 1
+        } else {
+            sys_msa.internal_bits_write(0xb01d, 1 << 5, 0);
+            sys_msa.internal_bits_write(0xb1a0, 1 << 4, 0); // LANE RX_LOS
+        }
+        sys_msa.internal_bits_write(0xb023, 1 << 5, 1 << 5); // Assert RX_LOS latch if 0->1 or 1->0
+    }
+    sys_ddm.has_rx_los_last = sys_ddm.has_rx_los;
 }
 
 void ADC_Sequencer::siop_rxLosCheck(){
@@ -338,19 +356,19 @@ void ADC_Sequencer::siop_rxLosCheck(){
         // value  = (adcResStart[ADC_CHANNEL[rxLos_id]] >> 4) & FULLSCALE;
         float value = mcu_adc.dval(rxLos_id)*sys_ddm.ddm_common_inram.rxK + sys_ddm.ddm_common_inram.rxB;
         if (sys_ddm.ddm_other_inram.rxLosSrc == 0) {
-            if (has_rx_los && value > sys_ddm.ddm_other_inram.rxLosDeassert) {
+            if (sys_ddm.has_rx_los && value > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;
                 if (rxLosDeassertAdc_times >= 3) {
-                    has_rx_los = 0;
+                    sys_ddm.has_rx_los = 0;
                     sys_msa.rxLosStaus = false;
-                    handle_rx_los();
+                    // handle_rx_los();
                 }
-            } else if (!has_rx_los && value < sys_ddm.ddm_other_inram.rxLosAssert) {
+            } else if (!sys_ddm.has_rx_los && value < sys_ddm.ddm_other_inram.rxLosAssert) {
                 rxLosAssertAdc_times++;
                 if (rxLosAssertAdc_times >= 3) {
-                    has_rx_los = 1;
+                    sys_ddm.has_rx_los = 1;
                     sys_msa.rxLosStaus = true;
-                    handle_rx_los();
+                    // handle_rx_los();
                 }
             } else {
                 rxLosAssertAdc_times = 0;
@@ -360,25 +378,26 @@ void ADC_Sequencer::siop_rxLosCheck(){
             // siopValue = sys_ddm.siopCal();
             // rxLosSop = sys_ddm.siopCal();
             rxLosSop = sys_ddm.siopCalTotal();
-            if (has_rx_los && rxLosSop > sys_ddm.ddm_other_inram.rxLosDeassert) {
+            if (sys_ddm.has_rx_los && rxLosSop > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;
                 if (rxLosDeassertAdc_times >= 3) {
-                    has_rx_los = 0;
+                    sys_ddm.has_rx_los = 0;
                     sys_msa.rxLosStaus = false;
-                    handle_rx_los();
+                    // handle_rx_los();
                 }
-            } else if (!has_rx_los && rxLosSop < sys_ddm.ddm_other_inram.rxLosAssert) {
+            } else if (!sys_ddm.has_rx_los && rxLosSop < sys_ddm.ddm_other_inram.rxLosAssert) {
                 rxLosAssertAdc_times++;
                 if (rxLosAssertAdc_times >= 3) {
-                    has_rx_los = 1;
+                    sys_ddm.has_rx_los = 1;
                     sys_msa.rxLosStaus = true;
-                    handle_rx_los();
+                    // handle_rx_los();
                 }
             } else {
                 rxLosAssertAdc_times = 0;
                 rxLosDeassertAdc_times = 0;
             }
         }
+        handle_rx_los();
     }
 }
 

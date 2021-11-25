@@ -473,6 +473,8 @@ void PLA0_Int_Handler(void) {
         // app::vio::DIO pin(app::vio::DIO::ID::PRG_ALRM1);
         // pin.state(has_lof_alarm ? app::vio::DIO::State::HIGH : app::vio::DIO::State::LOW); // _mutex.acquire in IRQ is forbidden
         pin_dip.notify_set_alm_pin(has_lof_alarm); 
+    } else {
+        sys_ddm.has_rx_lof = has_lof_alarm? 1: 0;
     }
 }
 
