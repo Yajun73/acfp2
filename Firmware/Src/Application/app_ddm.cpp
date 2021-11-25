@@ -773,6 +773,29 @@ void DDM::GetOtnOhpAlarms(){
                         sys_msa.internal_write_bit(0x9704 + framer_idx*20 + map_idx*5, 2, rsp->dmsim ? 1 : 0);
                         sys_msa.internal_write_bit(0x9704 + framer_idx*20 + map_idx*5, 1, rsp->dplm ? 1 : 0);
                         sys_msa.internal_write_bit(0x9704 + framer_idx*20 + map_idx*5, 0, rsp->dcsf ? 1 : 0);
+                        #if HAS_ODCC
+                        if(map_idx == 0) /*HOST*/{
+                            uint16_t start_addr = 0x9469 + framer_idx * 5; // 0x9469-0x9481:HOST, 0x9482-0x949A:LINE
+                            sys_msa.internal_write(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
+                            sys_msa.internal_write(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
+                            sys_msa.internal_write(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
+                            sys_msa.internal_write(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
+                            sys_msa.internal_write_bitx(start_addr + 4, 15, 8, rsp->dlck_bus);
+                            sys_msa.internal_write_bit(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
+                            sys_msa.internal_write_bit(start_addr + 4, 1, rsp->dplm ? 1 : 0);
+                            sys_msa.internal_write_bit(start_addr + 4, 0, rsp->dcsf ? 1 : 0);        
+                        } else if (map_idx == 3) /*Line*/{
+                            uint16_t start_addr = 0x9482 + framer_idx * 5; // 0x9469-0x9481:HOST, 0x9482-0x949A:LINE
+                            sys_msa.internal_write(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
+                            sys_msa.internal_write(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
+                            sys_msa.internal_write(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
+                            sys_msa.internal_write(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
+                            sys_msa.internal_write_bitx(start_addr + 4, 15, 8, rsp->dlck_bus);
+                            sys_msa.internal_write_bit(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
+                            sys_msa.internal_write_bit(start_addr + 4, 1, rsp->dplm ? 1 : 0);
+                            sys_msa.internal_write_bit(start_addr + 4, 0, rsp->dcsf ? 1 : 0);                        
+                        }
+                        #endif
                     
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
@@ -804,6 +827,13 @@ void DDM::GetOtnAlarms(){
                         sys_msa.internal_write_bit(0x9757 + framer_idx*6 + direct_idx*3, 2, rsp->otu_dlol ? 1 : 0);
                         sys_msa.internal_write_bit(0x9757 + framer_idx*6 + direct_idx*3, 1, rsp->otu_dlof ? 1 : 0);
                         sys_msa.internal_write_bit(0x9757 + framer_idx*6 + direct_idx*3, 0, rsp->otu_dlom ? 1 : 0);
+                        #if HAS_ODCC  & 0
+                        if(framer_idx == 4) {//X00GE
+                            sys_msa.internal_write_bit(0x9467 + direct_idx, 2, rsp->otu_dlol ? 1 : 0);
+                            sys_msa.internal_write_bit(0x9467 + direct_idx, 1, rsp->otu_dlof ? 1 : 0);
+                            sys_msa.internal_write_bit(0x9467 + direct_idx, 0, rsp->otu_dlom ? 1 : 0);
+                        }
+                        #endif
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
                 }
@@ -860,13 +890,23 @@ void DDM::GetEthernetAlarms(){
                         sys_msa.internal_write_bit(0x9771 + framer_idx*10 + direct_idx*5, 11, rsp->pcs_rf_detected ? 1: 0);
                         sys_msa.internal_write_bit(0x9771 + framer_idx*10 + direct_idx*5, 10, rsp->pcs_hi_ber ? 1: 0);
                         sys_msa.internal_write_bit(0x9771 + framer_idx*10 + direct_idx*5, 9, rsp->pcs_hi_ser ? 1: 0);
-                        // sys_msa.internal_write_bit(0x9771 + framer_idx*5 + direct_idx*20, 8, rsp->pcs_align_status_n ? 1: 0);
                         sys_msa.internal_write_bits(0x9771 + framer_idx*10 + direct_idx*5, 0xff << 0, rsp->pcs257_am_lock_n << 0);
                         
                         sys_msa.internal_write(0x9772 + framer_idx*10 + direct_idx*5, (uint16_t)(rsp->pcs66_block_lock_n >> 16 & 0xffff));
                         sys_msa.internal_write(0x9773 + framer_idx*10 + direct_idx*5, (uint16_t)(rsp->pcs66_block_lock_n >> 0 & 0xffff));
                         sys_msa.internal_write(0x9774 + framer_idx*10 + direct_idx*5, (uint16_t)(rsp->pcs66_am_lock_n >> 16 & 0xffff));
                         sys_msa.internal_write(0x9775 + framer_idx*10 + direct_idx*5, (uint16_t)(rsp->pcs66_am_lock_n >> 0 & 0xffff));
+                    #if HAS_ODCC  & 1
+                        uint16_t start_addr = 0x949B + direct_idx * 5 * 6 + framer_idx * 6; // 0x949B:ingress, 0x94b9:egress
+                        sys_msa.internal_write_bit(start_addr + 0, 4, rsp->pcs_align_status_n ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 0, 3, rsp->pcs_lf_detected ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 0, 2, rsp->pcs_rf_detected ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 0, 1, rsp->pcs_hi_ber ? 1 : 0);
+                        sys_msa.internal_write_bit(start_addr + 0, 0, rsp->pcs_hi_ser ? 1 : 0);
+                        sys_msa.internal_write(start_addr + 1, rsp->pcs257_am_lock_n);
+                        sys_msa.internal_write_uint32(start_addr + 2, rsp->pcs66_block_lock_n, pdBIG_ENDIAN);
+                        sys_msa.internal_write_uint32(start_addr + 4, rsp->pcs66_am_lock_n, pdBIG_ENDIAN);
+                    #endif
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
                 }
@@ -1975,6 +2015,7 @@ void DDM::initializeAll() {
     load_cfg_nvr_to_mcu_rom();
     initializeCommon();
     initializeOther(true, true);
+
 }
 
 
@@ -2235,6 +2276,11 @@ bool DDM::cfg_val_arr_is_valid(uint8_t* val_ptr, T min, T max,  uint8_t data_typ
     return true;
 }
 void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
+    if(ddm_common_inram.cdm_type == 1) { // CDM
+        app::msa::MSA::internal_write(app::msa::MODULE_MAGIC_WORD_ADDR, app::msa::MODULE_MAGIC_WORD_wCDM);
+    } else { // 0xffff or 0, aCDM
+        app::msa::MSA::internal_write(app::msa::MODULE_MAGIC_WORD_ADDR, app::msa::MODULE_MAGIC_WORD_wACDM);
+    }
     if (overwrite_900b) {    
         app::msa::init_900B();
     }
@@ -2251,6 +2297,7 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
         app::msa::init_9017_901A(); //init 0x9017-0x901A, CD_RANGE
         sys_msa.internal_write(0x9012, (sys_ddm.ddm_other_inram.host_ingress_lane_polarity <<8) |sys_ddm.ddm_other_inram.host_engress_lane_polarity);
         app::msa::init_960B_960F();
+        app::msa::init_9024();
     }
 }
 

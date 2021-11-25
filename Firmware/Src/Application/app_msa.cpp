@@ -153,7 +153,7 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0x0000,
         0x0000,
         0x0000, // 9023
-        0xFFFF,
+        0x0000, // 9024
         0xFFFF,
         0xFFFF,
         0xFFFF,
@@ -467,6 +467,7 @@ REG_CALLBACK reg_cb[] = {
     {0x901A, cb_901A},
     {0x901B, cb_901B},
     {0x901C, cb_901C},
+    {0x9024, cb_9024},
     {0x904F, cb_904F},
 
     // {0x9074, cb_9074},
@@ -761,6 +762,18 @@ void init_9017_901A_via_dsp() { //unit: ps/nm, re-init regs 9017_901A via dsp-ap
             MSA::internal_write_uint32(0x9017, sys_ddm.min_cd, pdBIG_ENDIAN); // 0x9017, 0x9018
             MSA::internal_write_uint32(0x9019, sys_ddm.max_cd, pdBIG_ENDIAN); // 0x9019, 0x901a
         }
+    }
+}
+// loadRegisterFromConfig()
+void init_9024() {
+    if(1 == sys_ddm.ddm_other_inram.ltx_osr /*HighSr*/&&
+        (   ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == sys_ddm.ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS == sys_ddm.ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == sys_ddm.ddm_common_inram.dsp_mode) ) { //Only support at 200G QPSK/200G 16QAMps/400G_16QAM_SDFEC
+        uint16_t val = sys_ddm.ddm_other_inram.roll_off_factor << 8 | sys_ddm.ddm_other_inram.pulse_shaping_filter;
+        MSA::internal_write(0x9024, val);
+    } else /*LowSr*/{
+        MSA::internal_write(0x9024, 0);
     }
 }
 // loadRegisterFromConfig()
@@ -1481,6 +1494,7 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
                                                                 emphasis[4],
                                                                 emphasis[5],
                                                                 emphasis[6]);
+                    // utils::rtos::delay(DSP_DELAY_MS);
                 }
             // } else if((val>>1) & 0x1) /*bit 1*/{   //read from dsp
             } else if(val == 2) /*2*/{   //read from dsp
@@ -1502,6 +1516,7 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
                 for (int lane = 0; lane < 4; lane++) {
                     
                     dsp_canopus.SetLineEgressLowSrFilterCoefficients( lane, coefs);
+                    // utils::rtos::delay(DSP_DELAY_MS);
                 }
             // } else if((val>>1) & 0x1) /*bit 1*/{   //read from dsp
             } else if(val == 2) /*2*/{   //read from dsp
@@ -1518,6 +1533,37 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
 
     }
     MSA::internal_write(0x901C, 0);
+    return true;
+}
+
+bool cb_9024(uint16_t val, uint16_t oldVal) {
+    if  (   !ec::dsp::dsp_is_ready() ||
+            !(  1 == sys_ddm.ddm_other_inram.ltx_osr && /*HighSr*/
+                (   ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == sys_ddm.ddm_common_inram.dsp_mode
+                ||  ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS == sys_ddm.ddm_common_inram.dsp_mode
+                ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == sys_ddm.ddm_common_inram.dsp_mode)) //Only support at 200G QPSK/200G 16QAMps/400G_16QAM_SDFEC
+        ) {
+        app::msa::MSA::write_command_error(0x9024, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9024, oldVal);
+        return false;
+    }
+
+    uint8_t pulse_shaping_filter = val &0xff;
+    uint8_t roll_off_factor = (val>>8) &0xff;
+    if(pulse_shaping_filter > 2 || roll_off_factor > 5 || roll_off_factor < 1) {
+        app::msa::MSA::write_command_error(0x9024, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9024, oldVal);
+        return false;
+    }
+
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        for (uint8_t lane = 0; lane < 4; lane++) {
+            dsp_canopus.SetLineEgressHighSrPulseShaping(lane, roll_off_factor, pulse_shaping_filter);
+            // utils::rtos::delay(DSP_DELAY_MS);
+        }
+    } else /*DENEB DSP*/{ 
+
+    }        
     return true;
 }
 
@@ -2941,7 +2987,7 @@ void MSA::regs_init() {
     // internal_write(0x9521, SCB->CPUID & 0xffff);
     internal_write(0x9521, pADI_MISC->CHIPID & 0xffff);
     internal_write(0x9523, 0x20);   //ICT&ICR  version identification 
-    internal_write(0x9466, 0x20);   //Line side PRE-FEC limit for the running line mode
+    internal_write(0x9466, sys_odcc._line_BER_alarm_threshold_limit);   //Line side PRE-FEC limit for the running line mode
 #endif
     // internal_write(0xb050, 1 << 15); // Module Ready for MDIO Write  // move it at the end
     internal_write_bit(0x9008, app::msa::Bit_9008_RSVD0, 1);
@@ -3007,8 +3053,6 @@ void MSA::regs_init() {
     //0x901d-0x9023   default 0
     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
     MSA::internal_write(0xD800, sys_msa.vendorNvrPasswordVerified << 0);
-
-    internal_write(MODULE_MAGIC_WORD_ADDR, MODULE_MAGIC_WORD);
 
     internal_word_write_sub(0x9601, 0x7, REG_TYPE::VENDOR_0x9600);
     internal_word_write_sub(0x9602, 0x1, REG_TYPE::VENDOR_0x9600);

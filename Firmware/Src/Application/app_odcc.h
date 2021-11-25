@@ -34,8 +34,8 @@ void init_9462();
 #define ODCC_ACTION_SET 1
 #define ODCC_ACTION_GET 2
 
-#define THRESHOLD_BASE(x) ((x)&0x3ff)
-#define THRESHOLD_EXP(x) ((x) >> 10 & 0x1f)
+#define THRESHOLD_BASE(x) ((x)&0x3ff)         
+#define THRESHOLD_EXP(x) (((x) >> 10 & 0x1f) + 1)   //floatval = odcc_mantissa*0.1*e(odcc_exponent) = odcc_mantissa * e(odcc_exponent -1) 
 #define THRESHOLD_SIGN(x) ((x) >> 15 & 0x1)
 
 uint16_t getRegMask(uint16_t addr);
@@ -107,7 +107,7 @@ class ODCC {
 
     inline void set_host_BER_alarm_threshold(uint16_t threshold) { _host_BER_alarm_threshold = threshold; }
     inline uint16_t get_host_BER_alarm_threshold() { return _host_BER_alarm_threshold; }
-    inline void set_line_BER_alarm_threshold(uint16_t threshold) { _line_BER_alarm_threshold = threshold; }
+    inline void set_line_BER_alarm_threshold(uint16_t threshold) { _line_BER_alarm_threshold = threshold < _line_BER_alarm_threshold_limit? threshold: _line_BER_alarm_threshold_limit; }
     inline uint16_t get_line_BER_alarm_threshold() { return _line_BER_alarm_threshold; }
 
     void GetEthernetCounters();
@@ -131,15 +131,11 @@ class ODCC {
     ec::dsp::canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t PcsTestPattern_buf[5][2];//5framer,2direction(0, ingress, 1: egress)
     ec::dsp::canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t OtuTestPattern_buf;  //framer X00GE,
 
-
-    // int16_t BER_alarm_threshold[2];
-   
-    // int16_t host_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2; // default threshold is 2e-2, 1.5e-2 = 15e-3 = 0x1 << 15 | 3 << 10 | 15
-    // int16_t line_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2;
+    uint16_t _line_BER_alarm_threshold_limit = 0x1 << 15 | 1 << 10 | 10;    //1e-1
 private:
 
-    uint16_t _host_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2; // default threshold is 2e-2, 1.5e-2 = 15e-3 = 0x1 << 15 | 3 << 10 | 15
-    uint16_t _line_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 2;
+    uint16_t _host_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 20; // default threshold is 2e-2 = 20*0.1*e-2
+    uint16_t _line_BER_alarm_threshold = 0x1 << 15 | 2 << 10 | 20;  //floatval = odcc_mantissa*0.1*e(odcc_exponent) = odcc_mantissa * e(odcc_exponent -1)
 
     uint8_t _ber_alarm_source = 0;
 

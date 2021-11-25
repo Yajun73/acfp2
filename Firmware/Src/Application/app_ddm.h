@@ -125,6 +125,7 @@ typedef struct __attribute__((__packed__)) {
     //EQ compensation
     int16_t num_of_EQ_freq;
     DDM_EQ_BALANCE eq_balance[30];
+    uint16_t cdm_type;
 }DDM_COMMON_V1;
 
 
@@ -298,6 +299,7 @@ class DDM {
     int32_t max_cd;
     
     /*global params*/
+    uint8_t hw_version = 0;
     uint8_t avs_step = 5; // 5mv, avs_ratio in other_params
     uint8_t los_thres;
     bool rxLosEn;

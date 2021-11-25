@@ -460,7 +460,12 @@ void Canopus_DSP::dsp_bring_up() {
             }
             SetOtnGmpHardwareAlarmsInterfacesConfig(channel, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0);
             SetFlexOHardwareAlarmsInterfacesConfig(channel, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0);
-
+            for(uint8_t direction = 0; direction <2; direction ++) {
+                SetEthernetHardwareAlarmsInterfacesConfig(channel,app::ddm::C_Idx2Dir[direction],CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0, 0, 0, 0);
+                utils::rtos::delay(DSP_DELAY_MS);
+                SetFlexEHardwareAlarmsInterfacesConfig(channel,app::ddm::C_Idx2Dir[direction],CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 0, 0, 0);
+                utils::rtos::delay(DSP_DELAY_MS);
+            }
         }
         // set map begin
         SetOtnHardwareAlarmsInterfacesConfig(0, CANOPUS_IPHI_DIRECTION_DIRECTION__INGRESS, CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSF, 0, 0, 1, 0); // 0:framer A, 1:ingress, otu_dlof, SSF0
@@ -1293,6 +1298,33 @@ bool Canopus_DSP::SetOtnGmpHardwareAlarmsInterfacesConfig(uint8_t channel, uint8
     return true;                                                                                                                      
 }
 
+bool Canopus_DSP::SetEthernetHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t pcs_align_status_n, 
+                                                uint8_t pcs_lf_detected, uint8_t pcs_rf_detected, uint8_t pcs_hi_ber, uint8_t pcs_hi_ser,
+                                                uint8_t pcs257_am_lock_n, uint8_t pcs66_block_lock_n, uint8_t pcs66_am_lock_n) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetEthernetHardwareAlarmsInterfacesConfig_arg_t *arg = (canopus::IPHI_SetEthernetHardwareAlarmsInterfacesConfig_arg_t *)&arg_;
+    arg->header.Length = 0x14;
+    arg->header.Command = 0x14B;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->hardware_pin_select = hardware_pin_select;
+    arg->pcs_align_status_n = pcs_align_status_n;
+    arg->pcs_lf_detected = pcs_lf_detected;
+    arg->pcs_rf_detected = pcs_rf_detected;
+    arg->pcs_hi_ber = pcs_hi_ber;
+    arg->pcs_hi_ser = pcs_hi_ser;
+    arg->pcs257_am_lock_n = pcs257_am_lock_n;
+    arg->pcs66_block_lock_n = pcs66_block_lock_n;
+    arg->pcs66_am_lock_n = pcs66_am_lock_n;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;                                                                                                                      
+}
+
 bool Canopus_DSP::SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardware_pin_select, 
             uint8_t flexo_dlol, uint8_t flexo_dlom, uint8_t flexo_dloflom, uint8_t flexo_drdi, uint8_t flexo_dgidm, uint8_t flexo_dpmm) {
     res_acquire(WAIT);
@@ -1311,6 +1343,29 @@ bool Canopus_DSP::SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_
     arg->flexo_drdi = flexo_drdi;
     arg->flexo_dgidm = flexo_dgidm;
     arg->flexo_dpmm = flexo_dpmm;
+    api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return true;                                                                                                                      
+}
+
+bool Canopus_DSP::SetFlexEHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t flexe_drdi, 
+                                            uint8_t flexe_dgidm, uint8_t flexe_dpmm, uint8_t flexe_dlof, uint8_t flexe_dlom) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetFlexEHardwareAlarmsInterfacesConfig_arg_t *arg = (canopus::IPHI_SetFlexEHardwareAlarmsInterfacesConfig_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x14F;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->hardware_pin_select = hardware_pin_select;
+    arg->flexe_drdi = flexe_drdi;
+    arg->flexe_dgidm = flexe_dgidm;
+    arg->flexe_dpmm = flexe_dpmm;
+    arg->flexe_dlof = flexe_dlof;
+    arg->flexe_dlom = flexe_dlom;
     api(arg->header.Length, (uint8_t *)arg);
     res_release();
     return true;                                                                                                                      

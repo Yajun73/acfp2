@@ -284,6 +284,10 @@ int CDB::eth_stat() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return -1;
     }
+    //clear data buff
+    uint8_t buff_start_offset = 2;
+    memset(&_regs[buff_start_offset], 0, 2*(CDB_SIZE - buff_start_offset));
+
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetEthernetCounters_rsp_t *rsp;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){  // A B C D X00GE
@@ -328,6 +332,9 @@ int CDB::pcs_bip() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return -1;
     }
+    //clear data buff
+    uint8_t buff_start_offset = 2;
+    memset(&_regs[buff_start_offset], 0, 2*(CDB_SIZE - buff_start_offset));
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetPcsErrorStatistics_rsp_t *rsp;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
@@ -356,6 +363,9 @@ int CDB::host_fec() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return -1;
     }
+    //clear data buff
+    uint8_t buff_start_offset = 2;
+    memset(&_regs[buff_start_offset], 0, 2*(CDB_SIZE - buff_start_offset));
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetErrorCorrectionStatistics_rsp_t *rsp;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
@@ -389,6 +399,9 @@ int CDB::oh_cnt() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return -1;
     }
+    //clear data buff
+    uint8_t buff_start_offset = 2;
+    memset(&_regs[buff_start_offset], 0, 2*(CDB_SIZE - buff_start_offset));
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetOtnOhpPmCounters_rsp_t *rsp;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){ //A/B/C/D/X00GE
@@ -417,6 +430,9 @@ int CDB::lldp() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return -1;
     }
+    //clear data buff
+    uint8_t buff_start_offset = 2;
+    memset(&_regs[buff_start_offset], 0, 2*(CDB_SIZE - buff_start_offset));
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         uint8_t framer_idx = _regs[2]/2;
         uint8_t direct_idx = _regs[2]%2;
@@ -444,6 +460,9 @@ int CDB::prbs() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return -1;
     }
+    //clear data buff
+    uint8_t buff_start_offset = 2;
+    memset(&_regs[buff_start_offset], 0, 2*(CDB_SIZE - buff_start_offset));
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         //Get PCS Test Pattern BER per Channel GetPcsTestPatternCheckerStatistics
         canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *rsp_pcs; 

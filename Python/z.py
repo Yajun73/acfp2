@@ -32,17 +32,17 @@ from chameleon.odcc import ODCC
 import configparser
 
 cf = configparser.ConfigParser()
-if os.path.exists("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-    cf.read("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+if os.path.exists("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+    cf.read("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
     SER_PORT = cf.get("device", "port")
-elif os.path.exists("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-    cf.read("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+elif os.path.exists("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+    cf.read("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
     SER_PORT = cf.get("device", "port")
 elif os.path.exists("../Webview/python/settings.ini"):
     cf.read("../Webview/python/settings.ini")
     SER_PORT = cf.get("device", "port")
 else:
-    SER_PORT = 'COM25'
+    SER_PORT = 'COM3'
 
 b = Broker()
 b.port = SER_PORT

@@ -81,15 +81,18 @@ class Package:
             bin_master_tmp.extend(bin)
             flash0_data = bin_master_tmp
             length = len(flash0_data)
-            # # padding till MAX_MAIN_CODE_SIZE(0x78000)
-            # while length < self.MAX_MAIN_CODE_SIZE:
-            #     flash0_data.append(0xff)
-            #     length = length + 1
-            # print('mainfile code length after append :',hex(len(flash0_data)))
-            # padding till MAX_MAIN_KEY1_ADDR(0x7FFC0)
-            while length < self.MAX_MAIN_KEY1_ADDR:
+
+            # padding till ACTIVE_VALID_FLAG_ADDR, then set valid flag
+            while length < Flash.ACTIVE_VALID_FLAG_ADDR:
                 flash0_data.append(0xFF)
                 length = length + 1
+            flash0_data.extend(struct.pack('<q', Flash.STA_VALID_VALUE))
+            length = len(flash0_data)
+            # padding till Flash.K1B0_ADDR(0x7FFC0)
+            while length < Flash.K1B0_ADDR:
+                flash0_data.append(0xFF)
+                length = length + 1
+
             MAIN_K1B0 = b'\x04' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B0 = 0x00000004
             flash0_data.extend(MAIN_K1B0) 
             MAIN_K2B0 = b'\x00'*4 + b'\x00'*4 #MAIN_K2B0 = 0x00000000
@@ -106,8 +109,8 @@ class Package:
             length = len(flash0_data)
             # print('mainfile block length after append 0xff = ',hex(length))
             # BLOCK_B, COPY A_bin except KEY1/2
-            # till MAX_MAIN_KEY1_ADDR
-            flash0_data.extend(flash0_data[0:self.MAX_MAIN_KEY1_ADDR])
+            # till Flash.K1B0_ADDR
+            flash0_data.extend(flash0_data[0:Flash.K1B0_ADDR])
             # print('copy mainfile block A to block B the length before key after append = ',hex(len(flash0_data)))
             # modify key
             MAIN_K1B1 = b'\x03' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B1 = 0x00000003
@@ -166,10 +169,14 @@ class Package:
             bin_slave_tmp.extend(bin)
             flash0_data = bin_slave_tmp
             length = len(flash0_data)
-            # no need tail in double-img.bin
-            # padding 0xff till KEY1/2
-            # padding till MAX_MAIN_KEY1_ADDR(0x7FFC0)
-            while length < self.MAX_MAIN_KEY1_ADDR:
+            # padding till ACTIVE_VALID_FLAG_ADDR, then set valid flag
+            while length < Flash.ACTIVE_VALID_FLAG_ADDR:
+                flash0_data.append(0xFF)
+                length = length + 1
+            flash0_data.extend(struct.pack('<q', Flash.STA_VALID_VALUE))
+            length = len(flash0_data)
+            # padding till Flash.K1B0_ADDR(0x7FFC0)
+            while length < Flash.K1B0_ADDR:
                 flash0_data.append(0xFF)
                 length = length + 1
             # modify key1/key2/timeout
@@ -188,7 +195,7 @@ class Package:
                 length = length + 1 
             # print('ABC file block length after padding 0xff =',hex(len(flash0_data)))
             # BLOCK_B, COPY A_bin except KEY1/2
-            flash0_data.extend(flash0_data[0:self.MAX_MAIN_KEY1_ADDR])
+            flash0_data.extend(flash0_data[0:Flash.K1B0_ADDR])
             # print('copy ABC file block A to block B the length before key after append=',hex(len(flash0_data)))
             # add key1/2
             ABC_K1B1 = b'\x03' + b'\x00'*3 + b'\x00'*4 #ABC_K1B1 = 0x00000003

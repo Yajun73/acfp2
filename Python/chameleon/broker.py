@@ -119,6 +119,9 @@ class Broker(serial.Serial):
         self.close()
         return int(str(rx).split('>')[1].split('\\')[0], 16)
 
+    def mdio_read_bit(self, addr, idx):  # idx: 0~15
+        return (self.mdio_read(addr) >> idx) & 0b1
+
     def mdio_read_hex(self, addr):
         self.open()
         tx = ("*MDIO -g %s\r\n" % hex(addr)).encode()
@@ -978,4 +981,15 @@ class Broker(serial.Serial):
         exp = exp_polarity * ((reg_val >> 10) & 0x1f)
         # print("{}e{}".format(mantissa, exp))
         return mantissa * (10 ** exp)
+
+    def mdio_write_odcc_exponent(self, addr, val):
+        reg_val = 0
+        mantissa = float("{:e}".format(val).split('e')[0])
+        reg_val |= int(mantissa*10)
+        exp = int("{:e}".format(val).split('e')[1])
+        reg_val |= abs(exp)<< 10
+        if exp < 0:
+            reg_val |= 1<<15
+        # print("{:e}, {:#x}".format(val, reg_val))
+        self.mdio_write(addr, reg_val)
 

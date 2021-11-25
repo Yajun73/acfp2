@@ -106,14 +106,14 @@ class IMC:
         self._b.mdio_write(0x9c00, Broker.FORWARD_DDB_FLAG | 0x0f0c)
         while self._b.ddb_cip():
             pass
-        ver_a = 0
-        ver_a += self._b.mdio_read(0x9c02)
-        ver_a += self._b.mdio_read(0x9c03) << 16
-        ver_b = 0
-        ver_b += self._b.mdio_read(0x9c04)
-        ver_b += self._b.mdio_read(0x9c05) << 16
-        print("ImageA:{:#x}, ImageB:{:#x}".format(ver_a, ver_b))
-        return ver_a, ver_b  # ver_a: actived image, ver_b: inactived image
+        ver_active = 0
+        ver_active += self._b.mdio_read(0x9c02)
+        ver_active += self._b.mdio_read(0x9c03) << 16
+        ver_inactive = 0
+        ver_inactive += self._b.mdio_read(0x9c04)
+        ver_inactive += self._b.mdio_read(0x9c05) << 16
+        print("ImageActive:{:#x}, ImageInactive:{:#x}".format(ver_active, ver_inactive))
+        return ver_active, ver_inactive  # actived image, inactived image
 
     def upgrade_start(self):
         while not self.idle():

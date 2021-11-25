@@ -157,8 +157,14 @@ class Canopus_DSP : public DSP {
     bool SetOtnGmpHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardware_pin_select, 
                                                 uint8_t odu_map1_dloflom, uint8_t odu_map2_dloflom, uint8_t gmp_host_dloomfi, 
                                                 uint8_t gmp_map1_dloomfi, uint8_t gmp_map2_dloomfi);
+    bool SetEthernetHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t pcs_align_status_n, 
+                                                uint8_t pcs_lf_detected, uint8_t pcs_rf_detected, uint8_t pcs_hi_ber, uint8_t pcs_hi_ser,
+                                                uint8_t pcs257_am_lock_n, uint8_t pcs66_block_lock_n, uint8_t pcs66_am_lock_n);
 
     bool SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardware_pin_select, uint8_t flexo_dlol, uint8_t flexo_dlom, uint8_t flexo_dloflom, uint8_t flexo_drdi, uint8_t flexo_dgidm, uint8_t flexo_dpmm);
+    bool SetFlexEHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t flexe_drdi, 
+                                            uint8_t flexe_dgidm, uint8_t flexe_dpmm, uint8_t flexe_dlof, uint8_t flexe_dlom);
+    
     bool SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal);
     
     bool SetPcsMode(uint8_t channel, uint8_t mode);

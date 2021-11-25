@@ -129,7 +129,8 @@ static constexpr uint16_t DSP_STATE_ADDR = 0xD80A;  // old is 0x9d7F;
 static constexpr uint16_t FSM_POINT_ADDR = 0xD80B;  //old is 0x927F;
 //MODULE_MAGIC_WORD: Acfp2=2, g1-cfp2=0
 static constexpr uint16_t MODULE_MAGIC_WORD_ADDR = 0x926f;
-static constexpr uint16_t MODULE_MAGIC_WORD = 0x2;
+static constexpr uint16_t MODULE_MAGIC_WORD_wACDM = 0x2;
+static constexpr uint16_t MODULE_MAGIC_WORD_wCDM = 0x1;
 
 //Regs MASK, Default value
 extern const uint16_t MODULE_VR1_MASK[];
@@ -190,6 +191,7 @@ bool cb_9018(uint16_t val, uint16_t oldVal);
 bool cb_901A(uint16_t val, uint16_t oldVal);
 bool cb_901B(uint16_t val, uint16_t oldVal);
 bool cb_901C(uint16_t val, uint16_t oldVal);
+bool cb_9024(uint16_t val, uint16_t oldVal);
 bool cb_904F(uint16_t val, uint16_t oldVal);
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
@@ -242,6 +244,7 @@ void init_9015();
 void init_9016();
 void init_9017_901A();
 void init_9017_901A_via_dsp();
+void init_9024();
 void init_960B_960F(void);
 
 uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);

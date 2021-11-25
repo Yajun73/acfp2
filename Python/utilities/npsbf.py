@@ -281,7 +281,11 @@ if __name__ == '__main__':
         if bin_master:
             if 'FW_' not in filename.upper():  # MERGE-FW_1.2.3.29-DSP_0.17.4.1-CFG_A1020600233.bin
                 prefix, extension = os.path.splitext(filename)
-                filename = prefix + '-FW_' + "{:#010X}".format(struct.unpack('<I', bin_master_version)[0])[2:] + extension
+                if "Release.bin" in filename:
+                    filename = prefix + '-FW_' + "{:#010X}".format(struct.unpack('<I', bin_master_version)[0])[2:] + extension
+                else: #for custom ,only major.minor.build
+                    filename = prefix + '-FW_' + '0'+"{:#010X}".format(struct.unpack('<I', bin_master_version)[0])[
+                                                 3:8] + extension
         if bin_dsp:
             if 'DSP_' not in filename.upper():  # MERGE-FW_1.2.3.29-DSP_0.17.4.1-CFG_A1020600233.bin
                 prefix, extension = os.path.splitext(filename)

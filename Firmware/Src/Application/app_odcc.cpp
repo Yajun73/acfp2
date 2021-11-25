@@ -989,8 +989,8 @@ ODCC::ODCC() {
 
 void ODCC::getAllAlarms() {
     getOtnAlarms();
-    getOtnOhpAlarms();
-    getEthernetAlarms();
+    // getOtnOhpAlarms(); // move to sys_ddm.getOtnOhpAlarms()
+    // getEthernetAlarms(); //// move to sys_ddm.getEthernetAlarms()
 }
 
 void ODCC::getOtnAlarms() {
@@ -1114,7 +1114,7 @@ void ODCC::update_module_operation_time() {
 void ODCC::refresh_module_operation_time() {
     uint16_t operation_days;
     s25fl064.read(bd::flash::S25FL064::MODULE_STATUS_BASEADDR + bd::flash::S25FL064::MODULE_OPERATION_TIME, (uint8_t *)&operation_days, 2);
-    if (operation_days == -1) {
+    if (operation_days == 0xffff) {
         operation_days = 0;
     }
     sys_msa.internal_write(0x951D, operation_days);
@@ -1240,15 +1240,15 @@ uint16_t ODCC::ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction,
         }
         buf_sum->frame_size = rsp->frame_size;
         buf_sum->remaining_bytes = rsp->remaining_bytes;
-        if(0 == rsp->remaining_bytes){
-            return buf_sum->frame_size;
-        }
+
         memcpy(buf_sum->data + buf_addr_offset, rsp->data, block_size);
         buf_addr_offset +=block_size;
         buf_left -=block_size;
         buf_sum->data_size = buf_addr_offset;
-
-        if(buf_left <=0) {
+        if(0 == rsp->remaining_bytes){ //no remaining data
+            return buf_sum->frame_size;
+        }
+        if(buf_left <=0) {  //no remaining buff
             return buf_sum->frame_size;
         } else if (buf_left <= 256) {
             block_size = buf_left;
