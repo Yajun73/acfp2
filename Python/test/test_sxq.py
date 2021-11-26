@@ -11,6 +11,7 @@ import os
 import datetime
 import copy
 import json
+import msvcrt
 
 sys.path.append('..')
 
@@ -65,12 +66,38 @@ class cfpTest(unittest.TestCase):
         if (1 == b.MOD_LOPWR) or (1 == b.TX_DIS):
             b.MOD_LOPWR = 0
             b.TX_DIS = 0
-        if b.mdio_read(0xb010)!=0:
-            b.mdio_write(0xb010,0)
+        if b.mdio_read(0xb010) != 0:
+            b.mdio_write(0xb010, 0)
         self.assertNotEqual(b.wait_register(0xb016, 0x20, timeout, 0.01), b.WAIT_REGISTER_TIMEOUT)
+        self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180), b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock in 180s
+        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
+
+    def readInput(self, timeout=5.):
+        time_start = time.time()
+        input = ''
+        while True:
+            if msvcrt.kbhit():
+                input = msvcrt.getche()
+                if 0 != len(input):
+                    break
+            if time.time() - time_start > timeout:
+                input = '\0'
+                break
+        return input
+
+
+    def est_read_input(self):
+        cycle = 0
+        while True:
+            print("cycle:", cycle)
+            if ord(self.readInput(0.1)) == 27: #'ESC'
+                print("press ESC")
+                break
+            cycle +=1
+            time.sleep(1)
 
     def est_odcc_otn_delay_measurement(self, log_en=True):
-        test_dir =None
+        test_dir = None
         log_file = None
         if log_en:
             run_ver = Version(b)
@@ -101,14 +128,15 @@ class cfpTest(unittest.TestCase):
                         cycle += 1
 
                         b.mdio_write(0x9401, dm_mode)
-                        control = 1 # set
+                        control = 1  # set
                         status = odcc_9400_otn_dm(framer=framer, map=map, dm_subfield=dm_subfield, control=control)
                         if status != 'Success!':
-                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(framer,
-                                                                                                                map,
-                                                                                                                dm_subfield,
-                                                                                                                dm_mode,
-                                                                                                                control))
+                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(
+                                framer,
+                                map,
+                                dm_subfield,
+                                dm_mode,
+                                control))
                             if log_en:
                                 log_file.write(
                                     '{:d},{:d},{:d},{:d},{:d},{},{},{}\n'.format(
@@ -124,13 +152,15 @@ class cfpTest(unittest.TestCase):
                                 log_file.flush()
                             continue
                         control = 2  # get
-                        status = odcc_9400_otn_dm(framer=framer, map=map, dm_subfield=dm_subfield, control=control)  # get
+                        status = odcc_9400_otn_dm(framer=framer, map=map, dm_subfield=dm_subfield,
+                                                  control=control)  # get
                         if status != 'Success!':
-                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(framer,
-                                                                                                                map,
-                                                                                                                dm_subfield,
-                                                                                                                dm_mode,
-                                                                                                                control))
+                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(
+                                framer,
+                                map,
+                                dm_subfield,
+                                dm_mode,
+                                control))
                             if log_en:
                                 log_file.write(
                                     '{:d},{:d},{:d},{:d},{:d},{},{},{}\n'.format(
@@ -148,11 +178,12 @@ class cfpTest(unittest.TestCase):
                             # print('get failed:', status)
                             # sys.exit(0)
                         if dm_mode != b.mdio_read(0x9401):
-                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(framer,
-                                                                                                                map,
-                                                                                                                dm_subfield,
-                                                                                                                dm_mode,
-                                                                                                                control))
+                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(
+                                framer,
+                                map,
+                                dm_subfield,
+                                dm_mode,
+                                control))
                             if log_en:
                                 log_file.write(
                                     '{:d},{:d},{:d},{:d},{:d},{},{},{}\n'.format(
@@ -170,13 +201,15 @@ class cfpTest(unittest.TestCase):
                             # print("fail to set")
                             # sys.exit(0)
                         control = 3  # run measure
-                        status = odcc_9400_otn_dm(framer=framer, map=map, dm_subfield=dm_subfield, control=3)  # run measure
+                        status = odcc_9400_otn_dm(framer=framer, map=map, dm_subfield=dm_subfield,
+                                                  control=3)  # run measure
                         if status != 'Success!':
-                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(framer,
-                                                                                                                map,
-                                                                                                                dm_subfield,
-                                                                                                                dm_mode,
-                                                                                                                control))
+                            print('Fail: \t\tFramer({}), map({}), dm_subfield({}), dm_mode({}), control({})'.format(
+                                framer,
+                                map,
+                                dm_subfield,
+                                dm_mode,
+                                control))
                             if log_en:
                                 log_file.write(
                                     '{:d},{:d},{:d},{:d},{:d},{},{},{}\n'.format(
@@ -194,12 +227,12 @@ class cfpTest(unittest.TestCase):
                             # print('run measure failed:', status)
                             # sys.exit(0)
                         print('Succeed: \tFramer({}), map({}), dm_subfield({}), dm_mode({}), delay:{}'.format(
-                                                                                        framer,
-                                                                                        map,
-                                                                                        dm_subfield,
-                                                                                        dm_mode,
-                                                                                        b.mdio_read_uint32(0x9402, 1)
-                                                                                        ))
+                            framer,
+                            map,
+                            dm_subfield,
+                            dm_mode,
+                            b.mdio_read_uint32(0x9402, 1)
+                        ))
                         if log_en:
                             log_file.write(
                                 '{:d},{:d},{:d},{:d},{:d},{:d},{},{}\n'.format(
@@ -215,13 +248,12 @@ class cfpTest(unittest.TestCase):
                             log_file.flush()
         log_file.close()
 
-
     def est_mdio_read_speed(self):
         repeat = 500
         time_start = time.time()
         for i in range(repeat):
             b.mdio_read(0xb016)
-        time_per_read = (time.time() - time_start)/repeat
+        time_per_read = (time.time() - time_start) / repeat
         print("mdio read time_per_read:{:f}".format(time_per_read))
 
     def est_tx_turn_off_max(self):
@@ -231,183 +263,119 @@ class cfpTest(unittest.TestCase):
         T_Start = time.time()
         while True:
             if b.mdio_read(0xb016) == 0x8:
-            # if b.mdio_read(0xb022) &0b1000:
+                # if b.mdio_read(0xb022) &0b1000:
                 print("tx turn off : {:f} ".format(time.time() - T_Start))
                 print("Module enter txoff")
                 break
             # time.sleep(0.001)
-            i +=1
-            if i>30:
+            i += 1
+            if i > 30:
                 print("tx turn off timeout > 30ms")
                 break
-        b.mdio_write_bit(0xb010, 13, 0) #turn-on to ready
+        b.mdio_write_bit(0xb010, 13, 0)  # turn-on to ready
 
-    def est_zte_burst_err(self):
-        icr_sd_n = DPin(b, "ICR_SD_N")
-        b.MOD_LOPWR = 1
-        b.TX_DIS = 1
-        time.sleep(5)
-        b.MOD_LOPWR = 0
-        b.TX_DIS = 0
-        # abc.service = 0x3f
-        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to ready
-        self.assertNotEqual(b.wait_register_bit(0x9008, 4, 1, 80, 1), b.WAIT_REGISTER_TIMEOUT)  # wait abc lock in 80s
-        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
-        ch1 = dsp.get_ch1_id()
-        ch2 = dsp.get_ch2_id()
-        time.sleep(1)
-        # dsp.ResetTransceiver(2)
-        dsp.SetOtuClientTestPatternGeneratorConfig(ch1, 2, 7, 0, 1)
-        dsp.SetOtuClientTestPatternGeneratorConfig(ch2, 2, 7, 0, 1)
+    def set_laser_channel(self, wavelength, timeout=90): # channel num
+        print("Setting channel(wavelength)={}".format(wavelength))
+        b.mdio_write(0xb400, 0xa001 + wavelength)
+        b.mdio_write_wait_ready(timeout)
 
-        dsp.SetOtuClientTestPatternCheckerConfig(ch1, 1, 7, 1)
-        dsp.SetOtuClientTestPatternCheckerConfig(ch2, 1, 7, 1)
-        dsp.SetOtuClientTestPatternCheckerConfig(ch1, 2, 7, 1)
-        dsp.SetOtuClientTestPatternCheckerConfig(ch2, 2, 7, 1)
-        time.sleep(3)
-        channel_count = itla.channels_count
-        for cycle in range(50):
+    def set_tx_power(self, setting_power, timeout=30): #dBm
+        print("Set TX power = {} dBm".format(setting_power))
+        b.mdio_write(0xb410, (setting_power * 100) & 0xffff)
+        b.mdio_write_wait_ready(timeout)
 
-            print('cycle=', cycle)
-            channel = 0xa001 + random.randint(0, channel_count)
-            print('channel=', hex(channel))
-            b.mdio_write(0xb400, channel)  # switch channel, auto disable polling
-            self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 60, 0),
-                                Broker.WAIT_REGISTER_TIMEOUT)  # Module Ready for MDIO Write
-            # print("abc service:",abc.service)
-            # print("ICR_SD_N: ", icr_sd_n.state)
-            self.assertEqual(b.mdio_read(0xb400), channel)  # check channel
-            # self.assertNotEqual(b.wait_register_bits(0x9008, 5, 3, 0b111, 80, 1), b.WAIT_REGISTER_TIMEOUT)  # wait abc lock in 80s
-            self.assertNotEqual(wait_dsp_locked(dsp, 120), b.WAIT_REGISTER_TIMEOUT)  # wait DSP get_ism_status in 120s
-            print('switch wave OK...')
-            time.sleep(2)
-            # print("registers CLEAR before trigger:")
-            # print_all_alarm_reg(b)
-            if cycle == 1:  # generate err in cycle 1
-                print('shutdown TX_VOA')
-                b.mdio_write_bit(0xB013, 0, 1)  # shutdown TX_VOA
-                time.sleep(1)
-                print('open TX_VOA')
-                b.mdio_write_bit(0xB013, 0, 0)  # open TX_VOA
-                time.sleep(1)
-            if cycle == 2:
-                print("please make some err in 10 secs")
-                time.sleep(10)
-            print("auto trigger 0x908e.bit0 to check regs")
-            b.mdio_write_bit(0x908e, 0, 1)  # get alarm during this period
-            self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 60, 0),
-                                Broker.WAIT_REGISTER_TIMEOUT)  # Module Ready for MDIO Write
-            print('0x908e=', bin(b.mdio_read(0x908e)))
-            print('0xd801=', bin(b.mdio_read(0xd801)))
-            print("write alarm regs to log:")
-            print_all_alarm_reg(b, cycle)
 
-            b.mdio_write_bit(0x908e, 0, 0)  # enable polling again
-            self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 60, 0), Broker.WAIT_REGISTER_TIMEOUT)
-            print('0x908e=', bin(b.mdio_read(0x908e)))
-            print('0xd801=', bin(b.mdio_read(0xd801)))
-            # sys.exit(0)
-
-            b.mdio_write(0x9013, 1200)
-
-    def est_hluprade(self):
-        b.MOD_LOPWR = 1
-        b.TX_DIS = 1
-        time.sleep(5)
-        b.MOD_LOPWR = 0
-        b.TX_DIS = 0
-        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to ready
-        self.assertNotEqual(b.wait_register_bit(0x9008, 4, 1, 80, 1), b.WAIT_REGISTER_TIMEOUT)  # wait abc lock in 80s
-        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
-
-        while not b.ddb_idle():
-            print(hex(b.mdio_read(0x9c00)))
-            time.sleep(10)
-            pass
-        print("DDB CMD :HLU")
-        b.mdio_write(0x9c02, 0xA0)
-        b.mdio_write(0x9c03, 0x00)  # 0x00: upgrade to B, 0x01: upgrade to A,
-        b.mdio_write(0x9c01, 0x02)
-        b.mdio_write(0x9c00, 0x0f07)
-        while not b.ddb_idle():
-            print(hex(b.mdio_read(0x9c00)))
-            time.sleep(10)
-            pass
-        while (dsp.ReadRegister(0x0800005c) & 0x1) == 0:
-            time.sleep(10)
-            print("waiting", dsp.ReadRegister(0x0800005c))
-        ret_dsp = ca.ReadFirmwareInformation()
-        print("Hitless upgrade finish, dsp firmware version:", hex(ret_dsp['dFirmwareVersion']))
-        # hex(ca.ReadFirmwareInformation()['dFirmwareVersion'])
-
-    def est_lower_txpower_target(self):
-        b.MOD_LOPWR = 0
-        b.TX_DIS = 0
-        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to ready
-        self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180), b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock in 180s
-        # self.assertNotEqual(b.wait_register_bit(0x9008, 4, 1, 80, 1), b.WAIT_REGISTER_TIMEOUT)  # wait abc lock in 80s
-        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
+    def test_FVT0102006(self):
+        self.check_module_ready()
         run_ver = Version(b)
-        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/TxPower_test/record_FW({})_{}".format(
-            hex(run_ver.val['A_image']), time.strftime("%Y%m%d%H%M%S"))
+        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/test_FVT0102006/record_FW({})".format(
+            hex(run_ver.val['active']))
         print(test_dir)
         if not (os.path.exists(test_dir)):
             os.makedirs(test_dir)
-        log_sum_file = open(os.path.join(test_dir, "log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
+        data_suffix = time.strftime("%Y%m%d%H%M%S")
+        log_sum_file = open(os.path.join(test_dir, "log_summary_{}.csv".format(data_suffix)), 'w')
         log_sum_file.write('cycle, TX_Power, Target, Error, 0x9008_final, 0x9007_final\n')
+        channel_count = itla.channels_count
+        print("channel_count: {}, {}".format(channel_count, hex(channel_count)))
+        tx_power_list = [-7, -15, -7, -40] #dBm
+        tx_dis_asserted = False
+        en_detail_log = False
+        log_file = None
+        tx_power_real =0
+        setting_power =0
+        final_err = 0
         cycle = 0
 
         while True:
-            sys.stdout.write("cycle: {}\twait ready from rst...\t".format(cycle))
-            sys.stdout.flush()
+            print("cycle: {}".format(cycle))
             cycle_time_start = time.time()
-            b.MOD_RSTn = 0
-            b.MOD_RSTn = 1
-            self.assertNotEqual(b.wait_register_withoutprint(0xb016, 0x20, 180, 1),
+            print("Sets TX_DIS = Not_Assert")
+            b.TX_DIS = 0
+            tx_dis_asserted = False
+            print("Start to checks RO_5_Ready_State")
+            self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1),
                                 b.WAIT_REGISTER_TIMEOUT)  # wait to ready
-            self.assertNotEqual(b.wait_register_withoutprint(0x9008, 0x3f, 10),
-                                b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock
-            self.assertNotEqual(b.wait_register_withoutprint(0x9007, 0xff, 10, 1),
-                                b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
-            sys.stdout.write("wait 30s...\t")
-            sys.stdout.flush()
-            time.sleep(30)
-            max_txPowerTarget = apc.target
-            setting_power = random.choice([-2, -1, ])
-            tx_power_real = (int(b.mdio_read(0xB4A0)) - 0x10000) / 100
-            final_err = 0
-            b.mdio_write(0xb410, (0x10000 + (setting_power) * 100))
-            log_file = open(
-                os.path.join(test_dir, "cycle{}-detail_{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
-            log_file.write('Time,'
-                           'TX_Power,'
-                           'Target,'
-                           'Error,'
-                           '0x9008,'
-                           '0x9007,'
-                           '\n')
-            sys.stdout.write("PreTxPower={}\tDestTxPower={}\t".format(tx_power_real, setting_power))
-            sys.stdout.flush()
-            loop_period = 1
-            loop_timeout = 30
-            loop_time_start = time.time()
-            while True:  # check tx power stability
-                tx_power_real = (int(b.mdio_read(0xB4A0)) - 0x10000) / 100
-                final_err = setting_power - tx_power_real
-                log_file.write(
-                    '{},{},{},{},{},{}\n'.format(
-                        datetime.datetime.now().strftime("%H:%M:%S:%f"),
-                        tx_power_real,  # TX_Power
-                        setting_power,  # TX_Power target
-                        final_err,  # error
-                        hex(b.mdio_read(0x9008)),
-                        hex(b.mdio_read(0x9007)),
-                    ))
-                log_file.flush()
-                time.sleep(loop_period)
-                if time.time() - loop_time_start > loop_timeout:
-                    break
-            log_file.close()
+            # set tx channel
+            self.set_laser_channel(random.randint(0, channel_count)) # random
+            for txpwr in tx_power_list:
+                # setting TX power
+                tx_power_real = ctypes.c_int16(b.mdio_read(0xB4A0)).value / 100
+                if(-40 !=txpwr):
+                    setting_power = txpwr #dBm
+                    self.set_tx_power(setting_power)  # random
+                else:
+                    setting_power = txpwr  # dBm
+                    print("check TX_Off_State")
+                    b.TX_DIS = 1
+                    tx_dis_asserted = True
+                print("PreTxPower={}\tDestTxPower={}\t".format(tx_power_real, setting_power))
+                self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180),
+                                    b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock in 180s
+                final_err = 0
+
+                if en_detail_log:
+                    log_file = open(
+                        os.path.join(test_dir, "cycle{}-detail_{}.csv".format(cycle, data_suffix)), 'w')
+                    log_file.write('Time,'
+                                   'TX_Power,'
+                                   'Target,'
+                                   'Error,'
+                                   '0x9008,'
+                                   '0x9007,'
+                                   '\n')
+
+                loop_period = 1
+                loop_timeout = 30
+                loop_time_start = time.time()
+                while True:  # check tx power error/stability
+                    tx_power_real = ctypes.c_int16(b.mdio_read(0xB4A0)).value / 100
+                    final_err = setting_power - tx_power_real
+                    print('tx_power_real:{},setting_power:{},final_err:{}'.format( tx_power_real,
+                                                                                    setting_power,
+                                                                                    final_err,))
+                    if en_detail_log:
+                        log_file.write(
+                            '{},{},{},{},{},{}\n'.format(
+                                datetime.datetime.now().strftime("%H:%M:%S:%f"),
+                                tx_power_real,  # TX_Power
+                                setting_power,  # TX_Power target
+                                final_err,  # error
+                                hex(b.mdio_read(0x9008)),
+                                hex(b.mdio_read(0x9007)),
+                            ))
+                        log_file.flush()
+                    if abs(final_err) > 0.3 and not tx_dis_asserted:
+                        if en_detail_log:
+                            log_file.close()
+                        log_sum_file.close()
+                        print("FAIL: txPower Error exceed SPEC")
+                        sys.exit(0)
+                    time.sleep(loop_period)
+                    if time.time() - loop_time_start > loop_timeout:
+                        break
+            if en_detail_log:
+                log_file.close()
 
             log_sum_file.write('{},{},{},{},{},{}\n'.format(
                 cycle,
@@ -419,23 +387,16 @@ class cfpTest(unittest.TestCase):
             ))
             log_sum_file.flush()
 
-            sys.stdout.write(
-                "FinalTxPower={}\tFinalErr = {:.2f}\tTimeElapsed:{:.0f}s\n".format(tx_power_real, final_err,
+            print("FinalTxPower={}\tFinalErr = {:.2f}\tTimeElapsed:{:.0f}s".format(tx_power_real, final_err,
                                                                                    time.time() - cycle_time_start))
-            sys.stdout.flush()
+            if ord(self.readInput(0.1)) == 27: #'ESC'
+                print("press ESC to break")
+                break
             cycle += 1
         log_sum_file.close()
 
     def est_output_power_stability(self):
-        # b.MOD_LOPWR = 1
-        # b.TX_DIS = 1
-        # time.sleep(5)
-        b.MOD_LOPWR = 0
-        b.TX_DIS = 0
-        self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to ready
-        self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180), b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock in 180s
-        # self.assertNotEqual(b.wait_register_bit(0x9008, 4, 1, 80, 1), b.WAIT_REGISTER_TIMEOUT)  # wait abc lock in 80s
-        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
+        self.check_module_ready()
         channel_count = itla.channels_count
         print("channel_count: {}, {}".format(channel_count, hex(channel_count)))
         cycle = 0
@@ -1536,6 +1497,7 @@ def get_mdio_read_timing(count=1):
 
 
 ODCC_STATUS = ["Idle", "Complete", "In_progress", "Failed", ]
+
 
 def get_odcc_command_status(addr):
     status = b.mdio_read(addr) & 0b11

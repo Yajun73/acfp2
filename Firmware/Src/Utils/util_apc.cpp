@@ -155,7 +155,8 @@ void APC::y(float pid_out) {
     }    
 }
 float APC::y(void) {
-    return _dac.aval();
+    _curr_y = _dac.aval();
+    return _curr_y;
 }
 
 void APC::spin(void) {
@@ -196,7 +197,8 @@ void APC_SOA::active(bool state) {
     }
     _stage = COARSE_STAGE;
     app::msa::MSA::internal_write_bit(0xD802, 1, state ? 1 : 0);
-    period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
+    // period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
+    period(COARSE_TUNE_PERIOD);
     utils::PID::active(state);
 }
 
@@ -222,7 +224,6 @@ float APC_SOA::x(void) {
                                         5, 
                                         X_INCREASE);
     _curr_dac_voa = _dac_voa.aval();
-    _curr_x = voa_att;
     return voa_att;
 
 }
@@ -285,7 +286,7 @@ void APC_SOA::y(float pid_out) {
 
 float APC_SOA::y(void) {
     _curr_y = _dac_soa.aval();
-    return _dac_soa.aval();
+    return _curr_y;
 }
 
 void APC_SOA::spin(void) {

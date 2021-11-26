@@ -133,9 +133,7 @@ class APC_SOA : public utils::PID, public utils::ActiveObject {
   private:
     app::vio::AOUT _dac_voa;
     app::vio::AOUT _dac_soa;
-    float _curr_x;
     float _curr_dac_voa;
-    float _curr_y;
 
     int _period;
 

@@ -725,7 +725,10 @@ void MZ_Controller_PID::y(F32 out) {
     }   
 }
 
-F32 MZ_Controller_PID::y(void) { return ad5668.aval(_ch) * 1.991f; }
+F32 MZ_Controller_PID::y(void) { 
+    _curr_y = ad5668.aval(_ch) * 1.991f;
+    return _curr_y; 
+}
 
 
 ABC_Controller::ABC_Controller()
