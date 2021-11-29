@@ -67,9 +67,9 @@ void AD527X::cmd_tx(uint16_t cmd) {
 #if HAS_LOGGER
             logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_AD527X_TX, 0, cmd);
 #endif
-#if defined(MCU_MAIN)
-            task_fsm.goto_fault();
-#endif // MCU_MAIN
+// #if defined(MCU_MAIN)
+//             task_fsm.goto_fault();
+// #endif // MCU_MAIN
             return;
         }
         retry_times ++;
@@ -106,9 +106,9 @@ uint16_t AD527X::rdac(void) {
     while(mcu::i2c::I2C_RETURN_OK != _i2cm.rx(_dev_addr, buf, 2)){
         if(retry_times>=mcu::i2c::I2C_CHIP_TRY_COUNT){
             _mutex.release();
-#if defined(MCU_MAIN)
-            task_fsm.goto_fault();
-#endif
+// #if defined(MCU_MAIN)
+//             task_fsm.goto_fault();
+// #endif
             return 0xffff;
         }
         retry_times ++;

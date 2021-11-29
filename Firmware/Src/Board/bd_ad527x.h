@@ -104,6 +104,8 @@ class AD527X {
 
 } // namespace aio
 } // namespace bd
-
+#if defined(MCU_MAIN)
 extern bd::aio::AD527X ad5272;
+#elif defined(MCU_ABC)
 extern bd::aio::AD527X ad5274;
+#endif

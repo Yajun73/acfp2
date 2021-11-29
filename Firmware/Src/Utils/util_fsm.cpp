@@ -332,7 +332,7 @@ void State_HighPowerUp::enter(void) {
 
     // enable cdm tec
     oc_cdm.tec.target(sys_ddm.ddm_other_inram.tecTargetTemp);
-    oc_cdm.tec.gain(0.11, 0.02, 0.0);
+    // oc_cdm.tec.gain(0.11, 0.01, 0.0);//use default value
     oc_cdm.tec.active(true);
     task_fsm.point(120);
 
