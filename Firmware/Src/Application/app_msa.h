@@ -58,6 +58,7 @@ typedef struct
 	uint64_t	accum_prbs_bit_count;
 	uint64_t	accum_prbs_error_count;
 } PM_PRBS;
+
 //Module Tx Turn Up State, 0x9008
 static constexpr uint8_t Bit_9008_RSVD0 = 0;            //RSVD
 static constexpr uint8_t Bit_9008_DspFwLoad = 1;        //DSP frimware load Procedure

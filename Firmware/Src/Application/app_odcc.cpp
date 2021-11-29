@@ -1036,7 +1036,7 @@ void ODCC::getOtnAlarms() {
         sys_msa.internal_write_bit(0x9468, 4, dsp_gpio1_host.state() == mcu::gpio::State::HIGH ? 1 : 0);
     }
 }
-
+#if 0
 void ODCC::getOtnOhpAlarms() {
     if (!ec::dsp::dsp_is_ready()) {
         return;
@@ -1094,7 +1094,7 @@ void ODCC::getEthernetAlarms() {
         }
     }
 }
-
+#endif
 //update time in flash
 void ODCC::update_module_operation_time() {
     uint16_t operation_days;
@@ -1119,7 +1119,7 @@ void ODCC::refresh_module_operation_time() {
     }
     sys_msa.internal_write(0x951D, operation_days);
 }
-
+#if 0
 void ODCC::GetEthernetCounters() {
     if (!ec::dsp::dsp_is_ready()) {
         return;
@@ -1226,7 +1226,7 @@ void ODCC::GetOtnOhpPmCounters() {
     } else /*DENEB DSP*/{ 
     }    
 }
-
+#endif
 uint16_t ODCC::ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum) {
     uint16_t buf_addr_offset = 0;
     int16_t buf_left = LLDP_DATA_LEN; //BYTES
@@ -1276,7 +1276,7 @@ void ODCC::ReadEthernetPacketTrap() {
     } else /*DENEB DSP*/{ 
     }    
 }
-
+#if 0
 void ODCC::GetPcsTestPatternCheckerStatistics() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return;
@@ -1325,6 +1325,6 @@ void ODCC::GetOtuTestPatternCheckerStatistics() {
     }
     
 }
-
+#endif
 } // namespace odcc
 } // namespace app

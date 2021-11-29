@@ -1593,6 +1593,9 @@ bool cb_9600(uint16_t val, uint16_t oldVal) {
     }
     if ((val >> 0 & 1) == 1) { // bit 0 Clear Test Pattern all Register Value
         sys_msa.clear_all_9600_test_buffer();
+        sys_ddm.network_rx_prbs_clear();
+        sys_ddm.host_unframe_tx_prbs_clear();
+
     }
     sys_msa.internal_write(0x9600, 0); //self clear
     return true;
@@ -1883,7 +1886,7 @@ bool cb_9608(uint16_t val, uint16_t oldVal) {
                 utils::rtos::delay(10); //HAS_DSP_DELAY            
             }
             //GetHostUnframedTestPatternCheckerStatistics
-            sys_ddm.host_ufrm_enable = (1 == enable_gen && 1 == enable_checker );           
+            sys_ddm.host_ufrm_enable = (1 == enable_checker );         //(1 == enable_gen && 1 == enable_checker )  
         }
     }
     val = (val & (~0xf)) | (prbs_type & 0xf);
@@ -1892,16 +1895,12 @@ bool cb_9608(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9609(uint16_t val, uint16_t oldVal) {
-    // if(!ec::dsp::dsp_is_ready()){
-    //     sys_msa.internal_write(0x9602, oldVal);
-    //     return false;        
-    // }
-    // if(val == oldVal) return true; 
     if(val > 7) return false; //max: 7, invalid: keep old setting
-    uint8_t lane = val;   
-    for (int i =0; i<8; i++) {
-        sys_ddm.host_ufrm_tpcheck_stat_hostlane[i] = i==lane? 1:0;
-    }
+    sys_ddm.host_ufrm_tpcheck_stat_hostlane_sel = val;
+    // uint8_t lane = val;   
+    // for (int i =0; i<8; i++) {
+    //     sys_ddm.host_ufrm_tpcheck_stat_hostlane[i] = i==lane? 1:0;    
+    // }
     sys_msa.internal_write(0x9609, val);
     return true;  
 }

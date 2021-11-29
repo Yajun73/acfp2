@@ -446,7 +446,8 @@ class DDM {
     // none input params 
     //GetHostUnframedTestPatternCheckerStatistics  ,from HostUnframedTestPatternCheckerConfig
     bool host_ufrm_enable = false;
-    uint8_t host_ufrm_tpcheck_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t host_ufrm_tpcheck_stat_hostlane_sel = 0;
+    // uint8_t host_ufrm_tpcheck_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
     // GetHostEgressLaneStatus
     uint8_t host_egress_lane_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
     // GetHostRxStatus
@@ -479,12 +480,14 @@ class DDM {
     void GetOtnOhpPmCounters(); //pm, after triggerMonitor
     
     /*Test Function*/
+    void network_rx_prbs_clear();
     void GetOtuTestPatternCheckerStatistics();  //pm, after triggerMonitor
     void GetPcsTestPatternCheckerStatistics();  //pm, after triggerMonitor
 
     void GetCoreCfecTestPatternCheckerStatistics(); //pm, after triggerMonitor
     void GetCoreOfecTestPatternCheckerStatistics(); //pm, after triggerMonitor
-
+    
+    void host_unframe_tx_prbs_clear(void); 
     void GetHostUnframedTestPatternCheckerStatistics(); //pm, after triggerMonitor
 
     void GetHostEgressLaneStatus(); //cb
