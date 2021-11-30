@@ -338,6 +338,8 @@ class DDM {
     bool is_Ethernet_type();
     bool is_ZR_Mode();
     bool is_canopus();
+    uint32_t get_bcd_mode_max();
+
     float get_voa_by_target(float x_dbm);
     float get_voa_by_att(float voa_att);
     float get_soa_by_frequency(float freq);

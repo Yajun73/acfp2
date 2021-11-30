@@ -561,7 +561,8 @@ uint8_t Canopus_DSP::step_config_dsp() {
     uint8_t line_fec = sys_ddm.ddm_other_inram.line_fec;
     uint8_t pilot_symbol_separation = sys_ddm.ddm_other_inram.pilot_symbol_separation;
     uint8_t line_shaping = sys_ddm.ddm_other_inram.line_shaping;
-    uint32_t bcd_mode = sys_ddm.ddm_other_inram.bcd_mode;
+    // uint32_t bcd_mode = sys_ddm.ddm_other_inram.bcd_mode;
+    uint32_t bcd_mode = sys_ddm.get_bcd_mode_max();
     uint8_t line_modulation = sys_ddm.ddm_other_inram.line_modulation;
 
 

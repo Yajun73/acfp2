@@ -932,25 +932,8 @@ bool cb_9005(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9005, oldVal);
         return false;
     }
-    uint16_t bcd_mode_max_10ps = 5000; //init default  /unit: 10ps/nm
-    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
-        if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
-            bcd_mode_max_10ps = 4000;
-        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
-            bcd_mode_max_10ps = 15100;
-        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
-            bcd_mode_max_10ps = 4000;
-        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
-            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd) {
-            bcd_mode_max_10ps = 3600;
-        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE
-            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE) {
-            bcd_mode_max_10ps = 5000;
-        }
-        
-    } else /*DENEB DSP*/{ 
+    uint16_t bcd_mode_max_10ps = sys_ddm.get_bcd_mode_max()/10; //init default  /unit: 10ps/nm
 
-    }
     if (val <= bcd_mode_max_10ps) {
         sys_ddm.ddm_other_inram.bcd_mode = (val*10); //unit: ps/nm
     }

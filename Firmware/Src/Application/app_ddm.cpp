@@ -1276,31 +1276,34 @@ void DDM::GetErrorCorrectionStatistics(){
         sys_msa.internal_write_uint64(0x909E, pm_count_all[1].accum_uncorrected_codeword_count, pdBIG_ENDIAN);
         sys_msa.internal_write_uint64(0x90A2, sys_msa.accum_uncorrect_egress_allframer_accum, pdBIG_ENDIAN);                        
         #if HAS_ODCC
-        //PRE-FEC BER ALL-FRAMER AVERAGE
-        sys_msa.write_exponent_odcc(0x94DB, pm_count_all[0].accum_prefec_ber/line_ingress_count);
-        sys_msa.internal_write_uint64(0x94DC, pm_count_all[0].accum_corrected_error_count/line_ingress_count, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x94E0, pm_count_all[0].accum_bit_count/line_ingress_count, pdBIG_ENDIAN);
+        if(line_ingress_count > 0) {
+            //PRE-FEC BER ALL-FRAMER AVERAGE
+            sys_msa.write_exponent_odcc(0x94DB, pm_count_all[0].accum_prefec_ber/line_ingress_count);
+            sys_msa.internal_write_uint64(0x94DC, pm_count_all[0].accum_corrected_error_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(0x94E0, pm_count_all[0].accum_bit_count/line_ingress_count, pdBIG_ENDIAN);
 
-        sys_msa.write_exponent_odcc(0x94E4, pm_count_all[0].max_prefec_ber/line_ingress_count);
-        sys_msa.internal_write_uint64(0x94E5, pm_count_all[0].max_corrected_error_count/line_ingress_count, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x94E9, pm_count_all[0].max_corrected_bit_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.write_exponent_odcc(0x94E4, pm_count_all[0].max_prefec_ber/line_ingress_count);
+            sys_msa.internal_write_uint64(0x94E5, pm_count_all[0].max_corrected_error_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(0x94E9, pm_count_all[0].max_corrected_bit_count/line_ingress_count, pdBIG_ENDIAN);
 
-        sys_msa.write_exponent_odcc(0x94ED, pm_count_all[0].min_prefec_ber/line_ingress_count);
-        sys_msa.internal_write_uint64(0x94EE, pm_count_all[0].min_corrected_error_count/line_ingress_count, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x94F2, pm_count_all[0].min_corrected_bit_count/line_ingress_count, pdBIG_ENDIAN);
-        //POST-FEC BER ALL-FRAMER AVERAGE
-        sys_msa.write_exponent_odcc(0x9500, pm_count_all[0].accum_postfec_ber/line_ingress_count);
-        sys_msa.internal_write_uint64(0x9501, pm_count_all[0].accum_uncorrected_codeword_count/line_ingress_count, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x9505, pm_count_all[0].accum_codeword_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.write_exponent_odcc(0x94ED, pm_count_all[0].min_prefec_ber/line_ingress_count);
+            sys_msa.internal_write_uint64(0x94EE, pm_count_all[0].min_corrected_error_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(0x94F2, pm_count_all[0].min_corrected_bit_count/line_ingress_count, pdBIG_ENDIAN);
+            //POST-FEC BER ALL-FRAMER AVERAGE
+            sys_msa.write_exponent_odcc(0x9500, pm_count_all[0].accum_postfec_ber/line_ingress_count);
+            sys_msa.internal_write_uint64(0x9501, pm_count_all[0].accum_uncorrected_codeword_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(0x9505, pm_count_all[0].accum_codeword_count/line_ingress_count, pdBIG_ENDIAN);
 
-        sys_msa.write_exponent_odcc(0x9509, pm_count_all[0].max_postfec_ber/line_ingress_count);
-        sys_msa.internal_write_uint64(0x950A, pm_count_all[0].max_uncorrected_codeword_count/line_ingress_count, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x950E, pm_count_all[0].max_codeword_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.write_exponent_odcc(0x9509, pm_count_all[0].max_postfec_ber/line_ingress_count);
+            sys_msa.internal_write_uint64(0x950A, pm_count_all[0].max_uncorrected_codeword_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(0x950E, pm_count_all[0].max_codeword_count/line_ingress_count, pdBIG_ENDIAN);
 
-        sys_msa.write_exponent_odcc(0x9512, pm_count_all[0].min_postfec_ber/line_ingress_count);
-        sys_msa.internal_write_uint64(0x9513, pm_count_all[0].min_uncorrected_codeword_count/line_ingress_count, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x9517, pm_count_all[0].min_codeword_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.write_exponent_odcc(0x9512, pm_count_all[0].min_postfec_ber/line_ingress_count);
+            sys_msa.internal_write_uint64(0x9513, pm_count_all[0].min_uncorrected_codeword_count/line_ingress_count, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(0x9517, pm_count_all[0].min_codeword_count/line_ingress_count, pdBIG_ENDIAN);
+        }
         #endif
+
     } else /*DENEB DSP*/{ 
     }
     
@@ -2502,6 +2505,28 @@ bool DDM::is_Canopus_400G_4X100GE() {
 }
 bool DDM::is_canopus() {
     return DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type;
+}
+uint32_t DDM::get_bcd_mode_max() {
+    uint32_t bcd_mode_max = 50000; //init default  /unit: ps/nm
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
+            bcd_mode_max = 40000;
+        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
+            bcd_mode_max = 151000;
+        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
+            bcd_mode_max = 40000;
+        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
+            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd) {
+            bcd_mode_max = 36000;
+        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE
+            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE) {
+            bcd_mode_max = 50000;
+        }
+        
+    } else /*DENEB DSP*/{ 
+
+    }
+    return bcd_mode_max;
 }
 
 } // namespace ddm
