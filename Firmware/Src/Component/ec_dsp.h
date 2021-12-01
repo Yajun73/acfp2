@@ -196,7 +196,7 @@ class DSP {
     void registerlevel_BurstRead(uint32_t addr, uint16_t byteNum, uint8_t *result);
         
     uint16_t poll_transaction(void);
-    void wait_voltage_get_steady(app::vio::AIN::ID id, float min, float max);
+    void wait_voltage_get_steady(app::vio::AIN::ID id, app::vio::DIO::ID en_id, float min, float max);
 
     // virtual void dsp_bring_up();
     void dsp_power_up();

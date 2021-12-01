@@ -522,6 +522,7 @@ int DDB::din() {
     int id = _regs[2];
     vio::DIO dio(static_cast<vio::DIO::ID>(id));
     if (id >= (int)app::vio::DIO::ID::ID_MAX) {
+        _regs[1] = 0;
         return -1;
     }
     _regs[3] = (uint16_t)dio.state();
@@ -534,6 +535,7 @@ int DDB::dout() {
     int id = _regs[2];
     vio::DIO dio(static_cast<vio::DIO::ID>(id));
     if (id >= (int)app::vio::DIO::ID::ID_MAX) {
+        _regs[1] = 0;
         return -1;
     }
     app::vio::DIO::State sta;
@@ -551,6 +553,7 @@ int DDB::ain() {
     // utils::debug::printf("ain.\n");
     int id = _regs[2];
     if (id >= (int)app::vio::AIN::ID::ID_MAX) {
+        _regs[1] = 0;
         return -1;
     }
     app::vio::AIN ain(static_cast<app::vio::AIN::ID>(id));
@@ -569,6 +572,7 @@ int DDB::aout() {
     // utils::debug::printf("aout.\n");
     int id = _regs[2];
     if (id >= (int)app::vio::AOUT::ID::ID_MAX) {
+        _regs[1] = 0;
         return -1;
     }
     app::vio::AOUT aout(static_cast<app::vio::AOUT::ID>(id));
@@ -597,6 +601,7 @@ int DDB::aout() {
 #endif
         _regs[1] = 0;
     } else {
+        _regs[1] = 0;
         return -1;
     }
     return 0;
@@ -1486,6 +1491,7 @@ int DDB::abc(uint16_t _9c00) {
             }
             _regs[1] = 0;
         } else {
+            _regs[1] = 0;
             return -1;
         }
     } break;
@@ -1560,6 +1566,7 @@ int DDB::laser() {
     case 6: { // ITLA upgrade start
         #if HAS_ITLA_DOWNLOAD
         if (!itla.download_start()) {
+            _regs[1] = 0;
             return -1;
         }
         #endif
@@ -1570,21 +1577,21 @@ int DDB::laser() {
         //1.check crc
         size_t len = _regs[1] - 3;
         if(len > 128) {
-            _regs[1] = -1;
+            _regs[1] = 0;
             return -1;
         }
         uint32_t crc_origin = (_regs[3+len] << 16)| _regs[3+len+1]; //big-endian
         uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
         crc_accum = Crc32_16bit(crc_accum, &_regs[3], len);  //buck data block crc check(big-endian)
         if(crc_origin != crc_accum) {
-            _regs[1] = -1;
+            _regs[1] = 0;
             return -1;
         }
         //2.swap big-endian to little-endian
         sys_ddbg.swap_big_endian_to_little(3, len); 
         //3.download_block
         if (!itla.download_block((uint8_t *)&_regs[3], len * 2)) {
-            _regs[1] = -1;
+            _regs[1] = 0;
             return -1;
         }
         #endif
@@ -1594,6 +1601,7 @@ int DDB::laser() {
     case 8: { // ITLA upgrade complete
         #if HAS_ITLA_DOWNLOAD
         if (!itla.download_complete()) {
+            _regs[1] = 0;
             return -1;
         }
         #endif

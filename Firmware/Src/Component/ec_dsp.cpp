@@ -545,7 +545,7 @@ uint8_t DSP::fw_download_via_hostspi() {
     return true;
 }
 
-void DSP::wait_voltage_get_steady(app::vio::AIN::ID id, float min, float max) {
+void DSP::wait_voltage_get_steady(app::vio::AIN::ID id, app::vio::DIO::ID en_id, float min, float max) {
     app::vio::AIN ain(id);
     float val;
     uint8_t times = 0;
@@ -563,7 +563,9 @@ void DSP::wait_voltage_get_steady(app::vio::AIN::ID id, float min, float max) {
     #endif
         utils::rtos::delay(1);  
     } while (times <= 30);
-    utils::debug::write_log("wait_v,id=%d,v=%d", (int)id, (int)(val * 1000));
+    app::vio::DIO en_pin(en_id);
+    uint8_t en_state = en_pin.state() == app::vio::DIO::State::HIGH? 1: 0;
+    utils::debug::write_log("wait_v, id=%d, v=%d, en_pin=%d", (int)id, (int)(val * 1000), en_state);
     app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_DSP_VCC, 0xB024, app::msa::FAULT_DSP_VCC, 1, false);
     task_fsm.goto_fault();
 }
@@ -584,33 +586,33 @@ void DSP::dsp_power_up() {
     en_dsp_vdd18.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
     task_fsm.point(182);
-    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD18_ADC, 1.76f, 1.84f);
+    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD18_ADC, app::vio::DIO::ID::EN_DSP_VDD18, 1.76f, 1.84f);
     task_fsm.point(182);
 
     app::vio::DIO en_dsp_vdd(app::vio::DIO::ID::EN_DSP_VDD); // enable ltc3884
     en_dsp_vdd.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(300);  
 
-    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD_ADC, 0.5f, 0.70f * 1.05); // HAS_DSP_DELAY
+    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD_ADC, app::vio::DIO::ID::EN_DSP_VDD, 0.5f, 0.70f * 1.05); // HAS_DSP_DELAY
     task_fsm.point(183);
 
     app::vio::DIO en_dsp_vddm(app::vio::DIO::ID::EN_DSP_VDDM);
     en_dsp_vddm.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
 
-    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDM_ADC, 0.712f, 0.788f);
+    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDM_ADC, app::vio::DIO::ID::EN_DSP_VDDM, 0.712f, 0.788f);
     task_fsm.point(184);
     app::vio::DIO en_dsp_vdda(app::vio::DIO::ID::EN_DSP_VDDA);
     en_dsp_vdda.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
 
-    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDA_ADC, 0.920f, 1.0f); // 0.985f
+    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDA_ADC, app::vio::DIO::ID::EN_DSP_VDDA, 0.920f, 1.0f); // 0.985f
     task_fsm.point(185);
     app::vio::DIO en_dsp_vdda12(app::vio::DIO::ID::EN_DSP_VDDA12);
     en_dsp_vdda12.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
 
-    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDA12_ADC, 1.17f, 1.23f);
+    wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDDA12_ADC, app::vio::DIO::ID::EN_DSP_VDDA12, 1.17f, 1.23f);
 #ifdef DEBUG   
     utils::debug::printf("dsp_power_up\n");
 #endif    
