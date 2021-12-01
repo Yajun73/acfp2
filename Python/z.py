@@ -46,7 +46,7 @@ else:
 
 b = Broker()
 b.port = SER_PORT
-b.mdio_write_set_ready()
+# b.mdio_write_set_ready()
 flash = Flash(b)
 imc = IMC(b)
 abc = ABC(b)

@@ -211,7 +211,8 @@ class Broker(serial.Serial):
         return (self.mdio_read(0xb050) & (1 << 15)) != 0
 
     def mdio_write_set_ready(self):
-        return self.mdio_write_nowait(0x9010, self.mdio_read(0x9010))  # for FW version < v0.2.6.2
+        pass
+        # return self.mdio_write_nowait(0x9010, self.mdio_read(0x9010))  # for FW version < v0.2.6.2
 
     def mdio_write_wait_ready(self, timeout):
         epoch = time.time()
@@ -793,15 +794,6 @@ class Broker(serial.Serial):
     def cfpi(self):
         return self.btn_get_cfpi()
 
-    # def disp_fw_running_ver1(self, v9001, v9002):
-    #     hex((~(v9002 << 16 | v9001)) & 0xffffffff)
-
-    # hex((~(v9002 << 16 | v9001)) & 0xffffffff) #old
-    # hex((~(b.mdio_read(0x90FE) << 16 | b.mdio_read(0x90FF))) & 0xffffffff) # new submcu actived image ver
-    # if b051.12 = 0
-    #   hex( ((v806c << 8 | v806d) << 8 ) | (v9014 >> 8) )
-    # if b051.12 = 1
-    #   hex( ((v807b << 8 | v807c) << 8 ) | (v9014 >> 8) )
     def disp_fw_running_ver(self):
         # print(hex(self.mdio_read_uint32(0x9001, 0)))
         # print(hex(~self.mdio_read_uint32(0x9001, 0) & 0xffffffff))
@@ -992,4 +984,8 @@ class Broker(serial.Serial):
             reg_val |= 1<<15
         # print("{:e}, {:#x}".format(val, reg_val))
         self.mdio_write(addr, reg_val)
+
+    def get_current_dsp_mode(self):
+        from .flash import Flash
+        return Flash.availModes[self.mdio_read(0x900b) & 0xff][0]
 

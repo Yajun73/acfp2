@@ -96,6 +96,19 @@ class cfpTest(unittest.TestCase):
             cycle +=1
             time.sleep(1)
 
+    def test_module_operation_time(self):
+        while True:
+            last_time = b.mdio_read_uint32(0x9300,1)
+            time_start = time.time()
+            while b.mdio_read_uint32(0x9300,1) == last_time:
+                time.sleep(0.01)
+            time_elapsed = b.mdio_read_uint32(0x9300,1) - last_time
+            time_elapsed_ref = time.time() -time_start
+            print("{},{},error:{}".format(time_elapsed,time_elapsed_ref,time_elapsed_ref-time_elapsed))
+            if ord(self.readInput(0.1)) == ord('q'): #'ESC'
+                print("press q to break")
+                break
+
     def est_odcc_otn_delay_measurement(self, log_en=True):
         test_dir = None
         log_file = None
@@ -285,7 +298,7 @@ class cfpTest(unittest.TestCase):
         b.mdio_write_wait_ready(timeout)
 
 
-    def test_FVT0102006(self):
+    def est_FVT0102006(self):
         self.check_module_ready()
         run_ver = Version(b)
         test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/test_FVT0102006/record_FW({})".format(

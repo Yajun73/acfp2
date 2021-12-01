@@ -646,7 +646,10 @@ class Flash:
 
     def read_user_password(self):
         bs = self.rb(Flash.USER_NVR_PASSWORD_ADDR, 4)
-        return struct.unpack('<I', bs)[0]
+        pwd_inflash = struct.unpack('<I', bs)[0]
+        if 0xffffffff == pwd_inflash:
+            return Flash.USER_NVR_PASSWORD_DEFAULT_VALUE
+        return pwd_inflash
 
     def enter_usernvr_password(self):
         self._b.enter_user_password(self.read_user_password())

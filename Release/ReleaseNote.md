@@ -1,6 +1,13 @@
 
 # Release Note for ACFP2 Module Firmware
 
+### 2021-12-1
+    Release 0101010A(v0.1.1.1.10), customer version (1.1.1)
+    1.fixed bugs in odcc-reg(0x9464)
+    2.fixed DSP TransceiverMode-BCD setting bug in 400G
+    3.added MSA regs(0xB038/B039/B310/B630)
+    4.optimized CDM TEC PID
+
 ### 2021-11-25
     Release 01010109(v0.1.1.1.9), customer version (1.1.1)
     1.fixed itla/uart timeout fault bug, add uart debug DDB

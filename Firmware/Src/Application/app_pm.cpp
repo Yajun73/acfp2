@@ -180,6 +180,9 @@ void PMTimer::isr(void) {
         total_seconds = 0;
         pin_dip.update_operation_time();
     }
+    // if(total_seconds%10 == 0) { //test
+    //     sys_msa.internal_write_uint32(0x9300, total_seconds, 1); //BIG-ENDIAN
+    // }
 #endif    
     if (count % (sys_msa.pmInterval + 1) == 0) {
         task_pm.pm_int_set();

@@ -42,7 +42,7 @@ class cfpTest(unittest.TestCase):
     def setUp(self):
         print("This is test case setup log!")
         self.epoch = time.time()
-        b.mdio_write_set_ready()
+        # b.mdio_write_set_ready()
         # check_module_ready()
 
     def tearDown(self):

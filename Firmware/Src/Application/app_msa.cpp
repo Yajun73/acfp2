@@ -4789,41 +4789,9 @@ uint16_t MSA::convert_to_AH_HOC_type(uint64_t decimalData) {
     return ah_hoc_data.data_word;
 }
 
-int16_t GetfloatExponent(float num, float *mantissa)
-{
-   int exp=0;
-   if (num<0.) num=-num;
-   if(num == 0.0) return 0;
-   if (num<10 && num>=1.) return 0;
-   if (num>=10) {
-      while (num>=10.) {
-         exp++;
-         num/=10.;
-      }
-   } else {
-      while (num<1.) {
-         exp--;
-         num*=10.;
-      }
-   }
-   *mantissa = num;
-   return exp;
-}
-
 void MSA::write_exponent_odcc(uint16_t addr, float val) {
-    float mantissa = 0.0f;
-    int16_t exp = GetfloatExponent(val, &mantissa);
-    uint16_t reg_val = 0;
-    if(abs(exp)<=31) {
-        if(exp < 0) {
-            reg_val |= (1<<15); //bit 15
-        }
-        reg_val |= (abs(exp) & 0x1f) << 10; //bit 14-10
-
-        reg_val |= (uint16_t)(mantissa *10) & 0x3ff; //bit 9-0, unit 0.1
-
-        internal_write(addr, reg_val);
-    }   
+    uint16_t reg_val = app::odcc::reg_val_from_exponent_odcc(val);
+    internal_write(addr, reg_val);
 }
 
 #if 0

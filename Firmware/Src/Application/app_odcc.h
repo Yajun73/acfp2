@@ -39,6 +39,10 @@ void init_9462();
 #define THRESHOLD_SIGN(x) ((x) >> 15 & 0x1)
 
 uint16_t getRegMask(uint16_t addr);
+int16_t GetfloatExponent(float num, float *mantissa);
+uint16_t reg_val_from_exponent_odcc(float val);
+float exponent_from_reg_val_odcc(uint16_t reg_val);
+
 bool cb_9400(uint16_t val, uint16_t oldVal);
 bool cb_9404(uint16_t val, uint16_t oldVal);
 bool cb_9415(uint16_t val, uint16_t oldVal);
@@ -107,7 +111,14 @@ class ODCC {
 
     inline void set_host_BER_alarm_threshold(uint16_t threshold) { _host_BER_alarm_threshold = threshold; }
     inline uint16_t get_host_BER_alarm_threshold() { return _host_BER_alarm_threshold; }
-    inline void set_line_BER_alarm_threshold(uint16_t threshold) { _line_BER_alarm_threshold = threshold < _line_BER_alarm_threshold_limit? threshold: _line_BER_alarm_threshold_limit; }
+    inline void set_line_BER_alarm_threshold(uint16_t threshold) { 
+        if(exponent_from_reg_val_odcc(threshold) < exponent_from_reg_val_odcc(_line_BER_alarm_threshold_limit)) {
+            _line_BER_alarm_threshold = threshold; 
+        } else {
+            _line_BER_alarm_threshold = _line_BER_alarm_threshold_limit;
+        }
+    }
+
     inline uint16_t get_line_BER_alarm_threshold() { return _line_BER_alarm_threshold; }
 
     void GetEthernetCounters();

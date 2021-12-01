@@ -35,7 +35,7 @@ b.parity='N'
 b.stopbits=1
 b.timeout=1
 
-b.mdio_write_set_ready()
+# b.mdio_write_set_ready()
 flash = Flash(b)
 imc = IMC(b)
 abc = ABC(b)

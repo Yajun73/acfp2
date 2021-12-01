@@ -98,9 +98,57 @@
 namespace app {
 namespace odcc {
 
+int16_t GetfloatExponent(float num, float *mantissa)
+{
+   int exp=0;
+   if (num<0.) num=-num;
+   if(num == 0.0) return 0;
+   if (num<10 && num>=1.) return 0;
+   if (num>=10) {
+      while (num>=10.) {
+         exp++;
+         num/=10.;
+      }
+   } else {
+      while (num<1.) {
+         exp--;
+         num*=10.;
+      }
+   }
+   *mantissa = num;
+   return exp;
+}
+
+uint16_t reg_val_from_exponent_odcc(float val) {
+    float mantissa = 0.0f;
+    int16_t exp = GetfloatExponent(val, &mantissa);
+    uint16_t reg_val = 0;
+    if(abs(exp)<=31) {
+        if(exp < 0) {
+            reg_val |= (1<<15); //bit 15
+        }
+        reg_val |= (abs(exp) & 0x1f) << 10; //bit 14-10
+
+        reg_val |= (uint16_t)(mantissa *10) & 0x3ff; //bit 9-0, unit 0.1
+    }
+    return reg_val;
+}
+
+float exponent_from_reg_val_odcc(uint16_t reg_val) {
+
+    float mantissa = (reg_val & 0x3ff)/10;
+    int exp_polarity = 1;
+    if (reg_val >> 15 &0b1) {
+        exp_polarity = -1;
+    }  
+    int exp = exp_polarity * ((reg_val >> 10) & 0x1f);
+    float exponent = mantissa * pow(10.0f, (float)exp);
+    return  exponent;
+}
+
 uint16_t getRegMask(uint16_t addr) {
     uint16_t mask = 0;
-    if (addr == 0x9400 || addr == 0x9404 || addr == 0x9415 || addr == 0x9426) {
+    if (addr == 0x9400 || addr == 0x9404 || addr == 0x9415 || addr == 0x9426 ||addr == 0x9464) {
         return 0x0003;
     } else if (addr == 0x9445) {
         return 0x000F;
@@ -964,7 +1012,9 @@ bool cb_9464(uint16_t val, uint16_t oldVal) {
     }
     if (action == ODCC_ACTION_IDLE) {
         return true;
-    } else if (action == ODCC_ACTION_SET) {
+    }
+    sys_msa.internal_write_bitx(0x9464, 1, 0, ODCC_CMD_IN_PROGRESS); 
+    if (action == ODCC_ACTION_SET) {
         if (is_host) {
             sys_odcc.set_host_BER_alarm_threshold(sys_msa.internal_read(0x9465));
         } else {
@@ -977,8 +1027,11 @@ bool cb_9464(uint16_t val, uint16_t oldVal) {
     } else if (action == ODCC_ACTION_GET) {
         sys_msa.internal_write(0x9465, is_host ? sys_odcc.get_host_BER_alarm_threshold() : sys_odcc.get_line_BER_alarm_threshold());
     }
+    sys_msa.internal_write_bitx(0x9464, 1, 0, ODCC_CMD_SUCCESS);
+    sys_msa.internal_write_bitx(0x9464, 3, 2, 0); // clear action
     return true;
 err:
+    sys_msa.internal_write_bitx(0x9464, 1, 0, ODCC_CMD_FAILED); // ODCC_CMD_FAILED
     sys_msa.write_command_error(0x9464, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
     sys_msa.internal_write(0x9464, oldVal);
     return false;
