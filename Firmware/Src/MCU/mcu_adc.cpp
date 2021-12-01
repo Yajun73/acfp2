@@ -318,7 +318,7 @@ void ADC_Sequencer::handle_rx_los() {
             rx_los_pin.state(app::vio::DIO::State::LOW);
         }
     }
-    sys_ddm.has_rx_lof_los_last = sys_ddm.has_rx_lof_los;
+    sys_ddm.has_rx_lof_los_last = sys_ddm.has_rx_lof_los; //rx_los_pin.state() == app::vio::DIO::State::HIGH? 1: 0;
 
     //refresh rx_los register
     if(sys_ddm.has_rx_los_last != sys_ddm.has_rx_los) {
@@ -354,7 +354,23 @@ void ADC_Sequencer::siop_rxLosCheck(){
         // uint32_t * adcResStart = (uint32_t *)ADI_ADC_BASE;
         // value = (adcResStart[rxLosAin] >> 4) & FULLSCALE;
         // value  = (adcResStart[ADC_CHANNEL[rxLos_id]] >> 4) & FULLSCALE;
-        float value = mcu_adc.dval(rxLos_id)*sys_ddm.ddm_common_inram.rxK + sys_ddm.ddm_common_inram.rxB;
+        float value = (float)(sys_ddm.ddm_common_inram.rxK * (double)mcu_adc.dval(rxLos_id) + sys_ddm.ddm_common_inram.rxB);
+        #if 0
+        static uint8_t index = 0;
+        sys_ddm.rx_power_adc[index++] = value;
+        if(index >= app::ddm::DDM::AVERAGE_COUNT) {
+            index = 0;
+        }
+        float sum =0;
+        uint8_t count = 0;
+        for(uint8_t i=0; i<app::ddm::DDM::AVERAGE_COUNT;i++) {
+            if(sys_ddm.rx_power_adc[i] !=0){
+                sum +=sys_ddm.rx_power_adc[i];
+                count ++;
+            }
+        }
+        sys_ddm.rx_power_adc_average = sum/count;
+        #endif
         if (sys_ddm.ddm_other_inram.rxLosSrc == 0) {
             if (sys_ddm.has_rx_los && value > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;

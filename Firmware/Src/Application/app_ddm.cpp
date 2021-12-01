@@ -333,12 +333,14 @@ float DDM::getDDMTxPower() {
 
 float DDM::getDDMRxPower() {
     app::vio::AIN rx_adc(app::vio::AIN::ID::RX_MPD_ADC);
-    float dbm = ddm_common_inram.rxK * rx_adc.dval() + ddm_common_inram.rxB; //  unit: dbm
+    float dbm = (float)(ddm_common_inram.rxK * (double)rx_adc.dval() + ddm_common_inram.rxB); //  unit: dbm
     // if (dbm < ddm_other_inram.rxLosAssert - 2) {
     if (dbm < -34.0f) {
         return -40.0f;
     }
-
+    #if 0
+    sys_ddm.rx_power_ddm = dbm;
+    #endif
     return dbm;
 }
 
@@ -2509,17 +2511,17 @@ bool DDM::is_canopus() {
 uint32_t DDM::get_bcd_mode_max() {
     uint32_t bcd_mode_max = 50000; //init default  /unit: ps/nm
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
-        if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
+        if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
             bcd_mode_max = 40000;
-        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
             bcd_mode_max = 151000;
-        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
             bcd_mode_max = 40000;
-        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
-            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd) {
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
+            || sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd) {
             bcd_mode_max = 36000;
-        } else if(sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE
-            || sys_ddm.ddm_common_inram.dsp_type == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE) {
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE
+            || sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE) {
             bcd_mode_max = 50000;
         }
         

@@ -308,6 +308,12 @@ class DDM {
     uint8_t has_rx_lof_los_last = 0;
     uint8_t los_thres;
     bool rxLosEn;
+    #if 0
+    static constexpr int AVERAGE_COUNT = 5;
+    float rx_power_adc[AVERAGE_COUNT];
+    float rx_power_adc_average;
+    float rx_power_ddm;
+    #endif
     float itla_thz;               
     uint16_t itla_default_power;        //initialized while itla.initialize()
     float VBx;
