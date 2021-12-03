@@ -68,8 +68,8 @@ void APC::active(bool state) {
         return;
     }
     _stage = COARSE_STAGE;
-    // period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
-    period(COARSE_TUNE_PERIOD);
+    period(state ? COARSE_TUNE_PERIOD : period());
+    // period(COARSE_TUNE_PERIOD);
     sys_msa.flag_apc_islocked = false;
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);    
     app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);
@@ -200,7 +200,8 @@ void APC_SOA::active(bool state) {
     _stage = COARSE_STAGE;
     app::msa::MSA::internal_write_bit(0xD802, 1, state ? 1 : 0);
     // period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
-    period(COARSE_TUNE_PERIOD);
+    period(state ? COARSE_TUNE_PERIOD : period());
+    // period(COARSE_TUNE_PERIOD);
     _dac_soa_aval = _dac_soa.aval();
     utils::PID::active(state);
 }

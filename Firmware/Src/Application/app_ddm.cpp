@@ -311,7 +311,7 @@ float DDM::get_soa_by_frequency(float freq) {
         soa_val = 0.6f;
     } 
     */
-
+    soa_val = soa_val *0.4;
     if ((soa_val < 0.0f) || (soa_val > 0.6f))  {
         soa_val = ddm_other_inram.soa_default_current/1000.0f;
     }
