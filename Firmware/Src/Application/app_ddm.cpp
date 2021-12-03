@@ -2514,7 +2514,7 @@ uint32_t DDM::get_bcd_mode_max() {
         if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
             bcd_mode_max = 40000;
         } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
-            bcd_mode_max = 151000;
+            bcd_mode_max = 140000; //151000
         } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
             bcd_mode_max = 40000;
         } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd

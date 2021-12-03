@@ -315,7 +315,10 @@ void DDB::cmdDecode(uint16_t val) {
 #endif
         }
 #if HAS_IMC_CRC && defined(MCU_ABC)
-    }
+    } 
+    // else {
+    //     memset(_regs, 0 ,sizeof(_regs)); // clear ddb buff, so main-mcu crc_check error, then retry imc-cmd
+    // }
     // } else {
     //     _regs[0] = ((uint8_t)DDB_STATUS::CMD_FAILED << 8) | ((uint8_t)DDB_CF_MESSAGE::CRC_ERR);
     // }
@@ -2075,9 +2078,8 @@ int DDB::apc_x() { // uint16_t _9c00
             apc.target(v);
             _regs[1] = 0;
         }
-    } break;
-#if 0    
-    case 0x03 /* TEC PID */: {
+    } break; 
+    case 0x03 /* APC PID */: {
         if (_regs[1] == 1 /* READ */) {
             float p = apc.gain_P();
             uint16_t b[2];
@@ -2129,7 +2131,8 @@ int DDB::apc_x() { // uint16_t _9c00
             _regs[1] = 0;
         }
     } break;
-    case 0x06 /* TEC Period */: {
+#if 0 
+    case 0x06 /* APC Period */: {
         if (_regs[1] == 1 /* READ */) {
             _regs[2] = apc.period();
             _regs[1] = 1;
@@ -2148,6 +2151,85 @@ int DDB::apc_x() { // uint16_t _9c00
         }
     } break;
 #endif
+    case 0x08 /* APC-SOA.Service */: {
+        if (_regs[1] == 1 /* READ */) {
+            _regs[2] = apc_soa.active();
+            _regs[1] = 1;
+        } else if (_regs[1] == 2 /* WRITE */) {
+            apc_soa.active((bool)_regs[3]);
+            _regs[1] = 0;
+        }
+    } break;
+   case 0x09 /* APC-SOA Target */: {
+        if (_regs[1] == 1 /* READ */) {
+            float v = apc_soa.target();
+            uint16_t b[2];
+            memcpy(b, &v, 4);
+            _regs[2] = b[0];
+            _regs[3] = b[1];
+            _regs[1] = 2;
+        } else if (_regs[1] == 3 /* WRITE */) {
+            float v;
+            uint16_t b[2];
+            b[0] = _regs[3];
+            b[1] = _regs[4];
+            memcpy(&v, b, 4);
+            apc_soa.target(v);
+            _regs[1] = 0;
+        }
+    } break; 
+    case 0x0A /* APC-SOA PID */: {
+        if (_regs[1] == 1 /* READ */) {
+            float p = apc_soa.gain_P();
+            uint16_t b[2];
+            memcpy(b, &p, 4);
+            _regs[2] = b[0];
+            _regs[3] = b[1];
+            float i = apc_soa.gain_I();
+            memcpy(b, &i, 4);
+            _regs[4] = b[0];
+            _regs[5] = b[1];
+            float d = apc_soa.gain_D();
+            memcpy(b, &d, 4);
+            _regs[6] = b[0];
+            _regs[7] = b[1];
+            float i_min = apc_soa.integral_MIN();
+            memcpy(b, &i_min, 4);
+            _regs[8] = b[0];
+            _regs[9] = b[1];
+            float i_max = apc_soa.integral_MAX();
+            memcpy(b, &i_max, 4);
+            _regs[0xa] = b[0];
+            _regs[0xb] = b[1];
+            _regs[1] = 10;
+        } else if (_regs[1] == 11 /* WRITE */) {
+            float v;
+            uint16_t b[2];
+            b[0] = _regs[3];
+            b[1] = _regs[4];
+            memcpy(&v, b, 4);
+            float p = v;
+            b[0] = _regs[5];
+            b[1] = _regs[6];
+            memcpy(&v, b, 4);
+            float i = v;
+            b[0] = _regs[7];
+            b[1] = _regs[8];
+            memcpy(&v, b, 4);
+            float d = v;
+            b[0] = _regs[9];
+            b[1] = _regs[0xa];
+            memcpy(&v, b, 4);
+            float i_min = v;
+            b[0] = _regs[0xb];
+            b[1] = _regs[0xc];
+            memcpy(&v, b, 4);
+            float i_max = v;
+            apc_soa.gain(p, i, d);
+            apc_soa.integral_range(i_min, i_max);
+            _regs[1] = 0;
+        }
+    } break;
     }
     return 0;
 }

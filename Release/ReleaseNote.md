@@ -1,5 +1,10 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2021-12-3
+    Release 0101010B(v0.1.1.1.11), customer version (1.1.1)
+    1.redefined DSP TransceiverMode-BCD-max in 200G-16QAMPS to 140000(prev is 151000),unit:ps/nm
+    2.optimized APC/APC-SOA PID
+
 
 ### 2021-12-1
     Release 0101010A(v0.1.1.1.10), customer version (1.1.1)

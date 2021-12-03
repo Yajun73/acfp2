@@ -699,7 +699,17 @@ def getNvrMaxLaserFrequency():
     ghz = b.mdio_read_nvr_uint16(0x8190)
     return thz + ghz * 50/1000000
 
-def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
+def check_module_ready(timeout=180):
+    if (1 == b.MOD_LOPWR) or (1 == b.TX_DIS):
+        b.MOD_LOPWR = 0
+        b.TX_DIS = 0
+    if b.mdio_read(0xb010) != 0:
+        b.mdio_write(0xb010, 0)
+    b.wait_register(0xb016, 0x20, timeout, 0.01)
+    b.wait_register(0x9008, 0x3f, 180)
+    b.wait_register(0x9007, 0xff, 120, 1)
+
+def APC_SOA_Tuning(p_set=0.005, i_set=0.005, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
                jpg_dir='./'):
     print(port)
     b.port = port
@@ -714,15 +724,12 @@ def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=10
     log = Log(b)
     flash = Flash(b)
 
-    b.MOD_LOPWR = 0
-    b.TX_DIS = 0
-    b.wait_register(0xb016, 0x20, 180, 1)
-    b.wait_register(0x9008, 0x3f, 180)
-    b.wait_register(0x9007, 0xff, 120, 1)
-
-    b.mdio_write_bit(0x9302, 0, 1)  # enable pid_status refresh
+    check_module_ready()
+    apc.soa.service = 0 #close soa pid
+    soa_dac =  Aout2(b, 'SOA_DAC')
+    soa_dac.aval_sett(0.4)
     if para_cfg:
-        apc.pid = (p_set, i_set, 0, 0, 0)
+        apc.pid = (p_set, i_set, 0, -100.0, 100.0)
     tx_voa = Aout2(b, 'TX_VOA_DAC')
     data_axis = np.zeros((6, plot_num), float)
 
@@ -755,56 +762,58 @@ def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=10
     plt.clf()
     # plt.show()
 
-def eq_balance_test():
-    b.MOD_LOPWR = 0
-    b.TX_DIS = 0
-    b.wait_register(0xb016, 0x20, 180, 1)
-    b.wait_register_bit(0x9008, 4, 1, 80, 1)
-    b.wait_register(0x9007, 0xff, 120, 1)
-    channel_count = itla.channels_count
-    itla_grid_Hz = 6.25
-    itla_minMHz=getNvrMinLaserFrequency()
-    itla_maxMHz = getNvrMaxLaserFrequency()
-    print("channel_count: {}, {}".format(channel_count, hex(channel_count)))
-    eq_x = Aout(b,'EQ_XP_DAC')
-    eq_y = Aout(b, 'EQ_YP_DAC')
-    cycle = 0
-    while True:  # loop of sw_channel
-        chan_src = b.mdio_read(0xb400)
-        chan_dest = 0xa001 + random.randint(0, channel_count)  # 随机切波
-        freq_src = itla.frequency
-        freq_src_cal = (chan_src & 0x3ff - 1) * itla_grid_Hz / 1000 + itla_minMHz
-        freq_dest_cal = (chan_dest&0x3ff -1)*itla_grid_Hz/1000 + itla_minMHz
-        eq_x_src = eq_x.aval
-        eq_y_src = eq_y.aval
-        # chan_dest = chan_max if chan_src == chan_min else chan_min # 最大幅度切波
-        b.mdio_write(0xb400, chan_dest)  # switch channel, auto disable polling
-        sys.stdout.write("cycle: {}\tPreFreq={:.3f}\tDestFreqCal={:.3f}".format(cycle, freq_src, freq_dest_cal))
-        sys.stdout.flush()
-        # self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 60, 0),
-        #                     Broker.WAIT_REGISTER_TIMEOUT)  # Module Ready for MDIO Write
-        # self.assertEqual(b.mdio_read(0xb400), chan_dest)  # check channel
-        time_start = time.time()
-        while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(
-            0x9008) & 0x30 != 0x30:  # record until Module Ready for MDIO Write
-            sys.stdout.write("\rcycle: {}\tPrefreq={}\tDestFreqCal={:.3f}\t0x9008={}\ttime_used = {:.1f}s".
-                             format(cycle,
-                                    freq_src,
-                                    freq_dest_cal,
-                                    b.mdio_read(0x9008),
-                                    time.time() - time_start))
-            sys.stdout.flush()
-        sys.stdout.write("\rcycle: {}\tPrefreq={:.3f}\tDestfreq={:.3f}\tpre_eq_x={:.3f}\tdest_eq_x={:.3f}\tpre_eq_y={:.3f}\tdest_eq_y={:.3f}\n".
-                         format(cycle,
-                                freq_src,
-                                itla.frequency,
-                                eq_x_src,
-                                eq_x.aval,
-                                eq_y_src,
-                                eq_y.aval
-                                )
-                        )
-        cycle +=1
+def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
+               jpg_dir='./'):
+    print(port)
+    b.port = port
+    dsp = Canopus(b)
+    ca = CanopusApi(dsp)
+    abc = ABC(b)
+    itla = ITLA(b)
+    ltc = LTC(b)
+    cdm = CDM(b)
+    ddm = DDM(b)
+    apc = APC(b)
+    log = Log(b)
+    flash = Flash(b)
+
+    check_module_ready()
+    apc.soa.service = 0 #close soa pid
+    soa_dac =  Aout2(b, 'SOA_DAC')
+    soa_dac.aval_sett(0.4)
+    if para_cfg:
+        apc.pid = (p_set, i_set, 0, -100.0, 100.0)
+    tx_voa = Aout2(b, 'TX_VOA_DAC')
+    data_axis = np.zeros((6, plot_num), float)
+
+    tx_target = apc.target
+
+    apc_p, apc_i, _, _, _ = apc.pid
+    if trans:  # 暂态测试
+        tx_voa.aval_sett(7.0)
+    time.sleep(0.01)
+    time_start = time.time()
+    print("p={:.3f},i={:.3f},{}".format(apc_p, apc_i, b.port))
+    for i in range(plot_num):
+        data_axis[0][i] = (time.time() - time_start) * 1000
+        data_axis[1][i] = (tx_target - (int(b.mdio_read(0xb4a0)) - 65536) / 100)
+        data_axis[2][i] = b.mdio_read_float(0x9306, 1)
+        print('{}\t{}\t{}'.format(data_axis[0][i], data_axis[1][i], data_axis[2][i]))
+    # print(np.min(data_axis[1]), np.min(data_axis[2]))
+    result_tuning['({},{},{})'.format(p_set, i_set, b.port)] = np.min(data_axis[1])
+    plt.figure(1)
+
+    plt.subplot(2, 1, 1)
+    plt.plot(data_axis[0][:plot_num_trans], data_axis[1][:plot_num_trans])
+    plt.title('P({:.3f}) I({:.3f}) {}'.format(apc_p, apc_i, b.port))
+    plt.subplot(2, 1, 2)
+    plt.plot(data_axis[0][plot_num_trans:], data_axis[1][plot_num_trans:])
+    # plt.title('Steady err P({:.3f}) I({:.3f}) {}'.format(apc_p, apc_i, b.port))
+    plt.savefig(os.path.join(jpg_dir, 'P({:.3f})_I({:.3f})_{}_[{}]_{}.jpg'.format(apc_p, apc_i, b.port,
+                                                                                  hex(run_ver.val['active']),
+                                                                                  time.strftime("%Y%m%d%H%M%S"))))
+    plt.clf()
+    # plt.show()
 
 def ABC_Tuning(p_set=3e-6, i_set=5e-6, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
                jpg_dir='./'):
@@ -822,12 +831,8 @@ def ABC_Tuning(p_set=3e-6, i_set=5e-6, para_cfg=True, port='COM3', plot_num=100,
     flash = Flash(b)
     run_ver = Version(b)
 
-    b.MOD_LOPWR = 0
-    b.TX_DIS = 0
-    b.mdio_write_bit(0x9302, 0, 1)  # enable pid_status refresh
-    b.wait_register(0xb016, 0x20, 180, 1)
-    b.wait_register_bit(0x9008, 4, 1, 80, 1)
-    b.wait_register(0x9007, 0xff, 120, 1)
+    check_module_ready()
+
     channel_count = itla.channels_count
     print("channel_count: {}, {}".format(channel_count, hex(channel_count)))
     chan_min = 0xa001
@@ -880,6 +885,56 @@ def ABC_Tuning(p_set=3e-6, i_set=5e-6, para_cfg=True, port='COM3', plot_num=100,
         b.wait_register(0x9008, 0x3f, 180)
         b.wait_register(0x9007, 0xff, 120, 1)
 
+def eq_balance_test():
+    b.MOD_LOPWR = 0
+    b.TX_DIS = 0
+    b.wait_register(0xb016, 0x20, 180, 1)
+    b.wait_register_bit(0x9008, 4, 1, 80, 1)
+    b.wait_register(0x9007, 0xff, 120, 1)
+    channel_count = itla.channels_count
+    itla_grid_Hz = 6.25
+    itla_minMHz=getNvrMinLaserFrequency()
+    itla_maxMHz = getNvrMaxLaserFrequency()
+    print("channel_count: {}, {}".format(channel_count, hex(channel_count)))
+    eq_x = Aout(b,'EQ_XP_DAC')
+    eq_y = Aout(b, 'EQ_YP_DAC')
+    cycle = 0
+    while True:  # loop of sw_channel
+        chan_src = b.mdio_read(0xb400)
+        chan_dest = 0xa001 + random.randint(0, channel_count)  # 随机切波
+        freq_src = itla.frequency
+        freq_src_cal = (chan_src & 0x3ff - 1) * itla_grid_Hz / 1000 + itla_minMHz
+        freq_dest_cal = (chan_dest&0x3ff -1)*itla_grid_Hz/1000 + itla_minMHz
+        eq_x_src = eq_x.aval
+        eq_y_src = eq_y.aval
+        # chan_dest = chan_max if chan_src == chan_min else chan_min # 最大幅度切波
+        b.mdio_write(0xb400, chan_dest)  # switch channel, auto disable polling
+        sys.stdout.write("cycle: {}\tPreFreq={:.3f}\tDestFreqCal={:.3f}".format(cycle, freq_src, freq_dest_cal))
+        sys.stdout.flush()
+        # self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 60, 0),
+        #                     Broker.WAIT_REGISTER_TIMEOUT)  # Module Ready for MDIO Write
+        # self.assertEqual(b.mdio_read(0xb400), chan_dest)  # check channel
+        time_start = time.time()
+        while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(
+            0x9008) & 0x30 != 0x30:  # record until Module Ready for MDIO Write
+            sys.stdout.write("\rcycle: {}\tPrefreq={}\tDestFreqCal={:.3f}\t0x9008={}\ttime_used = {:.1f}s".
+                             format(cycle,
+                                    freq_src,
+                                    freq_dest_cal,
+                                    b.mdio_read(0x9008),
+                                    time.time() - time_start))
+            sys.stdout.flush()
+        sys.stdout.write("\rcycle: {}\tPrefreq={:.3f}\tDestfreq={:.3f}\tpre_eq_x={:.3f}\tdest_eq_x={:.3f}\tpre_eq_y={:.3f}\tdest_eq_y={:.3f}\n".
+                         format(cycle,
+                                freq_src,
+                                itla.frequency,
+                                eq_x_src,
+                                eq_x.aval,
+                                eq_y_src,
+                                eq_y.aval
+                                )
+                        )
+        cycle +=1
 
 if __name__ == '__main__':
     # plot_template()
@@ -890,21 +945,24 @@ if __name__ == '__main__':
     # high_powerup_test()
     # eq_balance_test()
     # test_adc()
-    high_powerup_test_log(mode=3)
+    # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
-    apc_tuning_enable = 0
+    apc_tuning_enable = 1
     abc_tuning_enable = 0
 
     if apc_tuning_enable:
         # ######## APC ########
         run_ver = Version(b)
-        apc_test_dir = 'C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/APC_Tuning/record_SN({})_FW({})_{}'.format(
-            get_module_sn(),hex(run_ver.val['active']), time.strftime("%Y%m%d%H%M%S"))
+        apc_test_dir = 'C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/APC_Tuning/record_SN({})_FW({})'.format(
+            get_module_sn(),hex(run_ver.val['active']))
         if not (os.path.exists(apc_test_dir)):
             os.makedirs(apc_test_dir)
         p_i_list = [
-            (0.025, 0.015),
-            # (0.025, 0.015),
+            (0.01, 0.08),
+            (0.001, 0.08),
+            (0.005, 0.08),
+            (0.007, 0.08),
+            (0.009, 0.08),
         ]
         for param in p_i_list:
             # APC_Tuning(param[0], param[1], 'COM7', 500, 60, trans=True, jpg_dir=apc_test_dir)
@@ -915,7 +973,7 @@ if __name__ == '__main__':
     if abc_tuning_enable:
         # ######## ABC ########
         run_ver = Version(b)
-        abc_test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/ABC_Tuning/record_SN({})_FW({})_{}".format(
+        abc_test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/ABC_Tuning/record_SN({})_FW({})_{}".format(
             get_module_sn(),hex(run_ver.val['active']), time.strftime("%Y%m%d%H%M%S"))
         if not (os.path.exists(abc_test_dir)):
             os.makedirs(abc_test_dir)

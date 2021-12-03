@@ -73,6 +73,7 @@ void APC::active(bool state) {
     sys_msa.flag_apc_islocked = false;
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);    
     app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);
+    _dac_aval = _dac.aval();
     apc_soa.active(state);
     utils::PID::active(state);
 
@@ -106,11 +107,12 @@ float APC::x(void) {
 void APC::y(float pid_out) {
     static int i;
     float diff = target()- x();
-    // app::msa::MSA::internal_write_float(0x9306, diff, pdBIG_ENDIAN); //monitor
+    app::msa::MSA::internal_write_float(0x9306, diff, pdBIG_ENDIAN); //monitor
+    app::msa::MSA::internal_write_float(0x9308, pid_out, pdBIG_ENDIAN); //monitor
     if (FINE_STAGE == _stage) {
-        if (fabs(diff) > 0.3f) {
+        if (fabs(diff) > 0.3f || pid_out > 0.08) {
             _stage_cnt++;
-            if (_stage_cnt >= 4) {
+            if (_stage_cnt >= 10) {
                 _stage = COARSE_STAGE;
                 period(COARSE_TUNE_PERIOD);
                 sys_msa.flag_apc_islocked = false;
@@ -125,9 +127,9 @@ void APC::y(float pid_out) {
             _stage_cnt = 0;
         }
     } else {
-        if (fabs(diff) <= 0.3f) {
+        if (fabs(diff) <= 0.3f && pid_out < 0.08) {
             _stage_cnt++;
-            if (_stage_cnt >= 4) {
+            if (_stage_cnt >= 40) {
                 _stage = FINE_STAGE;
                 period(FINE_TUNE_PERIOD);
                 sys_msa.flag_apc_islocked = true;                
@@ -143,15 +145,16 @@ void APC::y(float pid_out) {
             _stage_cnt = 0;
         }                
     }
-    auto output = y() - pid_out;
-    if (output < 0.0f) {
-        output = 0.0f;
-    } else if (output > 7.0f) {
-        output = 7.0f;
+    // auto output = y() - pid_out;
+    _dac_aval = _dac_aval -pid_out;
+    if (_dac_aval < 0.0f) {
+        _dac_aval = 0.0f;
+    } else if (_dac_aval > 7.0f) {
+        _dac_aval = 7.0f;
     }
     // app::msa::MSA::internal_write(0x9308, (uint16_t)(output*1000)); //monitor
     if (active() && !sys_msa.is_TX_DISs()) {
-        _dac.aval(output); 
+        _dac.aval(_dac_aval); 
     }    
 }
 float APC::y(void) {
@@ -180,9 +183,8 @@ APC::APC()
       _adc{app::vio::AIN::ID::TX_MPD_DC_ADC},
       _dac{app::vio::AOUT::ID::TX_VOA_DAC} {
     y(0.0f);
-    // gain(0.05, 0.0, 0.0);
-    // gain(0.03, 0.0, 0.0);
-    gain(0.025, 0.015, 0.0);
+    // gain(0.025, 0.015, 0.0);
+    gain(0.002, 0.08, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
 }
@@ -199,6 +201,7 @@ void APC_SOA::active(bool state) {
     app::msa::MSA::internal_write_bit(0xD802, 1, state ? 1 : 0);
     // period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
     period(COARSE_TUNE_PERIOD);
+    _dac_soa_aval = _dac_soa.aval();
     utils::PID::active(state);
 }
 
@@ -210,7 +213,7 @@ void APC_SOA::target(float value) {
     output = output > 0.1? output * 0.8: output;    // avoid tx-power overshoot
     if (!sys_msa.is_TX_DISs()) _dac_soa.aval(output);
     #endif
-    if (!sys_msa.is_TX_DISs()) _dac_soa.aval(_dac_soa.aval());
+    // if (!sys_msa.is_TX_DISs()) _dac_soa.aval(_dac_soa.aval());
     //set target-x()     
     utils::PID::target(value);
 }
@@ -270,15 +273,16 @@ void APC_SOA::y(float pid_out) {
         } else {
             _stage_cnt = 0;
         }
-        output = y() + pid_out;  
-        if (output < 0.1f) {
-            output = 0.1f;
-        } else if (output > 0.5f) {
-            output = 0.5f;
+        // output = y() + pid_out; 
+        _dac_soa_aval = _dac_soa_aval + pid_out; 
+        if (_dac_soa_aval < 0.1f) {
+            _dac_soa_aval = 0.1f;
+        } else if (_dac_soa_aval > 0.5f) {
+            _dac_soa_aval = 0.5f;
         }
         // app::msa::MSA::internal_write(0x9308, (uint16_t)(output*1000)); //monitor
         if (active() && !sys_msa.is_TX_DISs()) {
-            _dac_soa.aval(output); 
+            _dac_soa.aval(_dac_soa_aval); 
         }               
     } 
    
@@ -308,9 +312,9 @@ APC_SOA::APC_SOA()
       _dac_voa{app::vio::AOUT::ID::TX_VOA_DAC},
       _dac_soa{app::vio::AOUT::ID::SOA_DAC} {
     y(0.0f);
-    // gain(0.05, 0.0, 0.0);
-    // gain(0.03, 0.0, 0.0);
-    gain(0.01, 0.005, 0.0);
+    // gain(0.01, 0.005, 0.0);
+    // gain(0.002, 0.001, 0.0);
+    gain(0.03, 0.002, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
 }
