@@ -59,12 +59,12 @@ class DDM:
 
     @property
     def laser_case_temperature(self):
-        val = self._b.mdio_read(0x9094)
+        val = self._b.mdio_read(0x904a)
         return ctypes.c_int16(val).value / 256.0
 
     @property
     def dsp_temperatures(self):
-        return [self._b.mdio_read(0x900E), self._b.mdio_read(0x900F), self._b.mdio_read(0x9010), self._b.mdio_read(0x9011)]
+        return [self._b.mdio_read(0x904b)/256, self._b.mdio_read(0x904c)/256, self._b.mdio_read(0x904d)/256, self._b.mdio_read(0x904e)/256]
 
     @property
     def dsp_avg_temp(self):
@@ -79,7 +79,7 @@ class DDM:
         return round( (int(val_h,2) + val_l_sum), 2)
 
     def get_tx_power_adc(self, txK, txB):
-        txpwr_pin = Ain(self._b, 'MPD_DC_ADC')
+        txpwr_pin = Ain(self._b, 'TX_MPD_DC_ADC')
         return txK * txpwr_pin.dval + txB
 
     def get_rx_power_adc(self, rxK, rxB):
