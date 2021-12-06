@@ -21,12 +21,18 @@ b.baudrate = SER_BAUDRATE
 #             str( round(d.dsp_junction_temp, 2)) + ',' + str( round(d.dsp_avg_temp, 2)))
 
 
+
+
 def btn_get_ddm_values():
     d = DDM(b)
-    dt1_hrx2_text = ctypes.c_int16(b.mdio_read(0x9090)).value / 256.0
-    dt2_lrx_text = ctypes.c_int16(b.mdio_read(0x9091)).value / 256.0
-    dt3_ltx_v_text = ctypes.c_int16(b.mdio_read(0x9092)).value / 256.0
-    dt4_htx_top_0_text = ctypes.c_int16(b.mdio_read(0x9093)).value / 256.0
+    # dt1_hrx2_text = ctypes.c_int16(b.mdio_read(0x9090)).value / 256.0
+    # dt2_lrx_text = ctypes.c_int16(b.mdio_read(0x9091)).value / 256.0
+    # dt3_ltx_v_text = ctypes.c_int16(b.mdio_read(0x9092)).value / 256.0
+    # dt4_htx_top_0_text = ctypes.c_int16(b.mdio_read(0x9093)).value / 256.0
+    dt1_hrx2_text = ctypes.c_int16(b.mdio_read(0x904B)).value / 256.0
+    dt2_lrx_text = ctypes.c_int16(b.mdio_read(0x904C)).value / 256.0
+    dt3_ltx_v_text = ctypes.c_int16(b.mdio_read(0x904D)).value / 256.0
+    dt4_htx_top_0_text = ctypes.c_int16(b.mdio_read(0x904E)).value / 256.0
 
     # Laser Bias Current (0xB360/B370) /10 mA
     # ITLA Case Temperature (0x9094)  /256  
@@ -65,3 +71,18 @@ def btn_set_mdio_val(mdio_reg, mdio_val):
 def btn_get_mdio_val(mdio_reg):
     ret = b.mdio_read(int(mdio_reg, 16))
     return str(hex(ret))
+
+
+def btn_set_mdio_val1(mdio_reg, mdio_val):
+    if '0x' in mdio_val or '0X' in mdio_val:
+        mdio_val = int(mdio_val, 16)
+    else:
+        mdio_val = int(mdio_val)
+
+    if '0x' in mdio_reg or '0X' in mdio_reg:
+        mdio_reg = int(mdio_reg, 16)
+    else:
+        mdio_reg = int(mdio_reg)
+
+    b.mdio_write(int(mdio_reg), int(mdio_val))
+    return "btn_set_mdio_val ok"

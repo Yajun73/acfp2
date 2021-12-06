@@ -607,6 +607,14 @@ def btn_get_fan_rate():
 
 
 
+def write_password( ):
+      b = Broker()
+      b.port = SER_PORT
+      b.mdio_write(0xb000, int('0x8765', 16))
+      b.mdio_write(0xb001, int('0x4321', 16))
+      return "write_password ok"
+
+
 def btn_set_fan_rate( fan_rate_p1 ):
       try:
             ser = serial.Serial(SER_PORT, 115200, timeout=1)

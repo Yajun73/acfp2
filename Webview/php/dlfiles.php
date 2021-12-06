@@ -28,7 +28,7 @@
 				<!-- 	<option value="old_config_table" class="<//?= $Debug?>">old config table</option> -->
 					<option value="config_table" class="<?= $Debug?>">config table</option>
 					<option value="nvr" class="<?= $Debug?>">nvr</option>
-					<option value="dwld">download DSP image to host flash</option>
+					<!-- <option value="dwld">download DSP image to host flash</option> -->
 					</select>
 
 					&nbsp;&nbsp;&nbsp;&nbsp;
@@ -77,12 +77,12 @@
         <table class="table table-condensed" id="cmd_btn_block">
             <tr>
                 <td>
-                    <button class="btn btn-success" id="only_move_data">
+<!--                     <button class="btn btn-success" id="only_move_data">
                         Only Move Data to Module
                         &nbsp;&nbsp;
                         <i id="only_move_data_loading" class="fa fa-refresh fa-spin fa-fw"></i>
                     </button>
-
+ -->
                     &nbsp;&nbsp;&nbsp;&nbsp;
 <!--                     <button class="btn btn-primary" id="verify_data">Verify Data
                         &nbsp;&nbsp;
