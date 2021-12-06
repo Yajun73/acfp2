@@ -4,6 +4,8 @@
 	<link href="./assets/bootstrap.min.css" rel="stylesheet">
 	<link rel="stylesheet" href="./assets/font-awesome.min.css">
 	<link href="./assets/webview.css" rel="stylesheet">
+	<link href="./assets/toastr.min.css" rel="stylesheet">
+
 	<title>Host</title>
 </head>
 <?php
@@ -380,7 +382,13 @@
 				</div>
 	
 				<div class="col-md-8">
+					<br>
+					<button class="btn btn-primary" id="write_password">Set Password</button>
+					<br><br>
+					<span style='font-size:14px; color:#ccc'><i class="glyphicon glyphicon-info-sign"></i>&nbsp;&nbsp; Write register 0xb000 = 0x8765, write register 0xb001 = 0x4321.</span>
 				</div>
+
+
 			</div>
 			</div>
 
@@ -488,7 +496,28 @@
 
 	<script src="./assets/jquery.min.js"></script>
 	<script src="./assets/bootstrap.min.js"></script>	
+	<script src="./assets/toastr.min.js"></script>	
+
 	<script type="text/javascript">
+
+	toastr.options = {
+		  "closeButton": false,
+		  "debug": false,
+		  "newestOnTop": false,
+		  "progressBar": false,
+		  "positionClass": "toast-top-center",
+		  "preventDuplicates": false,
+		  "onclick": null,
+		  // "showDuration": "300",
+		  // "hideDuration": "1000",
+		  // "timeOut": "5000",
+		  // "extendedTimeOut": "1000",
+		  "showEasing": "swing",
+		  "hideEasing": "linear",
+		  "showMethod": "fadeIn",
+		  "hideMethod": "fadeOut"
+		};	
+				
 	function check_connect_status()
 	{
 		$("#info_bar").hide();
@@ -826,8 +855,14 @@
 		});
 
 
-
-
+		$("#write_password").click(function(){
+			console.log("write_password...");
+			url = "cgi/cgi_host.php?opt=write_password";
+			$.get(url, function(data, status){
+				// console.log(data);
+				toastr["success"]("write password ok!");
+			});
+		});
 
 
 	});

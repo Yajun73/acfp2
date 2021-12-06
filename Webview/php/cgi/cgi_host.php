@@ -191,6 +191,11 @@
 			echo $ret;
 		  	break;
 
+		case "write_password":
+			$ret = ppython("host::write_password");
+			echo $ret;
+		  	break;
+
 
 
 		default:

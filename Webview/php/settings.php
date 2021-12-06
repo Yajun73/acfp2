@@ -267,8 +267,8 @@
 			</table>
 
 
-			<h4 class="<?= $Debug?>">MCU Info</h4>
-			 <table class="table table-hover table-condensed <?= $Debug?>">
+			<h4>MCU Info</h4>
+			 <table class="table table-hover table-condensed">
 				<tr>
 					<td width="10%">Image</td>
 					<td>Version</td>
