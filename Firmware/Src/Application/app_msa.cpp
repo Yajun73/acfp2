@@ -932,9 +932,12 @@ bool cb_9005(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9005, oldVal);
         return false;
     }
-    uint16_t bcd_mode_max_10ps = sys_ddm.get_bcd_mode_max()/10; //init default  /unit: 10ps/nm
+    // uint16_t bcd_mode_max_10ps = sys_ddm.get_bcd_mode_max()/10; //init default  /unit: 10ps/nm
 
-    if (val <= bcd_mode_max_10ps) {
+    // if (val <= bcd_mode_max_10ps) {
+    //     sys_ddm.ddm_other_inram.bcd_mode = (val*10); //unit: ps/nm
+    // }
+    if(sys_ddm.bcd_is_valid(val*10)) {
         sys_ddm.ddm_other_inram.bcd_mode = (val*10); //unit: ps/nm
     }
     app::msa::init_9017_901A(); // re-init cd-range regs

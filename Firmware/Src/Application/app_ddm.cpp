@@ -2074,6 +2074,17 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
 DDM::DDM() {
     initializeAll();
 }
+
+void DDM::init_hardware_version_id() {
+    app::vio::AIN hw_version_adc(app::vio::AIN::ID::HW_VER_ADC);
+    float hw_ver_aval = hw_version_adc.aval();
+    if (hw_ver_aval <= 0.15 && hw_ver_aval >=0.05) {
+        hw_version_id = 0;
+    } else if (hw_ver_aval <= 0.353 && hw_ver_aval >=0.314) {
+        hw_version_id = 1;
+    }
+}
+
 void DDM::initializeAll() {
 
     uint8_t flag;
@@ -2530,6 +2541,15 @@ uint32_t DDM::get_bcd_mode_max() {
     }
     return bcd_mode_max;
 }
-
+bool DDM::bcd_is_valid(uint32_t bcd_mode) {
+    if(bcd_mode > get_bcd_mode_max()) {
+        return false;
+    }
+    if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC
+        && (bcd_mode >=20020 && bcd_mode <=22660)) {
+        return false; 
+    }
+    return true;
+}
 } // namespace ddm
 } // namespace app

@@ -308,6 +308,8 @@ class DDM {
     uint8_t has_rx_lof_los_last = 0;
     uint8_t los_thres;
     bool rxLosEn;
+    uint8_t hw_version_id  = 0;
+
     #if 0
     static constexpr int AVERAGE_COUNT = 5;
     float rx_power_adc[AVERAGE_COUNT];
@@ -323,6 +325,7 @@ class DDM {
     float txPowerTarget; 
     float siopCal_delta = 0;
 
+    void init_hardware_version_id();
     void initializeAll();
     void initializeCommon();
     void initializeOther(bool overwrite_all, bool overwrite_900b);
@@ -345,6 +348,7 @@ class DDM {
     bool is_ZR_Mode();
     bool is_canopus();
     uint32_t get_bcd_mode_max();
+    bool bcd_is_valid(uint32_t bcd_mode);
 
     float get_voa_by_target(float x_dbm);
     float get_voa_by_att(float voa_att);

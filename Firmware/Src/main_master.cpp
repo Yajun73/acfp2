@@ -248,6 +248,6 @@ int main(int argc, char *argv[]) {
    mcu::mdio::MDIO::Initialize();
 
    app::msa::MSA::internal_write(0xb050, 1 << 15); // placed at the end after MDIO is ready
-
+   sys_ddm.init_hardware_version_id();
    utils::rtos::kernel::start();
 }
