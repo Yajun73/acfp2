@@ -781,6 +781,7 @@ def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=10
     apc.soa.service = 0 #close soa pid
     soa_dac =  Aout2(b, 'SOA_DAC')
     soa_dac.aval_sett(0.4)
+    apc.service = 0
     if para_cfg:
         apc.pid = (p_set, i_set, 0, -100.0, 100.0)
     tx_voa = Aout2(b, 'TX_VOA_DAC')
@@ -792,6 +793,7 @@ def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=10
     if trans:  # 暂态测试
         tx_voa.aval_sett(7.0)
     time.sleep(0.01)
+    apc.service = 1
     time_start = time.time()
     print("p={:.3f},i={:.3f},{}".format(apc_p, apc_i, b.port))
     for i in range(plot_num):
@@ -958,8 +960,11 @@ if __name__ == '__main__':
         if not (os.path.exists(apc_test_dir)):
             os.makedirs(apc_test_dir)
         p_i_list = [
-            (0.025, 0.015),
-            (0.002, 0.08),
+            (0.01, 0.01),
+            (0.02, 0.01),
+            (0.04, 0.01),
+            (0.06, 0.01),
+            (0.08, 0.01),
         ]
         for param in p_i_list:
             # APC_Tuning(param[0], param[1], 'COM7', 500, 60, trans=True, jpg_dir=apc_test_dir)

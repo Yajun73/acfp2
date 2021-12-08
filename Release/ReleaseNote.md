@@ -1,5 +1,10 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2021-12-8
+    Release 01010201(v0.1.1.2.1), customer version (1.1.2)
+    1.added latch reg in odcc
+    2.adjusted APC PID
+
 ### 2021-12-6
     Release 01010200(v0.1.1.2.0), customer version (1.1.2)
     1.copy of Release 0101010B
