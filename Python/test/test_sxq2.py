@@ -958,11 +958,8 @@ if __name__ == '__main__':
         if not (os.path.exists(apc_test_dir)):
             os.makedirs(apc_test_dir)
         p_i_list = [
-            (0.01, 0.08),
-            (0.001, 0.08),
-            (0.005, 0.08),
-            (0.007, 0.08),
-            (0.009, 0.08),
+            (0.025, 0.015),
+            (0.002, 0.08),
         ]
         for param in p_i_list:
             # APC_Tuning(param[0], param[1], 'COM7', 500, 60, trans=True, jpg_dir=apc_test_dir)
