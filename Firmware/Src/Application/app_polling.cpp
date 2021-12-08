@@ -757,13 +757,19 @@ void faws_type_a_scan() {
         MSA::set_status_latch_bit(0xB01F, 7, 0xB025, 7, 1, false);
         // if vcc > 3.6v or vcc < 3v enter fault
         // if (uInt16Value > 34000) // just for test for 3.6v will bring a reset by host
+        static uint8_t count = 0;
         if (uInt16Value > 36000) {
 #if HAS_LOGGER
             logger.log_AIN((uint8_t)app::vio::AIN::ID::MCU1INTERNAL_IOVDD0, 0, uInt16Value);
 #endif
-            app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_POWER_SUPPLY, 0xB024, app::msa::FAULT_POWER_SUPPLY, 1, false);
-            utils::debug::write_log("vccHigh,%d,%d", uInt16Value, highAlarmTh);
-            task_fsm.goto_fault();
+            count ++;
+            if(count > 2) {
+                count = 0;
+                app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_POWER_SUPPLY, 0xB024, app::msa::FAULT_POWER_SUPPLY, 1, false);
+                utils::debug::write_log("vccHigh,%d,%d", uInt16Value, highAlarmTh);
+                task_fsm.goto_fault();
+            }
+
         } else {
             MSA::internal_write_bit(0xB01E, app::msa::FAULT_POWER_SUPPLY, 0);
         }
