@@ -12,7 +12,7 @@
 
 namespace app {
 namespace odcc {
-#define LLDP_DATA_LEN   256    //max: 2022(no enough memory)
+#define LLDP_DATA_LEN   2000    //max: 2022(no enough memory)
 typedef struct __attribute__ ((__packed__))
 {
 	uint16_t	frame_size;
@@ -126,6 +126,7 @@ class ODCC {
     void GetErrorCorrectionStatistics();
     void GetOtnOhpPmCounters();
     void ReadEthernetPacketTrap();
+    uint16_t ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum);
     void GetPcsTestPatternCheckerStatistics();
     void GetOtuTestPatternCheckerStatistics();
 
@@ -138,7 +139,7 @@ class ODCC {
     ec::dsp::canopus::IPHI_GetPcsErrorStatistics_rsp_t PcsErrorStatistics_buf[5][2];//5framer,2direction(0, ingress, 1: egress)
     ec::dsp::canopus::IPHI_GetErrorCorrectionStatistics_rsp_t HostErrorCorrection_buf[5];//5framer, 1direction(egress, Host)
     ec::dsp::canopus::IPHI_GetOtnOhpPmCounters_rsp_t OtnOhpPmCounter_buf[5][2][2]; //5framer, 2map-level(0:host-map ,1:line-map), 2 layer-level(0,PM 1:SM)
-    LLDP_ReadEthernetPacketTrap_rsp_t LLDPEthernetPacket_buf[5][2]; //5framer,2direction(0, ingress, 1: egress)
+    // LLDP_ReadEthernetPacketTrap_rsp_t LLDPEthernetPacket_buf[5][2]; //5framer,2direction(0, ingress, 1: egress)
     ec::dsp::canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t PcsTestPattern_buf[5][2];//5framer,2direction(0, ingress, 1: egress)
     ec::dsp::canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t OtuTestPattern_buf;  //framer X00GE,
 
@@ -153,7 +154,6 @@ private:
     void getOtnAlarms();
     void getOtnOhpAlarms();
     void getEthernetAlarms();
-    uint16_t ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum);
 
 };
 

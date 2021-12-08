@@ -465,8 +465,8 @@ bool cb_9440(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
-    uint16_t frame_size;
-    uint16_t remaining_bytes;
+    // uint16_t frame_size;
+    // uint16_t remaining_bytes;
     uint8_t channel;
     uint8_t direction;
     uint8_t clean_memory = 0;
@@ -508,6 +508,7 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
                                                     mac_destination_address, 0xffffffffffff, mac_ethertype,
                                                     0xffff);
         } else if (action == 3) {
+            #if 0
             ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t _buf, *rsp; 
             rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory, &_buf);
             if (rsp != NULL) {
@@ -518,6 +519,17 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
                     sys_msa.internal_write(0xAC0B + i, (rsp->data[2 * i + 1] << 8) | rsp->data[2 * i]);  //little-endian
                 }
             }
+            #endif
+            uint8_t direct_idx = direction ==1? 0: 1; //0:ingress(1), 1:egress(2)
+            uint8_t framer_idx = channel;
+            app::odcc::LLDP_ReadEthernetPacketTrap_rsp_t *rsp, _buf;
+            uint16_t frame_size = sys_odcc.ReadEthernetPacketTrapWrapper(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], clean_memory, &_buf);
+            rsp = &_buf;
+            sys_cdb.internal_write(0xAC02, rsp->frame_size);
+            sys_cdb.internal_write(0xAC03, rsp->remaining_bytes);
+            memcpy(&sys_cdb._regs[11], rsp->data, sizeof(rsp->data));  //little-endian, ADDR: 0XAC0B ~ 0XAFFD
+            uint8_t bit_status = direct_idx==0? /*ingress*/(4 - framer_idx) + 8: /*egress*/(4 - framer_idx);
+            sys_msa.internal_write_bit(0x9446, bit_status, frame_size == 0? 0:1); //data-captured flag  
         } else {
             goto err; // unsupport disable/enable LLDP at present
         }
@@ -1077,16 +1089,17 @@ void ODCC::getOtnAlarms() {
             has_dlol = has_dlol || ((rsp1[0] && rsp1[0]->flexo_dlol) || (rsp1[1] && rsp1[1]->flexo_dlol) || (rsp1[2] && rsp1[2]->flexo_dlol) || (rsp1[3] && rsp1[3]->flexo_dlol) || (rsp1[4] && rsp1[4]->flexo_dlol));
             has_dlof = has_dlof || ((rsp1[0] && rsp1[0]->flexo_dloflom) || (rsp1[1] && rsp1[1]->flexo_dloflom) || (rsp1[2] && rsp1[2]->flexo_dloflom) || (rsp1[3] && rsp1[3]->flexo_dloflom) || (rsp1[4] && rsp1[4]->flexo_dloflom));
             has_dlom = has_dlom || ((rsp1[0] && rsp1[0]->flexo_dlom) || (rsp1[1] && rsp1[1]->flexo_dlom) || (rsp1[2] && rsp1[2]->flexo_dlom) || (rsp1[3] && rsp1[3]->flexo_dlom) || (rsp1[4] && rsp1[4]->flexo_dlom));
-            sys_msa.internal_write_bit(0x9467 + direction, 2, has_dlol ? 1 : 0);
-            sys_msa.internal_write_bit(0x9467 + direction, 1, has_dlof ? 1 : 0);
-            sys_msa.internal_write_bit(0x9467 + direction, 0, has_dlom ? 1 : 0);
+
+            sys_msa.internal_write_bit_latch(0x9467 + direction, 2, has_dlol ? 1 : 0);
+            sys_msa.internal_write_bit_latch(0x9467 + direction, 1, has_dlof ? 1 : 0);
+            sys_msa.internal_write_bit_latch(0x9467 + direction, 0, has_dlom ? 1 : 0);
         }
 
         // dPRE-FEC-HIGH
         mcu::gpio::Pin dsp_gpio0_line(mcu::gpio::ID::DSP_GPIO0);
         mcu::gpio::Pin dsp_gpio1_host(mcu::gpio::ID::DSP_GPIO1);
-        sys_msa.internal_write_bit(0x9467, 4, dsp_gpio0_line.state() == mcu::gpio::State::HIGH ? 1 : 0);
-        sys_msa.internal_write_bit(0x9468, 4, dsp_gpio1_host.state() == mcu::gpio::State::HIGH ? 1 : 0);
+        sys_msa.internal_write_bit_latch(0x9467, 4, dsp_gpio0_line.state() == mcu::gpio::State::HIGH ? 1 : 0);
+        sys_msa.internal_write_bit_latch(0x9468, 4, dsp_gpio1_host.state() == mcu::gpio::State::HIGH ? 1 : 0);
     }
 }
 #if 0
@@ -1310,7 +1323,7 @@ uint16_t ODCC::ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction,
         utils::rtos::delay(DSP_DELAY_MS);
     }
 }
-
+#if 0
 void ODCC::ReadEthernetPacketTrap() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return;
@@ -1329,7 +1342,7 @@ void ODCC::ReadEthernetPacketTrap() {
     } else /*DENEB DSP*/{ 
     }    
 }
-#if 0
+
 void ODCC::GetPcsTestPatternCheckerStatistics() {
     if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
         return;

@@ -129,7 +129,7 @@ void APC::y(float pid_out) {
     } else {
         if (fabs(diff) <= 0.3f && pid_out < 0.08) {
             _stage_cnt++;
-            if (_stage_cnt >= 40) {
+            if (_stage_cnt >= 500) {
                 _stage = FINE_STAGE;
                 period(FINE_TUNE_PERIOD);
                 sys_msa.flag_apc_islocked = true;                
@@ -183,8 +183,8 @@ APC::APC()
       _adc{app::vio::AIN::ID::TX_MPD_DC_ADC},
       _dac{app::vio::AOUT::ID::TX_VOA_DAC} {
     y(0.0f);
-    // gain(0.025, 0.015, 0.0);
-    gain(0.002, 0.08, 0.0);
+    gain(0.025, 0.015, 0.0);
+    // gain(0.002, 0.08, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
 }

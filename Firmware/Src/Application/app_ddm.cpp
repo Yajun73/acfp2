@@ -778,24 +778,24 @@ void DDM::GetOtnOhpAlarms(){
                         #if HAS_ODCC
                         if(map_idx == 0) /*HOST*/{
                             uint16_t start_addr = 0x9469 + framer_idx * 5; // 0x9469-0x9481:HOST, 0x9482-0x949A:LINE
-                            sys_msa.internal_write(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
-                            sys_msa.internal_write(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
-                            sys_msa.internal_write(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
-                            sys_msa.internal_write(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
-                            sys_msa.internal_write_bitx(start_addr + 4, 15, 8, rsp->dlck_bus);
-                            sys_msa.internal_write_bit(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
-                            sys_msa.internal_write_bit(start_addr + 4, 1, rsp->dplm ? 1 : 0);
-                            sys_msa.internal_write_bit(start_addr + 4, 0, rsp->dcsf ? 1 : 0);        
+                            sys_msa.internal_write_latch(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
+                            sys_msa.internal_write_latch(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
+                            sys_msa.internal_write_latch(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
+                            sys_msa.internal_write_latch(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
+                            sys_msa.internal_write_bitx_latch(start_addr + 4, 15, 8, rsp->dlck_bus);
+                            sys_msa.internal_write_bit_latch(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
+                            sys_msa.internal_write_bit_latch(start_addr + 4, 1, rsp->dplm ? 1 : 0);
+                            sys_msa.internal_write_bit_latch(start_addr + 4, 0, rsp->dcsf ? 1 : 0);        
                         } else if (map_idx == 3) /*Line*/{
                             uint16_t start_addr = 0x9482 + framer_idx * 5; // 0x9469-0x9481:HOST, 0x9482-0x949A:LINE
-                            sys_msa.internal_write(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
-                            sys_msa.internal_write(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
-                            sys_msa.internal_write(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
-                            sys_msa.internal_write(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
-                            sys_msa.internal_write_bitx(start_addr + 4, 15, 8, rsp->dlck_bus);
-                            sys_msa.internal_write_bit(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
-                            sys_msa.internal_write_bit(start_addr + 4, 1, rsp->dplm ? 1 : 0);
-                            sys_msa.internal_write_bit(start_addr + 4, 0, rsp->dcsf ? 1 : 0);                        
+                            sys_msa.internal_write_latch(start_addr + 0, rsp->ddeg_bus << 8 | rsp->dtim_bus);
+                            sys_msa.internal_write_latch(start_addr + 1, rsp->diae_bus << 8 | rsp->dbiae_bus);
+                            sys_msa.internal_write_latch(start_addr + 2, rsp->dbdi_bus << 8 | rsp->dltc_bus);
+                            sys_msa.internal_write_latch(start_addr + 3, rsp->dais_bus << 8 | rsp->doci_bus);
+                            sys_msa.internal_write_bitx_latch(start_addr + 4, 15, 8, rsp->dlck_bus);
+                            sys_msa.internal_write_bit_latch(start_addr + 4, 2, rsp->dmsim ? 1 : 0);
+                            sys_msa.internal_write_bit_latch(start_addr + 4, 1, rsp->dplm ? 1 : 0);
+                            sys_msa.internal_write_bit_latch(start_addr + 4, 0, rsp->dcsf ? 1 : 0);                        
                         }
                         #endif
                     
@@ -898,16 +898,16 @@ void DDM::GetEthernetAlarms(){
                         sys_msa.internal_write(0x9773 + framer_idx*10 + direct_idx*5, (uint16_t)(rsp->pcs66_block_lock_n >> 0 & 0xffff));
                         sys_msa.internal_write(0x9774 + framer_idx*10 + direct_idx*5, (uint16_t)(rsp->pcs66_am_lock_n >> 16 & 0xffff));
                         sys_msa.internal_write(0x9775 + framer_idx*10 + direct_idx*5, (uint16_t)(rsp->pcs66_am_lock_n >> 0 & 0xffff));
-                    #if HAS_ODCC  & 1
+                    #if HAS_ODCC
                         uint16_t start_addr = 0x949B + direct_idx * 5 * 6 + framer_idx * 6; // 0x949B:ingress, 0x94b9:egress
-                        sys_msa.internal_write_bit(start_addr + 0, 4, rsp->pcs_align_status_n ? 1 : 0);
-                        sys_msa.internal_write_bit(start_addr + 0, 3, rsp->pcs_lf_detected ? 1 : 0);
-                        sys_msa.internal_write_bit(start_addr + 0, 2, rsp->pcs_rf_detected ? 1 : 0);
-                        sys_msa.internal_write_bit(start_addr + 0, 1, rsp->pcs_hi_ber ? 1 : 0);
-                        sys_msa.internal_write_bit(start_addr + 0, 0, rsp->pcs_hi_ser ? 1 : 0);
-                        sys_msa.internal_write(start_addr + 1, rsp->pcs257_am_lock_n);
-                        sys_msa.internal_write_uint32(start_addr + 2, rsp->pcs66_block_lock_n, pdBIG_ENDIAN);
-                        sys_msa.internal_write_uint32(start_addr + 4, rsp->pcs66_am_lock_n, pdBIG_ENDIAN);
+                        sys_msa.internal_write_bit_latch(start_addr + 0, 4, rsp->pcs_align_status_n ? 1 : 0);
+                        sys_msa.internal_write_bit_latch(start_addr + 0, 3, rsp->pcs_lf_detected ? 1 : 0);
+                        sys_msa.internal_write_bit_latch(start_addr + 0, 2, rsp->pcs_rf_detected ? 1 : 0);
+                        sys_msa.internal_write_bit_latch(start_addr + 0, 1, rsp->pcs_hi_ber ? 1 : 0);
+                        sys_msa.internal_write_bit_latch(start_addr + 0, 0, rsp->pcs_hi_ser ? 1 : 0);
+                        sys_msa.internal_write_latch(start_addr + 1, rsp->pcs257_am_lock_n);
+                        sys_msa.internal_write_uint32_latch(start_addr + 2, rsp->pcs66_block_lock_n, pdBIG_ENDIAN);
+                        sys_msa.internal_write_uint32_latch(start_addr + 4, rsp->pcs66_am_lock_n, pdBIG_ENDIAN);
                     #endif
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
@@ -1719,7 +1719,7 @@ void DDM::PerformanceMonitor() {
     // sys_odcc.GetPcsErrorStatistics();            // merged to  sys_ddm.GetPcsErrorStatistics()
     // sys_odcc.GetErrorCorrectionStatistics();     // merged to  sys_ddm.GetErrorCorrectionStatistics();
     // sys_odcc.GetOtnOhpPmCounters();                 // merged to sys_ddm.GetOtnOhpPmCounters()
-    sys_odcc.ReadEthernetPacketTrap();
+    // sys_odcc.ReadEthernetPacketTrap();       // move out of PM
     #endif 
 
     #if HAS_ODCC

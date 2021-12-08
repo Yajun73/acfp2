@@ -817,15 +817,19 @@ class MSA {
     static void external_write(uint16_t addr, uint16_t val);
     //internal_write
     static void internal_write(uint16_t addr, uint16_t val);
+    static void internal_write_latch(uint16_t addr, uint16_t val);
     static void internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val);
     static inline void internal_write_bits(uint16_t addr, uint16_t bits, uint16_t val) { internal_bits_write(addr, bits, val); }
     static void internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val);
+    static void internal_write_bit_latch(uint16_t addr, uint8_t idx, uint8_t val);
     static void internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
+    static void internal_write_bitx_latch(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
     static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len, uint8_t endian);
-
-    static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian);    
+    
+    static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian); 
+    static void internal_write_uint32_latch(uint16_t start_addr, uint32_t data, uint8_t endian);   
     static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);
     static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
     void clear_all_9600_test_buffer();

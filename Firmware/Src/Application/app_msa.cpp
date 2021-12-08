@@ -3962,6 +3962,13 @@ void MSA::internal_write(uint16_t addr, uint16_t val) {
     internal_word_write(addr, val);
 }
 
+void MSA::internal_write_latch(uint16_t addr, uint16_t val) {
+    uint16_t oldval = internal_read(addr);
+    if(oldval == 0 && val != 0) {
+        internal_word_write(addr, val);
+    }
+}
+
 void MSA::internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val) { // bits 1 for write
     val = (internal_read(addr) & (~bits)) | val;
     internal_word_write(addr, val);
@@ -3971,10 +3978,26 @@ void MSA::internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val) { // idx: 
     internal_bits_write(addr, 1 << idx, val << idx);
 }
 
+void MSA::internal_write_bit_latch(uint16_t addr, uint8_t idx, uint8_t val) {
+    uint16_t oldval = internal_read(addr);
+    uint16_t newval = oldval | (val << idx);
+    if(oldval != newval) {
+        internal_word_write(addr, newval);
+    }
+}
+
 void MSA::internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data) {
     uint16_t val = internal_read(addr);
     uint16_t mask = app::msa::get_mask(bit_end, bit_start) & 0xffff;
     val &= ~mask;
+    val |= (data << bit_start) & mask;
+    internal_word_write(addr, val);
+}
+
+void MSA::internal_write_bitx_latch(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data) {
+    uint16_t val = internal_read(addr);
+    uint16_t mask = app::msa::get_mask(bit_end, bit_start) & 0xffff;
+    // val &= ~mask; //do not clear mask in latch reg
     val |= (data << bit_start) & mask;
     internal_word_write(addr, val);
 }
@@ -4068,6 +4091,13 @@ void MSA::internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endi
     } else {
         MSA::internal_write(start_addr, (data >> 16) & 0xffff);
         MSA::internal_write(start_addr + 1, (data >> 0) & 0xffff);
+    }
+}
+
+void MSA::internal_write_uint32_latch(uint16_t start_addr, uint32_t data, uint8_t endian) {
+    uint32_t oldval = internal_read_uint32(start_addr, endian);
+    if(oldval == 0 && data != 0) {
+        internal_write_uint32(start_addr, data, endian);
     }
 }
 
