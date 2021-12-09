@@ -101,7 +101,7 @@ enum class ID : uint8_t {
     DRV_4V_ADC,             // AIN2     Vadc=4V_DRV/3
     ICR_3V3_ADC,            // AIN3     Vadc = 3V3_ICR/2
     SOA_CURR_ADC,           // AIN5     SOA current monitor positive, Vadc1, I = Vadc/1.5
-    // SOA_ADC2,               // AIN6     SOA current monitor negative, Vadc2, I = (Vadc1 - Vadc2)/0.3
+    SOA_VOL_ADC,            // AIN6	    SOA_Vadc = Vsoa/2
     HW_VER_ADC,             // AIN7     HW_VER monitor, 000= 0V~0.2V
     RX_MPD_ADC,             // AIN8     Rx optical power, Vadc = (0.375* log10 (PD Current/1uA) + 2.5 ) * 10/(4.75+10)
     PI_XI,                  // AIN9     TIA output peak indicator for XI
@@ -132,6 +132,7 @@ enum class ID : uint8_t {
     DSP_VDDA12_ADC,         // AIN8     DSP VDDA12 power monitor, Vadc = V
     DRV_3V3_ADC,            // AIN9     DRV_3V3 power monitor, Vadc = V/2
     N2V5_ADC,               // AIN10    N2V5 power monitor, Vadc=(25 + V)/11
+    SOA_PW_ADC,             // AIN11,   Vadc= Vsoa_pw/3
     DSP_VDDA_ADC,           // AIN12    DSP VDDA power monitor, Vadc = V
     RX_5V_ADC,              // AIN13    5V_RX power monitor, Vadc=V/3
     TX_5V_ADC,              // AIN14    5V_TX power monitor, Vadc=V/3
@@ -189,7 +190,9 @@ class ADC_Sequencer {
     #endif
     bool ADC_sequence = true;
     bool ADC_single = false;
+    #if defined(MCU_ABC)
     void adc_mode_switch(uint8_t mode); // 0:single 1:sequence 
+    #endif
     private:
     #if ADC_SAMPLE_AVERAGE
         uint16_t _AdcBuff[(int)ID::ID_MAX][SAMPLE_COUNT] = {0};

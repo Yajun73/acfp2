@@ -108,6 +108,7 @@ static const float C_AIN[(int)AIN::ID::ID_MAX][2] = {
         {0.0f, 3.0f},// DRV_4V_ADC,             // AIN2     Vadc=4V_DRV/3
         {0.0f, 2.0f},// ICR_3V3_ADC,            // AIN3     Vadc = 3V3_ICR/2
         {0.0f, 0.67f},// SOA_CURR_ADC,          // AIN5     SOA current monitor , Vadc1, I = Vadc/1.5 = 0.67* Vadc
+        {0.0f, 2.0f},// SOA_VOL_ADC,            // AIN6	    SOA_Vadc = Vsoa/2 -> Vsoa = 2*Vadc
         {0.0f, 1.0f},// HW_VER_ADC,             // AIN7     HW_VER monitor, 000= 0V~0.2V
         {0.0f, 1.0f},// RX_MPD_ADC,             // AIN8     Rx optical power, Vadc = (0.375* log10 (PD Current/1uA) + 2.5 ) * 10/(4.75+10)
         {0.0f, 1.0f},// PI_XI,                  // AIN9     TIA output peak indicator for XI
@@ -145,6 +146,7 @@ static const float C_AIN[(int)AIN::ID::ID_MAX][2] = {
         {0.0f, 1.0f},// DSP_VDDA12_ADC,         // AIN8     DSP VDDA12 power monitor, Vadc = V
         {0.0f, 2.0f},// DRV_3V3_ADC,            // AIN9     DRV_3V3 power monitor, Vadc = V/2
         {-25.0f, 11.0f},// N2V5_ADC,            // AIN10    N2V5 power monitor, Vadc=(25 + V)/11
+        {0.0f, 3.0f}, //SOA_PW_ADC,             // AIN11,   Vadc= Vsoa_pw/3
         {0.0f, 1.0f},// DSP_VDDA_ADC,           // AIN12    DSP VDDA power monitor, Vadc = V
         {0.0f, 3.0f},// RX_5V_ADC,              // AIN13    5V_RX power monitor, Vadc=V/3
         {0.0f, 3.0f},// TX_5V_ADC,              // AIN14    5V_TX power monitor, Vadc=V/3
@@ -397,12 +399,12 @@ uint16_t AIN::dval(void) {
     return dval;
 }
 
-static float C_AOUT_UP[AOUT::ID::ID_MAX][2] = { // C_AOUT_UP : GET VAL by dac
+static float C_AOUT_UP[AOUT::ID::ID_MAX][2] = { // C_AOUT_UP : read aval by dac
 #if defined(MCU_MAIN)    
         //  MCU_Main VDAC
         {0.0f, 3.0f},   // TX_VOA_DAC,     //DAC0  TX VOA control, Vtx_voa = Vdac * 3
         {5.03f, -1.0f}, // DRV_4V_DAC,     //DAC1  4V_DRV Control, 4V_DRV = 5.03 -Vdac
-        {0.0f, 1.0f},   // TEC_DAC,        //DAC4  TEC control, VTEC= -5* (Vdac - 1.25)
+        {0.0f, 1.0f},   // TEC_DAC,        //DAC4  TEC control, VTEC= Vdac
 
         // // AD5592-U28
         {0.0f, 1.0f},   // OA_XI,      // I/O0 Output Amplitude Adjustment voltage, V = Vdac
@@ -427,6 +429,7 @@ static float C_AOUT_UP[AOUT::ID::ID_MAX][2] = { // C_AOUT_UP : GET VAL by dac
         {0.0f, 0.033167f},  // PH_YQ_AC_DAC,   //DAC8/P5.0 //modulator dither AC signal, V =  Vdac/3
         {0.0f, 0.033167f},  // PH_XP_AC_DAC,   //DAC9/P5.1 //modulator dither AC signal, V =  Vdac/3
         {0.0f, 0.033167f},  // PH_YP_AC_DAC,   //DAC10/P5.2    //modulator dither AC signal, V =  Vdac/3
+        {3.3f, -2.249f},    //SOA_PW_DAC,      //DAC11/P5.3, //V_SOA_PW = 3.3V - 2.249*VDAC
 
         // // AD5668, 
         {0.0f, 1.991f}, // PH_XI_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
@@ -442,12 +445,12 @@ static float C_AOUT_UP[AOUT::ID::ID_MAX][2] = { // C_AOUT_UP : GET VAL by dac
         {0.0f, 1.0f},// ABC_VGA_R,
 };
 
-static float C_AOUT_DN[AOUT::ID::ID_MAX][2] = {         //C_AOUT_DN : GET dac by val
+static float C_AOUT_DN[AOUT::ID::ID_MAX][2] = {         //C_AOUT_DN : set dac by aval
 #if defined(MCU_MAIN) 
         // MCU_Main VDAC
         {0.0f, 1.0f / 3.0f},// TX_VOA_DAC,     //DAC0  TX VOA control, Vtx_voa = Vdac * 3
         {5.03f, -1.0f},// DRV_4V_DAC,     //DAC1  4V_DRV Control, 4V_DRV = 5.03 -Vdac
-        {0.0f, 1.0f},// TEC_DAC,        //DAC4  TEC control, VTEC= -5* (Vdac - 1.25)
+        {0.0f, 1.0f},// TEC_DAC,        //DAC4  TEC control, VTEC= Vdac
 
         // // AD5592-U28
         {0.0f, 1.0f},// OA_XI,      // I/O0 Output Amplitude Adjustment voltage, V = Vdac
@@ -472,7 +475,7 @@ static float C_AOUT_DN[AOUT::ID::ID_MAX][2] = {         //C_AOUT_DN : GET dac by
         {0.0f, 1.0f / 0.033167f},// PH_YQ_AC_DAC,   //DAC8/P5.0 //modulator dither AC signal, V =  Vdac/3
         {0.0f, 1.0f / 0.033167f},// PH_XP_AC_DAC,   //DAC9/P5.1 //modulator dither AC signal, V =  Vdac/3
         {0.0f, 1.0f / 0.033167f},// PH_YP_AC_DAC,   //DAC10/P5.2    //modulator dither AC signal, V =  Vdac/3
-
+        {3.3f/2.249f, -1.0f/2.249f},    //SOA_PW_DAC,      //DAC11/P5.3, //V_SOA_PW = 3.3V - 2.249*VDAC
         // // AD5668, 
         {0.0f, 1.0f / 1.991f},// PH_XI_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
         {0.0f, 1.0f / 1.991f},// PH_XQ_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.

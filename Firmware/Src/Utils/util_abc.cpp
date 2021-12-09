@@ -790,22 +790,27 @@ void ABC_polling::spin(void) {
             utils::rtos::delay(5);
             continue;
         }
-        abc_collect_modulator_bias();
-        utils::rtos::delay(100);
-        abc_collect_cdm_gain_peak();
-        utils::rtos::delay(100);
-        write_msa(0x92D4, abc_stage_get_all());
-        utils::rtos::delay(200);
-        abc_demod_get_all();
-        utils::rtos::delay(200);
+        static uint64_t last_time_abc_collect_modulator_bias = 0;
+        utils::abc::call_every(&last_time_abc_collect_modulator_bias, 2.0f, abc_collect_modulator_bias);
+
+        static uint64_t last_time_abc_collect_cdm_gain_peak = 0;
+        utils::abc::call_every(&last_time_abc_collect_cdm_gain_peak, 2.0f, abc_collect_cdm_gain_peak);
+
+        static uint64_t last_time_abc_ctrl_status_refresh = 0;
+        utils::abc::call_every(&last_time_abc_ctrl_status_refresh, 2.0f, abc_ctrl_status_refresh);
+
     }
 }
-void ABC_polling::abc_demod_get_all() {
+
+void ABC_polling::abc_ctrl_status_refresh() {
+    abc_polling.write_msa(0x92D4, abc_polling.stage_get_all());
+
     for(int i =0;i<6;i++){
-        write_msa_float(0x9310 + 2*i, abc_mzms[i].curr_demod(), LITTLE_ENDIAN);
+        abc_polling.write_msa_float(0x9310 + 2*i, abc_mzms[i].curr_demod(), LITTLE_ENDIAN);
     }
 }
-uint16_t ABC_polling::abc_stage_get_all() {
+
+uint16_t ABC_polling::stage_get_all() {
     uint16_t sta = 0x0;
     for (int i = 0; i < 6; i++) {
         if (abc_mzms[i].stage()) {
@@ -823,21 +828,21 @@ void ABC_polling::abc_collect_modulator_bias() {
     app::vio::AOUT ph_yq_dac(app::vio::AOUT::ID::PH_YQ_DAC);
     app::vio::AOUT ph_yp_dac(app::vio::AOUT::ID::PH_YP_DAC);
 
-    write_msa(0xB3A0, (uint16_t)(ph_xi_dac.aval() * 1000 / 2.0f));
-    write_msa(0xB3B0, (uint16_t)(ph_xq_dac.aval() * 1000 / 2.0f));
-    write_msa(0xB3C0, (uint16_t)(ph_xp_dac.aval() * 1000 / 2.0f));
-    write_msa(0xB3D0, (uint16_t)(ph_yi_dac.aval() * 1000 / 2.0f));
-    write_msa(0xB3E0, (uint16_t)(ph_yq_dac.aval() * 1000 / 2.0f));
-    write_msa(0xB3F0, (uint16_t)(ph_yp_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3A0, (uint16_t)(ph_xi_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3B0, (uint16_t)(ph_xq_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3C0, (uint16_t)(ph_xp_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3D0, (uint16_t)(ph_yi_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3E0, (uint16_t)(ph_yq_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3F0, (uint16_t)(ph_yp_dac.aval() * 1000 / 2.0f));
 }
 
 void ABC_polling::abc_collect_cdm_gain_peak() {
     uint16_t ch;
     for (uint8_t ch = 0; ch < 4; ch++) {
-        write_msa(0x92CC + ch, cdm_driver.gain(ch)); // 0x92CC: XI gain, 0x92CD: XQ, 0x92CE:YI, 0x92CF:YQ
+        abc_polling.write_msa(0x92CC + ch, cdm_driver.gain(ch)); // 0x92CC: XI gain, 0x92CD: XQ, 0x92CE:YI, 0x92CF:YQ
     }
     for (uint8_t ch = 0; ch < 4; ch++) {
-        write_msa(0x92D0 + ch, cdm_driver.peak_detector(ch)); // 0x92D0: XI, 0x92D1: XQ, 0x92D2:YI, 0x92D3:YQ
+        abc_polling.write_msa(0x92D0 + ch, cdm_driver.peak_detector(ch)); // 0x92D0: XI, 0x92D1: XQ, 0x92D2:YI, 0x92D3:YQ
     }
 }
 
@@ -943,6 +948,15 @@ void ABC_polling::write_msa_float(uint16_t start_addr, float data, uint8_t endia
     } else {        //little_endian
         write_msa(start_addr, data_buf[0]);
         write_msa(start_addr+1, data_buf[1]);
+    }
+}
+
+void call_every(uint64_t *last_time, float interval_seconds, void (*func)()) {
+    uint64_t current;
+    current = sys_hrc.current();
+    if (current - *last_time > (uint64_t)(interval_seconds * utils::clock::hrc::TICKS_PER_S)) {
+        (*func)();
+        *last_time = sys_hrc.current();
     }
 }
 

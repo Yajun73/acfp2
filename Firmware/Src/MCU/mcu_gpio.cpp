@@ -116,7 +116,9 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO1, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},           // AD5272_RST_N,    // P1.3    1 = not reset, 0 = reset
     {pADI_GPIO1, PIN4, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // ITLA_OIF_SRQ_N   // P1.4    1= No service requested, 0 = request
     {pADI_GPIO1, PIN5, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // EN_TEC           // P1.5    1=en,0=dis
-    
+    {pADI_GPIO1, PIN6, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // EN_SOA_PW        // P1.6    1=en,0=dis
+    {pADI_GPIO1, PIN7, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // TRACE_BER_SEL    // P1.7    0 = BER_THD_ALRM, 1 = RX_TRACE_OUT, Default = 0
+
     {pADI_GPIO2, PIN0, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // LOW_PWR_SLAVE,   // P2.0    0:Lowpwr 1:pwr on
     {pADI_GPIO2, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // MCU_INT2_SLAVE,  // P2.2    imc_busy  high:busy  low: idle
     {pADI_GPIO2, PIN5, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},           // AD5274_RST_N,    // P2.5    1 = not reset,  0 = reset

@@ -109,6 +109,8 @@ enum class ID : int8_t {
     AD5272_RST_N,	    // P1.3
     ITLA_OIF_SRQ_N,     // P1.4
     EN_TEC,             // P1.5
+    EN_SOA_PW,          // P1.6
+    TRACE_BER_SEL,      // P1.7
     LOW_PWR_SLAVE,      // P2.0 
     MCU_INT2_SLAVE,     // P2.2
     AD5274_RST_N,       // P2.5

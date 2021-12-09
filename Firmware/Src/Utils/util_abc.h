@@ -268,12 +268,14 @@ class ABC_polling : public utils::ActiveObject {
     void write_msa(uint16_t addr, uint16_t val);
     void write_msa_float(uint16_t start_addr, float data, uint8_t endian);
 
+    static void abc_collect_modulator_bias();
+    static void abc_collect_cdm_gain_peak();
+    uint16_t stage_get_all();
+    static void abc_ctrl_status_refresh();
+
   private:
     virtual void spin(void);
-    void abc_collect_modulator_bias();
-    void abc_collect_cdm_gain_peak();
-    uint16_t abc_stage_get_all();
-    void abc_demod_get_all();
+
 
     uint16_t _module_vr1[app::msa::MSA::MODULE_VR1_SIZE];
     uint16_t _network_vr1[app::msa::MSA::NETWORK_VR1_SIZE];
@@ -284,6 +286,8 @@ class ABC_polling : public utils::ActiveObject {
     uint16_t _ext_vendor_private[app::msa::MSA::EXT_VENDOR_PRIVATE_SIZE];
     static constexpr int ABC_POLL_STACKSIZE = 4 * 256;
 };
+
+void call_every(uint64_t *last_time, float interval_seconds, void (*func)());
 
 } // namespace abc
 } // namespace utils

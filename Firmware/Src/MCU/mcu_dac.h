@@ -68,6 +68,7 @@ enum class ID : uint8_t {
     PH_YQ_AC_DAC,   //DAC8/P5.0 //modulator dither AC signal, V =  Vdac/3
     PH_XP_AC_DAC,   //DAC9/P5.1 //modulator dither AC signal, V =  Vdac/3
     PH_YP_AC_DAC,   //DAC10/P5.2    //modulator dither AC signal, V =  Vdac/3
+    SOA_PW_DAC,     //DAC11/P5.3,    used to control the output voltage of SOA_PW.  Vout = 3.3V - 2.249*VDAC
 #else
 #warning "only support MCU_MAIN and MCU_ABC"
 #endif

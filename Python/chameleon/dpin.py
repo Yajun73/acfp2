@@ -42,6 +42,8 @@ class DPin:
         AD5272_RST_N
         ITLA_OIF_SRQ_N
         EN_TEC
+        EN_SOA_PW
+        TRACE_BER_SEL
         LOW_PWR_SLAVE
         MCU_INT2_SLAVE
         AD5274_RST_N

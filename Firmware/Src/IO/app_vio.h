@@ -95,9 +95,11 @@ class DIO {
         DSP_RST_N,          // P1.0
         ITLA_DIS,           // P1.1    
         ITLA_OIF_MODSEL,    // P1.2          
-        AD5272_RST_N,	    // P1.3
+        AD5272_RST_N,	      // P1.3
         ITLA_OIF_SRQ_N,     // P1.4
         EN_TEC,             // P1.5
+        EN_SOA_PW,          // P1.6
+        TRACE_BER_SEL,      // P1.7
         LOW_PWR_SLAVE,      // P2.0 
         MCU_INT2_SLAVE,     // P2.2
         AD5274_RST_N,       // P2.5
@@ -145,7 +147,7 @@ class AIN {
         DRV_4V_ADC,             // AIN2     Vadc=4V_DRV/3
         ICR_3V3_ADC,            // AIN3     Vadc = 3V3_ICR/2
         SOA_CURR_ADC,           // AIN5     SOA current monitor , Vadc1, I = Vadc/1.5
-        // SOA_ADC2,               // AIN6     SOA current monitor negative, Vadc2, I = (Vadc1 - Vadc2)/0.3
+        SOA_VOL_ADC,            // AIN6	    SOA_Vadc = Vsoa/2
         HW_VER_ADC,             // AIN7     HW_VER monitor, 000= 0V~0.2V
         RX_MPD_ADC,             // AIN8     Rx optical power, Vadc = (0.375* log10 (PD Current/1uA) + 2.5 ) * 10/(4.75+10)
         PI_XI,                  // AIN9     TIA output peak indicator for XI
@@ -179,10 +181,11 @@ class AIN {
         MCU_3V3_ADC,            // AIN4     3V3_MCU power monitor, Vadc = V/2
         PWR_15V_ADC,            // AIN5     15V power monitor, Vadc = V/11
         DSP_VDD_ADC,            // AIN6     DSP VDD power monitor, Vadc = V
-        PVIN_TEC_ADC,            // AIN7     3V3_TEC voltage monitor, Vadc = V/2
+        PVIN_TEC_ADC,           // AIN7     3V3_TEC voltage monitor, Vadc = V/2
         DSP_VDDA12_ADC,         // AIN8     DSP VDDA12 power monitor, Vadc = V
         DRV_3V3_ADC,            // AIN9     DRV_3V3 power monitor, Vadc = V/2
         N2V5_ADC,               // AIN10    N2V5 power monitor, Vadc=(25 + V)/11
+        SOA_PW_ADC,             // AIN11,   Vadc= Vsoa_pw/3
         DSP_VDDA_ADC,           // AIN12    DSP VDDA power monitor, Vadc = V
         RX_5V_ADC,              // AIN13    5V_RX power monitor, Vadc=V/3
         TX_5V_ADC,              // AIN14    5V_TX power monitor, Vadc=V/3
@@ -239,6 +242,7 @@ class AOUT {
         PH_YQ_AC_DAC,   //DAC8/P5.0 //modulator dither AC signal, V =  Vdac/3
         PH_XP_AC_DAC,   //DAC9/P5.1 //modulator dither AC signal, V =  Vdac/3
         PH_YP_AC_DAC,   //DAC10/P5.2//modulator dither AC signal, V =  Vdac/3
+        SOA_PW_DAC,     //DAC11/P5.3,    used to control the output voltage of SOA_PW.  Vout(0.6~3.3) = 3.3V - 2.249*VDAC(0~1.2)
 
         // AD5668, 
         PH_XI_DAC,  //VOUTA(0), modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.

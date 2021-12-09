@@ -51,7 +51,7 @@ static ADI_DACx_TypeDef *VDAC_CHANNELS[] = {
     pADI_DAC0, pADI_DAC1, pADI_DAC4    
 #elif defined(MCU_ABC)
     pADI_DAC1, pADI_DAC3, pADI_DAC4,
-    pADI_DAC5, pADI_DAC6, pADI_DAC7, pADI_DAC8, pADI_DAC9, pADI_DAC10
+    pADI_DAC5, pADI_DAC6, pADI_DAC7, pADI_DAC8, pADI_DAC9, pADI_DAC10, pADI_DAC11
 #endif
 };
 
@@ -76,7 +76,8 @@ VDAC::VDAC() {
     DioCfgPin(pADI_GPIO5,PIN0,P5_0_VDAC8);   // DAC8/P5.0
     DioCfgPin(pADI_GPIO5,PIN1,P5_1_VDAC9);   // DAC9/P5.1
     DioCfgPin(pADI_GPIO5,PIN2,P5_2_VDAC10);  // DAC10/P5.2
-    uint8_t powerDownlist[12] = {1,0,1,0,0,0,0,0,0,0,0,1}; //0: powerup 1:powerdown
+    DioCfgPin(pADI_GPIO5,PIN3,P5_3_VDAC11);  // DAC11/P5.3
+    uint8_t powerDownlist[12] = {1,0,1,0,0,0,0,0,0,0,0,0}; //0: powerup 1:powerdown
     for(int i=0;i<12;i++){
         gDACSetup.dacChan[i].driveAblityEn = ENUM_DAC_DACCON_N__DRV_NORMAL; // drive ability normal
         gDACSetup.dacChan[i].powerDown = powerDownlist[i]; // DAC Top enable
