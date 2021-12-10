@@ -34,6 +34,11 @@ python upgrade-fw.py --itla ../../Release/itla_fw/ECL_nITLA_V10.03-14.ray -p COM
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 --dspimg A -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin -dr 0x010D0400 --dspimg B -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin -dr 0x010E0200 --dspimg A -p COM3
+
+python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -p COM3
+python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin -p COM3
+python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin -p COM3
+
 '''
 import sys
 
@@ -728,6 +733,22 @@ if __name__ == '__main__':
 
     if arguments.dsp:
         print('------- download DSP Firmware -------')
+        if "0x1" == str(arguments.dsprevision):
+            if "image_normal_v" in arguments.dsp:
+                idx_start = arguments.dsp.lower().find("image_normal_v")
+                idx_start +=len("image_normal_v")
+                idx_end = arguments.dsp.lower().find("_n.bin")
+                ver_str = arguments.dsp.lower()[idx_start:idx_end]
+                v = ver_str.split('_')
+                ver = ''
+                for i in v:
+                    v_tmp = '{:02X}'.format(int(i))
+                    ver = ver + v_tmp
+                dsp_version = '0x' + ver
+                # print(dsp_version)
+                arguments.dsprevision = dsp_version
+            else:
+                print("invalid dsp fw bin, format should be xxx_image_normal_vx_x_x_x_N.bin ")
         print("dsp:{}, version:{}, target:{}".format(arguments.dsp, arguments.dsprevision, arguments.dspimg))
         # Step1: merge dsp bin in local directory
         cmd = "python dsp_move.py --merge {} -dr {} -p {}".format(arguments.dsp, arguments.dsprevision, arguments.port)

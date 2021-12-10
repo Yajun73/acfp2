@@ -309,6 +309,8 @@ class DDM {
     uint8_t los_thres;
     bool rxLosEn;
     uint8_t hw_version_id  = 0;
+    float txVoa_vol[7];
+    float txVoa_att[7];
 
     #if 0
     static constexpr int AVERAGE_COUNT = 5;

@@ -86,7 +86,7 @@ class APC : public utils::PID, public utils::ActiveObject {
     app::vio::AOUT _dac;
     float _value;
     int _period;
-    float _dac_aval;
+    float _last_y;
 
     int _stage;
     int _stage_cnt;    
@@ -134,8 +134,8 @@ class APC_SOA : public utils::PID, public utils::ActiveObject {
   private:
     app::vio::AOUT _dac_voa;
     app::vio::AOUT _dac_soa;
-    float _curr_dac_voa;
-    float _dac_soa_aval;
+
+    float _last_y;
 
     int _period;
 

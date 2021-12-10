@@ -73,7 +73,7 @@ void APC::active(bool state) {
     sys_msa.flag_apc_islocked = false;
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);    
     app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);
-    _dac_aval = _dac.aval();
+    _last_y = y();
     apc_soa.active(state);
     utils::PID::active(state);
 
@@ -129,7 +129,7 @@ void APC::y(float pid_out) {
     } else {
         if (fabs(diff) <= 0.3f && pid_out < 0.08) {
             _stage_cnt++;
-            if (_stage_cnt >= 500) {
+            if (_stage_cnt >= 40) {
                 _stage = FINE_STAGE;
                 period(FINE_TUNE_PERIOD);
                 sys_msa.flag_apc_islocked = true;                
@@ -146,20 +146,20 @@ void APC::y(float pid_out) {
         }                
     }
     // auto output = y() - pid_out;
-    _dac_aval = _dac_aval -pid_out;
-    if (_dac_aval < 0.0f) {
-        _dac_aval = 0.0f;
-    } else if (_dac_aval > 7.0f) {
-        _dac_aval = 7.0f;
+    _last_y = _last_y -pid_out;
+    if (_last_y < 0.0f) {
+        _last_y = 0.0f;
+    } else if (_last_y > 7.0f) {
+        _last_y = 7.0f;
     }
     // app::msa::MSA::internal_write(0x9308, (uint16_t)(output*1000)); //monitor
     if (active() && !sys_msa.is_TX_DISs()) {
-        _dac.aval(_dac_aval); 
+        _dac.aval(_last_y); 
     }    
 }
 float APC::y(void) {
     _curr_y = _dac.aval();
-    return _curr_y;
+    return _dac.aval();
 }
 
 void APC::spin(void) {
@@ -183,7 +183,8 @@ APC::APC()
       _adc{app::vio::AIN::ID::TX_MPD_DC_ADC},
       _dac{app::vio::AOUT::ID::TX_VOA_DAC} {
     y(0.0f);
-    gain(0.025, 0.015, 0.0);
+    gain(0.05, 0.03, 0.0);
+    // gain(0.025, 0.015, 0.0);
     // gain(0.002, 0.08, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
@@ -202,7 +203,7 @@ void APC_SOA::active(bool state) {
     // period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
     period(state ? COARSE_TUNE_PERIOD : period());
     // period(COARSE_TUNE_PERIOD);
-    _dac_soa_aval = _dac_soa.aval();
+    _last_y = y();
     utils::PID::active(state);
 }
 
@@ -221,13 +222,22 @@ void APC_SOA::target(float value) {
 
 //VOA_ATT detect
 float APC_SOA::x(void) {
+    #if 0
     float voa_att = sys_ddm.linear_n(   sys_ddm.ddm_common_inram.txVoa_v, 
                                         sys_ddm.ddm_common_inram.txVoa_a, 
                                         _dac_voa.aval(), 
                                         5, 
                                         5, 
                                         X_INCREASE);
-    _curr_dac_voa = _dac_voa.aval();
+    #endif
+
+    float voa_att = sys_ddm.linear_n(   sys_ddm.txVoa_vol, 
+                                        sys_ddm.txVoa_att, 
+                                        _dac_voa.aval(), 
+                                        7, 
+                                        7, 
+                                        X_INCREASE);
+    // _curr_dac_voa = _dac_voa.aval();
     return voa_att;
 
 }
@@ -275,15 +285,15 @@ void APC_SOA::y(float pid_out) {
             _stage_cnt = 0;
         }
         // output = y() + pid_out; 
-        _dac_soa_aval = _dac_soa_aval + pid_out; 
-        if (_dac_soa_aval < 0.1f) {
-            _dac_soa_aval = 0.1f;
-        } else if (_dac_soa_aval > 0.5f) {
-            _dac_soa_aval = 0.5f;
+        _last_y = _last_y + pid_out; 
+        if (_last_y < 0.05f) {
+            _last_y = 0.05f;
+        } else if (_last_y > 0.5f) {
+            _last_y = 0.5f;
         }
         // app::msa::MSA::internal_write(0x9308, (uint16_t)(output*1000)); //monitor
         if (active() && !sys_msa.is_TX_DISs()) {
-            _dac_soa.aval(_dac_soa_aval); 
+            _dac_soa.aval(_last_y); 
         }               
     } 
    
@@ -315,7 +325,8 @@ APC_SOA::APC_SOA()
     y(0.0f);
     // gain(0.01, 0.005, 0.0);
     // gain(0.002, 0.001, 0.0);
-    gain(0.03, 0.002, 0.0);
+    // gain(0.03, 0.002, 0.0);
+    gain(0.01, 0.001, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
 }

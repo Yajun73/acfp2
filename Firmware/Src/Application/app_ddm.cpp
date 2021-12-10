@@ -283,12 +283,19 @@ float DDM::get_voa_by_target(float x_dbm) {
 }
 
 float DDM::get_voa_by_att(float voa_att) {
-
+    #if 0
     float voa_val = sys_ddm.linear_n(   sys_ddm.ddm_common_inram.txVoa_a,
                                         sys_ddm.ddm_common_inram.txVoa_v, 
                                         voa_att, 
                                         5, 
                                         5, 
+                                        X_INCREASE);
+    #endif
+    float voa_val = sys_ddm.linear_n(   sys_ddm.txVoa_att,
+                                        sys_ddm.txVoa_vol, 
+                                        voa_att, 
+                                        7, 
+                                        7, 
                                         X_INCREASE);
     voa_val = voa_val + 0.2;   //add delta?
     if (voa_val < 0.0f) {
@@ -311,7 +318,7 @@ float DDM::get_soa_by_frequency(float freq) {
         soa_val = 0.6f;
     } 
     */
-    soa_val = soa_val *0.4;
+    soa_val = soa_val *0.8;
     if ((soa_val < 0.0f) || (soa_val > 0.6f))  {
         soa_val = ddm_other_inram.soa_default_current/1000.0f;
     }
@@ -2229,6 +2236,10 @@ void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
     //txPowerTarget init, re-writen by 0xb410
     txPowerTarget = ddm_other_inram.TxPowerTargetDefault;
     app::msa::MSA::internal_write(0xb410, (int16_t)(txPowerTarget * 100));
+    //txvoa att
+    memcpy(txVoa_vol, &ddm_common_inram.txVoa_vmin, 7*sizeof(float));
+    memcpy(txVoa_att, &ddm_common_inram.txVoa_amin, 7*sizeof(float));
+
     // init config-regs
     loadRegisterFromConfig(overwrite_all, overwrite_900b); // place at the end
     // API available flag
