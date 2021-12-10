@@ -3161,6 +3161,7 @@ void MSA::image_state_init(){
 
         mcu_flash.running_flag_set();
         mcu_flash.commit_flag_set();
+        mcu_flash.valid_flag_set();
         if (mcu::flash::FLASH::IMAGE_NO::IMAGE_A == active_img){ //RUN(A) from B
             if(mcu::flash::FLASH::IMAGE_NO::IMAGE_A ==commit_img){
                 image_state(IMAGE_STATE::SA3);
@@ -3182,8 +3183,9 @@ void MSA::image_state_init(){
     //refresh b051 and flag in mcu-flash
     mcu_flash.running_flag_set();
     mcu_flash.commit_flag_set();
-    mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A));    // Image A
-    mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B));      // Image B   
+    mcu_flash.valid_flag_set();
+    // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A));    // Image A
+    // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B));      // Image B   
     
     STATEVAL state_val;
     state_val.word = 0;
@@ -4623,6 +4625,7 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
         if(!sys_msa.vendorNvrPasswordVerified) return 0xffff;
+    
         if (0xD804 == addr) {
             return utils::version::image_A_version() >> 16;
         } else if (0xD805 == addr) {
@@ -4639,7 +4642,9 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             return utils::version::Inactive_version() >> 16;
         } else if (0xD810 == addr) {
             return utils::version::Inactive_version() & 0xffff;
-        }     
+        } else if (0xD811 == addr) {
+            return mcu_flash.hardware_version_id();
+        }    
         ret = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         break;
     }

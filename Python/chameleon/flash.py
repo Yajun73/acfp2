@@ -29,11 +29,13 @@ class Flash:
     ACTIVE_RUN_FLAG_ADDR = 0x7C010
     ACTIVE_COMMIT_FLAG_ADDR = 0x7C018
     ACTIVE_VALID_FLAG_ADDR = 0x7C020
+    ACTIVE_HW_VERSION_ADDRESS = 0x7C028
 
     INACTIVE_LAST_2nd_PAGE_ADDRESS = 0xFC000
     INACTIVE_RUN_FLAG_ADDR = 0xFC010
     INACTIVE_COMMIT_FLAG_ADDR = 0xFC018
     INACTIVE_VALID_FLAG_ADDR = 0xFC020
+    INACTIVE_HW_VERSION_ADDRESS = 0xFC028
 
     B0_KERNEL_DLD_TIMEOUT_ADDR = 0x000FFFD8
     B1_KERNEL_DLD_TIMEOUT_ADDR = 0x0007FFD8
@@ -658,3 +660,7 @@ class Flash:
             print("user password verified successfully")
         else:
             print("password unkown error")
+
+    def get_hardware_version_id(self):
+        id = struct.unpack('<q', self.mem_read(Flash.ACTIVE_HW_VERSION_ADDRESS, 4))
+        return id

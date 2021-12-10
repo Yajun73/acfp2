@@ -320,6 +320,12 @@ void State_HighPowerUp::enter(void) {
     task_polling.dis_vcc_detect = true;
     utils::rtos::delay(100);
 
+    if(1 == mcu_flash.hardware_version_id()) {
+        app::vio::DIO en_soa_pw(app::vio::DIO::ID::EN_SOA_PW);
+        en_soa_pw.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(10);
+    }
+
     app::vio::DIO en_5v_tx(app::vio::DIO::ID::EN_5V_TX);
     en_5v_tx.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(10);

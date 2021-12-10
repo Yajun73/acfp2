@@ -403,6 +403,11 @@ bool FLASH::valid_flag(IMAGE_NO image_num){
     else  return STA_VALID_VALUE == *((uint32_t *)(INACTIVE_IMAGE_VALID_ADDRESS));    
 }
 
+void FLASH::valid_flag_set() {
+    valid_flag(IMAGE_NO::IMAGE_A, valid_flag(IMAGE_NO::IMAGE_A));    // Image A
+    valid_flag(IMAGE_NO::IMAGE_B, valid_flag(IMAGE_NO::IMAGE_B));      // Image B
+}
+
 void FLASH::trial_run_image(IMAGE_NO image_num) { 
     int32_t k1b0Val = *((uint32_t *)(K1B0_ADDR));
     uint32_t k2b0Val = *((uint32_t *)(K2B0_ADDR));
@@ -513,6 +518,7 @@ void FLASH::image_state_init(){
 
         running_flag_set();
         commit_flag_set();
+        valid_flag_set();
 #ifdef MCU_MAIN
         if (IMAGE_A == active_img){ //RUN(A) from B
             if(IMAGE_A ==commit_img){
@@ -535,8 +541,9 @@ void FLASH::image_state_init(){
     // Normal initialization 
     running_flag_set();
     commit_flag_set();
-    mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A));    // Image A
-    mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B));      // Image B
+    valid_flag_set();
+    // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A));    // Image A
+    // mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B));      // Image B
 #ifdef MCU_MAIN
     app::msa::STATEVAL state_val;
     state_val.word = 0;
@@ -625,6 +632,22 @@ void FLASH::image_state_init(){
     }
 #endif 
 
+}
+
+uint8_t FLASH::hardware_version_id() {
+    return *((uint8_t*)mcu::flash::FLASH::ACTIVE_HW_VERSION_ADDRESS);
+}
+
+void FLASH::hardware_version_id(uint8_t id) {
+    write_flash_page_item(  ACTIVE_LAST_2nd_PAGE_ADDRESS, 
+                            (uint8_t)(PAGE_L2nd_ID::HW_VERSION),
+                            (uint64_t)id,
+                            (uint8_t)(PAGE_L2nd_ID::ID_MAX));
+                            
+    write_flash_page_item(  ACTIVE_LAST_2nd_PAGE_ADDRESS, 
+                            (uint8_t)(PAGE_L2nd_ID::HW_VERSION),
+                            (uint64_t)id,
+                            (uint8_t)(PAGE_L2nd_ID::ID_MAX));
 }
 
 }  // namespace flash

@@ -236,21 +236,21 @@ class AOUT {
         RX_LOS_TH_DAC,  //DAC1      //RX_LOS_TH control, V = Vdac
         MOD_VBX_DAC,    //DAC3/P4.0 //modulator bias voltage, V = 6.17* Vdac
         MOD_VBY_DAC,    //DAC4      //modulator bias voltage, V = 6.17* Vdac
-        PH_XI_AC_DAC,   //DAC5/P4.4 //modulator dither AC signal, V =  Vdac/3
-        PH_XQ_AC_DAC,   //DAC6/P4.1 //modulator dither AC signal, V =  Vdac/3
-        PH_YI_AC_DAC,   //DAC7/P4.2 //modulator dither AC signal, V =  Vdac/3
-        PH_YQ_AC_DAC,   //DAC8/P5.0 //modulator dither AC signal, V =  Vdac/3
-        PH_XP_AC_DAC,   //DAC9/P5.1 //modulator dither AC signal, V =  Vdac/3
-        PH_YP_AC_DAC,   //DAC10/P5.2//modulator dither AC signal, V =  Vdac/3
+        PH_XI_AC_DAC,   //DAC5/P4.4 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        PH_XQ_AC_DAC,   //DAC6/P4.1 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        PH_YI_AC_DAC,   //DAC7/P4.2 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        PH_YQ_AC_DAC,   //DAC8/P5.0 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        PH_XP_AC_DAC,   //DAC9/P5.1 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        PH_YP_AC_DAC,   //DAC10/P5.2//modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
         SOA_PW_DAC,     //DAC11/P5.3,    used to control the output voltage of SOA_PW.  Vout(0.6~3.3) = 3.3V - 2.249*VDAC(0~1.2)
 
         // AD5668, 
-        PH_XI_DAC,  //VOUTA(0), modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        PH_XQ_DAC,  //VOUTB(1), modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        PH_XP_DAC,  //VOUTC(2), modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        PH_YI_DAC,  //VOUTD(3), modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        PH_YQ_DAC,  //VOUTE(4), modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        PH_YP_DAC,  //VOUTF(5), modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
+        PH_XI_DAC,  //VOUTA(0), modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        PH_XQ_DAC,  //VOUTB(1), modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        PH_XP_DAC,  //VOUTC(2), modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        PH_YI_DAC,  //VOUTD(3), modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        PH_YQ_DAC,  //VOUTE(4), modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        PH_YP_DAC,  //VOUTF(5), modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
         EQ_XP_DAC,  //VOUTG(6), modulator equalization control voltage, V = 6.17*Vdac
         EQ_YP_DAC,  //VOUTA(7), modulator equalization control voltage, V = 6.17*Vdac
 

@@ -81,7 +81,7 @@ class FLASH{
       IMAGE_RUNNING,
       IMAGE_COMMIT,
       IMAGE_VALID,
-      NO_HITLESS_FLAG,
+      HW_VERSION,
       ID_MAX
     };
     enum class PAGE_L3rd_ID : uint8_t {  //Last 3rd page
@@ -96,22 +96,19 @@ class FLASH{
     static constexpr uint32_t ACTIVE_IMAGE_RUNNING_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_RUNNING)*8;      //0x7C010
     static constexpr uint32_t ACTIVE_IMAGE_COMMIT_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8;        //0x7C018
     static constexpr uint32_t ACTIVE_IMAGE_VALID_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_VALID)*8;          //0x7C020
-    static constexpr uint32_t ACTIVE_NO_HITLESS_FLAG_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::NO_HITLESS_FLAG)*8;  //0x7A028
+    static constexpr uint32_t ACTIVE_HW_VERSION_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::HW_VERSION)*8;            //0x7C028
     
-    // static constexpr uint32_t ACTIVE_IMAGE_TRIAL_ADDRESS = ACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_TRIAL)*8;           //0x7A000   
-    static constexpr uint32_t ACTIVE_IMAGE_USTATE_ADDRESS = ACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;         //0x7A000, old:0x7A008 
+    static constexpr uint32_t ACTIVE_IMAGE_USTATE_ADDRESS = ACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;           //0x7A000
 
     static constexpr uint32_t INACTIVE_IMAGE_SIZE_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;;           //0xFC000, Header info
     static constexpr uint32_t INACTIVE_IMAGE_CRC32_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;          //0xFC008, Header info
     static constexpr uint32_t INACTIVE_IMAGE_RUNNING_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_RUNNING)*8;      //0xFC010
     static constexpr uint32_t INACTIVE_IMAGE_COMMIT_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8;        //0xFC018
     static constexpr uint32_t INACTIVE_IMAGE_VALID_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_VALID)*8;          //0xFC020
-    static constexpr uint32_t INACTIVE_NO_HITLESS_FLAG_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::NO_HITLESS_FLAG)*8;  //0xFA028
+    static constexpr uint32_t INACTIVE_HW_VERSION_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::HW_VERSION)*8;            //0xFC028
     
-    // static constexpr uint32_t INACTIVE_IMAGE_TRIAL_ADDRESS = INACTIVE_LAST_3rd_PAGE_ADDRESS + (uint32_t)(PAGE_L3rd_ID::IMAGE_TRIAL)*8;          //0xFA000=0x80000+61*0x2000:(0:7),the third page from end
-    static constexpr uint32_t INACTIVE_IMAGE_USTATE_ADDRESS = INACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;         //0xFA000, old:0xFA008 
+    static constexpr uint32_t INACTIVE_IMAGE_USTATE_ADDRESS = INACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;         //0xFA000
   
-    // static constexpr uint32_t TRIAL_RUN_FIRST_FLAG = INACTIVE_IMAGE_TRIAL_ADDRESS;               //0xFA000;
     static constexpr uint32_t IMAGE_UPGRADE_STATE = ACTIVE_IMAGE_USTATE_ADDRESS;                    //0x7A000
 
     static constexpr uint32_t B0_KEYS_PAGE_ADDR = ACTIVE_LAST_1st_PAGE_ADDRESS;                     //KEYS at the last page
@@ -172,15 +169,6 @@ class FLASH{
     //Last 4 pages item read and write
     void write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint64_t item_val, uint8_t max_id);
     
-
-
-    static bool current_is_trial_run();
-    void trial_run_first_flag_set();
-    bool trial_run_first_flag_get();
-
-    bool inActive_fw_info_write(uint32_t length, uint32_t crcVal);
-    bool inactive_image_crc_check();
-
     void image_size(IMAGE_NO, uint32_t);
     uint32_t image_size(IMAGE_NO);
 
@@ -197,6 +185,7 @@ class FLASH{
 
     void valid_flag(IMAGE_NO, bool);
     bool valid_flag(IMAGE_NO);
+    void valid_flag_set();     //auto set valid_flag
 
     void trial_run_image(IMAGE_NO);
     bool commit_image(IMAGE_NO);
@@ -206,7 +195,11 @@ class FLASH{
     IMAGE_NO image_running_at();
     
     void image_state_init();
+    
+    uint8_t hardware_version_id();
+    void hardware_version_id(uint8_t id);
 
+    private:
     utils::rtos::mutex mutex_;    
 };
 

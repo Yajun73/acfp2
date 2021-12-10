@@ -103,8 +103,8 @@ void DIO::state(DIO::State s) {
 
 static const float C_AIN[(int)AIN::ID::ID_MAX][2] = {
 #if defined(MCU_MAIN)
-        {0.0f, 1.0f},// TX_MPD_DC_ADC,          // AIN0     TX optical power, Vadc = (0.375* log10 (PD Current/1uA) + 2.5 ) * 12/(3.3+12)
-        {0.0f, 1.0f},// TX_MPD_AC_ADC,          // AIN1     TX optical AC amplitude, Vadc = 20*Vac/(2*1.414)
+        {0.0f, 1.0f},// TX_MPD_DC_ADC,          // AIN0     TX optical power, Vadc = (0.375* log10 (PD Current/1uA) + 2.5 ) * 12/(3.3+12), Beta:Vlog = 0.2* log10 (PD Current/0.1uA) + 1.5
+        {0.0f, 1.0f},// TX_MPD_AC_ADC,          // AIN1     TX optical AC amplitude, Vadc = 20*Vac/(2*1.414), Beta: Vout = 40*Vac/2/1.44
         {0.0f, 3.0f},// DRV_4V_ADC,             // AIN2     Vadc=4V_DRV/3
         {0.0f, 2.0f},// ICR_3V3_ADC,            // AIN3     Vadc = 3V3_ICR/2
         {0.0f, 0.67f},// SOA_CURR_ADC,          // AIN5     SOA current monitor , Vadc1, I = Vadc/1.5 = 0.67* Vadc
@@ -365,10 +365,19 @@ float AIN::aval(void) {
         return 1.0f / (log(r / 10000.0f) / 3892.0f + 1.0f / (25.0f + 273.15f)) - 273.15f; // change 3900 into 3892
     }
     if (_id == CASE_THM_ADC) {
+        if (1 == mcu_flash.hardware_version_id()) { //beta
+            return -191.3f * aval + 209.59f;
+        }
+        //default alpha
         float r = 10000.0f / (2.5f / aval - 1);
         return 1.0f / (log(r / 10000.0f) / 3434.0f + 1.0f / (25.0f + 273.15f)) - 273.15f;
+
     }
     if (_id == PCB_TEMP_ADC) {
+        if (1 == mcu_flash.hardware_version_id()) { //beta
+            return -191.3f * aval + 209.59f;
+        }
+        //default alpha
         float r = 10000.0f / (2.5f / aval - 1);
         return 1.0f / (log(r / 10000.0f) / 3434.0f + 1.0f / (25.0f + 273.15f)) - 273.15f;
     }
@@ -423,21 +432,21 @@ static float C_AOUT_UP[AOUT::ID::ID_MAX][2] = { // C_AOUT_UP : read aval by dac
         {0.0f, 1.0f},       // RX_LOS_TH_DAC,  //DAC1  //RX_LOS_TH control, V = Vdac
         {0.0f, 6.17f},      // MOD_VBX_DAC,    //DAC3/P4.0 //modulator bias voltage, V = 6.17* Vdac
         {0.0f, 6.17f},      // MOD_VBY_DAC,    //DAC4      //modulator bias voltage, V = 6.17* Vdac
-        {0.0f, 0.033167f},  // PH_XI_AC_DAC,   //DAC5/P4.4 //modulator dither AC signal, V =  Vdac/3
-        {0.0f, 0.033167f},  // PH_XQ_AC_DAC,   //DAC6/P4.1 //modulator dither AC signal, V =  Vdac/3
-        {0.0f, 0.033167f},  // PH_YI_AC_DAC,   //DAC7/P4.2 //modulator dither AC signal, V =  Vdac/3
-        {0.0f, 0.033167f},  // PH_YQ_AC_DAC,   //DAC8/P5.0 //modulator dither AC signal, V =  Vdac/3
-        {0.0f, 0.033167f},  // PH_XP_AC_DAC,   //DAC9/P5.1 //modulator dither AC signal, V =  Vdac/3
-        {0.0f, 0.033167f},  // PH_YP_AC_DAC,   //DAC10/P5.2    //modulator dither AC signal, V =  Vdac/3
+        {0.0f, 0.033167f},  // PH_XI_AC_DAC,   //DAC5/P4.4 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        {0.0f, 0.033167f},  // PH_XQ_AC_DAC,   //DAC6/P4.1 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        {0.0f, 0.033167f},  // PH_YI_AC_DAC,   //DAC7/P4.2 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        {0.0f, 0.033167f},  // PH_YQ_AC_DAC,   //DAC8/P5.0 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        {0.0f, 0.033167f},  // PH_XP_AC_DAC,   //DAC9/P5.1 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
+        {0.0f, 0.033167f},  // PH_YP_AC_DAC,   //DAC10/P5.2 //modulator dither AC signal, AC: V= VAC/3*1/20.1*2=0.033167* VAC
         {3.3f, -2.249f},    //SOA_PW_DAC,      //DAC11/P5.3, //V_SOA_PW = 3.3V - 2.249*VDAC
 
         // // AD5668, 
-        {0.0f, 1.991f}, // PH_XI_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        {0.0f, 1.991f}, // PH_XQ_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        {0.0f, 1.991f}, // PH_XP_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        {0.0f, 1.991f}, // PH_YI_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        {0.0f, 1.991f}, // PH_YQ_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
-        {0.0f, 1.991f}, // PH_YP_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc +/- 0.01658*Vac.
+        {0.0f, 1.991f}, // PH_XI_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        {0.0f, 1.991f}, // PH_XQ_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        {0.0f, 1.991f}, // PH_XP_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        {0.0f, 1.991f}, // PH_YI_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        {0.0f, 1.991f}, // PH_YQ_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
+        {0.0f, 1.991f}, // PH_YP_DAC,  //modulator bias voltage control(DC), V = 1.991*Vdc(DC) +/- 0.01658*Vac(AC).
         {0.0f, 6.17f},  // EQ_XP_DAC,  //modulator equalization control voltage, V = 6.17*Vdac
         {0.0f, 6.17f},  // EQ_YP_DAC,  //modulator equalization control voltage, V = 6.17*Vdac
 
