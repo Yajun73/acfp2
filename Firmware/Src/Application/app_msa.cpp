@@ -3118,6 +3118,7 @@ void MSA::regs_init() {
     init_9013();
     init_9014();
     init_9016();
+    internal_word_write_sub(0x9026, 0x1, REG_TYPE::VENDOR_PRIVATE);
     //0x9017-1A -->ddm
     // internal_write(0x901b, 0x0); // default 0
     // internal_write(0x901c, 0x0); // default 0

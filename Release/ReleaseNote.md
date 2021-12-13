@@ -1,5 +1,13 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2021-12-13
+    Release 01010300(v0.1.1.3.0), customer version (1.1.3)
+    1.added customer-regs 0x9025(ABC lock point ctrl)/0x9026(SetEnableConsequentActions), updated MIS
+    2.added vendor-regs 0xD811(HardWare Version id, alpha:0 beta:1)
+    3.adjusted APC/SOA PID
+    4.supported Beta Hardware Module, supported ITLA download via GUI
+
+
 ### 2021-12-8
     Release 01010201(v0.1.1.2.1), customer version (1.1.2)
     1.added latch reg in odcc
