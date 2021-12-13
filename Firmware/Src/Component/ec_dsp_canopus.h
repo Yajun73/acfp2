@@ -165,6 +165,8 @@ class Canopus_DSP : public DSP {
     bool SetFlexEHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t flexe_drdi, 
                                             uint8_t flexe_dgidm, uint8_t flexe_dpmm, uint8_t flexe_dlof, uint8_t flexe_dlom);
     
+    bool SetEnableConsequentActions(uint8_t channel, uint8_t direction, uint8_t ca_enable);
+    
     bool SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal);
     
     bool SetPcsMode(uint8_t channel, uint8_t mode);

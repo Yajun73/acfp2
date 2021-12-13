@@ -650,6 +650,53 @@ loop:
     }
 }
 
+void IMC_ABC::polarity(uint16_t ph, uint16_t pol) { //set 1 means 1, set 0 means -1
+    imc_master.mutex_acquire();
+    // clear abc successful flag
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
+loop:
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x04);
+    imc_master.regw(0x9c03, ph);
+    imc_master.regw(0x9c04, pol);
+    imc_master.regw(0x9c01, 3);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }
+}
+
+uint16_t IMC_ABC::polarity(uint16_t ph) { //return 1 means 1, return 0 means -1
+    imc_master.mutex_acquire();
+loop:
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x04);
+    imc_master.regw(0x9c03, ph);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    // assert(imc_master.regr(0x9c01) == 1);
+    if (imc_master.crc_check()) {
+        uint16_t val = imc_master.regr(0x9c02);
+        imc_master.mutex_release();
+        return val;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }
+}
+
+
 void IMC_ABC::method(uint16_t ph, int m) {
     imc_master.mutex_acquire();
 loop:

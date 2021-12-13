@@ -159,6 +159,9 @@ class IMC_ABC {
     void service(uint16_t sta);
     uint16_t service(void);
 
+    void polarity(uint16_t ph, uint16_t pol);
+    uint16_t polarity(uint16_t ph);
+
     void theta(uint16_t ph, int t);
     uint16_t theta(uint16_t ph);
 

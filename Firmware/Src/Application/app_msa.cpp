@@ -154,8 +154,8 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0x0000,
         0x0000, // 9023
         0x0000, // 9024
-        0xFFFF,
-        0xFFFF,
+        0xFFFE, // 9025
+        0xFF00, // 9026
         0xFFFF,
         0xFFFF,
         0xFFFF,
@@ -468,6 +468,8 @@ REG_CALLBACK reg_cb[] = {
     {0x901B, cb_901B},
     {0x901C, cb_901C},
     {0x9024, cb_9024},
+    {0x9025, cb_9025},
+    {0x9026, cb_9026},
     {0x904F, cb_904F},
 
     // {0x9074, cb_9074},
@@ -1550,6 +1552,90 @@ bool cb_9024(uint16_t val, uint16_t oldVal) {
     } else /*DENEB DSP*/{ 
 
     }        
+    return true;
+}
+
+bool cb_9025(uint16_t val, uint16_t oldVal) {
+    if(!task_fsm.is_Ready()){
+        sys_msa.internal_write(0x9025, oldVal);
+        return false;        
+    }
+
+    uint8_t abc_ctrl_mode = (val >> 0) & 1;
+
+    if (abc_ctrl_mode == (oldVal >> 0) & 1) {
+        return true;
+    }
+
+    if (abc_ctrl_mode == 0) { //0: normal(default)  means pol = 1
+        cb_901B(0, sys_msa.internal_read(0x901B)); //unmute
+        imc_abc.service(0);
+        imc_abc.polarity(1, 1);
+        imc_abc.polarity(2, 1);
+        imc_abc.polarity(4, 1);
+        imc_abc.polarity(5, 1);
+        // adjust cdm bias default
+        app::vio::AOUT ph_xi_dac(app::vio::AOUT::PH_XI_DAC);
+        app::vio::AOUT ph_xq_dac(app::vio::AOUT::PH_XQ_DAC);
+        app::vio::AOUT ph_xp_dac(app::vio::AOUT::PH_XP_DAC);
+        app::vio::AOUT ph_yi_dac(app::vio::AOUT::PH_YI_DAC);
+        app::vio::AOUT ph_yq_dac(app::vio::AOUT::PH_YQ_DAC);
+        app::vio::AOUT ph_yp_dac(app::vio::AOUT::PH_YP_DAC);
+        ph_xi_dac.aval(sys_ddm.ddm_other_inram.default_ph_xi_dac);
+        ph_xq_dac.aval(sys_ddm.ddm_other_inram.default_ph_xq_dac);
+        ph_xp_dac.aval(sys_ddm.ddm_other_inram.default_ph_xp_dac);
+        ph_yi_dac.aval(sys_ddm.ddm_other_inram.default_ph_yi_dac);
+        ph_yq_dac.aval(sys_ddm.ddm_other_inram.default_ph_yq_dac);
+        ph_yp_dac.aval(sys_ddm.ddm_other_inram.default_ph_yp_dac);
+
+        app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
+        soa_dac.aval(sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz));   
+        imc_abc.service(0x3f);
+        app::msa::MSA::wait_abc_is_ready(90); 
+
+        apc.target(apc.target());
+        utils::rtos::delay(5);
+        apc.active(true);
+
+    } else if (abc_ctrl_mode == 1) { //1: maxmaxmax  means pol = -1
+        apc.active(false);
+        cb_901B(0xf, sys_msa.internal_read(0x901B)); //mute
+        imc_abc.polarity(1, 0);
+        imc_abc.polarity(2, 0);
+        imc_abc.polarity(4, 0);
+        imc_abc.polarity(5, 0);
+    }
+    
+    sys_msa.internal_write(0x9025, val);
+    return true;
+}
+
+bool cb_9026(uint16_t val, uint16_t oldVal) {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+        sys_msa.internal_write(0x9026, oldVal);
+        return false;        
+    }
+    uint8_t enable = (val >> 0) & 1;
+    uint8_t direction[2] = {0}; //0: ingress, 1: egress
+    uint8_t framer[5] = {0}; //[A,B,C,D,x00ge]
+
+
+    for(uint8_t i =0; i<5; i++) {
+        for(uint8_t j =0; j<2; j++) {
+            framer[i] = (val >> (3+i)) &0x1;
+            direction[j] = (val >> (1+j)) &0x1;
+            if(framer[i] !=0 && direction[j] !=0) {
+                if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+                        dsp_canopus.SetEnableConsequentActions(app::ddm::C_Idx2Frm[i], app::ddm::C_Idx2Dir[j], enable);
+                        utils::rtos::delay(DSP_DELAY_MS);
+                } else /*DENEB DSP*/{ 
+
+                }    
+            }
+        }
+
+    }
+    sys_msa.internal_write(0x9026, val);
     return true;
 }
 
