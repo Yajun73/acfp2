@@ -11,6 +11,7 @@ class Flash:
     NPSBF_HEADER_SIZE = 0x100  # 256
     NPSBF_BLOCK_SIZE = 0x100  # 256
     NPSBF_MAGIC_WORD = 0xACF22021
+
     # mcu-flash
     MCU_FLASH_PAGE_SIZE = 0x2000
     INACTIVE_IMAGE_BASE = 0x80000
@@ -19,11 +20,22 @@ class Flash:
     MAX_MAIN_CODE_ADDR = MAX_MAIN_CODE_SIZE + INACTIVE_IMAGE_BASE  # 0xf8000, the old is 0x3d800
     VERSION_BASE_ADDR = 0x1e4  # 0x1ec -0x8
     RESET_HANDLER_ADDR = 0x1ec  # 0x1ec Reset_Handler
-    K1B0_ADDR = 0x0007FFC0
-    K2B0_ADDR = 0x0007FFC8
-    K1B1_ADDR = 0x000FFFC0
-    K2B1_ADDR = 0x000FFFC8
+
+    # Last 3rd page allocation in mcu-flash
+    PAGE_L3rd_ID_IMAGE_USTATE = 0
+    PAGE_L3rd_ID_ID_MAX = 1
+    ACTIVE_IMAGE_USTATE_ADDRESS = 0x7A000
+    INACTIVE_IMAGE_USTATE_ADDRESS = 0xFA000
     USTATE_ADDR = 0x0007A000
+
+    # Last 2nd page allocation in mcu-flash
+    PAGE_L2nd_ID_IMAGE_SIZE = 0
+    PAGE_L2nd_ID_IMAGE_CRC32 = 1
+    PAGE_L2nd_ID_IMAGE_RUNNING = 2
+    PAGE_L2nd_ID_IMAGE_COMMIT = 3
+    PAGE_L2nd_ID_IMAGE_VALID = 4
+    PAGE_L2nd_ID_HW_VERSION = 5
+    PAGE_L2nd_ID_ID_MAX = 6
 
     ACTIVE_LAST_2nd_PAGE_ADDRESS = 0x7C000
     ACTIVE_RUN_FLAG_ADDR = 0x7C010
@@ -36,6 +48,12 @@ class Flash:
     INACTIVE_COMMIT_FLAG_ADDR = 0xFC018
     INACTIVE_VALID_FLAG_ADDR = 0xFC020
     INACTIVE_HW_VERSION_ADDRESS = 0xFC028
+
+    # Last 1st page allocation in mcu-flash
+    K1B0_ADDR = 0x0007FFC0
+    K2B0_ADDR = 0x0007FFC8
+    K1B1_ADDR = 0x000FFFC0
+    K2B1_ADDR = 0x000FFFC8
 
     B0_KERNEL_DLD_TIMEOUT_ADDR = 0x000FFFD8
     B1_KERNEL_DLD_TIMEOUT_ADDR = 0x0007FFD8
@@ -661,6 +679,29 @@ class Flash:
         else:
             print("password unkown error")
 
-    def get_hardware_version_id(self):
-        id = struct.unpack('<q', self.mem_read(Flash.ACTIVE_HW_VERSION_ADDRESS, 4))
+    @property
+    def hw_version_id(self):
+        id = struct.unpack('<q', self.mem_read(Flash.ACTIVE_HW_VERSION_ADDRESS, 4))[0]
         return id
+
+    @hw_version_id.setter
+    def hw_version_id(self, id):
+        self.write_flash_page_item(Flash.ACTIVE_LAST_2nd_PAGE_ADDRESS, Flash.PAGE_L2nd_ID_HW_VERSION, id, Flash.PAGE_L2nd_ID_ID_MAX)
+
+    def write_flash_page_item(self, page_base_addr, item_id, item_val, max_id):
+        item_arr = []
+        item_arr_bytearray = []
+        for i in range(max_id):
+            item_arr.append(struct.unpack('<q', self.mem_read(page_base_addr+i*8, 4))[0])
+            item_arr_bytearray.append(self.mem_read(page_base_addr+i*8, 4))
+        # print(item_arr)
+        # print(item_arr_bytearray)
+        self.mem_erase(page_base_addr)
+
+        for i in range(max_id):
+            if item_id == i:
+                self.mem_write(page_base_addr+i*8, struct.pack('<q', item_val))
+            else:
+                self.mem_write(page_base_addr + i * 8, item_arr_bytearray[i])
+
+

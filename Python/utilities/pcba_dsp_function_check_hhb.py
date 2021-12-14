@@ -178,7 +178,7 @@ if __name__ == '__main__':
 
     dsp_power(broker, dsp, rstn)        
     time.sleep(0.1)
-    # sys.exit(0)
+    sys.exit(0)
     dsp_power_on(broker, dsp)
     sys.exit(0)
     ret = dsp_configure(broker)

@@ -170,9 +170,12 @@ void State_Initialize::enter(void) {
     app::vio::DIO dsp_rst_n(app::vio::DIO::ID::DSP_RST_N);  //IMC
     dsp_rst_n.state(app::vio::DIO::State::LOW);
 #endif
+    
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
     // tx_voa.aval(app::ddm::DDM::TX_VOA_SHUTDOWN);
     tx_voa.aval(sys_ddm.tx_voa_shutdown);
+
+    sys_ddm.init_hardware_version_id();
     // sys_msa.internal_write(0xb4a0, -4000);
     for (int i = 0; i < 8; i++) {
         sys_msa.internal_write(0xb4a0 + i * 0x10, -4000);

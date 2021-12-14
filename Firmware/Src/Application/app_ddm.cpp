@@ -2083,6 +2083,8 @@ DDM::DDM() {
 }
 
 void DDM::init_hardware_version_id() {
+
+    #if 0
     if(0xff == mcu_flash.hardware_version_id()) { //first initialize
         app::vio::AIN hw_version_adc(app::vio::AIN::ID::HW_VER_ADC);
         float hw_ver_aval = hw_version_adc.aval();
@@ -2091,6 +2093,18 @@ void DDM::init_hardware_version_id() {
         } else if (hw_ver_aval <= 0.353 && hw_ver_aval >=0.314) {
             hw_version_id = 1;
         }
+        mcu_flash.hardware_version_id(hw_version_id);
+    }
+    hw_version_id = mcu_flash.hardware_version_id();
+    #endif
+    app::vio::AIN hw_version_adc(app::vio::AIN::ID::HW_VER_ADC);
+    float hw_ver_aval = hw_version_adc.aval();
+    if (hw_ver_aval <= 0.2 && hw_ver_aval >=0.0) {
+        hw_version_id = 0;
+    } else if (hw_ver_aval <= 0.45 && hw_ver_aval >=0.25) {
+        hw_version_id = 1;
+    }
+    if(hw_version_id != mcu_flash.hardware_version_id()) {
         mcu_flash.hardware_version_id(hw_version_id);
     }
     hw_version_id = mcu_flash.hardware_version_id();

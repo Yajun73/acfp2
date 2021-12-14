@@ -250,8 +250,10 @@ void FLASH::copy_image(void) {
 
 //write item with erase
 void FLASH::write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint64_t item_val, uint8_t max_id) {
-    uint64_t item_arr[MAX_PAGE_ITEM_NUM];
-    if (max_id > MAX_PAGE_ITEM_NUM) return;
+    // uint64_t item_arr[MAX_PAGE_ITEM_NUM];
+    // if (max_id > MAX_PAGE_ITEM_NUM) return;
+    if (item_id >= max_id) return;
+    uint64_t *item_arr = (uint64_t *)malloc(max_id * sizeof(uint64_t));
     for (uint8_t i=0;i<max_id;i++) {
         *(item_arr + i) = *((uint64_t *)(page_base_addr + i *8)); //Write by 64bits, so prevalue should be 64bits
     }
@@ -260,6 +262,7 @@ void FLASH::write_flash_page_item(uint32_t page_base_addr, uint8_t item_id, uint
         if(item_id==i) write_64Bits(page_base_addr + i * 8, item_val);
         else write_64Bits(page_base_addr + i *8, *(item_arr + i));
     }
+    free(item_arr);
     // if(B0_KEYS_PAGE_ADDR == page_base_addr){
     //     b1_Kernel_dld_timeout_write(KERNEL_DLD_TIMEOUT);// set kernel download time-out
     // }

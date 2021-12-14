@@ -89,7 +89,7 @@ class FLASH{
       IMAGE_USTATE,
       ID_MAX
     };
-    static constexpr uint32_t MAX_PAGE_ITEM_NUM = (uint32_t)(PAGE_L2nd_ID::ID_MAX); //NOW Last 2nd page > Last 3rd page
+    // static constexpr uint32_t MAX_PAGE_ITEM_NUM = (uint32_t)(PAGE_L2nd_ID::ID_MAX); //NOW Last 2nd page > Last 3rd page
 
     static constexpr uint32_t ACTIVE_IMAGE_SIZE_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;            //0x7C000, Header info
     static constexpr uint32_t ACTIVE_IMAGE_CRC32_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;          //0x7C008, Header info      

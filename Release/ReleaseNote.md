@@ -1,5 +1,6 @@
 
 # Release Note for ACFP2 Module Firmware
+
 ### 2021-12-13
     Release 01010300(v0.1.1.3.0), customer version (1.1.3)
     1.added customer-regs 0x9025(ABC lock point ctrl)/0x9026(SetEnableConsequentActions), updated MIS

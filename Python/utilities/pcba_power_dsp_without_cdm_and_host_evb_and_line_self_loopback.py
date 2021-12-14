@@ -14,12 +14,12 @@ from chameleon.ain import Ain
 from chameleon.aout import Aout
 from chameleon.abc import ABC
 
-PORTAL = 'COM19'
+PORTAL = 'COM3'
 
 if __name__ == '__main__':
     b = Broker()
     b.port = PORTAL
-
+    b.enter_vendor_password()
     sys.stdout.write('Enable PS_EN and EN_5V_TX ... ')
     sys.stdout.flush()
 
