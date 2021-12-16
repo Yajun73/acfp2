@@ -172,6 +172,17 @@ class ADC_Sequencer {
     void sequence_isr(void);
     
     float aval(int id) {
+        #if defined(MCU_MAIN)
+        if(id == (int)ID::MCU1INTERNAL_TEMP_SNS) {
+            float v = 1.0f * dval(id) / 6.01f -273.15f;
+            return v;   
+        }
+        #elif defined(MCU_ABC)
+        if(id == (int)ID::MCU2INTERNAL_TEMP_SNS) {
+            float v = 1.0f * dval(id) / 6.01f -273.15f;
+            return v;   
+        }
+        #endif
         float v = 1.0f * dval(id) / FULLSCALE * 2.5f;
         return v;
     }

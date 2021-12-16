@@ -51,6 +51,15 @@ using F32 = float;
 
 class Driver {
 public:
+    static constexpr uint16_t MACOM_DRV = 0x4d41;
+    static constexpr uint16_t INPHI_DRV = 0x21b8;
+    static constexpr uint16_t NEOSEMI_DRV = 0x1506;
+
+    uint16_t Gain[4];
+    uint16_t PeakingDetector[4];      // PeakingDetector peak-detector
+    uint16_t PeakControl;               // DriverPkctl vpeak
+    bool initialized_cfg = false;
+
     Driver(mcu::spi::SPI_BasicMaster &, mcu::gpio::ID);
     ~Driver() = default;
 

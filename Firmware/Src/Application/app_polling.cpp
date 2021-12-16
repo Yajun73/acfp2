@@ -227,19 +227,26 @@ void icr_pi_ctrl_loop() {
         app::vio::AIN(app::vio::AIN::ID::GA_YQ)
     };
     for (uint8_t lane = 0; lane < 4; lane++) {
-        float target_delta = pi[lane].aval() - icr_pi_target[lane];
-        if (fabs(target_delta) < 0.002f) { //0.005f
+        // float target_delta = pi[lane].aval() - icr_pi_target[lane];
+        
+        // if (fabs(target_delta) < 0.002f) { //0.005f
+        //     continue;
+        // }
+        int16_t target_delta_dval = pi[lane].dval() - sys_ddm.icr_pi_target_dval[lane];
+        if (abs(target_delta_dval) < AVAL2DVAL(0.001f)) { 
             continue;
         }
         float ga_aval = ga[lane].aval();
         if (ga_aval < sys_ddm.ddm_other_inram.tia_ga_min || ga_aval > sys_ddm.ddm_other_inram.tia_ga_max) {
             continue;
         }
-        float step = (target_delta > 0 ? -1 : 1) * 0.001f;
+        // float step = (target_delta > 0 ? -1 : 1) * 0.001f;
+        int16_t step_dval = (target_delta_dval > 0 ? -1 : 1);
 #ifdef DEBUG
         // utils::debug::printf("lane=%d, oa=%d, step=%d mv \n", lane, (int)(oa[lane].aval() * 1000), (int)(step * 1000));
 #endif            
-        oa[lane].aval(oa[lane].aval() + step);
+        // oa[lane].aval(oa[lane].aval() + step);
+        oa[lane].dval(oa[lane].dval() + step_dval);
     }
 }
 

@@ -20,6 +20,7 @@ python upgrade-fw.py -usernvr ../../Release/NVR/A0219620002-NVR-2021-09-26-13-48
 
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/aCFP2_DCO_ConfigTab_v1_template.xlsx -p COM3
+python upgrade-fw.py --cfg ../../Release/CFG/aCFP2_DCO_ConfigTab_v2_template.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/A0921700001aCFP2_ConfigTab_2021-09-23_sample.xlsx -p COM3
 python upgrade-fw.py --exportcfg cfg.xlsx -p COM3
 python upgrade-fw.py --exportcfg ../../Release/CFG/cfg.xlsx -p COM3

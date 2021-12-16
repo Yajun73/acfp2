@@ -1815,6 +1815,8 @@ int DDB::cdm(uint16_t _9c00) {
             _regs[2] = spim0.status();
             _regs[1] = 1;
         } else {
+            _regs[1] = 0;
+            return -1;
         }
     } break;
     case 0x05 /* Driver Register */: {
@@ -1826,8 +1828,26 @@ int DDB::cdm(uint16_t _9c00) {
             cdm_driver.regw(regv);
             _regs[1] = 0;
         } else {
+            _regs[1] = 0;
+            return -1;
+        }
+    } break; 
+    case 0x09 /* initialize config param */: {
+        if (10 == _regs[1]) {
+            memcpy(cdm_driver.Gain, &_regs[3], 4*sizeof(uint16_t));
+            memcpy(cdm_driver.PeakingDetector, &_regs[7], 4*sizeof(uint16_t));
+            cdm_driver.PeakControl = _regs[11];
+            cdm_driver.initialized_cfg = true;
+            _regs[1] = 0;
+        } else {
+            _regs[1] = 0;
+            return -1;
         }
     } break;
+    default:
+        _regs[1] = 0;
+        return -1;
+        // break;
     }
     return 0;
 }
@@ -2002,7 +2022,11 @@ int DDB::upgrade() {
         _regs[3] = ver_active >> 16;
         _regs[4] = ver_inactive & 0xffff;
         _regs[5] = ver_inactive >> 16;
-        _regs[1] = 4;
+        _regs[6] = utils::version::image_A_version() & 0xffff;
+        _regs[7] = utils::version::image_A_version() >> 16;
+        _regs[8] = utils::version::image_B_version() & 0xffff;
+        _regs[9] = utils::version::image_B_version() >> 16;
+        _regs[1] = 8;
     } break;
     case 9: { // fwDownloadAddr
         if (1 == _regs[1]) {
