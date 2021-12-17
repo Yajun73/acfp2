@@ -632,7 +632,7 @@ void fill_ph_dac() {
 void move_msa_from_abc(uint16_t start_addr, uint16_t end_addr, uint8_t step) {
     uint32_t temp;
     for (uint16_t addr = start_addr; addr <= end_addr; addr += step) {
-        if ((temp = imc_flash.read_msa(addr)) != IMC_READ_MSA_ERR) {
+        if ((temp = imc_abc_mcu.read_msa(addr)) != IMC_READ_MSA_ERR) {
             sys_msa.internal_write(addr, temp);
             utils::rtos::delay(2);
         }
@@ -674,6 +674,7 @@ void monitor_components_abc() {
     move_msa_from_abc(0xB3A0, 0xB3F0, 0x10); // 0xB3A0, 0xB3B0, 0xB3C0, 0xB3D0, 0xB3E0, 0xB3F0
     move_msa_from_abc(0x92CC, 0x92D5, 1);    // 0x92CC-0x92D4
     move_msa_from_abc(0x9310, 0x931B, 1);    // 0x9310-0x931B
+    move_msa_from_abc(0x9302, 0x9302, 1);    // 0x9310-0x931B
     
     sys_msa.flag_abc_islocked = 0x3f == sys_msa.internal_read_sub(0x92d4, app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE);
 

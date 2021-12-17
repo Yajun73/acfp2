@@ -69,7 +69,7 @@ static constexpr uint8_t Bit_9008_ApcLock = 5;          //Tx Automatic Power Con
 //0xD801, old is 0x9016
 static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
 static constexpr uint8_t Bit_D801_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
-static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_COMPONENTS
+static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_SLAVE
 static constexpr uint8_t Bit_D801_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
 static constexpr uint8_t Bit_D801_DisEthPM = 4;         //DISABLE_ETHERNET_PM
 static constexpr uint8_t Bit_D801_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
@@ -83,6 +83,10 @@ static constexpr uint8_t Bit_D801_DisPoll = 12;         //DISABLE_POLLING
 static constexpr uint8_t Bit_D801_DisCdReport = 13;     //DISABLE_CD_REPORT
 static constexpr uint8_t Bit_D801_DisCrcEn = 14;        //DISABLE_CRC_EN
 static constexpr uint8_t Bit_D801_Siop_B018_Alrm = 15;  //ENABLE_SIOP_B018_ALRM
+
+//0x9302, Internal Switch status
+static constexpr uint8_t Bit_9302_EnCdmGainAdjust = 1;  //ENABLE_CDM_DRV_GAIN_ADJUST
+static constexpr uint8_t Bit_9302_EnABCPoll = 0;       //ENABLE_ABC_POLLING
 
 //0xB01E
 static constexpr uint8_t FAULT_CRC_CHECKSUM = 1;
@@ -985,7 +989,6 @@ class MSA {
     static inline bool DISABLE_ABC_DMA_MODE() { // False(0): Method_DMA  True(1): Method_GPT
         return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisDmaAbc); 
     }
-
 
     void set_multi_word_flag(uint16_t addr);
     bool check_multi_word_flag(uint16_t addr);

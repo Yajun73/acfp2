@@ -965,6 +965,32 @@ loop:
     }  
 }
 
+void IMC_CDM_DRV::initialize_cfg() {
+    imc_master.mutex_acquire();
+loop:
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x9);
+    for(uint8_t i =0; i<4; i++) {
+        imc_master.regw(0x9c03 + i, sys_ddm.ddm_other_inram.Gain[i]);
+    }
+    for(uint8_t i =0; i<4; i++) {
+        imc_master.regw(0x9c07 + i, sys_ddm.ddm_other_inram.PeakingDetector[i]);
+    }
+    imc_master.regw(0x9c0b, sys_ddm.ddm_other_inram.PeakControl);
+    imc_master.regw(0x9c01, 10); //last reg: 0x9c0b
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f0a);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }  
+}
+
 void IMC_CDM_DRV::regw_noread(uint32_t regv) {
     imc_master.mutex_acquire();
     uint16_t timout_count = 0;
@@ -1362,7 +1388,29 @@ loop:
     }
 }
 
+uint32_t IMC_ABC_MCU::read_msa(uint16_t addr) {
+    imc_master.mutex_acquire();
+    uint16_t val = imc_master.regr(addr);
+    imc_master.mutex_release();
+    return val;
+}
 
+void IMC_ABC_MCU::write_msa(uint16_t addr, uint16_t val) {
+    imc_master.mutex_acquire();
+    imc_master.regw(addr, val); // note: addr should not equal DDB_BASEADDR 0x9C00
+    imc_master.mutex_release();
+}
+
+void IMC_ABC_MCU::write_bits_msa(uint16_t addr, uint16_t bits, uint16_t val) { // bits 1 for write
+    imc_master.mutex_acquire();
+    val = (imc_master.regr(addr) & (~bits)) | val;
+    imc_master.regw(addr, val);
+    imc_master.mutex_release();
+}
+
+void IMC_ABC_MCU::write_bit_msa(uint16_t addr, uint8_t idx, uint8_t val) { // idx: 0-15, val:0-1
+    write_bits_msa(addr, 1 << idx, val << idx);
+}
 
 void IMC_FLASH::running_flag(uint8_t image_num, bool en) {
     imc_master.mutex_acquire();
@@ -1619,21 +1667,6 @@ loop:
     }
     */
 }
-
-
-uint32_t IMC_FLASH::read_msa(uint16_t addr) {
-    imc_master.mutex_acquire();
-    uint16_t val = imc_master.regr(addr);
-    imc_master.mutex_release();
-    return val;
-}
-
-void IMC_FLASH::write_msa(uint16_t addr, uint16_t val) {
-    imc_master.mutex_acquire();
-    imc_master.regw(addr, val); // note: addr should not equal DDB_BASEADDR 0x9C00
-    imc_master.mutex_release();
-}
-
 
 } // namespace imc
 } // namespace utils

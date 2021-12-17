@@ -298,6 +298,8 @@ void State_HighPowerUp::enter(void) {
     // imc_abc.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
     task_polling_slow.dis_abc_polling = true;
     imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    imc_abc_mcu.ENABLE_ABC_POLLING(false);
+    imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(false);
     // task_fsm.point(101);
     // sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);
@@ -425,7 +427,7 @@ void State_HighPowerUp::enter(void) {
     app::msa::MSA::internal_write_bit(0x9009, 1, 1);
 
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
-
+    imc_cdm_drv.initialize_cfg();
     imc_cdm_drv.drv_type(); //recognize driver type
     sys_msa.internal_write(0x927E, oc_cdm.drvType);
     task_fsm.point(175);
@@ -487,6 +489,8 @@ void State_HighPowerUp::exit(void) {
 #endif
     task_polling_slow.dis_abc_polling = false;
     imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    imc_abc_mcu.ENABLE_ABC_POLLING(true);
+    imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(true);
 }
 
 void State_HighPowerUp::process_events(uint32_t events) {
@@ -694,6 +698,8 @@ void State_HighPowerDown::enter(void) {
     sys_msa.msm_cur_state = ms_HighPowerDown;
     task_polling_slow.dis_abc_polling = true;
     imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    imc_abc_mcu.ENABLE_ABC_POLLING(false);
+    imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(false);
     utils::rtos::delay(12); // leave some time for polling and pm task
     // task_pm.suspend(); 
     // task_polling.suspend();   
