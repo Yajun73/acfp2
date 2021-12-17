@@ -280,6 +280,7 @@ class ABC_polling : public utils::ActiveObject {
     static constexpr int PD_AVERAGE_COUNT = 5;
     uint16_t peak_dector[PD_AVERAGE_COUNT][4];
     uint16_t peak_dector_average[4];
+    uint16_t gain[4];
     uint16_t get_average_peak(uint16_t ch);
 
     bool ENABLE_ABC_POLLING() { 

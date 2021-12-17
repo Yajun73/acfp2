@@ -114,6 +114,37 @@ class IMC:
         print("ImageActive:{:#x}, ImageInactive:{:#x},ImageA:{:#x}, ImageB:{:#x}".format(ver_active, ver_inactive,ver_A,ver_B))
         return ver_active, ver_inactive, ver_A, ver_B  # actived image, inactived image
 
+    def get_release_str(self, release):
+        if 0 == release:
+            return 'INVALID'
+        customer = (release >> 28) & 0xf
+        major = (release >> 24) & 0xf
+        minor = (release >> 16) & 0xff
+        build = (release >> 8) & 0xff
+        little = (release >> 0) & 0xff
+        release_str = "{}.{}.{}.{}.{}".format(customer, major, minor, build, little)
+        return release_str
+
+    def ver_info(self):
+        results = {}
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x08)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, Broker.FORWARD_DDB_FLAG | 0x0f0c)
+        while self._b.ddb_cip():
+            pass
+        ver_active = self._b.mdio_read(0x9c02) | (self._b.mdio_read(0x9c03) << 16)
+        ver_inactive = self._b.mdio_read(0x9c04) | (self._b.mdio_read(0x9c05) << 16)
+        ver_A = self._b.mdio_read(0x9c06) | (self._b.mdio_read(0x9c07) << 16)
+        ver_B = self._b.mdio_read(0x9c08) | (self._b.mdio_read(0x9c09) << 16)
+
+        results['image_A'] = {'ver': ver_A, 'release': self.get_release_str(ver_A),
+                              'active': True if ver_A == ver_active else False}
+        results['image_B'] = {'ver': ver_B, 'release': self.get_release_str(ver_B),
+                              'active': True if ver_B == ver_active else False}
+        return results
+
     def upgrade_start(self):
         while not self.idle():
             pass

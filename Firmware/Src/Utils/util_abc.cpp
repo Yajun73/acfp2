@@ -907,8 +907,8 @@ void ABC_polling::adjust_cdm_drv_gain() {
         //    continue;
         //}
         int16_t step = diff > 0? 1: -1;
-
-        cdm_driver.gain(ch, cdm_driver.Gain[ch] + step);
+        abc_polling.gain[ch] = cdm_driver.gain(ch);
+        cdm_driver.gain(ch, abc_polling.gain[ch] + step);
     }
     // }
 }

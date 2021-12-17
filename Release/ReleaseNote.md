@@ -1,5 +1,11 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2021-12-17
+    Release 01010301(v0.1.1.3.1), customer version (1.1.3)
+    1.adjusted hardware version ADC range
+    2.optimized ICR PI-OA control loop 
+    3.added CDM PeakDetector-Gain control loop
+
 
 ### 2021-12-13
     Release 01010300(v0.1.1.3.0), customer version (1.1.3)
