@@ -33,6 +33,15 @@ class IMC:
             pass
         return self._b.mdio_read(0x9c02)
 
+    def regw_bits(self, addr, bits, val):
+        oldval = self.regr(addr)
+        newval = (oldval & ~bits) | val
+        # print("reg{} write {}".format(addr, newval))
+        self.regw(addr, newval)
+
+    def regw_bit(self, addr, bit_idx, val):
+        self.regw_bits(addr, 1 << bit_idx, val << bit_idx)
+
     def regw_dld(self, addr, data):
         while not self._b.ddb_idle():
             pass

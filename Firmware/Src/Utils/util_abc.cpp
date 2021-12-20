@@ -851,21 +851,21 @@ void ABC_polling::abc_collect_cdm_gain_peak() {
     }
 }
  
-uint16_t ABC_polling::get_average_peak(uint16_t ch) {
+float ABC_polling::get_average_peak(uint16_t ch) {
     //get the array
     if( ch > 3) return 0;
     static uint8_t index = 0;
-    peak_dector[index++][ch] = cdm_driver.peak_detector(ch);
+    peak_dector[ch][index++] = cdm_driver.peak_detector(ch);
     if(index >= PD_AVERAGE_COUNT) {
         index = 0;
     }
     //sort the array
     for(uint8_t i=0; i<PD_AVERAGE_COUNT-1; i++){
         for(uint8_t j=0; j<PD_AVERAGE_COUNT-1-i; j++){
-            if(peak_dector[j][ch] > peak_dector[j+1][ch]){
-                uint16_t temp = peak_dector[j][ch];
-                peak_dector[j][ch] = peak_dector[j+1][ch];
-                peak_dector[j+1][ch] = temp;
+            if(peak_dector[ch][j] > peak_dector[ch][j+1]){
+                uint16_t temp = peak_dector[ch][j];
+                peak_dector[ch][j] = peak_dector[ch][j+1];
+                peak_dector[ch][j+1] = temp;
             }
         }
     }
@@ -873,8 +873,8 @@ uint16_t ABC_polling::get_average_peak(uint16_t ch) {
     float sum =0;
     uint8_t count = 0;
     for(uint8_t i=1; i<PD_AVERAGE_COUNT-1; i++) { //except min/max
-        if(peak_dector[i] !=0){
-            sum +=peak_dector[i][ch];
+        if(peak_dector[ch][i] !=0){
+            sum +=peak_dector[ch][i];
             count ++;
         }
     }
@@ -885,7 +885,7 @@ uint16_t ABC_polling::get_average_peak(uint16_t ch) {
 }
 
 void ABC_polling::adjust_cdm_drv_gain() {
-    int16_t diff, step;
+
     if (!cdm_driver.initialized_cfg) {
         return;
     }
@@ -899,13 +899,13 @@ void ABC_polling::adjust_cdm_drv_gain() {
     // if (bd::cdm::Driver::MACOM_DRV == cdm_driver.drv_type()) {
         // float temperature = mcu_temp.aval();
     for (uint8_t ch = 0; ch < 4; ch++) {
-        uint16_t aver_pd = abc_polling.get_average_peak(ch);
-        if (aver_pd == 0) return;
-        diff = cdm_driver.PeakingDetector[ch] - aver_pd;
+        float aver_pd = abc_polling.get_average_peak(ch);
+        if (aver_pd < 10) return;
+        float diff = (float)cdm_driver.PeakingDetector[ch] - aver_pd;
         // delta = temperature > 30 ? diff * 10 / 60 : diff * 20 / 30;
-        //if(abs(diff) <= 1) {
-        //    continue;
-        //}
+        if(fabs(diff) <= 0.5) {
+           continue;
+        }
         int16_t step = diff > 0? 1: -1;
         abc_polling.gain[ch] = cdm_driver.gain(ch);
         cdm_driver.gain(ch, abc_polling.gain[ch] + step);

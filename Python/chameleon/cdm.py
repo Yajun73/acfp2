@@ -2,6 +2,7 @@ from .broker import Broker
 from .dpin import DPin
 from .ain import Ain
 from .aout import Aout
+from .imc import IMC
 
 import time
 import struct
@@ -222,6 +223,7 @@ NEOSEMI_VENDORID = 0x1506
 class DriverSPI:
     def __init__(self, broker):
         self._b = broker
+        self._imc = IMC(self._b)
 
     def tx(self, data):
         while not self._b.ddb_idle():
@@ -347,6 +349,14 @@ class DriverSPI:
         self._b.mdio_write(0x9c00, 0x0f0a)
         while self._b.ddb_cip():
             pass
+
+    @property
+    def gain_ctrl(self):
+        return (self._imc.regr(0x9302) >> 1) & 0b1
+
+    @gain_ctrl.setter
+    def gain_ctrl(self, on):
+        self._imc.regw_bit(0x9302, 1, on)
 
     def gain_set(self, ch, gain):
         if self.regr(0x0401) == MACOM_VENDORID:

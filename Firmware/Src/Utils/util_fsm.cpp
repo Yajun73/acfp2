@@ -319,21 +319,27 @@ void State_HighPowerUp::enter(void) {
     en_dsp_vdda12.state(app::vio::DIO::State::LOW);
     utils::rtos::delay(10);
 
-    mcu::gpio::Pin pin(mcu::gpio::ID::EN_PS);
-    pin.state(mcu::gpio::State::HIGH);
-    task_fsm.point(110);
+    app::vio::DIO en_ps(app::vio::DIO::ID::EN_PS);
+    app::vio::DIO en_5v_tx(app::vio::DIO::ID::EN_5V_TX);
+    app::vio::DIO en_soa_pw(app::vio::DIO::ID::EN_SOA_PW);
     task_polling.dis_vcc_detect = true;
     utils::rtos::delay(100);
-
     if(1 == mcu_flash.hardware_version_id()) {
-        app::vio::DIO en_soa_pw(app::vio::DIO::ID::EN_SOA_PW);
+        en_5v_tx.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(100);
         en_soa_pw.state(app::vio::DIO::State::HIGH);
-        utils::rtos::delay(10);
+        utils::rtos::delay(100);
+        en_ps.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(100);
+    } else {
+        en_ps.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(100);        
+        // en_soa_pw.state(app::vio::DIO::State::HIGH);
+        // utils::rtos::delay(100);
+        en_5v_tx.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(100);
     }
-
-    app::vio::DIO en_5v_tx(app::vio::DIO::ID::EN_5V_TX);
-    en_5v_tx.state(app::vio::DIO::State::HIGH);
-    utils::rtos::delay(10);
+    task_fsm.point(110);
     task_polling.dis_vcc_detect = false;
 
     app::vio::DIO n5v2_en(app::vio::DIO::ID::EN_N4V);
