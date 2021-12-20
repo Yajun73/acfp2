@@ -802,7 +802,7 @@ void ABC_polling::spin(void) {
 
         if(ENABLE_CDM_GAIN_ADJ()) {
             static uint64_t last_time_adjust_cdm_drv_gain = 0;
-            utils::abc::call_every(&last_time_adjust_cdm_drv_gain, 2.0f, adjust_cdm_drv_gain);
+            utils::abc::call_every(&last_time_adjust_cdm_drv_gain, 10.0f, adjust_cdm_drv_gain);
         }
     }
 }
