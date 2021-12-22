@@ -706,7 +706,9 @@ uint32_t ITLA::baud_rate() {
 
 void ITLA::power_on() {
     #if ITLA_RST_LOWPWR
-    rst_n.state(app::vio::DIO::State::HIGH);// turn-on itla
+    if (1 == mcu_flash.hardware_version_id()) {
+        rst_n.state(app::vio::DIO::State::HIGH);// turn-on itla
+    }
     #endif
 }
 
@@ -716,7 +718,9 @@ bool ITLA::is_power_on() {
 
 void ITLA::power_down() {
     #if ITLA_RST_LOWPWR
-    rst_n.state(app::vio::DIO::State::LOW);// turn-off itla
+    if (1 == mcu_flash.hardware_version_id()) {
+        rst_n.state(app::vio::DIO::State::LOW);// turn-off itla
+    }
     #endif
 }
 

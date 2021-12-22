@@ -124,7 +124,7 @@ class IMC:
         return ver_active, ver_inactive, ver_A, ver_B  # actived image, inactived image
 
     def get_release_str(self, release):
-        if 0 == release:
+        if 0 == release or 0xffffffff == release:
             return 'INVALID'
         customer = (release >> 28) & 0xf
         major = (release >> 24) & 0xf
@@ -148,9 +148,9 @@ class IMC:
         ver_A = self._b.mdio_read(0x9c06) | (self._b.mdio_read(0x9c07) << 16)
         ver_B = self._b.mdio_read(0x9c08) | (self._b.mdio_read(0x9c09) << 16)
 
-        results['image_A'] = {'ver': ver_A, 'release': self.get_release_str(ver_A),
+        results['image_A'] = {'ver': hex(ver_A) if ver_A!=0xffffffff else 'INVALID', 'release': self.get_release_str(ver_A),
                               'active': True if ver_A == ver_active else False}
-        results['image_B'] = {'ver': ver_B, 'release': self.get_release_str(ver_B),
+        results['image_B'] = {'ver': hex(ver_B) if ver_B!=0xffffffff else 'INVALID', 'release': self.get_release_str(ver_B),
                               'active': True if ver_B == ver_active else False}
         return results
 

@@ -1,5 +1,11 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2021-12-21
+    Release 01010302(v0.1.1.3.2), customer version (1.1.3)
+    1.optimized CDM PeakDetector-Gain control loop
+    2.optimized 5V_TX power on sequence
+    3.reduced ITLA power dissipation in state-LOWPWR/FAULT via ITLA_RESET
+
 ### 2021-12-17
     Release 01010301(v0.1.1.3.1), customer version (1.1.3)
     1.adjusted hardware version ADC range

@@ -113,6 +113,14 @@ en_15v = DPin(b,'EN_15V')
 en_5v_rx = DPin(b, 'EN_5V_RX')
 en_vdd = DPin(b,'EN_DSP_VDD')
 
+
+soa_pw_dac = Aout(b, 'SOA_PW_DAC')
+soa_pw_adc = Ain(b, 'SOA_PW_ADC')
+
+soa_curr_dac = Aout(b, 'SOA_DAC')
+soa_curr_adc = Ain(b, 'SOA_CURR_ADC')
+soa_vol_adc = Ain(b, 'SOA_VOL_ADC')
+
 b.mdio_write_bit(0xb010,10,1)
 tx_5v_adc = Ain(b, 'TX_5V_ADC')
 
@@ -723,6 +731,7 @@ def APC_SOA_Tuning(p_set=0.005, i_set=0.005, para_cfg=True, port='COM3', plot_nu
     apc = APC(b)
     log = Log(b)
     flash = Flash(b)
+
 
     check_module_ready()
     apc.soa.service = 0 #close soa pid

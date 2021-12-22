@@ -94,11 +94,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO5, PIN0, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_TEC,      // P5.0    1 = enable, 0 = disable
     {pADI_GPIO5, PIN1, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_DRV,      // P5.1    1 = enable, 0 = disable
     {pADI_GPIO5, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_ICR,      // P5.2    1 = enable, 0 = disable
-#if ITLA_RST_LOWPWR
-    {pADI_GPIO5, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // ITLA_OIF_RST_N,  // P5.3    1 = not reset,  0 = reset
-#else
     {pADI_GPIO5, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},            // ITLA_OIF_RST_N,  // P5.3    1 = not reset,  0 = reset
-#endif
     {pADI_GPIO5, PIN4, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL1,       // P5.4
     {pADI_GPIO5, PIN5, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL3,       // P5.5
     {pADI_GPIO5, PIN6, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // INNER_RST2,      // P5.6
@@ -192,21 +188,34 @@ void GPIO_Initialize() {
     for (int i = 0; i < static_cast<int>(ID::ID_MAX); i++) {
 
         DioCfgPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin, 0); // GPIO mode Refer to Table 204. GPIO Multiplex Table
-        if (gpio_cfgs[i].type == Type::OPEN_DRAIN)
+        if (gpio_cfgs[i].type == Type::OPEN_DRAIN) {
             DioOpenDrainPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin, 1);
-        
+        }
         if (gpio_cfgs[i].io == InOut::IN) { //InOut::IN
-            if (gpio_cfgs[i].pull == PushPull::PULL)
+            if (gpio_cfgs[i].pull == PushPull::PULL) {
                 DioPulPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin, 1);
+            }
             DioIenPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin, 1);
         } else {    //InOut::OUT
             // if (gpio_cfgs[i].p_port == pADI_GPIO4 ||gpio_cfgs[i].p_port == pADI_GPIO5) {
             //     DioDsPin(gpio_cfgs[i].p_port,gpio_cfgs[i].i_pin,3); //DAC-GPIO set Drive Strength highest 
             // }
-            if (gpio_cfgs[i].init == State::HIGH)
-                DioSetPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin);
-            else
+            
+            if (gpio_cfgs[i].init == State::HIGH) {
+            #if defined(MCU_MAIN)
+                if (    1 == mcu_flash.hardware_version_id() &&
+                        gpio_cfgs[i].p_port == pADI_GPIO5 && 
+                        gpio_cfgs[i].i_pin == PIN3 ) {   //ITLA_OIF_RST_N  in beta
+                    DioClrPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin);
+                } else {
+            #endif
+                    DioSetPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin);
+            #if defined(MCU_MAIN)
+                }
+            #endif    
+            } else {
                 DioClrPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin);
+            }
             DioOenPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin, 1);
         }
     }
@@ -321,7 +330,7 @@ void EXT_INT_Initialize() {
     // NVIC_SetPriority(EINT8_IRQn, 1);    //move to main-abc
 
     //GPIO INT FOR MOD_LOWPWR
-#if !ITLA_RST_LOWPWR
+// #if !ITLA_RST_LOWPWR
     mcu::gpio::Pin lowpwr_s(mcu::gpio::ID::LOW_PWR_SLAVE); //p2.0
     if (mcu::gpio::State::HIGH == lowpwr_s.state()) {
         pADI_GPIO2->POL &= (~(0b1 << 0)); // Interrupt on falling edge		
@@ -331,7 +340,7 @@ void EXT_INT_Initialize() {
     pADI_GPIO2->IENA = 0b1 << 0; // Enable External Interrupt A on P2.0(LOW_PWR_SLAVE)
     NVIC_SetPriority(GPIO_INTA_IRQn, 0);
     NVIC_EnableIRQ(GPIO_INTA_IRQn);
-#endif
+// #endif
 
 #if HAS_IMC_PIN
     set_imc_idle();
@@ -441,10 +450,10 @@ void Ext_Int9_Handler(void) {
     mcu::gpio::Pin low_pwr_m(mcu::gpio::ID::LOW_PWR_MAIN);
     if (mcu::gpio::State::HIGH == low_pwr_m.state()) {
         sys_msa.internal_bits_write(0xb010, 1 << 4, 1 << 4);        //lpwrPinState_RO
-        #if !ITLA_RST_LOWPWR
+        // #if !ITLA_RST_LOWPWR
         uint16_t i;
         for (i = 0; i < 2000; i++); //delay
-        #endif
+        // #endif
         // dsp_canopus.reset_state();
         if (task_fsm.is_HighPowerDown()||task_fsm.is_HighPowerUp()||task_fsm.is_TxOff()) {
             pin_dip.lowpwr_int_ToHiPwrDown(); //goto highPowerDown
@@ -515,10 +524,10 @@ void GPIO_INTA_Int_Handler(void) {
         pADI_GPIO2->INT |= (0b1 << 0); // Clear the interrupts  
         mcu::gpio::Pin lowpwr_s(mcu::gpio::ID::LOW_PWR_SLAVE); //p2.0    
         if (mcu::gpio::State::HIGH == lowpwr_s.state()) { //MOD_LOPWRs_Asserted
-            #if ITLA_RST_LOWPWR
-            uint16_t i;
-            for (i = 0; i < 2000; i++); //delay
-            #endif
+            // #if ITLA_RST_LOWPWR
+            // uint16_t i;
+            // for (i = 0; i < 2000; i++); //delay
+            // #endif
             mcu::gpio::Pin itla_dis(mcu::gpio::ID::ITLA_DIS);
             itla_dis.state(mcu::gpio::State::LOW);
             pADI_GPIO2->POL &= (~(0b1 << 0)); // Interrupt on falling edge		
