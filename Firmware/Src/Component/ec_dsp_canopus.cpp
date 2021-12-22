@@ -240,7 +240,7 @@ uint16_t Canopus_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *s
         // if (rsize == 4) { // if response len = 4, it must be a Set Function
         //     logger.log_DSP(argHeader, rspHeader);
         // }
-
+        #if 0
         if (rspHeader->Status != 3) {
             utils::debug::write_log("dsp tx:");
             for (int i = 0; i < len; i++) {
@@ -253,9 +253,9 @@ uint16_t Canopus_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *s
             for (int i = 0; i < rx_len; i++) {
                 utils::debug::write_log("%02x ", rx[i]);
             }
-            logStop = true;
+            logStop = true; 
         }
-
+        #endif
         if (rsize > 4) {
             memset(rsp_ptr + 4, 0, rsize - 4); // clear trash data
         }

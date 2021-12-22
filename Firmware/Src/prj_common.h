@@ -104,6 +104,8 @@
 
 #define HAS_OSNR_CALIBRATION 1
 #define HAS_ITLA_DOWNLOAD 1
+
+#define HAS_SOA_PW_CTRL_LOOP 1
 #endif
 
 #define VGA_RATIO  5

@@ -33,6 +33,7 @@ void check_alarm_siop(int16_t siop_dbm);
 float att_fun(float Att);
 float linear(float *x, float *y, float input);
 void icr_pi_ctrl_loop();
+void soa_pw_ctrl_loop();
 
 void check_alarm_laser_tx_power_c();
 void check_alarm_laser_tx_temperature_b(uint16_t);

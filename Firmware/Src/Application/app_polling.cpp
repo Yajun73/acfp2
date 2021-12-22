@@ -252,6 +252,29 @@ void icr_pi_ctrl_loop() {
 
 #endif
 
+#ifdef HAS_SOA_PW_CTRL_LOOP
+
+void soa_pw_ctrl_loop() {
+    app::vio::AIN soa_vol(app::vio::AIN::ID::SOA_VOL_ADC);
+    app::vio::AIN soa_curr_adc(app::vio::AIN::ID::SOA_CURR_ADC);
+    app::vio::AIN soa_pw_adc(app::vio::AIN::ID::SOA_PW_ADC);  
+    app::vio::AOUT soa_curr_dac(app::vio::AOUT::ID::SOA_DAC); 
+    app::vio::AOUT soa_pw_dac(app::vio::AOUT::ID::SOA_PW_DAC);
+
+    // float soa_pw_target = soa_curr_adc.aval() * 0.3f + soa_vol.aval() + 0.25; 
+    float soa_pw_target = soa_curr_dac.aval() * 0.3f + soa_vol.aval() + 0.25; 
+    float deta = soa_pw_target - soa_pw_adc.aval();
+    if(fabs(deta) < 0.05f) { //0.2~0.3
+        return;
+    }
+    // float step = deta > 0? 0.02: -0.02;
+    // soa_pw_dac.aval(soa_pw_dac.aval() + step);
+    soa_pw_dac.aval(soa_pw_target);
+
+}
+
+#endif // HAS_SOA_PW_CTRL_LOOP
+
 void check_alarm_siop(int16_t siop_dbm) {
     if (sys_ddm.ddm_other_inram.siop_low_alarm == 0xffffffff) { // if siop alarm threshold does not exist in config table
         return;
@@ -1337,6 +1360,13 @@ void POLLING_SLOW::spin() {
         if (task_fsm.is_txOffOrAbove() && !app::msa::MSA::DISABLE_SIOP_CTRL_LOOP()) {
             static uint64_t last_time_siop_ctrl_loop = 0;
             app::msa::call_every(&last_time_siop_ctrl_loop, 1.0f, siop_ctrl_loop);
+        }
+#endif
+
+#if HAS_SOA_PW_CTRL_LOOP
+        if (task_fsm.is_txOffOrAbove() && !app::msa::MSA::DISABLE_SOA_PW_CTRL()) {
+            static uint64_t last_time_soa_pw_ctrl_loop = 0;
+            app::msa::call_every(&last_time_soa_pw_ctrl_loop, 1.0f, soa_pw_ctrl_loop);
         }
 #endif
 

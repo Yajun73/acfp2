@@ -71,7 +71,7 @@ static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
 static constexpr uint8_t Bit_D801_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
 static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_SLAVE
 static constexpr uint8_t Bit_D801_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
-static constexpr uint8_t Bit_D801_DisEthPM = 4;         //DISABLE_ETHERNET_PM
+static constexpr uint8_t Bit_D801_DisSoaPWCtrl = 4;     //DISABLE_SOA_PW_CTRL
 static constexpr uint8_t Bit_D801_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
 static constexpr uint8_t Bit_D801_DisIcrLoop = 6;       //DISABLE_DDM_ICR_PI_LOOP
 static constexpr uint8_t Bit_D801_DisOtnAlrm = 7;       //DISABLE_OTN_ALARMS
@@ -970,8 +970,8 @@ class MSA {
         return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisIcrLoop);
     }
 
-    static inline bool DISABLE_ETHERNET_PM() {
-        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisEthPM);
+    static inline bool DISABLE_SOA_PW_CTRL() {
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisSoaPWCtrl);
     }
 
     static inline bool FORCE_UPGRADE_WITHOUT_HITLESS() {
