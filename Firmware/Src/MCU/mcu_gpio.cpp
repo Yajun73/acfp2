@@ -94,7 +94,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO5, PIN0, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_TEC,      // P5.0    1 = enable, 0 = disable
     {pADI_GPIO5, PIN1, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_DRV,      // P5.1    1 = enable, 0 = disable
     {pADI_GPIO5, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::LOW},            // EN_3V3_ICR,      // P5.2    1 = enable, 0 = disable
-    {pADI_GPIO5, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},            // ITLA_OIF_RST_N,  // P5.3    1 = not reset,  0 = reset
+    {pADI_GPIO5, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},            // ITLA_OIF_RST_N,  // P5.3    1 = not reset,  0 = reset, alpha:High, beta: low
     {pADI_GPIO5, PIN4, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL1,       // P5.4
     {pADI_GPIO5, PIN5, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // PRG_CNTL3,       // P5.5
     {pADI_GPIO5, PIN6, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // INNER_RST2,      // P5.6
@@ -107,7 +107,7 @@ static gpio_cfg_t gpio_cfgs[] = {
     {pADI_GPIO0, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // MCU2_SPI0_CS,    // P0.3
 
     {pADI_GPIO1, PIN0, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // DSP_RST_N,       // P1.0    1= not reset, 0 = reset. 
-    {pADI_GPIO1, PIN1, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},      // ITLA_DIS,        // P1.1    1= enable, 0 = disable
+    {pADI_GPIO1, PIN1, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},      // ITLA_DIS,        // P1.1    1= enable, 0 = disable
     {pADI_GPIO1, PIN2, InOut::OUT, Type::PUSH_PULL, PushPull::PULL_NONE, State::LOW},       // ITLA_OIF_MODSEL, // P1.2    Low to High transition – Reset
     {pADI_GPIO1, PIN3, InOut::OUT, Type::PUSH_PULL, PushPull::PULL, State::HIGH},           // AD5272_RST_N,    // P1.3    1 = not reset, 0 = reset
     {pADI_GPIO1, PIN4, InOut::IN, Type::PUSH_PULL, PushPull::PULL_NONE, State::HIGH},       // ITLA_OIF_SRQ_N   // P1.4    1= No service requested, 0 = request
