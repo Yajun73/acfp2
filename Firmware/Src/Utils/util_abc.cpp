@@ -133,6 +133,9 @@ static constexpr float FREQ_DEMOD_DIV = 12.6;                  //demod_freq
 
 
 Servo::Servo() {
+#if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) return;
+#endif
     _freq_idx = 0;
     _demod_iter =1;
     _d1_phase = -1;

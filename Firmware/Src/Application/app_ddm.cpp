@@ -318,10 +318,13 @@ void DDM::initializeAll() {
     s25fl064.read(  bd::flash::S25FL064::CFG_ADDR_COMMON + bd::flash::S25FL064::cfg_version, 
                     (uint8_t *)&sys_ddm.cfg_version, 
                     4);
-    
-    magic_version = DDM_MAGIC_VERSION;  
-    
+       
     load_cfg_nvr_to_mcu_rom();
+    #if HAS_MODULE_HITLESS
+    if(a_cfp2::hitless_flag) {
+        return;
+    }
+    #endif
     initializeCommon();
     initializeOther(true, true);
 

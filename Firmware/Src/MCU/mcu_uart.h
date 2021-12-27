@@ -73,7 +73,7 @@ class UART {
     int _rxi;
     int _state;
     bool timeOutEnable = true;
-    uint32_t _baud_rate; 
+    static uint32_t _baud_rate; 
 };
 
 

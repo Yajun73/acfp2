@@ -1049,6 +1049,12 @@ err:
     return false;
 }
 
+
+uint16_t ODCC::_host_BER_alarm_threshold __attribute__((section(".state_hitless"))) = 0x1 << 15 | 2 << 10 | 20; // default threshold is 2e-2 = 20*0.1*e-2
+uint16_t ODCC::_line_BER_alarm_threshold __attribute__((section(".state_hitless"))) = 0x1 << 15 | 2 << 10 | 20;  //floatval = odcc_mantissa*0.1*e(odcc_exponent) = odcc_mantissa * e(odcc_exponent -1)
+
+uint8_t ODCC::_ber_alarm_source __attribute__((section(".state_hitless"))) = 0;
+
 ODCC::ODCC() {
 }
 

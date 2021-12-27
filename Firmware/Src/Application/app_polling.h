@@ -11,7 +11,7 @@ namespace msa {
 class POLLING : public utils::ActiveObject {
   public:
     POLLING();
-    bool dis_vcc_detect = false;
+    // bool dis_vcc_detect = false;
 
   private:
     void spin(void);
@@ -21,7 +21,7 @@ class POLLING : public utils::ActiveObject {
 class POLLING_SLOW : public utils::ActiveObject {
   public:
     POLLING_SLOW();
-    bool dis_abc_polling = true;
+    // static bool dis_abc_polling;
   private:
     void spin(void);
     static constexpr int POLLING_SLOW_STACKSIZE = 10 * 256;

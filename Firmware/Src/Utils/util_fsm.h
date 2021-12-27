@@ -75,7 +75,8 @@ class IFSM {
   public:
     virtual IState *current_state() = 0;
     virtual IState *last_state() = 0;
-    virtual void to_state(IState *, bool force = false) = 0;
+    // virtual void to_state(IState *, bool force = false) = 0;
+    virtual void to_state(IState *, bool force = false, bool skip_enter = false) = 0;
 };
 
 class IState {
@@ -211,7 +212,8 @@ class FSM : public utils::ActiveObject, public IFSM {
     IState *current_state(void) override;
     IState *last_state(void) override;
 
-    void to_state(IState *, bool force = false) override;
+    // void to_state(IState *, bool force = false) override;
+    void to_state(IState *, bool force = false, bool skip_enter = false) override;
 
     bool is_LowPwrOrBelow(void) {
         return (nullptr != state_ &&

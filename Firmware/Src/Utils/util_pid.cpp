@@ -40,7 +40,8 @@
 */
 
 #include "util_pid.h"
-#include "app_vio.h"
+// #include "app_vio.h"
+#include "prj_common.h"
 
 namespace utils {
 void PID::active(bool state) {
@@ -111,5 +112,16 @@ F32 PID::update_incremental(F32 error) {
     return p + i + d;
 }
 
-PID::PID() : _active(false), _gain{0.0f, 0.0f, 0.0f}, _minimum_integral(0.0f), _maximum_integral(0.0f) {}
+PID::PID() {
+#if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag)  return;
+#endif
+    _active = false;
+    _gain[P] = 0.0f;
+    _gain[I] = 0.0f;
+    _gain[D] = 0.0f;
+    _minimum_integral = 0.0f;
+    _maximum_integral = 0.0f;
+}
+
 }

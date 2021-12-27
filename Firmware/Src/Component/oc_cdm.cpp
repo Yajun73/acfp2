@@ -99,19 +99,19 @@ F32 TEC::y(void) { return _voltage; }
 TEC::TEC()
     : utils::ActiveObject{"TEC", osPriorityHigh, TEC_STACKSIZE},
       PID(),
-      _period{20}, // 20
       _therm{app::vio::AIN::MOD_THERM_ADC},
       _dac{app::vio::AOUT::TEC_DAC},
       _tec_enable(app::vio::DIO::EN_TEC),
       _tec_3v3_enable(app::vio::DIO::EN_3V3_TEC) {
+   #if HAS_MODULE_HITLESS
+        if (a_cfp2::hitless_flag) return;
+    #endif
+    _period = 20;
     y(0.0f);
-    // gain(0.3, 0.04, 0.01);
-    // gain(1.2, 0.018, 0.05);
-    // gain(0.7, 0.018, 0.05);
+
     gain(0.11, 0.01, 0);
     integral_range(-100.0, 100.0);
-    // gain(0.7, 0.018, 0.05);
-    // integral_range(-100.0, 100.0);
+
 }
 
 void TEC::wait_tec_reach_target(uint32_t timeout_ms, bool need_fault) {
@@ -206,8 +206,14 @@ CDM::CDM()
       ph_yq_ac{app::vio::AOUT::PH_YQ_AC_DAC},
       mpd_dc{app::vio::AIN::MZ_MPD_DC_ADC},
       mpd_ac{app::vio::AIN::MZ_MPD_AC_ADC},
-      tec{},
-      pw{false} {}
+      tec{}
+      {
+    #if HAS_MODULE_HITLESS
+        if (a_cfp2::hitless_flag) return;
+    #endif
+        pw = false;       
+
+      }
 
 void CDM::get_vb_from_freq(void) {
 #if !HAS_CDM

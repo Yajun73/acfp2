@@ -72,6 +72,8 @@ Urt_SETUP_t gUrtSetup = {
     .txDmaEn = 0,
 };
 
+uint32_t UART::_baud_rate __attribute__((section(".state_hitless")))= 9600;
+
 UART::UART(ADI_UART_TypeDef *uart) : _uart{uart} {
     if (pADI_UART0 == _uart) {
         DioCfgPin(pADI_GPIO0, PIN4, P0_4_UART0_RX);
@@ -90,7 +92,7 @@ UART::UART(ADI_UART_TypeDef *uart) : _uart{uart} {
         DioPulPin(pADI_GPIO1, PIN1, 1);     //enable pull-up
         DioPulPin(pADI_GPIO1, PIN0, 1);
     }
-    _baud_rate = 9600;
+    // _baud_rate = 9600;
     gUrtSetup.baudrate = _baud_rate;
     UrtSetup(_uart, &gUrtSetup);
 

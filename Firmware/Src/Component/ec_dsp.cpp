@@ -152,6 +152,9 @@ void avs() {
 DSP::DSP(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::gpio::ID cs_id) 
 : _spi{spi}, _mutex{mutex}, _cs{cs_id}
 {
+    #if HAS_MODULE_HITLESS
+        if (a_cfp2::hitless_flag) return;
+    #endif
     _spi.baudrate(3);   //20MHz = 160MHz/2/(1+3), canopus /deneb dsp
 }
 

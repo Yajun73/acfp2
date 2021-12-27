@@ -67,6 +67,9 @@ const osMutexAttr_t ITLA_MUTEX_ATTR = {
 };
 
 ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart}, mutex_{&ITLA_MUTEX_ATTR}, rst_n{app::vio::DIO::ID::ITLA_OIF_RST_N} {
+#if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) return;
+#endif
     _baud_rate = 9600;
     fw_dld_turn_on_flag = false;
 }

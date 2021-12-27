@@ -266,8 +266,8 @@ class DDM {
   public:
     DDM();
 
-    static constexpr uint32_t DDM_MAGIC_WORD = 0x20200427;
-    static constexpr uint32_t DDM_MAGIC_VERSION = 0xdd210418;
+    // static constexpr uint32_t DDM_MAGIC_WORD = 0x20200427;
+    // static constexpr uint32_t DDM_MAGIC_VERSION = 0xdd210418;
 
     bool cfgTableDownloaded;
     bool cfgNewTableDownloaded; //don't move
@@ -276,8 +276,8 @@ class DDM {
     DDM_OTHER_V1 ddm_other_inram;
 
     /*common parameters*/ 
-    uint32_t magic_word;
-    uint32_t magic_version;
+    // uint32_t magic_word;
+    // uint32_t magic_version;
     uint32_t crc32_common;
     uint32_t cfg_version;
 
@@ -517,4 +517,3 @@ class DDM {
 } // namespace app
 
 extern app::ddm::DDM sys_ddm;
-extern bool is_hitless;

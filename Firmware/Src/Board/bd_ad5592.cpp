@@ -254,13 +254,15 @@ AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::g
     _cfgVal_ad{cfgVal_ad}, 
     _cfgVal_da{cfgVal_da}, 
     _cfgVal_gpi{cfgVal_gpi}, 
-    _cfgVal_gpo{cfgVal_gpo},
-    _initialized{false} 
+    _cfgVal_gpo{cfgVal_gpo}
 {
-    // if (a_cfp2::hitless_flag) {
-    //     _cs.state(mcu::gpio::State::HIGH);
-    //     return;
-    // }
+    #if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) {
+        _cs.state(mcu::gpio::State::HIGH);
+        return;
+    }
+    #endif
+    _initialized = false;
     initialize();
     memset(dacValShadow, 0, sizeof(uint16_t)*8);
     _gpio_shadow = 0;

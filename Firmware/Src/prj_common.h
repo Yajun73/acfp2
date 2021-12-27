@@ -82,30 +82,31 @@
 
 #define HAS_EFLASH      0
 #if defined(MCU_MAIN)
-#define HAS_LOGGER 0
+#define HAS_LOGGER      0
 #elif defined(MCU_ABC)
-#define HAS_LOGGER 0
+#define HAS_LOGGER      0
 #endif
 
-#define HAS_IMC_PIN 1
-#define HAS_IMC_CRC 1
+#define HAS_IMC_PIN             1
+#define HAS_IMC_CRC             1
 
 #if defined(MCU_MAIN)
-#define HAS_DSP_DELAY 1
-#define DSP_DELAY_MS 10
-#define HAS_QUICK_LOF 1
-#define HAS_UPLOAD 1 
-#define HAS_OTUC1 0 
-#define SIOP_CTRL_LOOP_EN 1
-#define TRACE_TONE_EN 0
-#define HAS_ETHERNET 1
+#define HAS_DSP_DELAY           1
+#define DSP_DELAY_MS            10
+#define HAS_QUICK_LOF           1
+#define HAS_UPLOAD              1 
+#define HAS_OTUC1               0 
+#define SIOP_CTRL_LOOP_EN       1
+#define TRACE_TONE_EN           0
+#define HAS_ETHERNET            1
 // #define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 1
-#define HAS_EQ_BALANCE 1
+#define HAS_EQ_BALANCE          1
 
-#define HAS_OSNR_CALIBRATION 1
-#define HAS_ITLA_DOWNLOAD 1
+#define HAS_OSNR_CALIBRATION    1
+#define HAS_ITLA_DOWNLOAD       1
 
-#define HAS_SOA_PW_CTRL_LOOP 1
+#define HAS_SOA_PW_CTRL_LOOP    1
+#define HAS_MODULE_HITLESS      1
 #endif
 
 #define VGA_RATIO  5
@@ -135,19 +136,19 @@ extern utils::rtos::mutex abc_i2c2_mutex;
 // void Reset_State(void);
 // void increase_log_page(void);
 
-enum class AwsRemoteDspMode {
-   MSA_MODE = 0,
-   AWS_APPLICATION_MODE,
-   DEBUG_MODE,
-   RPC_MODE
-};
+// enum class AwsRemoteDspMode {
+//    MSA_MODE = 0,
+//    AWS_APPLICATION_MODE,
+//    DEBUG_MODE,
+//    RPC_MODE
+// };
 
 
 struct hitless_t {
     uint32_t magic_word;
     uint32_t magic_version;
 };
-constexpr uint32_t HITLESS_MAGIC_WORD = 0x20201102;
+constexpr uint32_t HITLESS_MAGIC_WORD = 0x20201223;
 constexpr uint32_t HITLESS_MAGIC_VERSION = 0xfdfdfdf0;
 
 
