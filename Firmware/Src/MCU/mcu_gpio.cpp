@@ -202,7 +202,7 @@ void GPIO_Initialize() {
             // }
             
             if (gpio_cfgs[i].init == State::HIGH) {
-            #if defined(MCU_MAIN)
+            #if ITLA_RST_LOWPWR && defined(MCU_MAIN)
                 if (    1 == mcu_flash.hardware_version_id() &&
                         gpio_cfgs[i].p_port == pADI_GPIO5 && 
                         gpio_cfgs[i].i_pin == PIN3 ) {   //ITLA_OIF_RST_N  in beta
@@ -210,7 +210,7 @@ void GPIO_Initialize() {
                 } else {
             #endif
                     DioSetPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin);
-            #if defined(MCU_MAIN)
+            #if ITLA_RST_LOWPWR && defined(MCU_MAIN)
                 }
             #endif    
             } else {

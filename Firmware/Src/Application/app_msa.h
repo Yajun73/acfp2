@@ -229,7 +229,7 @@ bool cb_D800(uint16_t val, uint16_t oldVal);
 bool cb_D801(uint16_t val, uint16_t oldVal);
 bool cb_D802(uint16_t val, uint16_t oldVal);
 bool cb_D803(uint16_t val, uint16_t oldVal);
-
+bool cb_D813(uint16_t val, uint16_t oldVal);
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
@@ -877,11 +877,6 @@ class MSA {
     uint8_t prgAlarm2Src = MSA::PRGALRM_READY;
     uint8_t prgAlarm3Src = MSA::PRGALRM_FAULT;
 
-    //  performance monitor
-    PM_STAT pm_count[5][2];
- 
-    uint64_t accum_uncorrect_ingress_allframer_accum;
-    uint64_t accum_uncorrect_egress_allframer_accum;
 
     void clear_ErrorCorrection_regs() {
         memset((void*)(&_vendor_private[0x9050 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x9095-0x9050)));

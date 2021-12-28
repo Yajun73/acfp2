@@ -88,9 +88,7 @@ void State_Fault::enter(void) {
 #if !DEBUG_FAULT_HOLDON_POWER
     // app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
     // itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
-    #if ITLA_RST_LOWPWR
-    itla.power_down();
-    #endif
+
 
     app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
     psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
@@ -106,7 +104,9 @@ void State_Fault::enter(void) {
 
     app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
     soa_dac.aval(0);
-    
+    #if ITLA_RST_LOWPWR
+    itla.power_down();
+    #endif
     imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
 
     imc_abc.service(0);
@@ -225,6 +225,7 @@ void State_LowPower::enter(void) {
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
     sys_msa.internal_write(app::msa::COM_FLAG_ADDR, 0);        //clear COM_FLAG_ADDR flag
     task_fsm.point(90);
+    sys_ddm.clear_all_pm_regs();
     app::msa::glb_alrm_summary();  
     task_fsm.point(91);  
     sys_msa.prgAlrm_process();

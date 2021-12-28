@@ -574,6 +574,7 @@ REG_CALLBACK reg_cb[] = {
     {0xD801, cb_D801},
     {0xD802, cb_D802}, 
     {0xD803, cb_D803}, // test
+    {0xD813, cb_D813}, 
 };
 
 /****** Register Initializing******/
@@ -1646,10 +1647,7 @@ bool cb_904F(uint16_t val, uint16_t oldVal) {
         return false;
     }
     if((val>>0) & 1) {
-        memset(sys_msa.pm_count, 0, sizeof(sys_msa.pm_count));
-        sys_msa.accum_uncorrect_ingress_allframer_accum = 0 ;
-        sys_msa.accum_uncorrect_egress_allframer_accum = 0 ;
-        sys_msa.clear_ErrorCorrection_regs();
+        sys_ddm.clear_ErrorCorrection_buf();
     }
     sys_msa.internal_write(0x904F, 0); //self clear
     return true;
@@ -1664,10 +1662,7 @@ bool cb_9600(uint16_t val, uint16_t oldVal) {
         return false;        
     }
     if ((val >> 0 & 1) == 1) { // bit 0 Clear Test Pattern all Register Value
-        sys_msa.clear_all_9600_test_buffer();
-        sys_ddm.network_rx_prbs_clear();
-        sys_ddm.host_unframe_tx_prbs_clear();
-
+        sys_ddm.clear_TestPattern_buf();
     }
     sys_msa.internal_write(0x9600, 0); //self clear
     return true;
@@ -2270,6 +2265,19 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
     }
 #endif
     MSA::internal_write(0xD803, 0);
+    return true;
+}
+
+bool cb_D813(uint16_t val, uint16_t oldVal) {
+    if (!sys_msa.vendorNvrPasswordVerified) {
+        MSA::internal_write(0xD813, oldVal);
+        return false;
+    }
+    if(val > 1000 || val < 10) {
+        MSA::internal_write(0xD813, oldVal);
+        return false;
+    }
+    MSA::internal_write(0xD813, val);
     return true;
 }
 
@@ -2961,16 +2969,34 @@ bool cb_B420(uint16_t regval, uint16_t oldVal) {
 }
 
 bool cb_B430(uint16_t regval, uint16_t oldVal) { // set Tx Fine Tune Frequency
-    itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
-    sys_hrc.wait_us(50 * 1000);
-    itla.refreshRegister();
+    uint16_t max_tx_fine_tune_in_nvr = MSA::read_nvr_word(0x8194);
+    if (abs((int16_t)regval) > max_tx_fine_tune_in_nvr) {
+        app::msa::MSA::write_command_error(0xB430, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
+        sys_msa.internal_write(0xB430, oldVal);
+        return false;
+    }
+    sys_msa.internal_write(0xB440, regval); //tx=rx
+    if(task_fsm.is_Ready()) {
+        itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
+        sys_hrc.wait_us(50 * 1000);
+        itla.refreshRegister();
+    }
     return true;
 }
 
 bool cb_B440(uint16_t regval, uint16_t oldVal) { // set Rx Fine Tune Frequency
-    itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
-    sys_hrc.wait_us(50 * 1000);
-    itla.refreshRegister();
+    uint16_t max_rx_fine_tune_in_nvr = MSA::read_nvr_word(0x8192);
+    if (abs((int16_t)regval) > max_rx_fine_tune_in_nvr) {
+        app::msa::MSA::write_command_error(0xB440, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
+        sys_msa.internal_write(0xB440, oldVal);
+        return false;
+    }
+    sys_msa.internal_write(0xB430, regval); //tx=rx
+    if(task_fsm.is_Ready()) {
+        itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
+        sys_hrc.wait_us(50 * 1000);
+        itla.refreshRegister();
+    }
     return true;
 }
 
@@ -3132,6 +3158,8 @@ void MSA::regs_init() {
     internal_word_write_sub(0x9604, 0x0, REG_TYPE::VENDOR_0x9600);
     internal_word_write_sub(0x9607, 0x0, REG_TYPE::VENDOR_0x9600);
     internal_word_write_sub(0x9608, 0x0, REG_TYPE::VENDOR_0x9600);
+
+    internal_word_write_sub(0xD813, 1000, REG_TYPE::VENDOR_0xD800);
         
 }
 
@@ -4415,11 +4443,16 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR] = finalVal;
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
-        if (addr >= 0xD800 && addr <= 0xD8FF) { //RO
-            regMask = 0xFFFF;
+        if(sys_msa.vendorNvrPasswordVerified) {
+            if (addr >= 0xD800 && addr <= 0xD8FF) { //RO
+                regMask = 0xFFFF;
+            } else {
+                regMask = 0x0000;    //RW
+            }
         } else {
-            regMask = 0x0000;   //RW
+            regMask = 0xFFFF;
         }
+        
         finalVal = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
         _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR] = finalVal; 

@@ -389,6 +389,8 @@ class DDM {
     float getDDMTxPower();
     float getDDMRxPower();
     float getDDMVcc();
+
+    #define TEMP_AVER_CNT   64
     float getDDMCaseTemperature();
     void checkCaseTemperature(float temp);
     void checkLaserTemperature(float temp);
@@ -509,6 +511,9 @@ class DDM {
     static void PerformanceMonitor();   //pm, after triggerMonitor
     static void TestPatternStat();      //pm, after triggerMonitor
 
+    void clear_ErrorCorrection_buf();
+    void clear_TestPattern_buf();  
+    void clear_all_pm_regs();
 //   private:
 //     uint32_t ddm_pow10(uint8_t n);
 };
