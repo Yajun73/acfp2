@@ -222,9 +222,7 @@ void PIN_DIP::spin() {
             if (LPWR_INT_ACTION == data[0]) {
                 task_polling.dis_vcc_detect = false;
 #if !DEBUG_FAULT_HOLDON_POWER
-                #if ITLA_RST_LOWPWR
-                itla.power_down();
-                #endif
+
                 app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
                 psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
 
@@ -239,7 +237,9 @@ void PIN_DIP::spin() {
 
                 app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
                 soa_dac.aval(0);
-                
+                #if ITLA_RST_LOWPWR
+                itla.power_down();
+                #endif
                 imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
 #endif
                 sys_msa.DISABLE_POLLING(true);

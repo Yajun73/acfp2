@@ -88,9 +88,7 @@ void State_Fault::enter(void) {
 #if !DEBUG_FAULT_HOLDON_POWER
     // app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
     // itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
-    #if ITLA_RST_LOWPWR
-    itla.power_down();
-    #endif
+
 
     app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
     psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
@@ -106,7 +104,9 @@ void State_Fault::enter(void) {
 
     app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
     soa_dac.aval(0);
-    
+    #if ITLA_RST_LOWPWR
+    itla.power_down();
+    #endif
     imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
 
     imc_abc.service(0);
@@ -170,9 +170,12 @@ void State_Initialize::enter(void) {
     app::vio::DIO dsp_rst_n(app::vio::DIO::ID::DSP_RST_N);  //IMC
     dsp_rst_n.state(app::vio::DIO::State::LOW);
 #endif
+    
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
     // tx_voa.aval(app::ddm::DDM::TX_VOA_SHUTDOWN);
     tx_voa.aval(sys_ddm.tx_voa_shutdown);
+
+    sys_ddm.init_hardware_version_id();
     // sys_msa.internal_write(0xb4a0, -4000);
     for (int i = 0; i < 8; i++) {
         sys_msa.internal_write(0xb4a0 + i * 0x10, -4000);
@@ -222,6 +225,7 @@ void State_LowPower::enter(void) {
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
     sys_msa.internal_write(app::msa::COM_FLAG_ADDR, 0);        //clear COM_FLAG_ADDR flag
     task_fsm.point(90);
+    sys_ddm.clear_all_pm_regs();
     app::msa::glb_alrm_summary();  
     task_fsm.point(91);  
     sys_msa.prgAlrm_process();
@@ -295,6 +299,8 @@ void State_HighPowerUp::enter(void) {
     // imc_abc.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
     task_polling_slow.dis_abc_polling = true;
     imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    imc_abc_mcu.ENABLE_ABC_POLLING(false);
+    imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(false);
     // task_fsm.point(101);
     // sys_ddm.itla_thz = itla.getTHz();
     utils::rtos::delay(10);
@@ -314,21 +320,27 @@ void State_HighPowerUp::enter(void) {
     en_dsp_vdda12.state(app::vio::DIO::State::LOW);
     utils::rtos::delay(10);
 
-    mcu::gpio::Pin pin(mcu::gpio::ID::EN_PS);
-    pin.state(mcu::gpio::State::HIGH);
-    task_fsm.point(110);
+    app::vio::DIO en_ps(app::vio::DIO::ID::EN_PS);
+    app::vio::DIO en_5v_tx(app::vio::DIO::ID::EN_5V_TX);
+    app::vio::DIO en_soa_pw(app::vio::DIO::ID::EN_SOA_PW);
     task_polling.dis_vcc_detect = true;
     utils::rtos::delay(100);
-
     if(1 == mcu_flash.hardware_version_id()) {
-        app::vio::DIO en_soa_pw(app::vio::DIO::ID::EN_SOA_PW);
+        en_5v_tx.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(100);
         en_soa_pw.state(app::vio::DIO::State::HIGH);
-        utils::rtos::delay(10);
+        utils::rtos::delay(100);
+        en_ps.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(100);
+    } else {
+        en_ps.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(100);        
+        // en_soa_pw.state(app::vio::DIO::State::HIGH);
+        // utils::rtos::delay(100);
+        en_5v_tx.state(app::vio::DIO::State::HIGH);
+        utils::rtos::delay(100);
     }
-
-    app::vio::DIO en_5v_tx(app::vio::DIO::ID::EN_5V_TX);
-    en_5v_tx.state(app::vio::DIO::State::HIGH);
-    utils::rtos::delay(10);
+    task_fsm.point(110);
     task_polling.dis_vcc_detect = false;
 
     app::vio::DIO n5v2_en(app::vio::DIO::ID::EN_N4V);
@@ -422,7 +434,7 @@ void State_HighPowerUp::enter(void) {
     app::msa::MSA::internal_write_bit(0x9009, 1, 1);
 
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
-
+    imc_cdm_drv.initialize_cfg();
     imc_cdm_drv.drv_type(); //recognize driver type
     sys_msa.internal_write(0x927E, oc_cdm.drvType);
     task_fsm.point(175);
@@ -484,6 +496,8 @@ void State_HighPowerUp::exit(void) {
 #endif
     task_polling_slow.dis_abc_polling = false;
     imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    imc_abc_mcu.ENABLE_ABC_POLLING(true);
+    imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(true);
 }
 
 void State_HighPowerUp::process_events(uint32_t events) {
@@ -691,6 +705,8 @@ void State_HighPowerDown::enter(void) {
     sys_msa.msm_cur_state = ms_HighPowerDown;
     task_polling_slow.dis_abc_polling = true;
     imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    imc_abc_mcu.ENABLE_ABC_POLLING(false);
+    imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(false);
     utils::rtos::delay(12); // leave some time for polling and pm task
     // task_pm.suspend(); 
     // task_polling.suspend();   

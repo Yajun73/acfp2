@@ -561,10 +561,13 @@ void AOUT::aval_raw(float aval_raw) {
 
 void AOUT::aval(float aval) {
 #if defined(MCU_MAIN)
-    if (_id == SOA_DAC && aval >= 0.6f) {   //SOA_MAX = 0.6f
+    if (_id == SOA_DAC && aval >= 0.6f) {   // SOA_MAX = 0.6f
         aval = 0.6f;
     }
 #endif
+    if (_id == SOA_PW_DAC && aval >= 3.3f) {   // SOA_PW_DAC_MAX = 3.3f
+        aval = 3.3f;
+    }
     float aval_raw_value = C_AOUT_DN[(int)_id][0] + C_AOUT_DN[(int)_id][1] * aval;
     aval_raw(aval_raw_value);
 }

@@ -49,7 +49,7 @@
 #include "mcu_i2c.h"
 #include "util_ao.h"
 #include "util_debug.h"
-
+#include "app_msa.h"
 
 #define IMC_MUTEX_EN 1
 #define IMC_READ_MSA_ERR 0xffffffff
@@ -159,6 +159,9 @@ class IMC_ABC {
     void service(uint16_t sta);
     uint16_t service(void);
 
+    void polarity(uint16_t ph, uint16_t pol);
+    uint16_t polarity(uint16_t ph);
+
     void theta(uint16_t ph, int t);
     uint16_t theta(uint16_t ph);
 
@@ -184,6 +187,7 @@ class IMC_CDM_DRV {
   public:
     IMC_CDM_DRV() = default;
     ~IMC_CDM_DRV() = default;
+    void initialize_cfg();
     void regw_noread(uint32_t regv);
     uint16_t regr(uint16_t addr);
     void regw(uint32_t regw_addrvalue, uint16_t timeout=5);
@@ -221,7 +225,24 @@ class IMC_ABC_MCU {
     IMC_ABC_MCU() = default;
     ~IMC_ABC_MCU() = default;
     void ABC_Process_Lowpwr();
-    void dis_polling(bool dis);   
+    void dis_polling(bool dis);
+    uint32_t read_msa(uint16_t addr);
+    void write_msa(uint16_t addr, uint16_t val);  
+    void write_bits_msa(uint16_t addr, uint16_t bits, uint16_t val);  // bits 1 for write
+    void write_bit_msa(uint16_t addr, uint8_t idx, uint8_t val);// idx: 0-15, val:0-1
+
+    bool ENABLE_ABC_POLLING() { 
+        return read_msa(0x9302) & (1 << app::msa::Bit_9302_EnABCPoll); 
+    }
+    void ENABLE_ABC_POLLING(bool en) {
+        write_bit_msa(0x9302, app::msa::Bit_9302_EnABCPoll, en);
+    } 
+    bool ENABLE_CDM_GAIN_ADJ() { 
+        return read_msa(0x9302) & (1 << app::msa::Bit_9302_EnCdmGainAdjust); 
+    }
+    void ENABLE_CDM_GAIN_ADJ(bool en) {
+        write_bit_msa(0x9302, app::msa::Bit_9302_EnCdmGainAdjust, en);
+    } 
 };
 
 class IMC_FLASH {
@@ -240,8 +261,7 @@ class IMC_FLASH {
     bool valid_flag(uint8_t image_num); //0:A  1:B
     void erase_standby(); 
     void erase_standby_all(); 
-    uint32_t read_msa(uint16_t addr);
-    void write_msa(uint16_t addr, uint16_t val);
+
 };
 
 } // namespace imc

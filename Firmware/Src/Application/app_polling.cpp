@@ -227,23 +227,53 @@ void icr_pi_ctrl_loop() {
         app::vio::AIN(app::vio::AIN::ID::GA_YQ)
     };
     for (uint8_t lane = 0; lane < 4; lane++) {
-        float target_delta = pi[lane].aval() - icr_pi_target[lane];
-        if (fabs(target_delta) < 0.002f) { //0.005f
+        // float target_delta = pi[lane].aval() - icr_pi_target[lane];
+        
+        // if (fabs(target_delta) < 0.002f) { //0.005f
+        //     continue;
+        // }
+        int16_t target_delta_dval = pi[lane].dval() - sys_ddm.icr_pi_target_dval[lane];
+        if (abs(target_delta_dval) < AVAL2DVAL(0.001f)) { 
             continue;
         }
         float ga_aval = ga[lane].aval();
         if (ga_aval < sys_ddm.ddm_other_inram.tia_ga_min || ga_aval > sys_ddm.ddm_other_inram.tia_ga_max) {
             continue;
         }
-        float step = (target_delta > 0 ? -1 : 1) * 0.001f;
+        // float step = (target_delta > 0 ? -1 : 1) * 0.001f;
+        int16_t step_dval = (target_delta_dval > 0 ? -1 : 1);
 #ifdef DEBUG
         // utils::debug::printf("lane=%d, oa=%d, step=%d mv \n", lane, (int)(oa[lane].aval() * 1000), (int)(step * 1000));
 #endif            
-        oa[lane].aval(oa[lane].aval() + step);
+        // oa[lane].aval(oa[lane].aval() + step);
+        oa[lane].dval(oa[lane].dval() + step_dval);
     }
 }
 
 #endif
+
+#ifdef HAS_SOA_PW_CTRL_LOOP
+
+void soa_pw_ctrl_loop() {
+    app::vio::AIN soa_vol(app::vio::AIN::ID::SOA_VOL_ADC);
+    app::vio::AIN soa_curr_adc(app::vio::AIN::ID::SOA_CURR_ADC);
+    app::vio::AIN soa_pw_adc(app::vio::AIN::ID::SOA_PW_ADC);  
+    app::vio::AOUT soa_curr_dac(app::vio::AOUT::ID::SOA_DAC); 
+    app::vio::AOUT soa_pw_dac(app::vio::AOUT::ID::SOA_PW_DAC);
+
+    // float soa_pw_target = soa_curr_adc.aval() * 0.3f + soa_vol.aval() + 0.25; 
+    float soa_pw_target = soa_curr_dac.aval() * 0.3f + soa_vol.aval() + 0.25; 
+    float deta = soa_pw_target - soa_pw_adc.aval();
+    if(fabs(deta) < 0.05f) { //0.2~0.3
+        return;
+    }
+    // float step = deta > 0? 0.02: -0.02;
+    // soa_pw_dac.aval(soa_pw_dac.aval() + step);
+    soa_pw_dac.aval(soa_pw_target);
+
+}
+
+#endif // HAS_SOA_PW_CTRL_LOOP
 
 void check_alarm_siop(int16_t siop_dbm) {
     if (sys_ddm.ddm_other_inram.siop_low_alarm == 0xffffffff) { // if siop alarm threshold does not exist in config table
@@ -625,7 +655,7 @@ void fill_ph_dac() {
 void move_msa_from_abc(uint16_t start_addr, uint16_t end_addr, uint8_t step) {
     uint32_t temp;
     for (uint16_t addr = start_addr; addr <= end_addr; addr += step) {
-        if ((temp = imc_flash.read_msa(addr)) != IMC_READ_MSA_ERR) {
+        if ((temp = imc_abc_mcu.read_msa(addr)) != IMC_READ_MSA_ERR) {
             sys_msa.internal_write(addr, temp);
             utils::rtos::delay(2);
         }
@@ -667,6 +697,7 @@ void monitor_components_abc() {
     move_msa_from_abc(0xB3A0, 0xB3F0, 0x10); // 0xB3A0, 0xB3B0, 0xB3C0, 0xB3D0, 0xB3E0, 0xB3F0
     move_msa_from_abc(0x92CC, 0x92D5, 1);    // 0x92CC-0x92D4
     move_msa_from_abc(0x9310, 0x931B, 1);    // 0x9310-0x931B
+    move_msa_from_abc(0x9302, 0x9302, 1);    // 0x9310-0x931B
     
     sys_msa.flag_abc_islocked = 0x3f == sys_msa.internal_read_sub(0x92d4, app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE);
 
@@ -1328,7 +1359,14 @@ void POLLING_SLOW::spin() {
 #if SIOP_CTRL_LOOP_EN
         if (task_fsm.is_txOffOrAbove() && !app::msa::MSA::DISABLE_SIOP_CTRL_LOOP()) {
             static uint64_t last_time_siop_ctrl_loop = 0;
-            app::msa::call_every(&last_time_siop_ctrl_loop, 1.0f, siop_ctrl_loop);
+            app::msa::call_every(&last_time_siop_ctrl_loop, (float)(sys_msa.internal_read(0xd813))/1000.0f, siop_ctrl_loop);
+        }
+#endif
+
+#if HAS_SOA_PW_CTRL_LOOP
+        if (task_fsm.is_txOffOrAbove() && !app::msa::MSA::DISABLE_SOA_PW_CTRL()) {
+            static uint64_t last_time_soa_pw_ctrl_loop = 0;
+            app::msa::call_every(&last_time_soa_pw_ctrl_loop, 1.0f, soa_pw_ctrl_loop);
         }
 #endif
 

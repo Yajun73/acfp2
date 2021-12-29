@@ -243,7 +243,7 @@ uint16_t Driver::peak_detector(uint16_t ch) {
     } else if (oc::cdm::CDM::INPHI_DRV == drv_type()) {
         uint16_t regaddrs[4] = {0x0417, 0x0517, 0x617, 0x717};
         uint16_t regv = regr(regaddrs[ch]);
-        // regv = regr(regaddrs[ch]);
+        regv = regr(regaddrs[ch]);
         return regv >> 8;
     } else if (oc::cdm::CDM::NEOSEMI_DRV == drv_type()) {
         uint16_t regaddrs[4] = {0x041d, 0x051d, 0x61d, 0x71d};

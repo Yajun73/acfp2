@@ -1,0 +1,7 @@
+*/__pycache__/
+*.csv
+*.log
+*.zip
+*.7z
+*.txt
+*.bin

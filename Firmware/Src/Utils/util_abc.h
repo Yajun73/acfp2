@@ -260,6 +260,7 @@ class ABC_polling : public utils::ActiveObject {
     static const uint8_t BIG_ENDIAN = 1;
     static const uint8_t LITTLE_ENDIAN = 0;
     bool dis_polling = true;
+
     ABC_polling();
     ~ABC_polling() = default;
     
@@ -267,11 +268,33 @@ class ABC_polling : public utils::ActiveObject {
     uint16_t read_msa(uint16_t addr);
     void write_msa(uint16_t addr, uint16_t val);
     void write_msa_float(uint16_t start_addr, float data, uint8_t endian);
+    void write_bits_msa(uint16_t addr, uint16_t bits, uint16_t val);  // bits 1 for write
+    void write_bit_msa(uint16_t addr, uint8_t idx, uint8_t val);// idx: 0-15, val:0-1
 
     static void abc_collect_modulator_bias();
     static void abc_collect_cdm_gain_peak();
     uint16_t stage_get_all();
     static void abc_ctrl_status_refresh();
+    static void adjust_cdm_drv_gain();
+
+    static constexpr int PD_AVERAGE_COUNT = 5;
+    uint16_t peak_dector[4][PD_AVERAGE_COUNT];
+    float peak_dector_average[4];
+    uint16_t gain[4];
+    float get_average_peak(uint16_t ch);
+
+    bool ENABLE_ABC_POLLING() { 
+        return read_msa(0x9302) & (1 << app::msa::Bit_9302_EnABCPoll); 
+    }
+    void ENABLE_ABC_POLLING(bool en) {
+        write_bit_msa(0x9302, app::msa::Bit_9302_EnABCPoll, en);
+    } 
+    bool ENABLE_CDM_GAIN_ADJ() { 
+        return read_msa(0x9302) & (1 << app::msa::Bit_9302_EnCdmGainAdjust); 
+    }
+    void ENABLE_CDM_GAIN_ADJ(bool en) {
+        write_bit_msa(0x9302, app::msa::Bit_9302_EnCdmGainAdjust, en);
+    }
 
   private:
     virtual void spin(void);
@@ -284,7 +307,9 @@ class ABC_polling : public utils::ActiveObject {
     // uint16_t _network_pm_vr2[app::msa::MSA::NETWORK_PM_VR2_SIZE];
     uint16_t _vendor_private[app::msa::MSA::VENDOR_PRIVATE_SIZE];
     uint16_t _ext_vendor_private[app::msa::MSA::EXT_VENDOR_PRIVATE_SIZE];
-    static constexpr int ABC_POLL_STACKSIZE = 4 * 256;
+    // uint16_t _vendor_0xD800[app::msa::MSA::VENDOR_0xD800_SIZE];
+    
+    static constexpr int ABC_POLL_STACKSIZE = 8 * 256;
 };
 
 void call_every(uint64_t *last_time, float interval_seconds, void (*func)());

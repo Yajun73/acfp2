@@ -5,6 +5,8 @@ python upgrade-fw.py -m chameleon-merged-fw-v247.bin
 python upgrade-fw.py -r 01010101 -p COM13
 
 python upgrade-fw.py -b ../../Release/01010108/Release-FW_01010108.bin -p COM3
+python upgrade-fw.py -b ../../Release/01010300/Release-FW_01010300-DSP_010E0200.bin -p COM3
+
 python upgrade-fw.py -b ../../Release/01010108/Release-FW_01010108-ITLA_0A030E00.bin -p COM3
 python upgrade-fw.py --activatex -p COM3
 python upgrade-fw.py --activate -p COM3
@@ -18,6 +20,7 @@ python upgrade-fw.py -usernvr ../../Release/NVR/A0219620002-NVR-2021-09-26-13-48
 
 python upgrade-fw.py --cfg config-template-dual-33.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/aCFP2_DCO_ConfigTab_v1_template.xlsx -p COM3
+python upgrade-fw.py --cfg ../../Release/CFG/aCFP2_DCO_ConfigTab_v2_template.xlsx -p COM3
 python upgrade-fw.py --cfg ../../Release/CFG/A0921700001aCFP2_ConfigTab_2021-09-23_sample.xlsx -p COM3
 python upgrade-fw.py --exportcfg cfg.xlsx -p COM3
 python upgrade-fw.py --exportcfg ../../Release/CFG/cfg.xlsx -p COM3

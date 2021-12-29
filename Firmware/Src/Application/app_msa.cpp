@@ -154,8 +154,8 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0x0000,
         0x0000, // 9023
         0x0000, // 9024
-        0xFFFF,
-        0xFFFF,
+        0xFFFE, // 9025
+        0xFF00, // 9026
         0xFFFF,
         0xFFFF,
         0xFFFF,
@@ -468,6 +468,8 @@ REG_CALLBACK reg_cb[] = {
     {0x901B, cb_901B},
     {0x901C, cb_901C},
     {0x9024, cb_9024},
+    {0x9025, cb_9025},
+    {0x9026, cb_9026},
     {0x904F, cb_904F},
 
     // {0x9074, cb_9074},
@@ -572,6 +574,7 @@ REG_CALLBACK reg_cb[] = {
     {0xD801, cb_D801},
     {0xD802, cb_D802}, 
     {0xD803, cb_D803}, // test
+    {0xD813, cb_D813}, 
 };
 
 /****** Register Initializing******/
@@ -1553,6 +1556,90 @@ bool cb_9024(uint16_t val, uint16_t oldVal) {
     return true;
 }
 
+bool cb_9025(uint16_t val, uint16_t oldVal) {
+    if(!task_fsm.is_Ready()){
+        sys_msa.internal_write(0x9025, oldVal);
+        return false;        
+    }
+
+    uint8_t abc_ctrl_mode = (val >> 0) & 1;
+
+    if (abc_ctrl_mode == (oldVal >> 0) & 1) {
+        return true;
+    }
+
+    if (abc_ctrl_mode == 0) { //0: normal(default)  means pol = 1
+        cb_901B(0, sys_msa.internal_read(0x901B)); //unmute
+        imc_abc.service(0);
+        imc_abc.polarity(1, 1);
+        imc_abc.polarity(2, 1);
+        imc_abc.polarity(4, 1);
+        imc_abc.polarity(5, 1);
+        // adjust cdm bias default
+        app::vio::AOUT ph_xi_dac(app::vio::AOUT::PH_XI_DAC);
+        app::vio::AOUT ph_xq_dac(app::vio::AOUT::PH_XQ_DAC);
+        app::vio::AOUT ph_xp_dac(app::vio::AOUT::PH_XP_DAC);
+        app::vio::AOUT ph_yi_dac(app::vio::AOUT::PH_YI_DAC);
+        app::vio::AOUT ph_yq_dac(app::vio::AOUT::PH_YQ_DAC);
+        app::vio::AOUT ph_yp_dac(app::vio::AOUT::PH_YP_DAC);
+        ph_xi_dac.aval(sys_ddm.ddm_other_inram.default_ph_xi_dac);
+        ph_xq_dac.aval(sys_ddm.ddm_other_inram.default_ph_xq_dac);
+        ph_xp_dac.aval(sys_ddm.ddm_other_inram.default_ph_xp_dac);
+        ph_yi_dac.aval(sys_ddm.ddm_other_inram.default_ph_yi_dac);
+        ph_yq_dac.aval(sys_ddm.ddm_other_inram.default_ph_yq_dac);
+        ph_yp_dac.aval(sys_ddm.ddm_other_inram.default_ph_yp_dac);
+
+        app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
+        soa_dac.aval(sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz));   
+        imc_abc.service(0x3f);
+        app::msa::MSA::wait_abc_is_ready(90); 
+
+        apc.target(apc.target());
+        utils::rtos::delay(5);
+        apc.active(true);
+
+    } else if (abc_ctrl_mode == 1) { //1: maxmaxmax  means pol = -1
+        apc.active(false);
+        cb_901B(0xf, sys_msa.internal_read(0x901B)); //mute
+        imc_abc.polarity(1, 0);
+        imc_abc.polarity(2, 0);
+        imc_abc.polarity(4, 0);
+        imc_abc.polarity(5, 0);
+    }
+    
+    sys_msa.internal_write(0x9025, val);
+    return true;
+}
+
+bool cb_9026(uint16_t val, uint16_t oldVal) {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+        sys_msa.internal_write(0x9026, oldVal);
+        return false;        
+    }
+    uint8_t enable = (val >> 0) & 1;
+    uint8_t direction[2] = {0}; //0: ingress, 1: egress
+    uint8_t framer[5] = {0}; //[A,B,C,D,x00ge]
+
+
+    for(uint8_t i =0; i<5; i++) {
+        for(uint8_t j =0; j<2; j++) {
+            framer[i] = (val >> (3+i)) &0x1;
+            direction[j] = (val >> (1+j)) &0x1;
+            if(framer[i] !=0 && direction[j] !=0) {
+                if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+                        dsp_canopus.SetEnableConsequentActions(app::ddm::C_Idx2Frm[i], app::ddm::C_Idx2Dir[j], enable);
+                        utils::rtos::delay(DSP_DELAY_MS);
+                } else /*DENEB DSP*/{ 
+
+                }    
+            }
+        }
+
+    }
+    sys_msa.internal_write(0x9026, val);
+    return true;
+}
+
 bool cb_904F(uint16_t val, uint16_t oldVal) {
     if (!ec::dsp::dsp_is_ready()) {
         app::msa::MSA::write_command_error(0x904F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -1560,10 +1647,7 @@ bool cb_904F(uint16_t val, uint16_t oldVal) {
         return false;
     }
     if((val>>0) & 1) {
-        memset(sys_msa.pm_count, 0, sizeof(sys_msa.pm_count));
-        sys_msa.accum_uncorrect_ingress_allframer_accum = 0 ;
-        sys_msa.accum_uncorrect_egress_allframer_accum = 0 ;
-        sys_msa.clear_ErrorCorrection_regs();
+        sys_ddm.clear_ErrorCorrection_buf();
     }
     sys_msa.internal_write(0x904F, 0); //self clear
     return true;
@@ -1578,10 +1662,7 @@ bool cb_9600(uint16_t val, uint16_t oldVal) {
         return false;        
     }
     if ((val >> 0 & 1) == 1) { // bit 0 Clear Test Pattern all Register Value
-        sys_msa.clear_all_9600_test_buffer();
-        sys_ddm.network_rx_prbs_clear();
-        sys_ddm.host_unframe_tx_prbs_clear();
-
+        sys_ddm.clear_TestPattern_buf();
     }
     sys_msa.internal_write(0x9600, 0); //self clear
     return true;
@@ -2184,6 +2265,19 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
     }
 #endif
     MSA::internal_write(0xD803, 0);
+    return true;
+}
+
+bool cb_D813(uint16_t val, uint16_t oldVal) {
+    if (!sys_msa.vendorNvrPasswordVerified) {
+        MSA::internal_write(0xD813, oldVal);
+        return false;
+    }
+    if(val > 1000 || val < 10) {
+        MSA::internal_write(0xD813, oldVal);
+        return false;
+    }
+    MSA::internal_write(0xD813, val);
     return true;
 }
 
@@ -2875,16 +2969,34 @@ bool cb_B420(uint16_t regval, uint16_t oldVal) {
 }
 
 bool cb_B430(uint16_t regval, uint16_t oldVal) { // set Tx Fine Tune Frequency
-    itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
-    sys_hrc.wait_us(50 * 1000);
-    itla.refreshRegister();
+    uint16_t max_tx_fine_tune_in_nvr = MSA::read_nvr_word(0x8194);
+    if (abs((int16_t)regval) > max_tx_fine_tune_in_nvr) {
+        app::msa::MSA::write_command_error(0xB430, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
+        sys_msa.internal_write(0xB430, oldVal);
+        return false;
+    }
+    sys_msa.internal_write(0xB440, regval); //tx=rx
+    if(task_fsm.is_Ready()) {
+        itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
+        sys_hrc.wait_us(50 * 1000);
+        itla.refreshRegister();
+    }
     return true;
 }
 
 bool cb_B440(uint16_t regval, uint16_t oldVal) { // set Rx Fine Tune Frequency
-    itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
-    sys_hrc.wait_us(50 * 1000);
-    itla.refreshRegister();
+    uint16_t max_rx_fine_tune_in_nvr = MSA::read_nvr_word(0x8192);
+    if (abs((int16_t)regval) > max_rx_fine_tune_in_nvr) {
+        app::msa::MSA::write_command_error(0xB440, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
+        sys_msa.internal_write(0xB440, oldVal);
+        return false;
+    }
+    sys_msa.internal_write(0xB430, regval); //tx=rx
+    if(task_fsm.is_Ready()) {
+        itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
+        sys_hrc.wait_us(50 * 1000);
+        itla.refreshRegister();
+    }
     return true;
 }
 
@@ -3032,6 +3144,7 @@ void MSA::regs_init() {
     init_9013();
     init_9014();
     init_9016();
+    internal_word_write_sub(0x9026, 0x1, REG_TYPE::VENDOR_PRIVATE);
     //0x9017-1A -->ddm
     // internal_write(0x901b, 0x0); // default 0
     // internal_write(0x901c, 0x0); // default 0
@@ -3045,6 +3158,8 @@ void MSA::regs_init() {
     internal_word_write_sub(0x9604, 0x0, REG_TYPE::VENDOR_0x9600);
     internal_word_write_sub(0x9607, 0x0, REG_TYPE::VENDOR_0x9600);
     internal_word_write_sub(0x9608, 0x0, REG_TYPE::VENDOR_0x9600);
+
+    internal_word_write_sub(0xD813, 1000, REG_TYPE::VENDOR_0xD800);
         
 }
 
@@ -4328,11 +4443,16 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         sys_msa._cfp_cfg_other_ptr[addr - CFG_OTHER_BASEADDR] = finalVal;
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
-        if (addr >= 0xD800 && addr <= 0xD8FF) { //RO
-            regMask = 0xFFFF;
+        if(sys_msa.vendorNvrPasswordVerified) {
+            if (addr >= 0xD800 && addr <= 0xD8FF) { //RO
+                regMask = 0xFFFF;
+            } else {
+                regMask = 0x0000;    //RW
+            }
         } else {
-            regMask = 0x0000;   //RW
+            regMask = 0xFFFF;
         }
+        
         finalVal = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
         _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR] = finalVal; 

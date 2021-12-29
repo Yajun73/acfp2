@@ -77,9 +77,9 @@ DSP Junction Avg Temperature: 0xb5e0
 #include "util_fsm.h"
 #include "util_imc.h"
 #include "util_rtos.h"
+#include "app_ddm.h"
 
 #if defined(MCU_MAIN) 
-#include "app_ddm.h"
 #include "app_odcc.h"
 #include "app_debug.h"
 #include "app_msa.h"
@@ -268,6 +268,623 @@ DDM_OTHER_V1 ddm_other_v1_default = {
 
 };
 
+DDM::DDM() {
+
+    initializeAll();
+
+}
+
+void DDM::init_hardware_version_id() {
+
+    #if 0
+    if(0xff == mcu_flash.hardware_version_id()) { //first initialize
+        app::vio::AIN hw_version_adc(app::vio::AIN::ID::HW_VER_ADC);
+        float hw_ver_aval = hw_version_adc.aval();
+        if (hw_ver_aval <= 0.15 && hw_ver_aval >=0.05) {
+            hw_version_id = 0;
+        } else if (hw_ver_aval <= 0.353 && hw_ver_aval >=0.314) {
+            hw_version_id = 1;
+        }
+        mcu_flash.hardware_version_id(hw_version_id);
+    }
+    hw_version_id = mcu_flash.hardware_version_id();
+    #endif
+    app::vio::AIN hw_version_adc(app::vio::AIN::ID::HW_VER_ADC);
+    float hw_ver_aval = hw_version_adc.aval();
+    if (hw_ver_aval <= 0.2 && hw_ver_aval >=0.0) {
+        hw_version_id = 0;
+    } else if (hw_ver_aval <= 0.45 && hw_ver_aval >=0.25) {
+        hw_version_id = 1;
+    }
+    if(hw_version_id != mcu_flash.hardware_version_id()) {
+        mcu_flash.hardware_version_id(hw_version_id);
+    }
+    hw_version_id = mcu_flash.hardware_version_id();
+}
+
+void DDM::initializeAll() {
+   
+    uint8_t flag;
+    s25fl064.read(  bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG, 
+                    &flag, 
+                    1);
+    sys_msa.nvrDownloaded = bd::flash::S25FL064::NVR_DLD_FLAG_VAL == flag;
+
+    s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, 
+                    &flag, 
+                    1);
+    sys_ddm.cfgTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
+
+    s25fl064.read(  bd::flash::S25FL064::CFG_ADDR_COMMON + bd::flash::S25FL064::cfg_version, 
+                    (uint8_t *)&sys_ddm.cfg_version, 
+                    4);
+    
+    magic_version = DDM_MAGIC_VERSION;  
+    
+    load_cfg_nvr_to_mcu_rom();
+    initializeCommon();
+    initializeOther(true, true);
+
+}
+
+void DDM::initializeCommon() {
+#ifdef DEBUG
+    utils::debug::printf("DDM::initialize Common\n");
+#endif
+    load_cfg_common_to_mcu_ram();
+   
+    tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
+    rxLosEn = true;
+
+}
+
+void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
+#ifdef DEBUG
+    utils::debug::printf("DDM::initializeOther\n");
+#endif
+    load_cfg_other_to_mcu_ram();
+
+    //check hrx_mapping, htx_mapping            
+    if(!cfg_val_arr_is_valid((uint8_t*)ddm_other_inram.hrx_mapping, 0, 3, IS_INT16, 4)
+        || !cfg_val_arr_is_valid((uint8_t*)ddm_other_inram.htx_mapping, 0, 3, IS_INT16, 4)) {
+        ddm_other_inram.hrx_mapping[0] = 1;
+        ddm_other_inram.hrx_mapping[1] = 0;
+        ddm_other_inram.hrx_mapping[2] = 2;
+        ddm_other_inram.hrx_mapping[3] = 3;
+        ddm_other_inram.htx_mapping[0] = 1;
+        ddm_other_inram.htx_mapping[1] = 0;
+        ddm_other_inram.htx_mapping[2] = 2;
+        ddm_other_inram.htx_mapping[3] = 3;
+    }
+
+    //check host_ingress_lane_polarity 
+    if (0xffff == ddm_other_inram.host_ingress_lane_polarity){
+        ddm_other_inram.host_ingress_lane_polarity = 0x99;
+    }
+
+    //check host_modulation
+    if(is_above_200G()) {
+        ddm_other_inram.host_modulation = 0;   //only pam4
+    } 
+    //low_eye, high_eye, host_ingress_filter_coefficients
+    if(CANOPUS_IPHI_HOST_MODULATION_HM_NRZ == ddm_other_inram.host_modulation){
+        low_eye = ddm_common_inram.nrz_low_eye;
+        high_eye = ddm_common_inram.nrz_high_eye;
+        memcpy(host_ingress_filter_coefficients, ddm_common_inram.nrz_host_ingress_filter_coefficients, sizeof(host_ingress_filter_coefficients));
+    } else {
+        low_eye = ddm_common_inram.pam4_low_eye;
+        high_eye = ddm_common_inram.pam4_high_eye;
+        memcpy(host_ingress_filter_coefficients, ddm_common_inram.pam4_host_ingress_filter_coefficients, sizeof(host_ingress_filter_coefficients));
+    }
+    //tecTargetTemp
+    if (ddm_other_inram.tecTargetTemp < 0.01f || ddm_other_inram.tecTargetTemp > 60) {
+        ddm_other_inram.tecTargetTemp = (float)52.0f;
+    }
+    //  cdm Gain 
+    for (int i=0; i<4; i++){
+        if(0xffff == ddm_other_inram.Gain[i]){
+            ddm_other_inram.Gain[i] = 128;
+        }
+    }
+    //cdm default_ph_dac
+    ddm_other_inram.default_ph_xi_dac = ddm_other_inram.default_ph_xi_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xi_dac;
+    ddm_other_inram.default_ph_xq_dac = ddm_other_inram.default_ph_xq_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xq_dac;
+    ddm_other_inram.default_ph_xp_dac = ddm_other_inram.default_ph_xp_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xp_dac;
+    ddm_other_inram.default_ph_yi_dac = ddm_other_inram.default_ph_yi_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yi_dac;
+    ddm_other_inram.default_ph_yq_dac = ddm_other_inram.default_ph_yq_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yq_dac;
+    ddm_other_inram.default_ph_yp_dac = ddm_other_inram.default_ph_yp_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yp_dac;
+    // avs
+    if (ddm_other_inram.avs_ratio == 0 || ddm_other_inram.avs_ratio >= 250) {
+        ddm_other_inram.avs_ratio = ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ? 35 : 60;
+    }
+
+#if TRACE_TONE_EN
+    if (ddm_other_inram.mi_mode_sel == 0xffff && ddm_other_inram.mi_target == 0xffff) {
+        ddm_other_inram.trace_tone_enable = 0;
+        ddm_other_inram.mi_mode_sel = 1;
+        ddm_other_inram.trace_tone_enable = 0;
+        ddm_other_inram.mi_target = 5;
+        ddm_other_inram.mi_target_error = 5;
+    }
+    if (ddm_other_inram.mi_coeff_b_5 > 1 || ddm_other_inram.mi_coeff_b_5 < 0) {
+      
+        ddm_other_inram.mi_coeff_k_5 = 0.5471;
+        ddm_other_inram.mi_coeff_b_5 = 0.02;
+        ddm_other_inram.mi_coeff_k_10 = 0.5339;
+        ddm_other_inram.mi_coeff_b_10 = 0.04;
+    }
+#endif
+    //rx_voa
+    rx_voa_turnon_vol = ddm_other_inram.rxvoa_vol[6] ==0xffffffff? 3.3f: ddm_other_inram.rxvoa_vol[6];
+    //SetLineIngressLosConfig
+    los_thres = 5;
+    // default itla freq
+    itla_thz = 193.6f; 
+    //txPowerTarget init, re-writen by 0xb410
+    txPowerTarget = ddm_other_inram.TxPowerTargetDefault;
+    app::msa::MSA::internal_write(0xb410, (int16_t)(txPowerTarget * 100));
+    //txvoa att
+    memcpy(txVoa_vol, &ddm_common_inram.txVoa_vmin, 7*sizeof(float));
+    memcpy(txVoa_att, &ddm_common_inram.txVoa_amin, 7*sizeof(float));
+
+    icr_pi_target_dval[0] = AVAL2DVAL(ddm_other_inram.tia_peaking_xi);
+    icr_pi_target_dval[1] = AVAL2DVAL(ddm_other_inram.tia_peaking_xq);
+    icr_pi_target_dval[2] = AVAL2DVAL(ddm_other_inram.tia_peaking_yi);
+    icr_pi_target_dval[3] = AVAL2DVAL(ddm_other_inram.tia_peaking_yq);
+
+    // init config-regs
+    loadRegisterFromConfig(overwrite_all, overwrite_900b); // place at the end
+    // API available flag
+    set_host_lane_use_flag();
+    get_PM_Framer_flag();
+}
+
+void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
+    if(ddm_common_inram.cdm_type == 1) { // CDM
+        app::msa::MSA::internal_write(app::msa::MODULE_MAGIC_WORD_ADDR, app::msa::MODULE_MAGIC_WORD_wCDM);
+    } else { // 0xffff or 0, aCDM
+        app::msa::MSA::internal_write(app::msa::MODULE_MAGIC_WORD_ADDR, app::msa::MODULE_MAGIC_WORD_wACDM);
+    }
+    if (overwrite_900b) {    
+        app::msa::init_900B();
+    }
+    if (overwrite_all) {
+        // app::msa::init_9000();
+        app::msa::init_9001();
+        app::msa::init_9002();
+        app::msa::init_9003();
+        app::msa::init_9004();
+        app::msa::init_9005();
+        app::msa::init_9006();
+        app::msa::init_9012();
+        app::msa::init_9015();
+        app::msa::init_9017_901A(); //init 0x9017-0x901A, CD_RANGE
+        sys_msa.internal_write(0x9012, (sys_ddm.ddm_other_inram.host_ingress_lane_polarity <<8) |sys_ddm.ddm_other_inram.host_engress_lane_polarity);
+        app::msa::init_960B_960F();
+        app::msa::init_9024();
+    }
+}
+
+void DDM::load_cfg_nvr_to_mcu_rom() {
+    mcu_flash.page_erase(mcu::flash::FLASH::NVR_ADDR_ON_MCU);
+    uint64_t temp;
+    if (sys_msa.nvrDownloaded) {
+        for (int i = 0; i < (mcu::flash::FLASH::NVR_LEN_ON_MCU/8); i++) { // params_size= 8 bytes
+            s25fl064.read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 8, (uint8_t *)&temp, 8);
+            mcu_flash.write_64Bits_with_check(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
+            // FeeWr(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
+            // while (FeeSta() & 0x01);
+        }
+    }
+}
+
+void DDM::load_cfg_common_to_mcu_ram() {
+    uint64_t temp_8bytes;
+    uint16_t temp_2bytes;
+    uint8_t temp_1bytes;
+    uint16_t struct_len = sizeof(DDM_COMMON_V1);
+#ifdef DEBUG
+    utils::debug::printf("common params size = %d\n", struct_len);
+#endif
+    // initialize default value
+    memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
+    memcpy((void*)&ddm_common_inram, &ddm_common_v1_default, struct_len);
+    // update value if downloaded
+    if(sys_ddm.cfgTableDownloaded) {
+        memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
+        s25fl064.read(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, sizeof(DDM_COMMON_V1));
+      
+    }
+#ifdef DEBUG
+    utils::debug::printf("common params load completed\n");
+#endif
+}
+
+void DDM::store_cfg_common_to_exflash() {
+    uint16_t struct_len = sizeof(DDM_COMMON_V1);
+#ifdef DEBUG
+    utils::debug::printf("common params size = %d\n", struct_len);
+#endif
+    s25fl064.erase_sector(bd::flash::S25FL064::CFG_ADDR_COMMON / bd::flash::S25FL064::SECTOR_SIZE);
+    s25fl064.program(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, sizeof(DDM_COMMON_V1));
+#ifdef DEBUG
+    utils::debug::printf("common params store completed\n");
+#endif
+}
+
+void DDM::load_cfg_other_to_mcu_ram() {
+    uint64_t temp_8bytes;
+    uint16_t temp_2bytes;
+    uint8_t temp_1bytes;
+    uint16_t struct_len = sizeof(DDM_OTHER_V1);
+#ifdef DEBUG
+    utils::debug::printf("other params size = %d\n", struct_len);
+#endif
+    // initialize default value
+    memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
+    memcpy((void*)&ddm_other_inram, &ddm_other_v1_default, struct_len);
+    // update value if downloaded
+    if(sys_ddm.cfgTableDownloaded) {
+        memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
+        uint32_t startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
+        s25fl064.read(startAddr, (uint8_t *)&ddm_other_inram, sizeof(DDM_OTHER_V1));     
+    }
+#ifdef DEBUG
+    utils::debug::printf("other params load completed\n");
+#endif
+}
+
+void DDM::store_cfg_other_to_exflash() {
+    uint16_t struct_len = sizeof(DDM_OTHER_V1);
+#ifdef DEBUG
+    utils::debug::printf("other params size = %d\n", struct_len);
+#endif
+    uint32_t startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
+    s25fl064.erase_sector(startAddr / bd::flash::S25FL064::SECTOR_SIZE);
+    s25fl064.program(startAddr, (uint8_t *)&ddm_other_inram, struct_len);
+#ifdef DEBUG
+    utils::debug::printf("other params store completed\n");
+#endif
+}
+
+float DDM::dbm2mw(float dbm) {
+    return (float)pow(10.0f, (float)dbm / 10.0f);
+}
+
+float DDM::mw2dbm(float mw) {
+    return (float)(10 * log10(mw));
+}
+
+void DDM::changeDoubleWordOrder(uint8_t *src, uint16_t len) {
+    uint8_t tempBuf[4] = {0};
+    uint16_t i, size;
+    size = len / 4;
+    for (i = 0; i < size; i++) {
+        tempBuf[0] = src[i * 4 + 3];
+        tempBuf[1] = src[i * 4 + 2];
+        tempBuf[2] = src[i * 4 + 1];
+        tempBuf[3] = src[i * 4 + 0];
+
+        src[i * 4 + 0] = tempBuf[0];
+        src[i * 4 + 1] = tempBuf[1];
+        src[i * 4 + 2] = tempBuf[2];
+        src[i * 4 + 3] = tempBuf[3];
+    }
+}
+
+float DDM::getSignFloat(int32_t n, uint8_t width, uint8_t precision) {
+    if (n >= (1 << (width - 1))) {
+        n -= (1 << width);
+    }    
+    return (float)(n) / (1 << precision);
+}
+
+template <typename T>
+bool DDM::cfg_value_is_valid(uint8_t* val_ptr, T min, T max,  uint8_t data_type) {
+    if(IS_DOUBLE == data_type) {
+        double temp;
+        memcpy((uint8_t*)&temp, val_ptr, sizeof(double));
+        if(temp < min || temp > max) return false;
+    } else if (IS_FLOAT32 == data_type) {
+        float temp;
+        memcpy((uint8_t*)&temp, val_ptr, sizeof(float));
+        if(temp < min || temp > max) return false;
+    } else if (IS_INT16 == data_type) {
+        int16_t temp;
+        memcpy((uint8_t*)&temp, val_ptr, sizeof(int16_t));
+        if(temp < min || temp > max) return false;
+    } else if (IS_INT32 == data_type) {
+        int32_t temp;
+        memcpy((uint8_t*)&temp, val_ptr, sizeof(int32_t));
+        if(temp < min || temp > max) return false;
+    } else {
+        return false;
+    }
+    return true;
+}
+
+template <typename T>
+bool DDM::cfg_val_arr_is_valid(uint8_t* val_ptr, T min, T max,  uint8_t data_type, uint8_t arr_len) {
+    if(IS_DOUBLE == data_type) {
+        double temp;
+        for(int i=0; i < arr_len; i++){
+
+            memcpy((uint8_t*)&temp, val_ptr + i*sizeof(double), sizeof(double));
+            if(temp < min || temp > max) return false;
+        }
+    } else if (IS_FLOAT32 == data_type) {
+        float temp;
+        for(int i=0; i < arr_len; i++){
+            memcpy((uint8_t*)&temp, val_ptr + i*sizeof(float), sizeof(float));
+            if(temp < min || temp > max) return false;
+        }
+    } else if (IS_INT16 == data_type) {
+        int16_t temp;
+        for(int i=0; i < arr_len; i++){
+            memcpy((uint8_t*)&temp, val_ptr + i*sizeof(int16_t), sizeof(int16_t));
+            if(temp < min || temp > max) return false;
+        }
+    } else if (IS_INT32 == data_type) {
+        int32_t temp;
+        for(int i=0; i < arr_len; i++){
+            memcpy((uint8_t*)&temp, val_ptr + i*sizeof(int32_t), sizeof(int32_t));
+            if(temp < min || temp > max) return false;
+        }
+    } else {
+        return false;
+    }
+    return true;
+}
+
+//direction: array_x increase(0), decrease(1)
+template <typename T, typename U>
+T DDM::linear_n(U *x, T *y, U input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
+    if(len > max_len) return -1;
+    T output;
+    int i;
+    if(direction == 1) /*dicrease*/{
+        if (input_x < x[len-1]) //min: x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x > x[0]) // max: x[0]
+            output = y[0] + (y[0] - y[1]) * (input_x - x[0]) / (x[0] - x[1]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i] >= input_x && x[i + 1] <= input_x) {
+                    output = y[i + 1] + (y[i] - y[i + 1]) * (input_x - x[i + 1]) / (x[i] - x[i + 1]);
+                    break;
+                }
+            }
+        }
+    } else /*increase*/{
+        if (input_x > x[len-1]) //max:x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x < x[0]) // min: x[0]
+            output = y[0] + (y[1] - y[0]) * (input_x - x[0]) / (x[1] - x[0]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i + 1] >= input_x && x[i] <= input_x) {
+                    output = y[i] + (y[i + 1] - y[i]) * (input_x - x[i]) / (x[i + 1] - x[i]);
+                    break;
+                }
+            }
+        }        
+    }
+
+    return output;
+}
+
+#if 0
+float DDM::linear_n_int_f(int32_t *x, float *y, int32_t input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
+    if(len > max_len) return -1;
+    float output;
+    int i;
+    if(direction == 1) /*dicrease*/{
+        if (input_x < x[len-1]) //min: x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x > x[0]) // max: x[0]
+            output = y[0] + (y[0] - y[1]) * (input_x - x[0]) / (x[0] - x[1]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i] >= input_x && x[i + 1] <= input_x) {
+                    output = y[i + 1] + (y[i] - y[i + 1]) * (input_x - x[i + 1]) / (x[i] - x[i + 1]);
+                    break;
+                }
+            }
+        }
+    } else /*increase*/{
+        if (input_x > x[len-1]) //max:x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x < x[0]) // min: x[0]
+            output = y[0] + (y[1] - y[0]) * (input_x - x[0]) / (x[1] - x[0]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i + 1] >= input_x && x[i] <= input_x) {
+                    output = y[i] + (y[i + 1] - y[i]) * (input_x - x[i]) / (x[i + 1] - x[i]);
+                    break;
+                }
+            }
+        }        
+    }
+
+    return output;
+}
+
+float DDM::linear_n_f_f(float *x, float *y, float input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
+    if(len > max_len) return -1;
+    float output;
+    int i;
+    if(direction == 1) /*dicrease*/{
+        if (input_x < x[len-1]) //min: x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x > x[0]) // max: x[0]
+            output = y[0] + (y[0] - y[1]) * (input_x - x[0]) / (x[0] - x[1]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i] >= input_x && x[i + 1] <= input_x) {
+                    output = y[i + 1] + (y[i] - y[i + 1]) * (input_x - x[i + 1]) / (x[i] - x[i + 1]);
+                    break;
+                }
+            }
+        }
+    } else /*increase*/{
+        if (input_x > x[len-1]) //max:x[len-1]
+            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
+        else if (input_x < x[0]) // min: x[0]
+            output = y[0] + (y[1] - y[0]) * (input_x - x[0]) / (x[1] - x[0]); //method 2
+        else {
+            for (i = 0; i < len-1; i++) {
+                if (x[i + 1] >= input_x && x[i] <= input_x) {
+                    output = y[i] + (y[i + 1] - y[i]) * (input_x - x[i]) / (x[i + 1] - x[i]);
+                    break;
+                }
+            }
+        }        
+    }
+
+    return output;
+}
+#endif
+
+bool DDM::set_host_lane_use_flag() {
+    for (int i = 0; i < 4; i++) {
+        if(0 != sys_ddm.ddm_other_inram.signal_type[i]){
+            dsp_used_framer[i] = 1;
+
+            host_ingress_dual_use_flag[ddm_other_inram.htx_mapping[i]] = 1;
+            host_ingress_lane_use_flag[ddm_other_inram.htx_mapping[i]*2] = 1;
+            host_ingress_lane_use_flag[ddm_other_inram.htx_mapping[i]*2 +1] = 1;
+
+            host_egress_dual_use_flag[ddm_other_inram.hrx_mapping[i]] = 1;
+            host_egress_lane_use_flag[ddm_other_inram.hrx_mapping[i]*2] = 1;
+            host_egress_lane_use_flag[ddm_other_inram.hrx_mapping[i]*2 +1] = 1;
+
+            // continue;
+        } else {
+            dsp_used_framer[i] = 0;
+
+            host_ingress_dual_use_flag[ddm_other_inram.htx_mapping[i]] = 0; 
+            host_ingress_lane_use_flag[ddm_other_inram.htx_mapping[i]*2] = 0;
+            host_ingress_lane_use_flag[ddm_other_inram.htx_mapping[i]*2 +1] = 0;
+
+            host_egress_dual_use_flag[ddm_other_inram.hrx_mapping[i]] = 0;
+            host_egress_lane_use_flag[ddm_other_inram.hrx_mapping[i]*2] = 0;
+            host_egress_lane_use_flag[ddm_other_inram.hrx_mapping[i]*2 +1] = 0;
+
+        }        
+    }
+#ifdef DEBUG
+    for (int i = 0; i < 8; i++) {
+        utils::debug::printf("%d", host_ingress_lane_use_flag[i]);
+    }
+#endif
+    return true;
+}
+
+bool DDM::dsp_is_S02() {
+    return sys_ddm.ddm_common_inram.dsp_version_id == 2;
+}
+
+// uint32_t DDM::ddm_pow10(uint8_t n) {
+//     uint32_t m = 1;
+//     for (uint8_t i = 0; i < n; i++) {
+//         m *= 10;
+//     }
+//     return m;
+// }
+bool DDM::is_above_200G() {
+    if(ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_ZR == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::DENEB_MODE_300G_8QAM_OpenZR_Plus == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenZR_Plus == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::DENEB_MODE_300G_8QAM_OpenRoadm == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenRoadm == ddm_common_inram.dsp_mode
+        ) {
+        return true;
+    }
+    return false;
+}
+
+bool DDM::is_Canopus_200G_Mode() { //ONLY CANOPUS
+    if(     ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS == ddm_common_inram.dsp_mode
+    ) {
+        return true;
+    }
+    return false;
+}
+bool DDM::is_Canopus_400G_Mode() { //ONLY CANOPUS
+    if(     ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd == ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE == ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE == ddm_common_inram.dsp_mode
+    ) {
+        return true;
+    }
+    return false;
+}
+
+bool DDM::is_ZR_Mode() { //ONLY CANOPUS
+    if( ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE == ddm_common_inram.dsp_mode
+    ) {
+        return true;
+    }
+    return false;
+}
+bool DDM::is_Canopus_400G_4X100GE() {
+    if(     ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == ddm_common_inram.dsp_mode
+        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd == ddm_common_inram.dsp_mode
+    ) {
+        for(uint8_t i = 0; i<4; i++) {
+            if(sys_ddm.ddm_other_inram.signal_type[i] !=5) {
+                return false;
+            }
+        }
+        return true;
+    }
+    return false;    
+}
+bool DDM::is_canopus() {
+    return DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type;
+}
+uint32_t DDM::get_bcd_mode_max() {
+    uint32_t bcd_mode_max = 50000; //init default  /unit: ps/nm
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
+            bcd_mode_max = 40000;
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
+            bcd_mode_max = 140000; //151000
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
+            bcd_mode_max = 40000;
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
+            || sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd) {
+            bcd_mode_max = 36000;
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE
+            || sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE) {
+            bcd_mode_max = 50000;
+        }
+        
+    } else /*DENEB DSP*/{ 
+
+    }
+    return bcd_mode_max;
+}
+bool DDM::bcd_is_valid(uint32_t bcd_mode) {
+    if(bcd_mode > get_bcd_mode_max()) {
+        return false;
+    }
+    if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
+        && (bcd_mode >=20020 && bcd_mode <=22660)) {
+        return false; 
+    }
+    return true;
+}
 
 float DDM::get_voa_by_target(float x_dbm) {
 #if 0
@@ -325,6 +942,163 @@ float DDM::get_soa_by_frequency(float freq) {
     return soa_val;
 }
 
+//OSNR_CALIBRATION
+float DDM::get_min_osnr() {
+    float min_osnr = 13.5;
+    if (ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == sys_ddm.ddm_common_inram.dsp_mode) {
+        min_osnr = 13.5;
+    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS == sys_ddm.ddm_common_inram.dsp_mode) {
+        min_osnr = 15.5;
+    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == sys_ddm.ddm_common_inram.dsp_mode) {
+        min_osnr = 21.5;
+    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == sys_ddm.ddm_common_inram.dsp_mode) {
+        min_osnr = 19.7;
+    }
+    return min_osnr;
+}
+
+float DDM::OSNR_calc() {
+    if (0xff != app::msa::MSA::internal_read_sub(0x9007, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE)) {
+        return 0;
+    }
+    int16_t ddm_osnr_calibnum = sys_ddm.ddm_other_inram.num_calib;
+    if(ddm_osnr_calibnum > DDM_OSNR_CALIBRATE_MAX_NUM || ddm_osnr_calibnum <= 0) return -1;
+    float siopValue, mseValue =0, osnr_Value;
+    // uint8_t times = 5; //Average times for mseValue
+    canopus::IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
+    canopus::IPHI_GetLineIngressDspStatus_rsp_t *line_rsp;
+    siopValue = siopCal();
+    for(uint8_t i = 0; i < DDM_OSNR_CALIB_SAMPLE_COUNT; i++) {
+        line_rsp = dsp_canopus.GetLineIngressDspStatus((canopus::IPHI_GetLineIngressDspStatus_rsp_t*)&line_status_buf);
+        float mse_hi_dB = 10*log10(((float)(line_rsp->mse_hi))/2048);
+        float mse_hq_dB = 10*log10(((float)(line_rsp->mse_hq))/2048);
+        float mse_vi_dB = 10*log10(((float)(line_rsp->mse_vi))/2048);
+        float mse_vq_dB = 10*log10(((float)(line_rsp->mse_vq))/2048);
+        mseValue += ((mse_hi_dB + mse_hq_dB + mse_vi_dB + mse_vq_dB)/4);
+    }
+    mseValue = mseValue / DDM_OSNR_CALIB_SAMPLE_COUNT;
+    float osnr_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
+    float siop_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
+    for(uint8_t i = 0; i < ddm_osnr_calibnum; i++) {
+
+        siop_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].siop_re; 
+        osnr_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[0] * pow((double)mseValue, 4.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[1]* pow((double)mseValue, 3.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[2]* pow((double)mseValue, 2.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[3]* pow((double)mseValue, 1.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[4];
+
+    }
+
+    osnr_Value = linear_n(siop_arr, osnr_arr, siopValue, ddm_osnr_calibnum, DDM_OSNR_CALIBRATE_MAX_NUM, X_DECREASE);
+    //ADD osnr range(min and max) 
+    if (osnr_Value < get_min_osnr()) osnr_Value = get_min_osnr();
+    if (osnr_Value > 35) osnr_Value = 35;
+    return osnr_Value;
+}
+// #endif //end of #if HAS_OSNR_CALIBRATION
+
+float DDM::get_ga_average() {
+    app::vio::AIN xi(app::vio::AIN::ID::GA_XI);
+    app::vio::AIN xq(app::vio::AIN::ID::GA_XQ);
+    app::vio::AIN yi(app::vio::AIN::ID::GA_YI);
+    app::vio::AIN yq(app::vio::AIN::ID::GA_YQ);
+    return  (xi.aval() + xq.aval() + yi.aval() + yq.aval()) / 4.0f;    
+}
+
+
+float DDM::siopCal() {
+    app::vio::AIN xi(app::vio::AIN::ID::GA_XI);
+    app::vio::AIN xq(app::vio::AIN::ID::GA_XQ);
+    app::vio::AIN yi(app::vio::AIN::ID::GA_YI);
+    app::vio::AIN yq(app::vio::AIN::ID::GA_YQ);
+    uint16_t dval_xi = xi.dval();
+    float siopDbm;
+    if (dval_xi >= 0xfff) {
+        return -40;
+    }
+    float aval_aver = get_ga_average();
+    if (aval_aver < sys_ddm.ddm_other_inram.tia_ga_min) {
+        siopDbm = sys_ddm.ddm_other_inram.siop_high_warning;
+    } else if (aval_aver > sys_ddm.ddm_other_inram.tia_ga_max) {
+        siopDbm = sys_ddm.ddm_other_inram.siop_low_warning;
+    } else {
+        siopDbm = ddm_other_inram.gc_x6Param * pow((double)aval_aver, 6.0) +
+                  ddm_other_inram.gc_x5Param * pow((double)aval_aver, 5.0) +
+                  ddm_other_inram.gc_x4Param * pow((double)aval_aver, 4.0) +
+                  ddm_other_inram.gc_x3Param * pow((double)aval_aver, 3.0) +
+                  ddm_other_inram.gc_x2Param * pow((double)aval_aver, 2.0) +
+                  ddm_other_inram.gc_x1Param * pow((double)aval_aver, 1.0) +
+                  ddm_other_inram.gc_x0Param ;
+    } 
+
+#if SIOP_CTRL_LOOP_EN
+    app::msa::siop_check_VOA_flag(siopDbm);
+#endif    
+    return siopDbm;
+}
+
+float DDM::siopCalTotal() {
+#if SIOP_CTRL_LOOP_EN
+    float ret = siopCal();
+    app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
+    float rx_power = getDDMRxPower();
+    // if (rx_power < -29.0f) {
+    //     return -30;
+    // }
+    // if (GA_XI.aval() < 0.2f) {
+    //     return 0;
+    // } else if (GA_XI.aval() > 1.6f) {
+    //     if (ret - rx_power > 2) {
+    //         return rx_power;
+    //     }
+    // }
+    ret += sys_ddm.siopCal_delta;
+    // if (ret < -29.0f) {
+    //     ret = -32.0f;
+    // } else if (ret > 5.0f) {
+    //     ret = 7.0f;
+    // }
+    return ret;
+#else 
+    return siopCal();
+#endif
+}
+
+//HAS_EQ_BALANCE
+void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
+    float ret_x = 0;
+    float ret_y = 0;
+    float eq_y[MAX_DDM_EQ_NUM];
+    float eq_x[MAX_DDM_EQ_NUM];
+    int32_t eq_freq[MAX_DDM_EQ_NUM];
+    for (int i =0; i < MAX_DDM_EQ_NUM; i++){
+        eq_y[i] = sys_ddm.ddm_common_inram.eq_balance[i].y;
+        eq_x[i] = sys_ddm.ddm_common_inram.eq_balance[i].x;
+        eq_freq[i] = sys_ddm.ddm_common_inram.eq_balance[i].frequency;
+    }
+    ret_x = linear_n(eq_freq, eq_x, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, X_INCREASE);    //increase
+    ret_y = linear_n(eq_freq, eq_y, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, X_INCREASE);    //increase
+
+    if (ret_x > 0 && ret_y < 0) {
+        ret_x = ret_x - ret_y;
+        ret_y = 0;
+    } else if (ret_x < 0 && ret_y > 0) {
+        ret_y = ret_y - ret_x;
+        ret_x = 0;
+    } else if (ret_x < 0 && ret_y < 0) {
+        if (ret_x > ret_y) {
+            ret_x = ret_x - ret_y;
+            ret_y = 0;
+        } else {
+            ret_y = ret_y - ret_x;
+            ret_x = 0;
+        }
+    }
+    *y = ret_y;
+    *x = ret_x;
+}
+
 float DDM::getDDMTxPower() {
     app::vio::AIN tx_adc(app::vio::AIN::ID::TX_MPD_DC_ADC);
     float dbm = (float) (ddm_common_inram.txK * tx_adc.dval() + ddm_common_inram.txB);
@@ -372,6 +1146,26 @@ float DDM::getDDMCaseTemperature() {
     } else {
         floatValue = 1.0f * temperature + 0.0;
     }
+    // average  
+    static uint8_t index = 0;
+    static float temp_sum = 0.0f;
+    static float temperature_case[TEMP_AVER_CNT] = {0.0f};
+    temperature_case[index++] = floatValue;
+    if(index >= TEMP_AVER_CNT) {
+        index = 0;
+    }
+
+    float sum =0;
+    uint8_t count = 0;
+    for(count = 0; count < TEMP_AVER_CNT; count++) { 
+        if(temperature_case[count] !=0){
+            sum +=temperature_case[count];
+        }
+    }
+
+    if(count !=0) {
+        floatValue = sum/count;
+    }
     return floatValue;
 
 }
@@ -414,12 +1208,6 @@ void DDM::checkLaserTemperature(float temp) {
     }
 }
 
-float DDM::getSignFloat(int32_t n, uint8_t width, uint8_t precision) {
-    if (n >= (1 << (width - 1))) {
-        n -= (1 << width);
-    }    
-    return (float)(n) / (1 << precision);
-}
 
 void DDM::getDSPTemperature() {
     if (!ec::dsp::dsp_is_ready())
@@ -489,6 +1277,45 @@ void DDM::getDSPTemperature() {
 
 }
 
+void DDM::get_dsp_ism_status() {
+    if (!ec::dsp::dsp_is_ready()) {
+        return;
+    }
+    uint32_t value;
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+
+        canopus::IPHI_ReadRegister_rsp_t _poll_slow_buf;
+        canopus::IPHI_ReadRegister_rsp_t *rsp; 
+        rsp = dsp_canopus.ReadRegister(0x800002d0, (canopus::IPHI_ReadRegister_rsp_t *)&_poll_slow_buf);
+        value = rsp->value;
+
+        utils::rtos::delay(10); //HAS_DSP_DELAY
+
+        rsp = dsp_canopus.ReadRegister(value | 0x10000000, (canopus::IPHI_ReadRegister_rsp_t *)&_poll_slow_buf); // get dsp ism status
+        sys_msa.internal_write(0x9007, rsp->value);
+        if (rsp->value == 0xff) {
+            sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0b11 << 4); // set bit 5-4 DSP lock status
+        } else {
+            sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0 << 4); // clear bit 5-4 DSP lock status
+        }
+
+#if HAS_ODCC
+        canopus::IPHI_GetDisruptionTime_rsp_t _buf, *rsp1; 
+        rsp1 = dsp_canopus.GetDisruptionTime(&_buf);
+        if (rsp1 != NULL) {
+            static uint32_t last_disruption_time = 0;
+            if (rsp1->disruption_time_us != last_disruption_time) {
+                sys_msa.internal_write_uint32(0x9441, rsp1->disruption_time_us, pdBIG_ENDIAN);  
+                last_disruption_time = rsp1->disruption_time_us;
+            }
+        }
+#endif
+    } else /*DENEB DSP*/{ 
+        //TODO
+    }
+    utils::rtos::delay(10); //HAS_DSP_DELAY
+
+}
 
 void DDM::get_PM_Framer_flag() {
     //init 0
@@ -1191,6 +2018,11 @@ void DDM::GetLineIngressAgcStatus() {
 }
 
 /*PerformanceMons_PMCycle*/
+//  performance monitor
+static app::msa::PM_STAT pm_count[5][2];
+
+static uint64_t accum_uncorrect_ingress_allframer_accum = 0;
+static uint64_t accum_uncorrect_egress_allframer_accum = 0;
 //FEC
 void DDM::GetErrorCorrectionStatistics(){
     if (!ec::dsp::dsp_is_ready()) {
@@ -1222,8 +2054,8 @@ void DDM::GetErrorCorrectionStatistics(){
                         sys_msa.internal_write_uint64(0x9804 + direct_idx*16 + framer_idx*16*2, rsp->accum_corrected_error_count, pdBIG_ENDIAN);        // 0x9804-0x9807
                         sys_msa.internal_write_uint64(0x9808 + direct_idx*16 + framer_idx*16*2, rsp->accum_uncorrected_codeword_count, pdBIG_ENDIAN);   // 0x9808-0x980B
                         sys_msa.internal_write_uint64(0x980C + direct_idx*16 + framer_idx*16*2, rsp->accum_codeword_count, pdBIG_ENDIAN);               // 0x980C-0x980F
-                        sys_msa.pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum += rsp->accum_uncorrected_codeword_count;
-                        sys_msa.internal_write_uint32(0x906E + direct_idx*4 + framer_idx*4*2, (sys_msa.pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum) & 0xffffffff, pdBIG_ENDIAN); 
+                        pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum += rsp->accum_uncorrected_codeword_count;
+                        sys_msa.internal_write_uint32(0x906E + direct_idx*4 + framer_idx*4*2, (pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum) & 0xffffffff, pdBIG_ENDIAN); 
                                             
                         pm_count_all[direct_idx].accum_corrected_error_count += rsp->accum_corrected_error_count;
                         pm_count_all[direct_idx].accum_bit_count += rsp->accum_bit_count;
@@ -1278,12 +2110,12 @@ void DDM::GetErrorCorrectionStatistics(){
             sys_msa.internal_write_float(0x909C, pm_count_all[1].accum_postfec_ber/host_egress_count, pdBIG_ENDIAN);
         }
 
-        sys_msa.accum_uncorrect_ingress_allframer_accum += pm_count_all[0].accum_uncorrected_codeword_count;
-        sys_msa.accum_uncorrect_egress_allframer_accum += pm_count_all[1].accum_uncorrected_codeword_count;
+        accum_uncorrect_ingress_allframer_accum += pm_count_all[0].accum_uncorrected_codeword_count;
+        accum_uncorrect_egress_allframer_accum += pm_count_all[1].accum_uncorrected_codeword_count;
         sys_msa.internal_write_uint64(0x9052, pm_count_all[0].accum_uncorrected_codeword_count, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x9056, sys_msa.accum_uncorrect_ingress_allframer_accum, pdBIG_ENDIAN);  
+        sys_msa.internal_write_uint64(0x9056, accum_uncorrect_ingress_allframer_accum, pdBIG_ENDIAN);  
         sys_msa.internal_write_uint64(0x909E, pm_count_all[1].accum_uncorrected_codeword_count, pdBIG_ENDIAN);
-        sys_msa.internal_write_uint64(0x90A2, sys_msa.accum_uncorrect_egress_allframer_accum, pdBIG_ENDIAN);                        
+        sys_msa.internal_write_uint64(0x90A2, accum_uncorrect_egress_allframer_accum, pdBIG_ENDIAN);                        
         #if HAS_ODCC
         if(line_ingress_count > 0) {
             //PRE-FEC BER ALL-FRAMER AVERAGE
@@ -1770,801 +2602,24 @@ void DDM::TestPatternStat() {
     }    
 }
 
-
-void DDM::get_dsp_ism_status() {
-    if (!ec::dsp::dsp_is_ready()) {
-        return;
-    }
-    uint32_t value;
-    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
-
-        canopus::IPHI_ReadRegister_rsp_t _poll_slow_buf;
-        canopus::IPHI_ReadRegister_rsp_t *rsp; 
-        rsp = dsp_canopus.ReadRegister(0x800002d0, (canopus::IPHI_ReadRegister_rsp_t *)&_poll_slow_buf);
-        value = rsp->value;
-
-        utils::rtos::delay(10); //HAS_DSP_DELAY
-
-        rsp = dsp_canopus.ReadRegister(value | 0x10000000, (canopus::IPHI_ReadRegister_rsp_t *)&_poll_slow_buf); // get dsp ism status
-        sys_msa.internal_write(0x9007, rsp->value);
-        if (rsp->value == 0xff) {
-            sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0b11 << 4); // set bit 5-4 DSP lock status
-        } else {
-            sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0 << 4); // clear bit 5-4 DSP lock status
-        }
-
-#if HAS_ODCC
-        canopus::IPHI_GetDisruptionTime_rsp_t _buf, *rsp1; 
-        rsp1 = dsp_canopus.GetDisruptionTime(&_buf);
-        if (rsp1 != NULL) {
-            static uint32_t last_disruption_time = 0;
-            if (rsp1->disruption_time_us != last_disruption_time) {
-                sys_msa.internal_write_uint32(0x9441, rsp1->disruption_time_us, pdBIG_ENDIAN);  
-                last_disruption_time = rsp1->disruption_time_us;
-            }
-        }
-#endif
-    } else /*DENEB DSP*/{ 
-        //TODO
-    }
-    utils::rtos::delay(10); //HAS_DSP_DELAY
-
+void DDM::clear_ErrorCorrection_buf() {
+    memset(pm_count, 0, sizeof(pm_count));
+    accum_uncorrect_ingress_allframer_accum = 0;
+    accum_uncorrect_egress_allframer_accum = 0;
+    sys_msa.clear_ErrorCorrection_regs();
 }
 
-float DDM::get_ga_average() {
-    app::vio::AIN xi(app::vio::AIN::ID::GA_XI);
-    app::vio::AIN xq(app::vio::AIN::ID::GA_XQ);
-    app::vio::AIN yi(app::vio::AIN::ID::GA_YI);
-    app::vio::AIN yq(app::vio::AIN::ID::GA_YQ);
-    return  (xi.aval() + xq.aval() + yi.aval() + yq.aval()) / 4.0f;    
+void DDM::clear_TestPattern_buf() {
+    sys_msa.clear_all_9600_test_buffer();
+    sys_ddm.network_rx_prbs_clear();
+    sys_ddm.host_unframe_tx_prbs_clear();
 }
 
+void DDM::clear_all_pm_regs() {
 
-float DDM::siopCal() {
-    app::vio::AIN xi(app::vio::AIN::ID::GA_XI);
-    app::vio::AIN xq(app::vio::AIN::ID::GA_XQ);
-    app::vio::AIN yi(app::vio::AIN::ID::GA_YI);
-    app::vio::AIN yq(app::vio::AIN::ID::GA_YQ);
-    uint16_t dval_xi = xi.dval();
-    float siopDbm;
-    if (dval_xi >= 0xfff) {
-        return -40;
-    }
-    float aval_aver = get_ga_average();
-    if (aval_aver < sys_ddm.ddm_other_inram.tia_ga_min) {
-        siopDbm = sys_ddm.ddm_other_inram.siop_high_warning;
-    } else if (aval_aver > sys_ddm.ddm_other_inram.tia_ga_max) {
-        siopDbm = sys_ddm.ddm_other_inram.siop_low_warning;
-    } else {
-        siopDbm = ddm_other_inram.gc_x6Param * pow((double)aval_aver, 6.0) +
-                  ddm_other_inram.gc_x5Param * pow((double)aval_aver, 5.0) +
-                  ddm_other_inram.gc_x4Param * pow((double)aval_aver, 4.0) +
-                  ddm_other_inram.gc_x3Param * pow((double)aval_aver, 3.0) +
-                  ddm_other_inram.gc_x2Param * pow((double)aval_aver, 2.0) +
-                  ddm_other_inram.gc_x1Param * pow((double)aval_aver, 1.0) +
-                  ddm_other_inram.gc_x0Param ;
-    } 
-
-#if SIOP_CTRL_LOOP_EN
-    app::msa::siop_check_VOA_flag(siopDbm);
-#endif    
-    return siopDbm;
+    clear_TestPattern_buf();
+    clear_ErrorCorrection_buf();  
 }
 
-float DDM::siopCalTotal() {
-#if SIOP_CTRL_LOOP_EN
-    float ret = siopCal();
-    app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
-    float rx_power = getDDMRxPower();
-    // if (rx_power < -29.0f) {
-    //     return -30;
-    // }
-    // if (GA_XI.aval() < 0.2f) {
-    //     return 0;
-    // } else if (GA_XI.aval() > 1.6f) {
-    //     if (ret - rx_power > 2) {
-    //         return rx_power;
-    //     }
-    // }
-    ret += sys_ddm.siopCal_delta;
-    // if (ret < -29.0f) {
-    //     ret = -32.0f;
-    // } else if (ret > 5.0f) {
-    //     ret = 7.0f;
-    // }
-    return ret;
-#else 
-    return siopCal();
-#endif
-}
-
-//direction: array_x increase(0), decrease(1)
-template <typename T, typename U>
-T DDM::linear_n(U *x, T *y, U input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
-    if(len > max_len) return -1;
-    T output;
-    int i;
-    if(direction == 1) /*dicrease*/{
-        if (input_x < x[len-1]) //min: x[len-1]
-            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
-        else if (input_x > x[0]) // max: x[0]
-            output = y[0] + (y[0] - y[1]) * (input_x - x[0]) / (x[0] - x[1]); //method 2
-        else {
-            for (i = 0; i < len-1; i++) {
-                if (x[i] >= input_x && x[i + 1] <= input_x) {
-                    output = y[i + 1] + (y[i] - y[i + 1]) * (input_x - x[i + 1]) / (x[i] - x[i + 1]);
-                    break;
-                }
-            }
-        }
-    } else /*increase*/{
-        if (input_x > x[len-1]) //max:x[len-1]
-            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
-        else if (input_x < x[0]) // min: x[0]
-            output = y[0] + (y[1] - y[0]) * (input_x - x[0]) / (x[1] - x[0]); //method 2
-        else {
-            for (i = 0; i < len-1; i++) {
-                if (x[i + 1] >= input_x && x[i] <= input_x) {
-                    output = y[i] + (y[i + 1] - y[i]) * (input_x - x[i]) / (x[i + 1] - x[i]);
-                    break;
-                }
-            }
-        }        
-    }
-
-    return output;
-}
-
-#if 0
-float DDM::linear_n_int_f(int32_t *x, float *y, int32_t input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
-    if(len > max_len) return -1;
-    float output;
-    int i;
-    if(direction == 1) /*dicrease*/{
-        if (input_x < x[len-1]) //min: x[len-1]
-            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
-        else if (input_x > x[0]) // max: x[0]
-            output = y[0] + (y[0] - y[1]) * (input_x - x[0]) / (x[0] - x[1]); //method 2
-        else {
-            for (i = 0; i < len-1; i++) {
-                if (x[i] >= input_x && x[i + 1] <= input_x) {
-                    output = y[i + 1] + (y[i] - y[i + 1]) * (input_x - x[i + 1]) / (x[i] - x[i + 1]);
-                    break;
-                }
-            }
-        }
-    } else /*increase*/{
-        if (input_x > x[len-1]) //max:x[len-1]
-            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
-        else if (input_x < x[0]) // min: x[0]
-            output = y[0] + (y[1] - y[0]) * (input_x - x[0]) / (x[1] - x[0]); //method 2
-        else {
-            for (i = 0; i < len-1; i++) {
-                if (x[i + 1] >= input_x && x[i] <= input_x) {
-                    output = y[i] + (y[i + 1] - y[i]) * (input_x - x[i]) / (x[i + 1] - x[i]);
-                    break;
-                }
-            }
-        }        
-    }
-
-    return output;
-}
-
-float DDM::linear_n_f_f(float *x, float *y, float input_x, uint16_t len, uint16_t max_len, uint8_t direction) {  
-    if(len > max_len) return -1;
-    float output;
-    int i;
-    if(direction == 1) /*dicrease*/{
-        if (input_x < x[len-1]) //min: x[len-1]
-            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
-        else if (input_x > x[0]) // max: x[0]
-            output = y[0] + (y[0] - y[1]) * (input_x - x[0]) / (x[0] - x[1]); //method 2
-        else {
-            for (i = 0; i < len-1; i++) {
-                if (x[i] >= input_x && x[i + 1] <= input_x) {
-                    output = y[i + 1] + (y[i] - y[i + 1]) * (input_x - x[i + 1]) / (x[i] - x[i + 1]);
-                    break;
-                }
-            }
-        }
-    } else /*increase*/{
-        if (input_x > x[len-1]) //max:x[len-1]
-            output = y[len-1] + (y[len-1] - y[len-2]) * (input_x - x[len-1]) / (x[len-1] - x[len-2]); //method 2
-        else if (input_x < x[0]) // min: x[0]
-            output = y[0] + (y[1] - y[0]) * (input_x - x[0]) / (x[1] - x[0]); //method 2
-        else {
-            for (i = 0; i < len-1; i++) {
-                if (x[i + 1] >= input_x && x[i] <= input_x) {
-                    output = y[i] + (y[i + 1] - y[i]) * (input_x - x[i]) / (x[i + 1] - x[i]);
-                    break;
-                }
-            }
-        }        
-    }
-
-    return output;
-}
-#endif
-
-float DDM::get_min_osnr() {
-    float min_osnr = 13.5;
-    if (ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == sys_ddm.ddm_common_inram.dsp_mode) {
-        min_osnr = 13.5;
-    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS == sys_ddm.ddm_common_inram.dsp_mode) {
-        min_osnr = 15.5;
-    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == sys_ddm.ddm_common_inram.dsp_mode) {
-        min_osnr = 21.5;
-    } else if (ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == sys_ddm.ddm_common_inram.dsp_mode) {
-        min_osnr = 19.7;
-    }
-    return min_osnr;
-}
-
-float DDM::OSNR_calc() {
-    if (0xff != app::msa::MSA::internal_read_sub(0x9007, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE)) {
-        return 0;
-    }
-    int16_t ddm_osnr_calibnum = sys_ddm.ddm_other_inram.num_calib;
-    if(ddm_osnr_calibnum > DDM_OSNR_CALIBRATE_MAX_NUM || ddm_osnr_calibnum <= 0) return -1;
-    float siopValue, mseValue =0, osnr_Value;
-    // uint8_t times = 5; //Average times for mseValue
-    canopus::IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
-    canopus::IPHI_GetLineIngressDspStatus_rsp_t *line_rsp;
-    siopValue = siopCal();
-    for(uint8_t i = 0; i < DDM_OSNR_CALIB_SAMPLE_COUNT; i++) {
-        line_rsp = dsp_canopus.GetLineIngressDspStatus((canopus::IPHI_GetLineIngressDspStatus_rsp_t*)&line_status_buf);
-        float mse_hi_dB = 10*log10(((float)(line_rsp->mse_hi))/2048);
-        float mse_hq_dB = 10*log10(((float)(line_rsp->mse_hq))/2048);
-        float mse_vi_dB = 10*log10(((float)(line_rsp->mse_vi))/2048);
-        float mse_vq_dB = 10*log10(((float)(line_rsp->mse_vq))/2048);
-        mseValue += ((mse_hi_dB + mse_hq_dB + mse_vi_dB + mse_vq_dB)/4);
-    }
-    mseValue = mseValue / DDM_OSNR_CALIB_SAMPLE_COUNT;
-    float osnr_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
-    float siop_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
-    for(uint8_t i = 0; i < ddm_osnr_calibnum; i++) {
-
-        siop_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].siop_re; 
-        osnr_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[0] * pow((double)mseValue, 4.0) +
-                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[1]* pow((double)mseValue, 3.0) +
-                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[2]* pow((double)mseValue, 2.0) +
-                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[3]* pow((double)mseValue, 1.0) +
-                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[4];
-
-    }
-
-    osnr_Value = linear_n(siop_arr, osnr_arr, siopValue, ddm_osnr_calibnum, DDM_OSNR_CALIBRATE_MAX_NUM, X_DECREASE);
-    //ADD osnr range(min and max) 
-    if (osnr_Value < get_min_osnr()) osnr_Value = get_min_osnr();
-    if (osnr_Value > 35) osnr_Value = 35;
-    return osnr_Value;
-}
-// #endif //end of #if HAS_OSNR_CALIBRATION
-
-
-//HAS_EQ_BALANCE
-void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
-    float ret_x = 0;
-    float ret_y = 0;
-    float eq_y[MAX_DDM_EQ_NUM];
-    float eq_x[MAX_DDM_EQ_NUM];
-    int32_t eq_freq[MAX_DDM_EQ_NUM];
-    for (int i =0; i < MAX_DDM_EQ_NUM; i++){
-        eq_y[i] = sys_ddm.ddm_common_inram.eq_balance[i].y;
-        eq_x[i] = sys_ddm.ddm_common_inram.eq_balance[i].x;
-        eq_freq[i] = sys_ddm.ddm_common_inram.eq_balance[i].frequency;
-    }
-    ret_x = linear_n(eq_freq, eq_x, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, X_INCREASE);    //increase
-    ret_y = linear_n(eq_freq, eq_y, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, X_INCREASE);    //increase
-
-    if (ret_x > 0 && ret_y < 0) {
-        ret_x = ret_x - ret_y;
-        ret_y = 0;
-    } else if (ret_x < 0 && ret_y > 0) {
-        ret_y = ret_y - ret_x;
-        ret_x = 0;
-    } else if (ret_x < 0 && ret_y < 0) {
-        if (ret_x > ret_y) {
-            ret_x = ret_x - ret_y;
-            ret_y = 0;
-        } else {
-            ret_y = ret_y - ret_x;
-            ret_x = 0;
-        }
-    }
-    *y = ret_y;
-    *x = ret_x;
-}
-
-
-DDM::DDM() {
-    initializeAll();
-}
-
-void DDM::init_hardware_version_id() {
-    if(0xff == mcu_flash.hardware_version_id()) { //first initialize
-        app::vio::AIN hw_version_adc(app::vio::AIN::ID::HW_VER_ADC);
-        float hw_ver_aval = hw_version_adc.aval();
-        if (hw_ver_aval <= 0.15 && hw_ver_aval >=0.05) {
-            hw_version_id = 0;
-        } else if (hw_ver_aval <= 0.353 && hw_ver_aval >=0.314) {
-            hw_version_id = 1;
-        }
-        mcu_flash.hardware_version_id(hw_version_id);
-    }
-    hw_version_id = mcu_flash.hardware_version_id();
-}
-
-void DDM::initializeAll() {
-
-    uint8_t flag;
-    s25fl064.read(  bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG, 
-                    &flag, 
-                    1);
-    sys_msa.nvrDownloaded = bd::flash::S25FL064::NVR_DLD_FLAG_VAL == flag;
-
-    s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, 
-                    &flag, 
-                    1);
-    sys_ddm.cfgTableDownloaded = bd::flash::S25FL064::CFG_DLD_FLAG_VAL == flag;
-
-    s25fl064.read(  bd::flash::S25FL064::CFG_ADDR_COMMON + bd::flash::S25FL064::cfg_version, 
-                    (uint8_t *)&sys_ddm.cfg_version, 
-                    4);
-
-    // if (is_hitless) {
-    //     load_cfg_nvr_to_mcu_rom();
-    //     return;
-    // }
-    
-    magic_version = DDM_MAGIC_VERSION;
-    load_cfg_nvr_to_mcu_rom();
-    initializeCommon();
-    initializeOther(true, true);
-
-}
-
-
-void DDM::load_cfg_nvr_to_mcu_rom() {
-    mcu_flash.page_erase(mcu::flash::FLASH::NVR_ADDR_ON_MCU);
-    uint64_t temp;
-    if (sys_msa.nvrDownloaded) {
-        for (int i = 0; i < (mcu::flash::FLASH::NVR_LEN_ON_MCU/8); i++) { // params_size= 8 bytes
-            s25fl064.read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 8, (uint8_t *)&temp, 8);
-            mcu_flash.write_64Bits_with_check(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
-            // FeeWr(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);
-            // while (FeeSta() & 0x01);
-        }
-    }
-}
-
-void DDM::initializeCommon() {
-#ifdef DEBUG
-    utils::debug::printf("DDM::initialize Common\n");
-#endif
-    load_cfg_common_to_mcu_ram();
-   
-    tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
-    rxLosEn = true;
-
-}
-
-
-void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
-#ifdef DEBUG
-    utils::debug::printf("DDM::initializeOther\n");
-#endif
-    load_cfg_other_to_mcu_ram();
-
-    //check hrx_mapping, htx_mapping            
-    if(!cfg_val_arr_is_valid((uint8_t*)ddm_other_inram.hrx_mapping, 0, 3, IS_INT16, 4)
-        || !cfg_val_arr_is_valid((uint8_t*)ddm_other_inram.htx_mapping, 0, 3, IS_INT16, 4)) {
-        ddm_other_inram.hrx_mapping[0] = 1;
-        ddm_other_inram.hrx_mapping[1] = 0;
-        ddm_other_inram.hrx_mapping[2] = 2;
-        ddm_other_inram.hrx_mapping[3] = 3;
-        ddm_other_inram.htx_mapping[0] = 1;
-        ddm_other_inram.htx_mapping[1] = 0;
-        ddm_other_inram.htx_mapping[2] = 2;
-        ddm_other_inram.htx_mapping[3] = 3;
-    }
-
-    //check host_ingress_lane_polarity 
-    if (0xffff == ddm_other_inram.host_ingress_lane_polarity){
-        ddm_other_inram.host_ingress_lane_polarity = 0x99;
-    }
-
-    //check host_modulation
-    if(is_above_200G()) {
-        ddm_other_inram.host_modulation = 0;   //only pam4
-    } 
-    //low_eye, high_eye, host_ingress_filter_coefficients
-    if(CANOPUS_IPHI_HOST_MODULATION_HM_NRZ == ddm_other_inram.host_modulation){
-        low_eye = ddm_common_inram.nrz_low_eye;
-        high_eye = ddm_common_inram.nrz_high_eye;
-        memcpy(host_ingress_filter_coefficients, ddm_common_inram.nrz_host_ingress_filter_coefficients, sizeof(host_ingress_filter_coefficients));
-    } else {
-        low_eye = ddm_common_inram.pam4_low_eye;
-        high_eye = ddm_common_inram.pam4_high_eye;
-        memcpy(host_ingress_filter_coefficients, ddm_common_inram.pam4_host_ingress_filter_coefficients, sizeof(host_ingress_filter_coefficients));
-    }
-    //tecTargetTemp
-    if (ddm_other_inram.tecTargetTemp < 0.01f || ddm_other_inram.tecTargetTemp > 60) {
-        ddm_other_inram.tecTargetTemp = (float)52.0f;
-    }
-    //  cdm Gain 
-    for (int i=0; i<4; i++){
-        if(0xffff == ddm_other_inram.Gain[i]){
-            ddm_other_inram.Gain[i] = 128;
-        }
-    }
-    //cdm default_ph_dac
-    ddm_other_inram.default_ph_xi_dac = ddm_other_inram.default_ph_xi_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xi_dac;
-    ddm_other_inram.default_ph_xq_dac = ddm_other_inram.default_ph_xq_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xq_dac;
-    ddm_other_inram.default_ph_xp_dac = ddm_other_inram.default_ph_xp_dac < 0 ? 2.0 : ddm_other_inram.default_ph_xp_dac;
-    ddm_other_inram.default_ph_yi_dac = ddm_other_inram.default_ph_yi_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yi_dac;
-    ddm_other_inram.default_ph_yq_dac = ddm_other_inram.default_ph_yq_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yq_dac;
-    ddm_other_inram.default_ph_yp_dac = ddm_other_inram.default_ph_yp_dac < 0 ? 2.0 : ddm_other_inram.default_ph_yp_dac;
-    // avs
-    if (ddm_other_inram.avs_ratio == 0 || ddm_other_inram.avs_ratio >= 250) {
-        ddm_other_inram.avs_ratio = ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ? 35 : 60;
-    }
-
-#if TRACE_TONE_EN
-    if (ddm_other_inram.mi_mode_sel == 0xffff && ddm_other_inram.mi_target == 0xffff) {
-        ddm_other_inram.trace_tone_enable = 0;
-        ddm_other_inram.mi_mode_sel = 1;
-        ddm_other_inram.trace_tone_enable = 0;
-        ddm_other_inram.mi_target = 5;
-        ddm_other_inram.mi_target_error = 5;
-    }
-    if (ddm_other_inram.mi_coeff_b_5 > 1 || ddm_other_inram.mi_coeff_b_5 < 0) {
-      
-        ddm_other_inram.mi_coeff_k_5 = 0.5471;
-        ddm_other_inram.mi_coeff_b_5 = 0.02;
-        ddm_other_inram.mi_coeff_k_10 = 0.5339;
-        ddm_other_inram.mi_coeff_b_10 = 0.04;
-    }
-#endif
-    //rx_voa
-    rx_voa_turnon_vol = ddm_other_inram.rxvoa_vol[6] ==0xffffffff? 3.3f: ddm_other_inram.rxvoa_vol[6];
-    //SetLineIngressLosConfig
-    los_thres = 5;
-    // default itla freq
-    itla_thz = 193.6f; 
-    //txPowerTarget init, re-writen by 0xb410
-    txPowerTarget = ddm_other_inram.TxPowerTargetDefault;
-    app::msa::MSA::internal_write(0xb410, (int16_t)(txPowerTarget * 100));
-    //txvoa att
-    memcpy(txVoa_vol, &ddm_common_inram.txVoa_vmin, 7*sizeof(float));
-    memcpy(txVoa_att, &ddm_common_inram.txVoa_amin, 7*sizeof(float));
-
-    // init config-regs
-    loadRegisterFromConfig(overwrite_all, overwrite_900b); // place at the end
-    // API available flag
-    set_host_lane_use_flag();
-    get_PM_Framer_flag();
-}
-
-
-void DDM::load_cfg_common_to_mcu_ram() {
-    uint64_t temp_8bytes;
-    uint16_t temp_2bytes;
-    uint8_t temp_1bytes;
-    uint16_t struct_len = sizeof(DDM_COMMON_V1);
-#ifdef DEBUG
-    utils::debug::printf("common params size = %d\n", struct_len);
-#endif
-    // initialize default value
-    memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
-    memcpy((void*)&ddm_common_inram, &ddm_common_v1_default, struct_len);
-    // update value if downloaded
-    if(sys_ddm.cfgTableDownloaded) {
-        memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
-        s25fl064.read(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, sizeof(DDM_COMMON_V1));
-      
-    }
-#ifdef DEBUG
-    utils::debug::printf("common params load completed\n");
-#endif
-}
-
-void DDM::store_cfg_common_to_exflash() {
-    uint16_t struct_len = sizeof(DDM_COMMON_V1);
-#ifdef DEBUG
-    utils::debug::printf("common params size = %d\n", struct_len);
-#endif
-    s25fl064.erase_sector(bd::flash::S25FL064::CFG_ADDR_COMMON / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, sizeof(DDM_COMMON_V1));
-#ifdef DEBUG
-    utils::debug::printf("common params store completed\n");
-#endif
-}
-
-void DDM::load_cfg_other_to_mcu_ram() {
-    uint64_t temp_8bytes;
-    uint16_t temp_2bytes;
-    uint8_t temp_1bytes;
-    uint16_t struct_len = sizeof(DDM_OTHER_V1);
-#ifdef DEBUG
-    utils::debug::printf("other params size = %d\n", struct_len);
-#endif
-    // initialize default value
-    memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
-    memcpy((void*)&ddm_other_inram, &ddm_other_v1_default, struct_len);
-    // update value if downloaded
-    if(sys_ddm.cfgTableDownloaded) {
-        memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
-        uint32_t startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
-        s25fl064.read(startAddr, (uint8_t *)&ddm_other_inram, sizeof(DDM_OTHER_V1));     
-    }
-#ifdef DEBUG
-    utils::debug::printf("other params load completed\n");
-#endif
-}
-
-void DDM::store_cfg_other_to_exflash() {
-    uint16_t struct_len = sizeof(DDM_OTHER_V1);
-#ifdef DEBUG
-    utils::debug::printf("other params size = %d\n", struct_len);
-#endif
-    uint32_t startAddr = s25fl064.get_mode_cfg_address((ec::dsp::dsp_mode)ddm_common_inram.dsp_mode);
-    s25fl064.erase_sector(startAddr / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(startAddr, (uint8_t *)&ddm_other_inram, struct_len);
-#ifdef DEBUG
-    utils::debug::printf("other params store completed\n");
-#endif
-}
-
-
-bool DDM::dsp_is_S02() {
-    return sys_ddm.ddm_common_inram.dsp_version_id == 2;
-}
-
-uint32_t DDM::ddm_pow10(uint8_t n) {
-    uint32_t m = 1;
-    for (uint8_t i = 0; i < n; i++) {
-        m *= 10;
-    }
-    return m;
-}
-
-template <typename T>
-bool DDM::cfg_value_is_valid(uint8_t* val_ptr, T min, T max,  uint8_t data_type) {
-    if(IS_DOUBLE == data_type) {
-        double temp;
-        memcpy((uint8_t*)&temp, val_ptr, sizeof(double));
-        if(temp < min || temp > max) return false;
-    } else if (IS_FLOAT32 == data_type) {
-        float temp;
-        memcpy((uint8_t*)&temp, val_ptr, sizeof(float));
-        if(temp < min || temp > max) return false;
-    } else if (IS_INT16 == data_type) {
-        int16_t temp;
-        memcpy((uint8_t*)&temp, val_ptr, sizeof(int16_t));
-        if(temp < min || temp > max) return false;
-    } else if (IS_INT32 == data_type) {
-        int32_t temp;
-        memcpy((uint8_t*)&temp, val_ptr, sizeof(int32_t));
-        if(temp < min || temp > max) return false;
-    } else {
-        return false;
-    }
-    return true;
-}
-
-template <typename T>
-bool DDM::cfg_val_arr_is_valid(uint8_t* val_ptr, T min, T max,  uint8_t data_type, uint8_t arr_len) {
-    if(IS_DOUBLE == data_type) {
-        double temp;
-        for(int i=0; i < arr_len; i++){
-
-            memcpy((uint8_t*)&temp, val_ptr + i*sizeof(double), sizeof(double));
-            if(temp < min || temp > max) return false;
-        }
-    } else if (IS_FLOAT32 == data_type) {
-        float temp;
-        for(int i=0; i < arr_len; i++){
-            memcpy((uint8_t*)&temp, val_ptr + i*sizeof(float), sizeof(float));
-            if(temp < min || temp > max) return false;
-        }
-    } else if (IS_INT16 == data_type) {
-        int16_t temp;
-        for(int i=0; i < arr_len; i++){
-            memcpy((uint8_t*)&temp, val_ptr + i*sizeof(int16_t), sizeof(int16_t));
-            if(temp < min || temp > max) return false;
-        }
-    } else if (IS_INT32 == data_type) {
-        int32_t temp;
-        for(int i=0; i < arr_len; i++){
-            memcpy((uint8_t*)&temp, val_ptr + i*sizeof(int32_t), sizeof(int32_t));
-            if(temp < min || temp > max) return false;
-        }
-    } else {
-        return false;
-    }
-    return true;
-}
-void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
-    if(ddm_common_inram.cdm_type == 1) { // CDM
-        app::msa::MSA::internal_write(app::msa::MODULE_MAGIC_WORD_ADDR, app::msa::MODULE_MAGIC_WORD_wCDM);
-    } else { // 0xffff or 0, aCDM
-        app::msa::MSA::internal_write(app::msa::MODULE_MAGIC_WORD_ADDR, app::msa::MODULE_MAGIC_WORD_wACDM);
-    }
-    if (overwrite_900b) {    
-        app::msa::init_900B();
-    }
-    if (overwrite_all) {
-        // app::msa::init_9000();
-        app::msa::init_9001();
-        app::msa::init_9002();
-        app::msa::init_9003();
-        app::msa::init_9004();
-        app::msa::init_9005();
-        app::msa::init_9006();
-        app::msa::init_9012();
-        app::msa::init_9015();
-        app::msa::init_9017_901A(); //init 0x9017-0x901A, CD_RANGE
-        sys_msa.internal_write(0x9012, (sys_ddm.ddm_other_inram.host_ingress_lane_polarity <<8) |sys_ddm.ddm_other_inram.host_engress_lane_polarity);
-        app::msa::init_960B_960F();
-        app::msa::init_9024();
-    }
-}
-
-bool DDM::set_host_lane_use_flag() {
-    for (int i = 0; i < 4; i++) {
-        if(0 != sys_ddm.ddm_other_inram.signal_type[i]){
-            dsp_used_framer[i] = 1;
-
-            host_ingress_dual_use_flag[ddm_other_inram.htx_mapping[i]] = 1;
-            host_ingress_lane_use_flag[ddm_other_inram.htx_mapping[i]*2] = 1;
-            host_ingress_lane_use_flag[ddm_other_inram.htx_mapping[i]*2 +1] = 1;
-
-            host_egress_dual_use_flag[ddm_other_inram.hrx_mapping[i]] = 1;
-            host_egress_lane_use_flag[ddm_other_inram.hrx_mapping[i]*2] = 1;
-            host_egress_lane_use_flag[ddm_other_inram.hrx_mapping[i]*2 +1] = 1;
-
-            // continue;
-        } else {
-            dsp_used_framer[i] = 0;
-
-            host_ingress_dual_use_flag[ddm_other_inram.htx_mapping[i]] = 0; 
-            host_ingress_lane_use_flag[ddm_other_inram.htx_mapping[i]*2] = 0;
-            host_ingress_lane_use_flag[ddm_other_inram.htx_mapping[i]*2 +1] = 0;
-
-            host_egress_dual_use_flag[ddm_other_inram.hrx_mapping[i]] = 0;
-            host_egress_lane_use_flag[ddm_other_inram.hrx_mapping[i]*2] = 0;
-            host_egress_lane_use_flag[ddm_other_inram.hrx_mapping[i]*2 +1] = 0;
-
-        }        
-    }
-#ifdef DEBUG
-    for (int i = 0; i < 8; i++) {
-        utils::debug::printf("%d", host_ingress_lane_use_flag[i]);
-    }
-#endif
-    return true;
-}
-
-float DDM::dbm2mw(float dbm) {
-    return (float)pow(10.0f, (float)dbm / 10.0f);
-}
-
-float DDM::mw2dbm(float mw) {
-    return (float)(10 * log10(mw));
-}
-
-void DDM::changeDoubleWordOrder(uint8_t *src, uint16_t len) {
-    uint8_t tempBuf[4] = {0};
-    uint16_t i, size;
-    size = len / 4;
-    for (i = 0; i < size; i++) {
-        tempBuf[0] = src[i * 4 + 3];
-        tempBuf[1] = src[i * 4 + 2];
-        tempBuf[2] = src[i * 4 + 1];
-        tempBuf[3] = src[i * 4 + 0];
-
-        src[i * 4 + 0] = tempBuf[0];
-        src[i * 4 + 1] = tempBuf[1];
-        src[i * 4 + 2] = tempBuf[2];
-        src[i * 4 + 3] = tempBuf[3];
-    }
-}
-
-bool DDM::is_above_200G() {
-    if(ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_ZR == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::DENEB_MODE_300G_8QAM_OpenZR_Plus == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenZR_Plus == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::DENEB_MODE_300G_8QAM_OpenRoadm == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenRoadm == ddm_common_inram.dsp_mode
-        ) {
-        return true;
-    }
-    return false;
-}
-
-bool DDM::is_Canopus_200G_Mode() { //ONLY CANOPUS
-    if(     ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == ddm_common_inram.dsp_mode
-        ||  ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS == ddm_common_inram.dsp_mode
-    ) {
-        return true;
-    }
-    return false;
-}
-bool DDM::is_Canopus_400G_Mode() { //ONLY CANOPUS
-    if(     ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == ddm_common_inram.dsp_mode
-        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == ddm_common_inram.dsp_mode
-        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd == ddm_common_inram.dsp_mode
-        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE == ddm_common_inram.dsp_mode
-        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE == ddm_common_inram.dsp_mode
-    ) {
-        return true;
-    }
-    return false;
-}
-
-bool DDM::is_ZR_Mode() { //ONLY CANOPUS
-    if( ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE == ddm_common_inram.dsp_mode
-        ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE == ddm_common_inram.dsp_mode
-    ) {
-        return true;
-    }
-    return false;
-}
-bool DDM::is_Canopus_400G_4X100GE() {
-    if(     ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC == ddm_common_inram.dsp_mode
-        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd == ddm_common_inram.dsp_mode
-        ||  ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd == ddm_common_inram.dsp_mode
-    ) {
-        for(uint8_t i = 0; i<4; i++) {
-            if(sys_ddm.ddm_other_inram.signal_type[i] !=5) {
-                return false;
-            }
-        }
-        return true;
-    }
-    return false;    
-}
-bool DDM::is_canopus() {
-    return DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type;
-}
-uint32_t DDM::get_bcd_mode_max() {
-    uint32_t bcd_mode_max = 50000; //init default  /unit: ps/nm
-    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
-        if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
-            bcd_mode_max = 40000;
-        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
-            bcd_mode_max = 140000; //151000
-        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
-            bcd_mode_max = 40000;
-        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd
-            || sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd) {
-            bcd_mode_max = 36000;
-        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE
-            || sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE) {
-            bcd_mode_max = 50000;
-        }
-        
-    } else /*DENEB DSP*/{ 
-
-    }
-    return bcd_mode_max;
-}
-bool DDM::bcd_is_valid(uint32_t bcd_mode) {
-    if(bcd_mode > get_bcd_mode_max()) {
-        return false;
-    }
-    if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC
-        && (bcd_mode >=20020 && bcd_mode <=22660)) {
-        return false; 
-    }
-    return true;
-}
 } // namespace ddm
 } // namespace app

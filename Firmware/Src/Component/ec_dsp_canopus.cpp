@@ -240,7 +240,7 @@ uint16_t Canopus_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *s
         // if (rsize == 4) { // if response len = 4, it must be a Set Function
         //     logger.log_DSP(argHeader, rspHeader);
         // }
-
+        #if 0
         if (rspHeader->Status != 3) {
             utils::debug::write_log("dsp tx:");
             for (int i = 0; i < len; i++) {
@@ -253,9 +253,9 @@ uint16_t Canopus_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *s
             for (int i = 0; i < rx_len; i++) {
                 utils::debug::write_log("%02x ", rx[i]);
             }
-            logStop = true;
+            logStop = true; 
         }
-
+        #endif
         if (rsize > 4) {
             memset(rsp_ptr + 4, 0, rsize - 4); // clear trash data
         }
@@ -1370,6 +1370,23 @@ bool Canopus_DSP::SetFlexEHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_
     api(arg->header.Length, (uint8_t *)arg);
     res_release();
     return true;                                                                                                                      
+}
+
+bool Canopus_DSP::SetEnableConsequentActions(uint8_t channel, uint8_t direction, uint8_t ca_enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetEnableConsequentActions_arg_t *arg = (canopus::IPHI_SetEnableConsequentActions_arg_t *)&arg_;
+    arg->header.Length = 0xc;
+    arg->header.Command = 0x15B;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->ca_enable = ca_enable;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;    
 }
 
 bool Canopus_DSP::SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal) {

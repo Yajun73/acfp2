@@ -89,7 +89,7 @@ utils::abc::Timer abc_tmr;
 utils::abc::Servo abc_servo;
 utils::abc::MZ_Controller_PID abc_mzms[6]{{0}, {1}, {2}, {3}, {4}, {5}};
 utils::abc::ABC_Controller abc_control;
-utils::abc::ABC_polling abc_polling;
+utils::abc::ABC_polling abc_polling __attribute__((section(".state_hitless")));;
 
 static const osMutexAttr_t GLOBAL_I2C2_ATTR = {
    "I2C2",                                 // human readable mutex name

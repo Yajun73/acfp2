@@ -69,9 +69,9 @@ static constexpr uint8_t Bit_9008_ApcLock = 5;          //Tx Automatic Power Con
 //0xD801, old is 0x9016
 static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
 static constexpr uint8_t Bit_D801_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
-static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_COMPONENTS
+static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_SLAVE
 static constexpr uint8_t Bit_D801_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
-static constexpr uint8_t Bit_D801_DisEthPM = 4;         //DISABLE_ETHERNET_PM
+static constexpr uint8_t Bit_D801_DisSoaPWCtrl = 4;     //DISABLE_SOA_PW_CTRL
 static constexpr uint8_t Bit_D801_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
 static constexpr uint8_t Bit_D801_DisIcrLoop = 6;       //DISABLE_DDM_ICR_PI_LOOP
 static constexpr uint8_t Bit_D801_DisOtnAlrm = 7;       //DISABLE_OTN_ALARMS
@@ -83,6 +83,10 @@ static constexpr uint8_t Bit_D801_DisPoll = 12;         //DISABLE_POLLING
 static constexpr uint8_t Bit_D801_DisCdReport = 13;     //DISABLE_CD_REPORT
 static constexpr uint8_t Bit_D801_DisCrcEn = 14;        //DISABLE_CRC_EN
 static constexpr uint8_t Bit_D801_Siop_B018_Alrm = 15;  //ENABLE_SIOP_B018_ALRM
+
+//0x9302, Internal Switch status
+static constexpr uint8_t Bit_9302_EnCdmGainAdjust = 1;  //ENABLE_CDM_DRV_GAIN_ADJUST
+static constexpr uint8_t Bit_9302_EnABCPoll = 0;       //ENABLE_ABC_POLLING
 
 //0xB01E
 static constexpr uint8_t FAULT_CRC_CHECKSUM = 1;
@@ -193,6 +197,8 @@ bool cb_901A(uint16_t val, uint16_t oldVal);
 bool cb_901B(uint16_t val, uint16_t oldVal);
 bool cb_901C(uint16_t val, uint16_t oldVal);
 bool cb_9024(uint16_t val, uint16_t oldVal);
+bool cb_9025(uint16_t val, uint16_t oldVal);
+bool cb_9026(uint16_t val, uint16_t oldVal);
 bool cb_904F(uint16_t val, uint16_t oldVal);
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
@@ -223,7 +229,7 @@ bool cb_D800(uint16_t val, uint16_t oldVal);
 bool cb_D801(uint16_t val, uint16_t oldVal);
 bool cb_D802(uint16_t val, uint16_t oldVal);
 bool cb_D803(uint16_t val, uint16_t oldVal);
-
+bool cb_D813(uint16_t val, uint16_t oldVal);
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
@@ -871,11 +877,6 @@ class MSA {
     uint8_t prgAlarm2Src = MSA::PRGALRM_READY;
     uint8_t prgAlarm3Src = MSA::PRGALRM_FAULT;
 
-    //  performance monitor
-    PM_STAT pm_count[5][2];
- 
-    uint64_t accum_uncorrect_ingress_allframer_accum;
-    uint64_t accum_uncorrect_egress_allframer_accum;
 
     void clear_ErrorCorrection_regs() {
         memset((void*)(&_vendor_private[0x9050 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x9095-0x9050)));
@@ -964,8 +965,8 @@ class MSA {
         return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisIcrLoop);
     }
 
-    static inline bool DISABLE_ETHERNET_PM() {
-        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisEthPM);
+    static inline bool DISABLE_SOA_PW_CTRL() {
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisSoaPWCtrl);
     }
 
     static inline bool FORCE_UPGRADE_WITHOUT_HITLESS() {
@@ -983,7 +984,6 @@ class MSA {
     static inline bool DISABLE_ABC_DMA_MODE() { // False(0): Method_DMA  True(1): Method_GPT
         return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisDmaAbc); 
     }
-
 
     void set_multi_word_flag(uint16_t addr);
     bool check_multi_word_flag(uint16_t addr);

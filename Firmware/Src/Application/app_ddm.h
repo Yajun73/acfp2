@@ -46,9 +46,6 @@
 #pragma once
 #include "app_vio.h"
 #include "bd_s25fl064.h"
-#include "ec_dsp.h"
-#include "ec_dsp_canopus.h"
-#include "ec_dsp_deneb.h"
 #include <stdint.h>
 
 namespace app {
@@ -240,6 +237,7 @@ typedef struct __attribute__((__packed__)) {
 #define IS_FLOAT32 2
 #define IS_DOUBLE 3
 
+#define AVAL2DVAL(aval) (uint16_t)(aval*0xFFFF/2.5f)
 #define U16ToU8(val) (uint8_t)(val & 0x00ff)
 #define X_INCREASE   0 
 #define X_DECREASE   1
@@ -298,6 +296,8 @@ class DDM {
     int32_t min_cd;
     int32_t max_cd;
     
+    uint16_t icr_pi_target_dval[4] ={0};
+
     /*global params*/
     uint8_t hw_version = 0;
     uint8_t avs_step = 5; // 5mv, avs_ratio in other_params
@@ -333,28 +333,12 @@ class DDM {
     void initializeOther(bool overwrite_all, bool overwrite_900b);
     void loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b);
 
-    // uint32_t getOtherStartAddr();
+
     void load_cfg_nvr_to_mcu_rom();
     void load_cfg_common_to_mcu_ram();
     void load_cfg_other_to_mcu_ram();
     void store_cfg_common_to_exflash();
     void store_cfg_other_to_exflash();
-
-    bool set_host_lane_use_flag();
-    bool dsp_is_S02();
-    bool is_above_200G();
-    bool is_Canopus_200G_Mode();
-    bool is_Canopus_400G_Mode();
-    bool is_Canopus_400G_4X100GE();
-    bool is_Ethernet_type();
-    bool is_ZR_Mode();
-    bool is_canopus();
-    uint32_t get_bcd_mode_max();
-    bool bcd_is_valid(uint32_t bcd_mode);
-
-    float get_voa_by_target(float x_dbm);
-    float get_voa_by_att(float voa_att);
-    float get_soa_by_frequency(float freq);
 
     static float dbm2mw(float dbm);
     static float mw2dbm(float mw);
@@ -372,31 +356,46 @@ class DDM {
  
     float linear_n_int_f(int32_t *x, float *y, int32_t input_x, uint16_t len, uint16_t max_len, uint8_t direction); //direction:0 array increase, 1:decrease
     float linear_n_f_f(float *x, float *y, float input_x, uint16_t len, uint16_t max_len, uint8_t direction); //direction:0 array increase, 1:decrease
+    
+    bool set_host_lane_use_flag();
+    bool dsp_is_S02();
+    bool is_above_200G();
+    bool is_Canopus_200G_Mode();
+    bool is_Canopus_400G_Mode();
+    bool is_Canopus_400G_4X100GE();
+    bool is_Ethernet_type();
+    bool is_ZR_Mode();
+    bool is_canopus();
+    uint32_t get_bcd_mode_max();
+    bool bcd_is_valid(uint32_t bcd_mode);
 
-// #if HAS_OSNR_CALIBRATION
+    float get_voa_by_target(float x_dbm);
+    float get_voa_by_att(float voa_att);
+    float get_soa_by_frequency(float freq);
+
+    //OSNR Calibration
     static constexpr uint16_t DDM_OSNR_CALIBRATE_MAX_NUM = 4;
     static constexpr uint16_t DDM_OSNR_CALIB_SAMPLE_COUNT = 5;  //Average times for mseValue
     float get_min_osnr();
     float OSNR_calc();
-// #endif
+    //SIOP
+    float get_ga_average();
     float siopCal();
     float siopCalTotal();
-    float get_ga_average();
-
-    float getDDMTxPower();
-    float getDDMRxPower();
-    float getDDMVcc();
-    float getDDMCaseTemperature();
-    static void getDSPTemperature();
-    static void get_dsp_ism_status();
-
-    void checkCaseTemperature(float temp);
-    void checkLaserTemperature(float temp);
-
-
     //EQ Balance
     static constexpr uint16_t MAX_DDM_EQ_NUM = 12;  //array lengh of eq frequency in config-tab
     void calc_eq_xy(int32_t frequency, float *y, float *x);
+    //DDM monitor
+    float getDDMTxPower();
+    float getDDMRxPower();
+    float getDDMVcc();
+
+    #define TEMP_AVER_CNT   64
+    float getDDMCaseTemperature();
+    void checkCaseTemperature(float temp);
+    void checkLaserTemperature(float temp);
+    static void getDSPTemperature();
+    static void get_dsp_ism_status();
 
     //Framer: 0(A), 1(B), 2(C), 3(D), 4(X00GE)
     //Map_level: 0(Host), 1(Map1), 2(Map2), 3(Line)
@@ -512,8 +511,11 @@ class DDM {
     static void PerformanceMonitor();   //pm, after triggerMonitor
     static void TestPatternStat();      //pm, after triggerMonitor
 
-  private:
-    uint32_t ddm_pow10(uint8_t n);
+    void clear_ErrorCorrection_buf();
+    void clear_TestPattern_buf();  
+    void clear_all_pm_regs();
+//   private:
+//     uint32_t ddm_pow10(uint8_t n);
 };
 
 } // namespace ddm

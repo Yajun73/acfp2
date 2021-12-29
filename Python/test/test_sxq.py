@@ -96,7 +96,7 @@ class cfpTest(unittest.TestCase):
             cycle +=1
             time.sleep(1)
 
-    def test_module_operation_time(self):
+    def est_module_operation_time(self):
         while True:
             last_time = b.mdio_read_uint32(0x9300,1)
             time_start = time.time()
@@ -108,6 +108,60 @@ class cfpTest(unittest.TestCase):
             if ord(self.readInput(0.1)) == ord('q'): #'ESC'
                 print("press q to break")
                 break
+
+    def test_5v_tx(self, log_en=True):
+        test_dir = None
+        log_file = None
+        if log_en:
+            run_ver = Version(b)
+            test_dir = "./Test_Records/aCFP2/PCBA_test/record_FW({})".format(
+                hex(run_ver.val['active']))
+            print(test_dir)
+            if not (os.path.exists(test_dir)):
+                os.makedirs(test_dir)
+
+        en_ps = DPin(b,'EN_PS')
+        en_5v_tx = DPin(b,'EN_5V_TX')
+        mcu_3v3 = Ain(b, 'MCU_3V3_ADC')
+        in_3v3 = Ain(b, 'IN_3V3_ADC')
+        tx_5v_adc = Ain(b, 'TX_5V_ADC')
+        if log_en:
+            log_file = open(
+                os.path.join(test_dir, "record-{}.csv".format(time.strftime("%Y-%m-%d-%H-%M-%S"))),
+                'w')
+            log_file.write('cycle,'
+                           'MCU_3V3_ADC,'
+                           'IN_3V3_ADC,'
+                           'TX_5V_ADC,'
+                           '\n')
+        cycle = 0
+        b.MOD_LOPWR = 1
+        time.sleep(1)
+        while True:
+            b.MOD_RSTn = 0
+            time.sleep(1)
+            b.MOD_RSTn = 1
+            # b.MOD_LOPWR = 1
+            cycle += 1
+            en_5v_tx.state = 1
+            time.sleep(0.2)
+            en_ps.state = 1
+            for i in range(10):
+                print('cycle:{:d}\tmcu_3v3:{:.3f}\tin_3v3:{:.3f}\ttx_5v_adc:{:.3f}'.format(
+                            cycle,
+                            mcu_3v3.aval,
+                            in_3v3.aval,
+                            tx_5v_adc.aval,))
+                if log_en:
+                    log_file.write('{:d},{:f},{:f},{:f}\n'.format(
+                            cycle,
+                            mcu_3v3.aval,
+                            in_3v3.aval,
+                            tx_5v_adc.aval,))
+                    log_file.flush()
+                time.sleep(1)
+
+        log_file.close()
 
     def est_odcc_otn_delay_measurement(self, log_en=True):
         test_dir = None

@@ -1,5 +1,28 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2021-12-23
+    Release 01010400(v0.1.1.4.0), customer version (1.1.4)
+    1.optimized CDM PeakDetector-Gain control loop, for Alpha/Beta module
+    2.optimized 5V_TX power-on sequence to reduce inrush current, for Beta-Module
+    3.reduced ITLA power dissipation in state-LOWPWR/FAULT via ITLA_RESET, for Beta-Module
+    4.added SOA-PowerSupply voltage control loop to reduce power dissipation of SOA current intransistor, for Beta-Module
+
+
+### 2021-12-17
+    Release 01010301(v0.1.1.3.1), customer version (1.1.3)
+    1.adjusted hardware version ADC range
+    2.optimized ICR PI-OA control loop 
+    3.added CDM PeakDetector-Gain control loop
+
+
+### 2021-12-13
+    Release 01010300(v0.1.1.3.0), customer version (1.1.3)
+    1.added customer-regs 0x9025(ABC lock point ctrl)/0x9026(SetEnableConsequentActions), updated MIS
+    2.added vendor-regs 0xD811(HardWare Version id, alpha:0 beta:1)
+    3.adjusted APC/SOA PID
+    4.supported Beta Hardware Module, supported ITLA download via GUI
+
+
 ### 2021-12-8
     Release 01010201(v0.1.1.2.1), customer version (1.1.2)
     1.added latch reg in odcc

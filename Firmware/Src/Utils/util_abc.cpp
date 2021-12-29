@@ -786,7 +786,8 @@ void ABC_polling::spin(void) {
 #endif // DEBUG
     
     while (true) {
-        if(abc_polling.dis_polling) {
+        // if(abc_polling.dis_polling) {
+        if(!ENABLE_ABC_POLLING()) {
             utils::rtos::delay(5);
             continue;
         }
@@ -799,6 +800,10 @@ void ABC_polling::spin(void) {
         static uint64_t last_time_abc_ctrl_status_refresh = 0;
         utils::abc::call_every(&last_time_abc_ctrl_status_refresh, 2.0f, abc_ctrl_status_refresh);
 
+        if(ENABLE_CDM_GAIN_ADJ()) {
+            static uint64_t last_time_adjust_cdm_drv_gain = 0;
+            utils::abc::call_every(&last_time_adjust_cdm_drv_gain, 10.0f, adjust_cdm_drv_gain);
+        }
     }
 }
 
@@ -845,6 +850,68 @@ void ABC_polling::abc_collect_cdm_gain_peak() {
         abc_polling.write_msa(0x92D0 + ch, cdm_driver.peak_detector(ch)); // 0x92D0: XI, 0x92D1: XQ, 0x92D2:YI, 0x92D3:YQ
     }
 }
+ 
+float ABC_polling::get_average_peak(uint16_t ch) {
+    //get the array
+    if( ch > 3) return 0;
+    static uint8_t index = 0;
+    peak_dector[ch][index++] = cdm_driver.peak_detector(ch);
+    if(index >= PD_AVERAGE_COUNT) {
+        index = 0;
+    }
+    //sort the array
+    for(uint8_t i=0; i<PD_AVERAGE_COUNT-1; i++){
+        for(uint8_t j=0; j<PD_AVERAGE_COUNT-1-i; j++){
+            if(peak_dector[ch][j] > peak_dector[ch][j+1]){
+                uint16_t temp = peak_dector[ch][j];
+                peak_dector[ch][j] = peak_dector[ch][j+1];
+                peak_dector[ch][j+1] = temp;
+            }
+        }
+    }
+    //calc the average(except min/max)
+    float sum =0;
+    uint8_t count = 0;
+    for(uint8_t i=1; i<PD_AVERAGE_COUNT-1; i++) { //except min/max
+        if(peak_dector[ch][i] !=0){
+            sum +=peak_dector[ch][i];
+            count ++;
+        }
+    }
+    if(count !=0) {
+        peak_dector_average[ch] = sum/count;
+    }
+    return peak_dector_average[ch];
+}
+
+void ABC_polling::adjust_cdm_drv_gain() {
+
+    if (!cdm_driver.initialized_cfg) {
+        return;
+    }
+
+    app::vio::AIN drv_3v3(app::vio::AIN::ID::DRV_3V3_ADC);
+    if(drv_3v3.aval() < 3.0f) {
+        return;
+    }
+    
+    // app::vio::AIN mcu_temp(app::vio::AIN::ID::MCU2INTERNAL_TEMP_SNS);
+    // if (bd::cdm::Driver::MACOM_DRV == cdm_driver.drv_type()) {
+        // float temperature = mcu_temp.aval();
+    for (uint8_t ch = 0; ch < 4; ch++) {
+        float aver_pd = abc_polling.get_average_peak(ch);
+        if (aver_pd < 10) return;
+        float diff = (float)cdm_driver.PeakingDetector[ch] - aver_pd;
+        // delta = temperature > 30 ? diff * 10 / 60 : diff * 20 / 30;
+        if(fabs(diff) <= 0.5) {
+           continue;
+        }
+        int16_t step = diff > 0? 1: -1;
+        abc_polling.gain[ch] = cdm_driver.gain(ch);
+        cdm_driver.gain(ch, abc_polling.gain[ch] + step);
+    }
+    // }
+}
 
 app::msa::MSA::REG_TYPE ABC_polling::abc_within(uint16_t addr) {
     if ((addr >= app::msa::MSA::MODULE_VR1_BASEADDR) &&
@@ -867,6 +934,8 @@ app::msa::MSA::REG_TYPE ABC_polling::abc_within(uint16_t addr) {
         return app::msa::MSA::REG_TYPE::VENDOR_PRIVATE;
     } else if ((addr >= app::msa::MSA::EXT_VENDOR_PRIVATE_BASEADDR && addr < app::msa::MSA::EXT_VENDOR_PRIVATE_BASEADDR + app::msa::MSA::EXT_VENDOR_PRIVATE_SIZE)) {
         return app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE;
+    // } else if ((addr >= app::msa::MSA::VENDOR_0xD800_BASEADDR && addr < app::msa::MSA::VENDOR_0xD800_BASEADDR + app::msa::MSA::VENDOR_0xD800_SIZE)) {
+    //     return app::msa::MSA::REG_TYPE::VENDOR_0xD800;
     } else {
         return app::msa::MSA::REG_TYPE::INVALID_REG;
     }
@@ -900,6 +969,9 @@ uint16_t ABC_polling::read_msa(uint16_t addr) { // internal read, no cor
     case app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE:
         ret = _ext_vendor_private[addr - app::msa::MSA::EXT_VENDOR_PRIVATE_BASEADDR];
         break;
+    // case app::msa::MSA::REG_TYPE::VENDOR_0xD800 /* value */:
+    //     ret = _vendor_0xD800[addr - app::msa::MSA::VENDOR_0xD800_BASEADDR];
+    //     break;
     }
     return ret;
 }
@@ -934,6 +1006,9 @@ void ABC_polling::write_msa(uint16_t addr, uint16_t val) {
     case app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE:
         _ext_vendor_private[addr - app::msa::MSA::EXT_VENDOR_PRIVATE_BASEADDR] = val;
         break;
+    // case app::msa::MSA::REG_TYPE::VENDOR_0xD800 /* value */:
+    //     _vendor_0xD800[addr - app::msa::MSA::VENDOR_0xD800_BASEADDR] = val;
+    //     break;
     default:
         break;
     }
@@ -949,6 +1024,15 @@ void ABC_polling::write_msa_float(uint16_t start_addr, float data, uint8_t endia
         write_msa(start_addr, data_buf[0]);
         write_msa(start_addr+1, data_buf[1]);
     }
+}
+
+void ABC_polling::write_bits_msa(uint16_t addr, uint16_t bits, uint16_t val) { // bits 1 for write
+    val = (read_msa(addr) & (~bits)) | val;
+    write_msa(addr, val);
+}
+
+void ABC_polling::write_bit_msa(uint16_t addr, uint8_t idx, uint8_t val) { // idx: 0-15, val:0-1
+    write_bits_msa(addr, 1 << idx, val << idx);
 }
 
 void call_every(uint64_t *last_time, float interval_seconds, void (*func)()) {

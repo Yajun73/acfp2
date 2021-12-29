@@ -17848,7 +17848,7 @@ class CanopusApi:
         command_array[7] = header.Reserved>>0
         command_array[8] = lane>>0
         # assert: (x >= 0 && x <= 3)
-
+        print(command_array)
         #Do the call
         response = self.com.send_command( command_array )
 

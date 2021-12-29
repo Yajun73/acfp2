@@ -989,3 +989,11 @@ class Broker(serial.Serial):
         from .flash import Flash
         return Flash.availModes[self.mdio_read(0x900b) & 0xff][0]
 
+# def sort_array(arr, length):
+#     for i in range(length -1):
+#         for j in range(length -1 -i):
+#             if arr[j] > arr[j+1]:
+#                 temp = arr[j]
+#                 arr[j] = arr[j+1]
+#                 arr[j+1] = temp
+#     return arr
