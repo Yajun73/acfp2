@@ -7,14 +7,16 @@
 	<link href="./assets/toastr.min.css" rel="stylesheet">
 	<title>Webview</title>
 	<style>
-		.reg_field{
-			font-size: 42px;
-		/*	font-weight:bolder;*/
-			padding-right: 10px;
-			padding-left: 10px;
-			line-height: 48px;
-			width:180px;
-			border: 1px solid #ccc;
+
+		.reg_field {
+		    font-size: 42px;
+		    /* font-weight: bolder; */
+		    padding-right: 10px;
+		    padding-left: 10px;
+		    line-height: 64px;
+		    width: 180px;
+		    border: 1px solid #ccc;
+		    height: 54px;
 		}
 
 		.prefix{
@@ -132,7 +134,7 @@
 			<div role="tabpanel" class="tab-pane active" id="bit_rw">
 			<div style="margin:30px">
 
-				<span class="prefix">Register Addr 0x</span>
+				<span class="prefix">Register Address 0x</span>
 				<input type="text" id="reg" class='reg_field' maxlength=4 title="Register Address">
 				<hr>
 				<span class="prefix">Hex Value</span>
@@ -171,32 +173,50 @@
 
 			<div role="tabpanel" class="tab-pane" id="mdio_rw">
 			<div style="margin:30px">
-				<h3>MDIO Register Read/Write</h3>
-				<table class="table table-hover .table-responsive table-condensed">
-					<tr>
-						<td width="20%">
-							Register
+					<table>
+						<tr style="height:64px">
+						<td width="61%">
+						<span class="prefix">Register Address</span> 
 						</td>
+
 						<td>
-							<input type="text" id="mdio_reg"  style="width:100px; height:30px">
+						<span class="prefix">0x</span> 
+						<input type="text" id="mdio_reg"  class='reg_field'>
 						</td>
-					</tr>
-					<tr>
+						</tr>
+						
+						<tr style="height:64px">
 						<td>
-							Value
+						<span class="prefix">Hex Value</span>
 						</td>
+
 						<td>
-							<input type="text" id="mdio_val"  style="width:100px; height:30px">
+						<span class="prefix">0x</span> 
+						<input type="text" class='reg_field' id="hex_ret1" title="HEX Format" onkeyup="verify_and_convert1()">
 						</td>
-					</tr>
-					<tr>
-						<td colspan=3>
-							<button id="btn_get_mdio_val" class="btn btn-success">Read</button>
-							&nbsp;&nbsp;
-							<button id="btn_set_mdio_val" class="btn btn-primary">Write</button>
+						</tr>
+
+						<tr style="height:64px">
+						<td>
+						<span class="prefix">Dec Value</span>
 						</td>
-					</tr>
-				</table>
+
+						<td>
+						&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+						<input type="text" class='reg_field' id="dec_ret1" title="DEC Format" onkeyup="verify_and_convert2()">
+						</td>
+						</tr>
+
+						<tr style="height:64px">
+						<td colspan="3">
+						<button id="btn_get_mdio_val" class="btn btn-success btn-lg">Read</button>
+						&nbsp;&nbsp;
+						<button id="btn_set_mdio_val" class="btn btn-primary btn-lg">Write</button>
+						</td>
+						</tr>
+
+
+					</table>
 			</div>
 			</div>
 		</div>
@@ -239,6 +259,40 @@
 				}
 
 			});
+		}
+
+		function hex_verify(my_str)
+		{
+			var my_pattern = /^([a-fA-F0-9]+)$/;
+			return my_pattern.test(my_str);
+		}
+
+		function dec_verify(my_str)
+		{
+			var my_pattern = /^\d+$/;
+			return my_pattern.test(my_str);
+		}
+
+
+		function convert_hex2dec(my_str)
+		{
+			$("#dec_ret1").val( parseInt('0x' + my_str) );
+		}
+
+		function convert_dec2hex(my_str)
+		{
+			$("#hex_ret1").val(parseInt(my_str).toString(16).toUpperCase());
+		}
+
+		function verify_and_convert1()
+		{
+			convert_hex2dec($("#hex_ret1").val());
+			$("#hex_ret1").val( $("#hex_ret1").val().toUpperCase() );
+		}
+
+		function verify_and_convert2()
+		{
+			convert_dec2hex($("#dec_ret1").val());
 		}
 
 		$(document).ready(function(){
@@ -325,22 +379,59 @@
 					$("#hex_ret").text('0x' + dec_ret.toString(16).toUpperCase());
 				});
 			});
+
 			$("#btn_set_mdio_val").click(function(){
+
 					mdio_reg 	= $("#mdio_reg").val();
-					mdio_val 	= $("#mdio_val").val();
-					url = "cgi/cgi_ddm.php?opt=btn_set_mdio_val" + "&mdio_reg=" + mdio_reg + "&mdio_val=" + mdio_val;
+					hex_ret1 	= $("#hex_ret1").val();
+					dec_ret1 	= $("#dec_ret1").val();
+
+					if (!hex_verify(mdio_reg))
+					{
+						alert('mdio_reg invalid.');
+						$("#mdio_reg").focus();
+						return false;
+					}
+
+					if (!hex_verify(hex_ret1))
+					{
+						alert('value invalid.');
+						$("#hex_ret1").focus();
+						return false;
+					}
+
+					if (!dec_verify(dec_ret1))
+					{
+						alert('value invalid.');
+						$("#dec_ret1").focus();
+						return false;
+					}
+
+					url = "cgi/cgi_ddm.php?opt=btn_set_mdio_val" + "&mdio_reg=" + mdio_reg + "&mdio_val=" + hex_ret1;
 					
 					$.get(url, function(data, status){
 						console.log(data);
+						toastr["success"]("Register write ok.");
 					});
 				});
 
 			$("#btn_get_mdio_val").click(function(){
 					mdio_reg 	= $("#mdio_reg").val();
+
+
+					if (!hex_verify(mdio_reg)) 
+					{
+						alert('mdio_reg invalid.');
+						$("#mdio_reg").focus();
+						return false;
+					}
+
 					url = "cgi/cgi_ddm.php?opt=btn_get_mdio_val" + "&mdio_reg=" + mdio_reg;
 					$.get(url, function(data, status){
 						console.log(data);
-						$("#mdio_val").val(data);
+						$("#hex_ret1").val( parseInt(data).toString(16).toUpperCase() );
+
+						$("#dec_ret1").val( data );
 					});
 			});	
 
