@@ -43,7 +43,7 @@
 #include "stdlib.h"
 #include <cstdarg>
 #include <cstring>
-
+#include "prj_common.h"
 
 namespace mcu {
 namespace uart {
@@ -92,7 +92,12 @@ UART::UART(ADI_UART_TypeDef *uart) : _uart{uart} {
         DioPulPin(pADI_GPIO1, PIN1, 1);     //enable pull-up
         DioPulPin(pADI_GPIO1, PIN0, 1);
     }
-    // _baud_rate = 9600;
+
+#if HAS_MODULE_HITLESS
+    if (!a_cfp2::hitless_flag) {
+        _baud_rate = 9600;
+    }
+#endif
     gUrtSetup.baudrate = _baud_rate;
     UrtSetup(_uart, &gUrtSetup);
 

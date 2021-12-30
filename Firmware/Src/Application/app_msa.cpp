@@ -3070,7 +3070,48 @@ MSA::MSA() {
     _module_vr1[0xb04c - MODULE_VR1_BASEADDR] =
         0x80; // maximum upgrade block size 128*2 = 256 bytes
     _module_vr1[0xb04d - MODULE_VR1_BASEADDR] =
-        0x100; // MDIO upgrade ready time 1*5s
+        0x100; // MDIO upgrade ready time 1*5s 
+
+#if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) {
+        return;
+    }
+#endif
+    msa_init_variable(); 
+}
+
+void MSA::msa_init_variable() {
+    itlaStatusF = 0; //0x20 reg, init: 0
+    itlaStatusW = 0; //0x21 reg, init: 0
+    msm_cur_state = utils::cfpmsa::fsm::ms_Reset;  //fsm_state
+    // uint8_t networkCheckerEn = 0; // network checker 
+    // uint8_t hostUnframeCheckerEn = 0; // host unframe checker
+    // uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
+    pmInterval= 0;          // init: 0, 0:1s, 1:2s, 7:8s, ..., 63:64s
+    HW_interlock = false;           // init: false
+    INIT_DONE = false;      // init: false
+    rxSquelchOnLOL = false;        // init: false
+    rxSquelchOnLOLStatus = false;  // init: false
+    rxLosStaus = false;            // init: false
+    nvrDownloaded = false; // = false;
+    userNvrPasswordVerified = false;   // init: false
+    vendorNvrPasswordVerified = false; // init: false
+
+    prgAlarm1Src = MSA::PRGALRM_HIPWRON;        // init: MSA::PRGALRM_HIPWRON
+    prgAlarm2Src = MSA::PRGALRM_READY;      // init: MSA::PRGALRM_READY
+    prgAlarm3Src = MSA::PRGALRM_FAULT;      // init: MSA::PRGALRM_FAULT
+
+    theB011ValOld = 0;
+    theB012ValOld = 0;
+    theB014ValOld = 0;
+    defaultVal_9015 = 0; // pcs_mode
+    the9013ValOld = 0;
+    the9014ValOld = 0;
+    the9015ValOld = 0;
+    the9016ValOld = 0;
+
+    dis_abc_polling = true;
+    dis_vcc_detect = false;
 }
 
 void MSA::regs_init() {

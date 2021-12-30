@@ -978,6 +978,7 @@ class MSA {
         _multi_word_flags = old_flags;
     }
 
+    static void msa_init_variable();
     static uint32_t itlaStatusF; //0x20 reg, init: 0
     static uint32_t itlaStatusW; //0x21 reg, init: 0
     static uint8_t msm_cur_state;  //fsm_state
