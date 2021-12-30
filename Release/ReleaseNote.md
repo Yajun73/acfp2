@@ -1,5 +1,15 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2021-12-29
+    Release 01010403(v0.1.1.4.3), customer version (1.1.4)
+    1.added mean-filter in ddm-temperatue sampling
+    2.clear performance-monitor data buffer in lowpower-state
+    3.corrected BCD range in 400G-16QAMps(refer to MIS)
+    4.RXVOA control loop period can be configured by 0xd813(refer to MIS)
+    5.removed ITLA RESET-pin operation(deassert) in Lowpower-state/Fault-state
+    6.added TxPower Target limit(>= -20dBm)      
+
+
 ### 2021-12-23
     Release 01010400(v0.1.1.4.0), customer version (1.1.4)
     1.optimized CDM PeakDetector-Gain control loop, for Alpha/Beta module

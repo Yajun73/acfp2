@@ -326,12 +326,22 @@ void State_HighPowerUp::enter(void) {
     task_polling.dis_vcc_detect = true;
     utils::rtos::delay(100);
     if(1 == mcu_flash.hardware_version_id()) {
-        en_5v_tx.state(app::vio::DIO::State::HIGH);
-        utils::rtos::delay(100);
-        en_soa_pw.state(app::vio::DIO::State::HIGH);
-        utils::rtos::delay(100);
-        en_ps.state(app::vio::DIO::State::HIGH);
-        utils::rtos::delay(100);
+        if(sys_msa.internal_read(0xd803)&1) { //0xd803.bit0 for test
+            en_ps.state(app::vio::DIO::State::HIGH);
+            utils::rtos::delay(100); 
+            en_soa_pw.state(app::vio::DIO::State::HIGH);
+            utils::rtos::delay(100);  
+            en_5v_tx.state(app::vio::DIO::State::HIGH);
+            utils::rtos::delay(100);         
+        } else {
+            en_5v_tx.state(app::vio::DIO::State::HIGH);
+            utils::rtos::delay(100);
+            en_soa_pw.state(app::vio::DIO::State::HIGH);
+            utils::rtos::delay(100);
+            en_ps.state(app::vio::DIO::State::HIGH);
+            utils::rtos::delay(100);
+        }
+
     } else {
         en_ps.state(app::vio::DIO::State::HIGH);
         utils::rtos::delay(100);        

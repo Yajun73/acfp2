@@ -2264,7 +2264,8 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
         sys_ddm.store_cfg_other_to_exflash();
     }
 #endif
-    MSA::internal_write(0xD803, 0);
+    // MSA::internal_write(0xD803, 0);
+    MSA::internal_write(0xD803, val&1);
     return true;
 }
 
@@ -2940,7 +2941,7 @@ bool cb_B400_sub(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channe
 bool cb_B410(uint16_t regval, uint16_t oldVal) { // Tx desired ouput power, use voa after cal
     int16_t val;
     val = (int16_t)regval;
-    if (val < -7000 || val > 1000) {
+    if (val < -2000 || val > 1000) {
         app::msa::MSA::write_command_error(0xB410, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true); // DR#623
         sys_msa.internal_write(0xB410, (int16_t)oldVal);
         return false;
