@@ -15,7 +15,7 @@ $adc_items = [
 	['DRV_4V_ADC', 'V'],
 	['ICR_3V3_ADC', 'V'],
 	['SOA_CURR_ADC', 'V'],
-
+	['SOA_VOL_ADC', 'V'],
 	['HW_VER_ADC', 'V'],
 	['RX_MPD_ADC', 'V'],
 	['PI_XI', 'V'],
@@ -49,6 +49,7 @@ $adc_items = [
 	['DSP_VDDA12_ADC', 'V'],
 	['DRV_3V3_ADC', 'V'],
 	['N2V5_ADC', 'V'],
+	['SOA_PW_ADC', 'V'],
 	['DSP_VDDA_ADC', 'V'],
 	['RX_5V_ADC', 'V'],
 	['TX_5V_ADC', 'V'],
@@ -57,7 +58,6 @@ $adc_items = [
 	['MCU2INTERNAL_AVDD', 'V'],
 	['MCU2INTERNAL_IOVDD0', 'V'],
 	['MCU2INTERNAL_IOVDD1', 'V']
-
 ];
 ?>
 

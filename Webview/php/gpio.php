@@ -11,43 +11,6 @@
 <?php
 $main_items = 
 [
-	// 'RX_SFF_0'		=> 0, //readonly
-	// 'PRG_CNTL1'		=> 0,
-	// 'PRG_CNTL3'		=> 0,
-	// 'RX_LOS'		=> 1,
-	// 'CT_LAS_OFF_0'	=> 0,
-	// 'PRG_CNTL2'		=> 0,
-	// 'LOW_PWR'		=> 0,
-	// 'TX_DIS'		=> 0,
-	// 'GLB_ALRM_N'	=> 1,
-	// 'DSP_RST_N'		=> 1,
-	// 'PS_EN'			=> 1,
-	// 'IO_EXP_RST'	=> 1,
-	// 'MCU1_OUT_RST_N'=> 1,
-	// 'MCU1_SPI0_CS2'	=> 1,
-	// 'MCU1_SPI1_CS'	=> 1,
-	// 'MCU1_SPI0_CS1'	=> 1
-    
-        // 'RX_SFF_0' => 0,
-        // 'RX_SFF_1' => 0,
-        // 'RX_SFF_2' => 0,
-        // 'CLK_SEC' => 1,
-        // 'PRG_CNTL2' => 0,
-        // 'LINE_LOS' => 0,
-        // 'LOW_PWR' => 0,
-        // 'TX_DIS' => 0,
-        // 'RX_SFF_3' => 0,
-        // 'RX_LOS' => 1,
-        // 'MCU1_SPI1_CS' => 1,
-        // 'PRG_CNTL1' => 0,
-        // 'PS_EN' => 1,
-        // 'IO_EXP_RST' => 1,
-        // 'MCU1_OUT_RST_N' => 1,
-        // 'PRG_CNTL3' => 0,
-        // 'GLB_ALRM_N' => 1,
-        // 'MCU1_SPI_CS_EN0' => 1,
-        // 'MCU1_SPI_CS_EN1' => 1
-    
 		'DSP_CS' => 1,
 		'RX_SSF_0_1' => 1,
 		'RX_SSF_2_3' => 1,
@@ -67,118 +30,53 @@ $main_items =
 		'INNER_RST1' => 1,
 		'MCU1_SPI2_CS3' => 1,
 		'EN_PS' => 1,
-		'TX_DIS' => 1,
-		'EN_3V3_TEC' => 1,
-		'EN_3V3_DRV' => 1,
-		'EN_3V3_ICR' => 1,
-		'ITLA_OIF_RST_N' => 1
+		'TX_DIS' => 1
 ];
 
 $abc_items = [
-	// 'EN_4V_DRV'		=> 1,
-	// 'POT_RST_N'		=> 1,
-	// 'EN_12V_Y'		=> 1,
-	// 'EN_3V3_ICR'	=> 1,
-	// 'ICR_SD_N'		=> 1,
-	// 'EN_5V_TX'		=> 1,
-	// 'EN_12V_X'		=> 1,
-	// 'EN_3V3_DRV'	=> 1,
-	// 'PWR_GOOD'		=> 0,
-	// 'MGC_AGC_SEL'	=> 1,
-	// 'EN_5V_RX'		=> 1,
-	// 'UMOD_SPI_RST'	=> 1,
-	// 'N5V2_EN'		=> 1,
-	// 'MCU_INT'		=> 0
-    
-    // 'MCU2_SPI0_CS' => 1,
-    // 'EN_DSP_VDD18' => 1,
-    // 'EN_DSP_VDD' => 1,
-    // 'EN_4V_DRV' => 1,
-    // 'POT1_RST_N' => 1,
-    // 'EN_DSP_VDDA' => 1,
-    // 'MCU2_SPI1_CS' => 1,
-    // 'EN_3V3_ICR' => 1,
-    // 'UMOD_SPI_RST' => 1,
-    // 'EN_5V_TX' => 1,
-    // 'EN_15V' => 1,
-    // 'EN_3V3_DRV' => 1,
-    // 'EN_DSP_VDDA12' => 1,
-    // 'LOW_PWR_ABC' => 1,
-    // 'EN_5V_RX' => 1,
-    // 'EN_DSP_VDDM' => 1,
-    // 'EN_N4V' => 1,
-    // 'ICR_SD_N' => 1,
-    // 'MGC_AGC_SEL' => 1,
-    // 'MCU_INT' => 1
 
-	'PRG_CNTL1' => 1,
-	'PRG_CNTL3' => 1,
-	'INNER_RST2' => 1,
-	'PRG_ALRM1' => 1,
-	'PRG_ALRM2' => 1,
-	'PRG_ALRM3' => 1,
-	'MCU2_SPI0_CS' => 1,
-	'DSP_RST_N' => 1,
-	'ITLA_DIS' => 1,
-	'ITLA_OIF_MODSEL' => 1,
-	'AD5272_RST_N' => 1,
-	'ITLA_OIF_SRQ_N' => 1,
-	'EN_TEC' => 1
+		'EN_3V3_TEC' => 1,
+		'EN_3V3_DRV' => 1,
+		'EN_3V3_ICR' => 1,
+		'ITLA_OIF_RST_N' => 1,
+		'PRG_CNTL1' => 1,
+		'PRG_CNTL3' => 1,
+		'INNER_RST2' => 1,
+
+		'PRG_ALRM1' => 1,
+		'PRG_ALRM2' => 1,
+		'PRG_ALRM3' => 1,
+	
+		'MCU2_SPI0_CS' => 1,
+		'DSP_RST_N' => 1,
+		'ITLA_DIS' => 1,
+		'ITLA_OIF_MODSEL' => 1,
+		'AD5272_RST_N' => 1,
+		'ITLA_OIF_SRQ_N' => 1
 ];
 
 $ioexpander_items = [
-	// 'PRG_ALRM1'		=> 1,
-	// 'PRG_ALRM2'		=> 1,
-	// 'PRG_ALRM3'		=> 1,
-	// 'DUMMY1'		=> 1,
-	// 'DSP_VDDA17_EN'	=> 1,
-	// 'ITLA_OIF_DIS_N'=> 1,
-	// 'ITLA_OIF_SRQ_N'=> 1,
-	// 'DUMMY2'		=> 1,
-	// 'ITLA_OIF_RST_N'=> 1,
-	// 'DSP_VDDIO18_EN'=> 1,
-	// 'DSP_VDD_EN'	=> 1,
-	// 'DUMMY3'		=> 1,
-	// 'DSP_VDDA_EN'	=> 1,
-	// 'UMODTEC_EN'	=> 1,
-	// 'DSP_VDDM_EN'	=> 1,
-	// 'DUMMY4'		=> 1
-    
-    // 'PRG_ALRM1' => 1,
-    // 'PRG_ALRM2' => 1,
-    // 'PRG_ALRM3' => 1,
-    // 'DSP_RST_N' => 1,
-    // 'DUMMY1' => 0,
-    // 'ITLA_OIF_DIS_N' => 1,
-    // 'ITLA_OIF_SRQ_N' => 1,
-    // 'ITLA_OIF_MODSEL' => 1,
-    // 'ITLA_OIF_RST_N' => 1,
-    // 'UMODTEC_EN' => 1,
-    // 'POT2_RST_N' => 1,
-    // 'DUMMY2' => 0,
-    // 'DUMMY3' => 0,
-    // 'DUMMY4' => 0,
-    // 'DUMMY5' => 0,
-    // 'DUMMY6' => 0
-
-	'LOW_PWR_SLAVE' => 1,
-	'MCU_INT2_SLAVE' => 1,
-	'AD5274_RST_N' => 1,
-	'MCU2_SPI2_CS' => 1,
-	'MCU_INT_SLAVE' => 1,
-	'EN_DSP_VDD18' => 1,
-	'EN_N4V' => 1,
-	'UMOD_SPI_RST' => 1,
-	'EN_DSP_VDDA' => 1,
-	'EN_5V_RX' => 1,
-	'EN_5V_TX' => 1,
-	'EN_15V' => 1,
-	'EN_DSP_VDDA12' => 1,
-	'ICR_SD_N' => 1,
-	'MC_AGC_SEL' => 1,
-	'EN_DSP_VDDM' => 1,
-	'EN_DSP_VDD' => 1,
-	'EN_4V_DRV' => 1
+		'EN_TEC' => 1,
+		'EN_SOA_PW' => 1,
+		'TRACE_BER_SEL' => 1,
+		'LOW_PWR_SLAVE' => 1,
+		'MCU_INT2_SLAVE' => 1,
+		'AD5274_RST_N' => 1,
+		'MCU2_SPI2_CS' => 1,
+		'MCU_INT_SLAVE' => 1,
+		'EN_DSP_VDD18' => 1,
+		'EN_N4V' => 1,
+		'UMOD_SPI_RST' => 1,
+		'EN_DSP_VDDA' => 1,
+		'EN_5V_RX' => 1,
+		'EN_5V_TX' => 1,
+		'EN_15V' => 1,
+		'EN_DSP_VDDA12' => 1,
+		'ICR_SD_N' => 1,
+		'MC_AGC_SEL' => 1,
+		'EN_DSP_VDDM' => 1,
+		'EN_DSP_VDD' => 1,
+		'EN_4V_DRV' => 1
 ]
 ?>
 
@@ -192,7 +90,7 @@ $ioexpander_items = [
 	  <span id="info_bar_text"> connect info </span>
 	</div>
 
-	
+
 	<div class="row">
 	  <h3>GPIO - module</h3>
 	  <div class="col-md-4">

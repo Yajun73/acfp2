@@ -455,6 +455,30 @@ def set_dlfiles(file_type, dlfilespath, write_mode, dwld_start_address):
         os.system("upgrade-fw-mfw.bat" + " " + dlfilespath_1 + " " + SER_PORT)
         print('batchend ...')
  
+    if file_type == 'itla_firmware':
+        print('itla_firmware.............................>>>')
+        print(dlfilespath)
+        dlfilespath_1 = dlfilespath[3:]
+        print(dlfilespath_1)
+        print("upgrade-fw-itla.bat" + " " + dlfilespath_1 + " " + SER_PORT)
+        print('call batch: download itla firmware binary ...')
+        # python upgrade-fw.py --itla ../../Release/itla_fw/ECL_nITLA_V10.03-2.ray -p COM3
+        os.system("upgrade-fw-itla.bat" + " " + dlfilespath_1 + " " + SER_PORT)
+        print('batchend ...')
+
+
+    if file_type == 'dsp_firmware':
+        print('dsp_firmware.............................>>>')
+        print(dlfilespath)
+        dlfilespath_1 = dlfilespath[3:]
+        print(dlfilespath_1)
+        print("upgrade-fw-dsp.bat" + " " + dlfilespath_1 + " " + SER_PORT)
+        print('call batch: download dsp firmware binary ...')
+        # python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin -p COM3
+        os.system("upgrade-fw-dsp.bat" + " " + dlfilespath_1 + " " + SER_PORT)
+        print('batchend ...')
+
+
     if file_type == 'dwld':
         print('dwld.............................>>>')
         print(dlfilespath)

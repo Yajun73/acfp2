@@ -18,15 +18,13 @@
 		case "btn_set_mdio_val":
 			$mdio_reg = $_GET['mdio_reg'];
 			$mdio_val = $_GET['mdio_val'];
-			// $ret = ppython("ddm::btn_set_mdio_val", $mdio_reg, $mdio_val);
-			$ret = ppython("ddm::btn_set_mdio_val1", $mdio_reg, $mdio_val);
-			
+			$ret = ppython("ddm::btn_set_mdio_val", $mdio_reg, $mdio_val);
 			echo $ret;
 			break;
 
 		case "btn_get_mdio_val":
 			$mdio_reg = $_GET['mdio_reg'];
-			$ret = ppython("ddm::btn_get_mdio_val", $mdio_reg);
+			$ret = ppython("ddm::btn_get_mdio_val1", $mdio_reg);
 			echo $ret;
 			break;
 

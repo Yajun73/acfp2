@@ -29,6 +29,9 @@
 					<option value="config_table" class="<?= $Debug?>">config table</option>
 					<option value="nvr" class="<?= $Debug?>">nvr</option>
 					<!-- <option value="dwld">download DSP image to host flash</option> -->
+
+					<option value="dsp_firmware">dsp firmware</option>
+					<option value="itla_firmware">itla firmware</option>
 					</select>
 
 					&nbsp;&nbsp;&nbsp;&nbsp;
