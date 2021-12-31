@@ -575,6 +575,7 @@ REG_CALLBACK reg_cb[] = {
     {0xD802, cb_D802}, 
     {0xD803, cb_D803}, // test
     {0xD813, cb_D813}, 
+    {0xD814, cb_D814},
 };
 
 /****** Register Initializing******/
@@ -796,6 +797,13 @@ void init_960B_960F(void) {
 // }
 
 /*0xDxxx Initialize*/
+//regs_init()
+void init_D814() {
+    sys_ddm.avs_cycle = 0.5f;    //unit:s
+    sys_ddm.avs_boost_pesis_time = ((uint16_t)(1000*sys_ddm.avs_cycle) + 1000)/1000; //unit:s
+
+    MSA::internal_write(0xD814, (uint16_t)(10*sys_ddm.avs_cycle) | sys_ddm.avs_boost_pesis_time << 8);    
+}
 
 /******* Call-Back Function *******/
 
@@ -2282,6 +2290,23 @@ bool cb_D813(uint16_t val, uint16_t oldVal) {
     return true;
 }
 
+bool cb_D814(uint16_t val, uint16_t oldVal) {
+    if (!sys_msa.vendorNvrPasswordVerified) {
+        MSA::internal_write(0xD814, oldVal);
+        return false;
+    }
+    if((val & 0xff) < 1 || (val & 0xff) > 6) {
+        MSA::internal_write(0xD814, oldVal);
+        return false;
+    }
+    sys_ddm.avs_cycle = 0.1f * (float)(val & 0xff);    //unit:s
+    sys_ddm.avs_boost_pesis_time = ((uint16_t)(1000*sys_ddm.avs_cycle) + 1000)/1000; //unit:s
+
+    MSA::internal_write(0xD814, (uint16_t)(10*sys_ddm.avs_cycle) | sys_ddm.avs_boost_pesis_time << 8);  
+
+    return true;
+}
+
 /*****            MSA regs call-back function        *****/
 /*0xB000 - 0xB100*/
 bool cb_B001(uint16_t val, uint16_t oldVal) {
@@ -3161,7 +3186,7 @@ void MSA::regs_init() {
     internal_word_write_sub(0x9608, 0x0, REG_TYPE::VENDOR_0x9600);
 
     internal_word_write_sub(0xD813, 1000, REG_TYPE::VENDOR_0xD800);
-        
+    init_D814();    
 }
 
 /*****        Firmware Upgrade   Design     *****/

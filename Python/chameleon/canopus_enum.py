@@ -518,7 +518,7 @@ class Value:
 
 class Pm_Trigger_Source:
     PM_TRIGGER_SOURCE__MANUAL_TRIGGER = 0
-    RESERVED = 1
+    RESERVED_0 = 1
 
 class Optical_Trigger_Source:
     OPTICAL_TRIGGER_SOURCE__MANUAL_TRIGGER = 0

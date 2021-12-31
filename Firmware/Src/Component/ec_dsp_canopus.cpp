@@ -668,8 +668,6 @@ bool Canopus_DSP::avs_query_finished = true;
 
 void Canopus_DSP::avs_init() {
     avs_query_finished = true;
-    avs_cycle = 1.0f;
-    // sys_msa.internal_write_bit(0x901E, 1, 0); // //TODO: NEW-REG
 }
 
 void Canopus_DSP::avs() {
@@ -698,7 +696,7 @@ void Canopus_DSP::avs() {
             utils::debug::printf("good \n");
 #endif
             // sys_msa.internal_write_bit(0x901E, 1, 1); //TODO: NEW-REG, NEW -CYCLE
-            avs_cycle = 2.0f;
+            // avs_cycle = 2.0f;
             break;
         case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
 #ifdef DEBUG

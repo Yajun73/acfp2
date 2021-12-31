@@ -27,7 +27,7 @@ class CanopusApi:
         self.com = com
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
-        self.api_hash = [0xb9,0x54,0x7b,0xd6,0xaa,0x52,0x6f,0xb1,0xc7,0xb7,0xd2,0x8c]    # b9547bd6aa526fb1c7b7d28c785f1f4b49b27fcd
+        self.api_hash = [0xfa,0xc5,0xc4,0xf0,0x0,0xc2,0xea,0x5f,0x3b,0xd1,0x6,0x8d]    # fac5c4f000c2ea5f3bd1068d20fa62a8e6ecc453
 
     def enable_fw_support(self, support):
         self.check_response = support.check_response
@@ -6857,15 +6857,15 @@ class CanopusApi:
              'Status' : (response[2] & 0xFF),
              'Info' : (response[3] & 0xFF),
              'bcd_lim' : (response[4] & 0xFF),
-             'cd1' : (response[5] & 0xFF)|((response[6]<<8) & (0xFF<<8)),
-             'cd2' : (response[7] & 0xFF)|((response[8]<<8) & (0xFF<<8)),
-             'cd3' : (response[9] & 0xFF)|((response[10]<<8) & (0xFF<<8)),
+             'cd' : (response[5] & 0xFF)|((response[6]<<8) & (0xFF<<8)),
+             'reserved_1' : (response[7] & 0xFF)|((response[8]<<8) & (0xFF<<8)),
+             'reserved_2' : (response[9] & 0xFF)|((response[10]<<8) & (0xFF<<8)),
         }
         self.check_response(apiResponse, CanopusApi.GetBcdPowerLim)
         self.add_api_exec_cb()
         return apiResponse
 
-    def SetBcdPowerLim (self, enable, cd1, cd2, cd3):
+    def SetBcdPowerLim (self, enable, cd, reserved_1, reserved_2):
         #Default header
         header=ArgHeader()
         header.Length = 16
@@ -6886,12 +6886,12 @@ class CanopusApi:
         command_array[7] = header.Reserved>>0
         command_array[8] = enable>>0
         # assert: (x == 1 || x == 0)
-        command_array[9] = cd1>>0
-        command_array[10] = cd1>>8
-        command_array[11] = cd2>>0
-        command_array[12] = cd2>>8
-        command_array[13] = cd3>>0
-        command_array[14] = cd3>>8
+        command_array[9] = cd>>0
+        command_array[10] = cd>>8
+        command_array[11] = reserved_1>>0
+        command_array[12] = reserved_1>>8
+        command_array[13] = reserved_2>>0
+        command_array[14] = reserved_2>>8
 
         #Do the call
         response = self.com.send_command( command_array )
@@ -17848,7 +17848,7 @@ class CanopusApi:
         command_array[7] = header.Reserved>>0
         command_array[8] = lane>>0
         # assert: (x >= 0 && x <= 3)
-        print(command_array)
+
         #Do the call
         response = self.com.send_command( command_array )
 

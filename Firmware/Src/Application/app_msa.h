@@ -230,6 +230,7 @@ bool cb_D801(uint16_t val, uint16_t oldVal);
 bool cb_D802(uint16_t val, uint16_t oldVal);
 bool cb_D803(uint16_t val, uint16_t oldVal);
 bool cb_D813(uint16_t val, uint16_t oldVal);
+bool cb_D814(uint16_t val, uint16_t oldVal);
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
@@ -253,6 +254,7 @@ void init_9017_901A();
 void init_9017_901A_via_dsp();
 void init_9024();
 void init_960B_960F(void);
+void init_D814();
 
 uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);
 #define BIT(val, index) (((val) >> (index)) & 1)

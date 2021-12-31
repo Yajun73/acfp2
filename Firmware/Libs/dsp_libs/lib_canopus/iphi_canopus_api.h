@@ -6,7 +6,7 @@
 #                Inphi Confidential                #
 ####################################################
 */
-/*	V1.14.2.0 */
+/*	V1.16.2.0 */
 #pragma once
 
 #include <stdint.h>
@@ -253,6 +253,7 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_GetGpioMap_rsp_t;
 
 void IPHI_GetGpioMap (IPHI_GetGpioMap_arg_t *arg);
+
 
 typedef struct __attribute__ ((__packed__))
 {
@@ -2044,9 +2045,9 @@ typedef struct __attribute__ ((__packed__))
 {
 	RspHeader	header;
 	uint8_t	bcd_lim;
-	uint16_t	cd1;
-	uint16_t	cd2;
-	uint16_t	cd3;
+	uint16_t	cd;
+	uint16_t	reserved_1;
+	uint16_t	reserved_2;
 } IPHI_GetBcdPowerLim_rsp_t;
 
 void IPHI_GetBcdPowerLim (IPHI_GetBcdPowerLim_arg_t *arg);
@@ -2056,9 +2057,9 @@ typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
 	uint8_t	enable;
-	uint16_t	cd1;
-	uint16_t	cd2;
-	uint16_t	cd3;
+	uint16_t	cd;
+	uint16_t	reserved_1;
+	uint16_t	reserved_2;
 } IPHI_SetBcdPowerLim_arg_t;
 
 typedef struct __attribute__ ((__packed__))

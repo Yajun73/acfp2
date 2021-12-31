@@ -301,6 +301,8 @@ class DDM {
     /*global params*/
     uint8_t hw_version = 0;
     uint8_t avs_step = 5; // 5mv, avs_ratio in other_params
+    float avs_cycle = 1.0f;
+    uint32_t avs_boost_pesis_time = 1;
     uint8_t has_rx_los = 0;
     uint8_t has_rx_los_last = 0;
     uint8_t has_rx_lof = 0;

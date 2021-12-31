@@ -1354,7 +1354,7 @@ void POLLING_SLOW::spin() {
 
         static uint64_t last_time_avs = 0;
         // app::msa::call_every(&last_time_avs, (sys_msa.internal_read(0x901E) >> 1 & 1) ? 2.0f : 1.0f, ec::dsp::avs); //TODO: NEW-REG
-        app::msa::call_every(&last_time_avs, ec::dsp::avs_cycle, ec::dsp::avs);
+        app::msa::call_every(&last_time_avs, sys_ddm.avs_cycle, ec::dsp::avs);
 
 #if SIOP_CTRL_LOOP_EN
         if (task_fsm.is_txOffOrAbove() && !app::msa::MSA::DISABLE_SIOP_CTRL_LOOP()) {
