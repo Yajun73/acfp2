@@ -1677,7 +1677,7 @@ bool cb_9600(uint16_t val, uint16_t oldVal) {
 }
 // PRBS Test Pattern
 bool cb_9601(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready()){
+    if(!ec::dsp::dsp_is_ready() || sys_ddm.is_ZR_Mode()){  //Not support 400ZR Mode
         sys_msa.internal_write(0x9601, oldVal);
         return false;        
     }
@@ -1750,7 +1750,7 @@ bool cb_9601(uint16_t val, uint16_t oldVal) {
 }
 //PCS Test Pattern
 bool cb_9602(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready()){
+    if(!ec::dsp::dsp_is_ready() || sys_ddm.is_ZR_Mode()){  //Not support 400ZR Mode
         sys_msa.internal_write(0x9602, oldVal);
         return false;        
     }
@@ -1929,7 +1929,7 @@ bool cb_9607(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9608(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready()){
+    if(!ec::dsp::dsp_is_ready() || sys_ddm.is_ZR_Mode()){  //Not support 400ZR Mode
         sys_msa.internal_write(0x9608, oldVal);
         return false;        
     }
@@ -2295,7 +2295,7 @@ bool cb_D814(uint16_t val, uint16_t oldVal) {
         MSA::internal_write(0xD814, oldVal);
         return false;
     }
-    if((val & 0xff) < 1 || (val & 0xff) > 6) {
+    if((val & 0xff) < 1 || (val & 0xff) > 30) { //1 ~30 (*0.1s) = 0.1s ~ 3s
         MSA::internal_write(0xD814, oldVal);
         return false;
     }

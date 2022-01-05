@@ -234,7 +234,7 @@ class Canopus_DSP : public DSP {
     bool ControlTask(uint8_t bRoutineSelect, uint8_t bAction);
     canopus::IPHI_ControlAvs_rsp_t *ControlAvs(
         uint8_t Ctrl, uint8_t Vstep, uint16_t CurrentV, uint8_t AVSAnalysisMode, uint8_t AVSRate, uint8_t Prv, canopus::IPHI_ControlAvs_rsp_t *data);
-
+    bool ArmAvsBoost(uint32_t persistence_time, uint8_t enable);
     // 7.2 Operation-Alarm
     canopus::IPHI_GetOtnOhpAlarms_rsp_t *GetOtnOhpAlarms(uint8_t channel, uint8_t map_level, canopus::IPHI_GetOtnOhpAlarms_rsp_t *data);
     canopus::IPHI_GetOtnAlarms_rsp_t *GetOtnAlarms(uint8_t channel, uint8_t direction, canopus::IPHI_GetOtnAlarms_rsp_t *data);

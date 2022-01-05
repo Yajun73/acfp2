@@ -334,15 +334,14 @@ void ITLA::Initialize() {
     write(oc::itla::ITLA::CMD_FCF1_R, minTHz);
     write(oc::itla::ITLA::CMD_FCF2_R, min100MHz);
     write(oc::itla::ITLA::CMD_FCF3_R, minMHz_67);
+    write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, sys_msa.internal_read(0xb430));
     task_fsm.point(152);
-    app::msa::cb_B400_sub(sys_msa.internal_read(0xb400), sys_msa.internal_read(0xb400));
-
+    app::msa::cb_B400_sub(sys_msa.internal_read(0xb400), sys_msa.internal_read(0xb400)); // refreshRegister()
     sys_ddm.itla_default_power =  read(oc::itla::ITLA::CMD_OPSH);
     write(oc::itla::ITLA::CMD_PWR, sys_ddm.itla_default_power);
     utils::rtos::delay(100);
     task_fsm.point(153);
-    write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, sys_msa.internal_read(0xb430));
-    task_fsm.point(154);
+
     itla_dis.state(app::vio::DIO::State::HIGH);
     task_fsm.point(155);
     sys_ddm.itla_thz = getTHz();

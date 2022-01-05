@@ -647,6 +647,7 @@ uint8_t Canopus_DSP::step_config_dsp() {
     SetLineEgressLanePolarity(0,1);
     SetLineEgressLanePolarity(2,1);
 
+    ArmAvsBoost(sys_ddm.avs_boost_pesis_time, 1);
     // API available flag
     sys_ddm.set_host_lane_use_flag();
     sys_ddm.get_PM_Framer_flag(); 
@@ -731,9 +732,12 @@ bool Canopus_DSP::SetHostEgressLanePolarity(uint8_t polarity) {
     arg->header.MaxResponse = 4;
     arg->header.Reserved = 0;
     arg->polarity = polarity;
-    api(arg->header.Length, (uint8_t *)arg);
+    // api(arg->header.Length, (uint8_t *)arg);
+    // res_release();
+    // return true;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 canopus::IPHI_GetHostEgressLaneStatus_rsp_t *Canopus_DSP::GetHostEgressLaneStatus(uint8_t lane, canopus::IPHI_GetHostEgressLaneStatus_rsp_t* data) {
@@ -798,9 +802,9 @@ bool Canopus_DSP::SetHostIngressLanePolarity(uint8_t polarity) {
     arg->header.MaxResponse = 4;
     arg->header.Reserved = 0;
     arg->polarity = polarity;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 bool Canopus_DSP::SetHostIngressLaneMute(uint8_t dual, uint8_t mute) {
@@ -814,9 +818,9 @@ bool Canopus_DSP::SetHostIngressLaneMute(uint8_t dual, uint8_t mute) {
     arg->header.Reserved = 0;
     arg->dual = dual;
     arg->mute = mute;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 bool Canopus_DSP::SetHostIngressFilterCoefficients(
@@ -835,9 +839,9 @@ bool Canopus_DSP::SetHostIngressFilterCoefficients(
     arg->coefficients[2] = coefficients[2];
     arg->low_eye = low_eye;
     arg->high_eye = high_eye;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *Canopus_DSP::GetHostIngressFilterCoefficients(uint8_t lane) {
@@ -870,9 +874,9 @@ bool Canopus_DSP::SetLineEgressLowSrLaneAttenuation(uint8_t lane, uint16_t atten
     arg->header.Reserved = 0;
     arg->lane = lane;
     arg->attenuation = attenuation;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 bool Canopus_DSP::SetLineEgressLowSrFilterCoefficients(uint8_t lane, int16_t *coefficients) {
     res_acquire(WAIT);
@@ -891,9 +895,9 @@ bool Canopus_DSP::SetLineEgressLowSrFilterCoefficients(uint8_t lane, int16_t *co
     arg->coefficients[4] = coefficients[4];
     arg->coefficients[5] = coefficients[5];
     arg->coefficients[6] = coefficients[6];
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *Canopus_DSP::GetLineEgressLowSrFilterCoefficients(uint8_t lane) {
@@ -922,9 +926,9 @@ bool Canopus_DSP::SetLineEgressLowSrLaneSkew(uint8_t lane, int16_t skew) {
     arg->header.Reserved = 0;
     arg->lane = lane;
     arg->skew = skew;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
  
 bool Canopus_DSP::SetLineEgressHighSrLaneSkew(uint8_t lane, int16_t skew) {
@@ -1049,9 +1053,9 @@ bool Canopus_DSP::SetLineEgressLaneMute(uint8_t lane, uint8_t mute) {
     arg->header.Reserved = 0;
     arg->lane = lane;
     arg->mute = mute;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 bool Canopus_DSP::SetLineEgressLanePolarity(uint8_t lane, uint8_t polarity) {
@@ -1065,9 +1069,9 @@ bool Canopus_DSP::SetLineEgressLanePolarity(uint8_t lane, uint8_t polarity) {
     arg->header.Reserved = 0;
     arg->lane = lane;
     arg->polarity = polarity;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
     // 5.0 Line Ingress Interface
@@ -1082,9 +1086,9 @@ bool Canopus_DSP::SetLineIngressSkew(uint8_t polarization, int16_t skew_phase_i)
     arg->header.Reserved = 0;
     arg->polarization = polarization;
     arg->skew_phase_i = skew_phase_i;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 bool Canopus_DSP::SetLineIngressFleCdRange(int32_t min_cd, int32_t max_cd) {
     res_acquire(WAIT);
@@ -1097,9 +1101,9 @@ bool Canopus_DSP::SetLineIngressFleCdRange(int32_t min_cd, int32_t max_cd) {
     arg->header.Reserved = 0;
     arg->min_cd = min_cd;
     arg->max_cd = max_cd;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 #if 0
 void Canopus_DSP::SetLineIngressFleCdRangeWrapper() { // on-demand
@@ -1144,9 +1148,9 @@ bool Canopus_DSP::SetLineIngressAgcConfig(uint8_t lane, uint8_t signal_ref, uint
     arg->signal_max = signal_max;
     arg->signal_min = signal_min;
     arg->enable = enable;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 bool Canopus_DSP::SetLineIngressLosConfig(uint8_t lane, uint8_t signal_dn, uint8_t signal_up, uint8_t signal_high, uint8_t mode, uint8_t enable) {
     res_acquire(WAIT);
@@ -1163,9 +1167,9 @@ bool Canopus_DSP::SetLineIngressLosConfig(uint8_t lane, uint8_t signal_dn, uint8
     arg->signal_detect_high = signal_high;
     arg->mode = mode;
     arg->enable = enable;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 void Canopus_DSP::SetLineIngressAgcConfigWrapper() {
@@ -1213,9 +1217,9 @@ bool Canopus_DSP::ReStartLineIngressDsp(uint8_t action) {
     arg->header.MaxResponse = 4;
     arg->header.Reserved = 0;
     arg->action = action;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
     // 6.1 Framer - Configuration 
@@ -1246,9 +1250,9 @@ bool Canopus_DSP::SetOtnOhpHardwareAlarmsInterfacesConfig(uint8_t channel, uint8
     arg->dmsim = dmsim;
     arg->dplm = dplm;
     arg->dcsf = dcsf;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;                                                                                                                      
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;                                                                                                                       
 }
 #if HAS_QUICK_LOF
 bool Canopus_DSP::SetOtnHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t otu_dloflane,
@@ -1268,9 +1272,9 @@ bool Canopus_DSP::SetOtnHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t 
     arg->otu_dlol = otu_dlol;
     arg->otu_dlof = otu_dlof;
     arg->otu_dlom = otu_dlom;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;                                                                                                                      
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;                                                                                                                       
 }
 #endif
 
@@ -1292,9 +1296,9 @@ bool Canopus_DSP::SetOtnGmpHardwareAlarmsInterfacesConfig(uint8_t channel, uint8
     arg->gmp_host_dloomfi = gmp_host_dloomfi;
     arg->gmp_map1_dloomfi = gmp_map1_dloomfi;
     arg->gmp_map2_dloomfi = gmp_map2_dloomfi;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;                                                                                                                      
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;                                                                                                                       
 }
 
 bool Canopus_DSP::SetEthernetHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t pcs_align_status_n, 
@@ -1319,9 +1323,9 @@ bool Canopus_DSP::SetEthernetHardwareAlarmsInterfacesConfig(uint8_t channel, uin
     arg->pcs257_am_lock_n = pcs257_am_lock_n;
     arg->pcs66_block_lock_n = pcs66_block_lock_n;
     arg->pcs66_am_lock_n = pcs66_am_lock_n;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;                                                                                                                      
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;                                                                                                                       
 }
 
 bool Canopus_DSP::SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t hardware_pin_select, 
@@ -1342,9 +1346,9 @@ bool Canopus_DSP::SetFlexOHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_
     arg->flexo_drdi = flexo_drdi;
     arg->flexo_dgidm = flexo_dgidm;
     arg->flexo_dpmm = flexo_dpmm;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;                                                                                                                      
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;                                                                                                                       
 }
 
 bool Canopus_DSP::SetFlexEHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_t direction, uint8_t hardware_pin_select, uint8_t flexe_drdi, 
@@ -1365,9 +1369,9 @@ bool Canopus_DSP::SetFlexEHardwareAlarmsInterfacesConfig(uint8_t channel, uint8_
     arg->flexe_dpmm = flexe_dpmm;
     arg->flexe_dlof = flexe_dlof;
     arg->flexe_dlom = flexe_dlom;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;                                                                                                                      
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;                                                                                                                       
 }
 
 bool Canopus_DSP::SetEnableConsequentActions(uint8_t channel, uint8_t direction, uint8_t ca_enable) {
@@ -1450,9 +1454,9 @@ bool Canopus_DSP::SetFlexoGroupConfig(uint8_t *channel_sync) {
     arg->channel_sync[1] = channel_sync[1];
     arg->channel_sync[2] = channel_sync[2];
     arg->channel_sync[3] = channel_sync[3];    
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 void Canopus_DSP::SetFlexoGroupConfigWrapper(uint16_t regv) {
@@ -1476,9 +1480,9 @@ bool Canopus_DSP::SetOtnMaintenanceSignalConfig(uint8_t channel, uint8_t mainten
     arg->header.Reserved = 0;
     arg->channel = channel;
     arg->maintenance_signal = maintenance_signal;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 bool Canopus_DSP::SetFlexOMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal) {
@@ -1492,9 +1496,9 @@ bool Canopus_DSP::SetFlexOMaintenanceSignalConfig(uint8_t channel, uint8_t maint
     arg->header.Reserved = 0;
     arg->channel = channel;
     arg->maintenance_signal = maintenance_signal;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
     // 6.2 Framer - Overhead Processor
@@ -1566,9 +1570,9 @@ bool Canopus_DSP::SetFlexOOhpSourceMode(uint8_t channel, uint32_t *phy_map, uint
     arg->gid_value = gid;
     arg->pid_value = pid;
     arg->avail_value = avail;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 canopus::IPHI_GetFlexOOhpSourceMode_rsp_t *Canopus_DSP::GetFlexOOhpSourceMode(uint8_t channel) {
     res_acquire(WAIT);
@@ -1705,9 +1709,9 @@ bool Canopus_DSP::SetFlexOOhpSinkFieldsExpected(uint8_t channel, uint32_t *phy_m
         arg->phy_map_expected[i] = phy_map[i];
     arg->gid_expected = gid;
     arg->pid_expected = pid;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *Canopus_DSP::GetFlexOOhpSinkFieldsAccepted(uint8_t channel) {
@@ -1736,9 +1740,9 @@ bool Canopus_DSP::SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker
     arg->header.Reserved = 0;
     arg->channel = channel;
     arg->lane_marker = lane_marker;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET
@@ -1781,9 +1785,9 @@ bool Canopus_DSP::SetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction
     arg->mac_destination_address_mask = mac_destination_address_mask;
     arg->mac_ethertype = mac_ethertype;
     arg->mac_ethertype_mask = mac_ethertype_mask;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *Canopus_DSP::GetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction) {
     res_acquire(WAIT);
@@ -1879,9 +1883,9 @@ bool Canopus_DSP::SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enab
     arg->channel = channel;
     arg->bypass_correction_enable = bypass_correction_enable;
     arg->bypass_indication_enable = bypass_indication_enable;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }    
 canopus::IPHI_GetEthernetFec_rsp_t *Canopus_DSP::GetEthernetFec(uint8_t channel) {
     res_acquire(WAIT);
@@ -1914,9 +1918,9 @@ bool Canopus_DSP::SetEthernetMaxFrameLength(uint8_t channel, uint8_t direction, 
     arg->max_packet_length = max_packet_length;
     arg->max_broad_multi_length = max_broad_multi_length;
     arg->max_jabber_length = max_jabber_length;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 
@@ -1948,9 +1952,9 @@ bool Canopus_DSP::SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t timer_va
     arg->header.Reserved = 0x0;
     arg->channel = channel;
     arg->timer_value = timer_value;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *Canopus_DSP::GetEthernetIdleTrafficTimer(uint8_t channel) {
     res_acquire(WAIT);
@@ -1985,9 +1989,9 @@ bool Canopus_DSP::SetPcsFramePauseConfig(uint64_t frame_pause_source_address, ui
     arg->frame_pause_time_override_value = frame_pause_time_override_value;
     arg->frame_pause_gap_override_enable = frame_pause_gap_override_enable;
     arg->frame_pause_gap_override_value = frame_pause_gap_override_value;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
  
 canopus::IPHI_GetPcsFramePauseConfig_rsp_t *Canopus_DSP::GetPcsFramePauseConfig() {
@@ -2016,9 +2020,9 @@ bool Canopus_DSP::SetEthernetBjAmConfig(uint8_t	channel, uint8_t four_lane_pmd) 
     arg->header.Reserved = 0x0;
     arg->channel = channel;
     arg->four_lane_pmd = four_lane_pmd;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 canopus::IPHI_GetEthernetBjAmConfig_rsp_t *Canopus_DSP::GetEthernetBjAmConfig(uint8_t channel) {
@@ -2058,9 +2062,9 @@ bool Canopus_DSP::SetHostBallMap(uint8_t *hrx_mapping, uint8_t *htx_mapping) {
     arg->htx_mapping[1] = htx_mapping[1];
     arg->htx_mapping[2] = htx_mapping[2];
     arg->htx_mapping[3] = htx_mapping[3];
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 canopus::IPHI_GetHostBallMap_rsp_t *Canopus_DSP::GetHostBallMap(void) {
@@ -2107,9 +2111,9 @@ bool Canopus_DSP::SetTransceiverMode(uint8_t path, uint8_t line_fec, uint8_t pil
     arg->line_mapping[3] = line_mapping[3];
     arg->host_modulation = host_modulation;
     SetTransceiverMode_flag = true;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
 
@@ -2154,6 +2158,22 @@ canopus::IPHI_ControlAvs_rsp_t *Canopus_DSP::ControlAvs(
     uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+bool Canopus_DSP::ArmAvsBoost(uint32_t persistence_time, uint8_t enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_ArmAvsBoost_arg_t *arg = (canopus::IPHI_ArmAvsBoost_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x2c4;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->persistence_time = persistence_time;
+    arg->enable = enable;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
     // 7.2 Operation-Alarm
 canopus::IPHI_GetOtnOhpAlarms_rsp_t *Canopus_DSP::GetOtnOhpAlarms(uint8_t channel, uint8_t map_level, canopus::IPHI_GetOtnOhpAlarms_rsp_t *data) {
@@ -2433,9 +2453,9 @@ bool Canopus_DSP::TriggerMonitors(void) {
     arg->header.Tag = 0;
     arg->header.MaxResponse = 4;
     arg->header.Reserved = 0;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
-    return true;
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
     // 7.6 Operation - Reset

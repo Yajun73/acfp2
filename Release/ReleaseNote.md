@@ -1,5 +1,12 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2021-12-xx
+    Release 01010404(v0.1.1.4.4), customer version (1.1.4)
+    1.fixed bug in setting finetune frequency(0xb430/b440)
+    2.updated dsp library from 1.14.2 to 1.16.2
+    3.disabled PRBS/PCS test pattern generator in ZR mode to prevent dsp from entering an abnormal state
+    4.AVS control interval is 0.5s by default, configurated via 0xd814(refer to MIS), and ArmAvsBoost was enabled.
+
 ### 2021-12-29
     Release 01010403(v0.1.1.4.3), customer version (1.1.4)
     1.added mean-filter in ddm-temperatue sampling
