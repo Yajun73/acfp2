@@ -170,7 +170,15 @@ static constexpr int BLACKOUT_TIME_IN_MS = 10;
 
 class MZ_Controller_PID : public utils::PID {
   public:
-    MZ_Controller_PID(int ph) : _ph{ph}, _polarity{1}, _out_min{0.5f}, _out_max{4.0f}, _method{0} {
+    MZ_Controller_PID(int ph) {
+        _ph = ph;
+        #if HAS_MODULE_HITLESS
+        if (a_cfp2::hitless_flag) return;
+        #endif
+        _polarity = 1;
+        _out_min = 0.5f;
+        _out_max = 4.0f;
+        _method = 0;
         _ch = PH2DCCH_5668[_ph];
         _stage = COARSE_STAGE;
         _stage_cnt = 0;

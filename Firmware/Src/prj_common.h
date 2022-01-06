@@ -90,6 +90,8 @@
 #define HAS_IMC_PIN             1
 #define HAS_IMC_CRC             1
 
+#define HAS_MODULE_HITLESS      1
+
 #if defined(MCU_MAIN)
 #define HAS_DSP_DELAY           1
 #define DSP_DELAY_MS            10
@@ -106,7 +108,6 @@
 #define HAS_ITLA_DOWNLOAD       1
 
 #define HAS_SOA_PW_CTRL_LOOP    1
-#define HAS_MODULE_HITLESS      1
 #endif
 
 #define VGA_RATIO  5

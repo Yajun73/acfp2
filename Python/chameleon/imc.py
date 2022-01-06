@@ -4,12 +4,18 @@ import struct
 import time
 import sys
 from .dpin import DPin
-
+from .crc32 import *
 
 class IMC:
+    DDB_LEN0_CRC_VAL = 0x4a4a5a5a
+    DDB_CRC_MAX_LEN = 150
+    IMC_BASEADDR = 0x9C00
+    IMC_DDB_SIZE = 0x200
+
     def __init__(self, broker):
         self._b = broker
-        self._imc_pin = DPin(self._b, 'MCU_INT_MAIN')
+        self._imc_pin = DPin(self._b, 'MCU_INT2_MAIN')
+        self._regs_shadow = [0] * self.DDB_CRC_MAX_LEN
 
     def regw(self, addr, data):
         while not self._b.ddb_idle():
@@ -19,6 +25,9 @@ class IMC:
         self._b.mdio_write(0x9c04, data)
         self._b.mdio_write(0x9c01, 3)
         self._b.mdio_write(0x9c00, 0x0e03)
+        if (self.IMC_BASEADDR + self.IMC_DDB_SIZE) > addr >= self.IMC_BASEADDR: #except msa
+            self._regs_shadow[addr - self.IMC_BASEADDR] = data
+
         while self._b.ddb_cip():
             pass
 
@@ -31,7 +40,10 @@ class IMC:
         self._b.mdio_write(0x9c00, 0x0e03)
         while self._b.ddb_cip():
             pass
-        return self._b.mdio_read(0x9c02)
+        regval = self._b.mdio_read(0x9c02)
+        if (self.IMC_BASEADDR + self.IMC_DDB_SIZE) > addr >= self.IMC_BASEADDR: #except msa
+            self._regs_shadow[addr - self.IMC_BASEADDR] = regval
+        return regval
 
     def regw_bits(self, addr, bits, val):
         oldval = self.regr(addr)
@@ -84,27 +96,46 @@ class IMC:
         return (val == 0x0001 or val & 0xff00 == 0x0200)
 
     def idle(self):
-        # if self._b.HAS_IMC_PIN():
         return not self.cip()
-        # else:
-        #     return self.idle_old()
 
     def cip(self):
         time.sleep(0.01)
-        # if self._b.HAS_IMC_PIN():
-        # imc_pin = DPin(self._b, 'MCU_INT_MAIN')
         if self._imc_pin.state == 1:
             return True
         else:
-            return (self.regr(0x9c00) >> 8 & 0xff) != Broker.DDB_STATUS_CMD_COMPLETED_SUCCEED
-        # else:
-        #     return self.cip_old()
-    # def idle(self):
-    #     return 0x0001 == self.regr(0x9c00)
+            return False
+            # return (self.regr(0x9c00) >> 8 & 0xff) != Broker.DDB_STATUS_CMD_COMPLETED_SUCCEED
 
-    # def cip(self):
-    #     val = self.regr(0x9c00)
-    #     return (val == 0x0001 or val & 0xff00 == 0x0200)
+    def crc_insert(self):
+        print("_regs_shadow: {}".format(self._regs_shadow))
+        crc_accum = DEFAULT_CRC32_INIT_VALUE
+        len = self._regs_shadow[1]
+        if len > self.DDB_CRC_MAX_LEN:
+            return
+        if(len == 0):
+            crc_accum = self.DDB_LEN0_CRC_VAL
+        else:
+            crc_accum = Crc32_16bit_Offset(crc_accum, self._regs_shadow, 2, len)  # calc origin little-endian crc
+        print("crc_accum: {:#x}".format(crc_accum))
+        self.regw(0x9c02 + len , crc_accum & 0xffff)
+        self.regw(0x9c02 + len + 1, crc_accum >> 16)
+
+    def crc_check(self):
+        crc_accum = DEFAULT_CRC32_INIT_VALUE
+        len = self.regr(0x9c01)
+        if len > self.DDB_CRC_MAX_LEN:
+            return False
+        for i in range(len+2):
+            self.regr(0x9c02 + i)
+        if len == 0:
+            crc_accum = self.DDB_LEN0_CRC_VAL
+        else:
+            crc_accum = Crc32_16bit_Offset(crc_accum, self._regs_shadow, 2, len)
+        if self._regs_shadow[2 + len] == (crc_accum & 0xffff) and self._regs_shadow[2 + len + 1] == (crc_accum >> 16):
+            return True
+        else:
+            return False
+
 
     def firmware_version(self):
 
@@ -320,14 +351,21 @@ class IMC:
         return data
       
     def mem_reset(self):
-
-        while not self._b.ddb_idle():
+        while not self.idle():
             pass
-        self._b.mdio_write(0x9c02, 0x14)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, Broker.FORWARD_DDB_FLAG | 0x0f06)
-        # while self._b.ddb_cip():
+
+        self.regw(0x9c02, 0x14)
+        self.regw(0x9c01, 1)
+        self.crc_insert()
+        self.regw(0x9c00, 0x0f06)
+
+        # while not self._b.ddb_idle():
         #     pass
+        # self._b.mdio_write(0x9c02, 0x14)
+        # self._b.mdio_write(0x9c01, 1)
+        # self._b.mdio_write(0x9c00, Broker.FORWARD_DDB_FLAG | 0x0f06)
+        # # while self._b.ddb_cip():
+        # #     pass
 
     def mem_crc32(self, addr, len):
 
