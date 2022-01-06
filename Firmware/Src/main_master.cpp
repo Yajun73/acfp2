@@ -165,7 +165,7 @@ static const osMutexAttr_t GLOBAL_ELOG_ATTR = {
 };
 utils::rtos::mutex a_cfp2::elog_mutex{&GLOBAL_ELOG_ATTR};
 #endif 
-bd::dsp::LTC3884 ltc3884{i2cm2, a_cfp2::main_i2c2_mutex, 0x60};
+bd::dsp::LTC3884 ltc3884 __attribute__((section(".state_hitless"))){i2cm2, a_cfp2::main_i2c2_mutex, 0x60};
 bd::aio::AD527X ad5272{i2cm2, a_cfp2::main_i2c2_mutex, 0x5e, false, 20000.0f};
 
 bd::flash::S25FL064 s25fl064(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS2);
