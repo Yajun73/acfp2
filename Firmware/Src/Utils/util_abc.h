@@ -226,9 +226,9 @@ class MZ_Controller_PID : public utils::PID {
     virtual bool active(void) { return utils::PID::active(); }
     int get_ph() { return _ph; }
 
-    float fFineStepThreshold = 0.0;
-    float fCoarStepThreshold = 0.0;
-    float fFineTuneStep = 0.0;
+    float fFineStepThreshold;
+    float fCoarStepThreshold;
+    float fFineTuneStep;
 
   private:
     int _ph;
@@ -256,7 +256,7 @@ class ABC_Controller : public utils::ActiveObject {
     #ifdef DEBUG
     uint64_t _start_ticks;
     #endif
-    uint16_t vga_base = 0x4;
+    uint16_t vga_base;
     
   private:
     static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;
@@ -267,7 +267,7 @@ class ABC_polling : public utils::ActiveObject {
   public:
     static const uint8_t BIG_ENDIAN = 1;
     static const uint8_t LITTLE_ENDIAN = 0;
-    bool dis_polling = true;
+    bool dis_polling;
 
     ABC_polling();
     ~ABC_polling() = default;

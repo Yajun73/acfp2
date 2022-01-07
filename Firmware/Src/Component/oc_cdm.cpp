@@ -211,7 +211,8 @@ CDM::CDM()
     #if HAS_MODULE_HITLESS
         if (a_cfp2::hitless_flag) return;
     #endif
-        pw = false;       
+        pw = false;
+        drvType = MACOM_DRV;       
 
       }
 

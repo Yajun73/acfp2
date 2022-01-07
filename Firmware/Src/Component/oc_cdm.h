@@ -108,7 +108,7 @@ class CDM {
     static constexpr uint16_t MACOM_DRV = 0x4d41;
     static constexpr uint16_t INPHI_DRV = 0x21b8;
     static constexpr uint16_t NEOSEMI_DRV = 0x1506;
-    uint16_t drvType = MACOM_DRV;
+    uint16_t drvType;
     bool pw;
 };
 } // namespace cdm

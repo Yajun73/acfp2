@@ -48,7 +48,15 @@
 namespace bd {
 namespace cdm {
 
-Driver::Driver(mcu::spi::SPI_BasicMaster &spi, mcu::gpio::ID cs_id) : _spi{spi}, _cs{cs_id} {}
+Driver::Driver(mcu::spi::SPI_BasicMaster &spi, mcu::gpio::ID cs_id) : _spi{spi}, _cs{cs_id} {
+    #if HAS_MODULE_HITLESS
+    if(a_cfp2::hitless_flag) {
+        return;
+    }
+    #endif
+    initialized_cfg = false;
+    _drv_type = 0;
+}
 
 void Driver::tx(const uint8_t *datap, size_t len) {
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |

@@ -58,7 +58,7 @@ public:
     uint16_t Gain[4];
     uint16_t PeakingDetector[4];      // PeakingDetector peak-detector
     uint16_t PeakControl;               // DriverPkctl vpeak
-    bool initialized_cfg = false;
+    bool initialized_cfg;
 
     Driver(mcu::spi::SPI_BasicMaster &, mcu::gpio::ID);
     ~Driver() = default;
@@ -92,7 +92,7 @@ private:
     void unblock_digital(void);
     void set_digital(void);
 
-    uint16_t _drv_type = 0;
+    uint16_t _drv_type;
 };
 
 } // namespace cdm

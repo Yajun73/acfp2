@@ -736,7 +736,14 @@ F32 MZ_Controller_PID::y(void) {
 
 ABC_Controller::ABC_Controller()
     : utils::ActiveObject{"ABC_CTRL", osPriorityNormal, ABC_CTRL_STACKSIZE}
-    {}
+    {
+    #if HAS_MODULE_HITLESS
+        if(a_cfp2::hitless_flag) {
+            return;
+        }
+    #endif
+        vga_base = 0x4;
+    }
 
 void ABC_Controller::spin(void) {
 #ifdef DEBUG
@@ -781,7 +788,14 @@ void ABC_Controller::spin(void) {
 
 
 ABC_polling::ABC_polling()
-    : utils::ActiveObject{"ABC_POLL", osPriorityLow, ABC_POLL_STACKSIZE} {}
+    : utils::ActiveObject{"ABC_POLL", osPriorityLow, ABC_POLL_STACKSIZE} {
+    #if HAS_MODULE_HITLESS
+        if(a_cfp2::hitless_flag) {
+            return;
+        }
+    #endif
+        dis_polling = true;
+    }
 
 void ABC_polling::spin(void) {
 #ifdef DEBUG
