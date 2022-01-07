@@ -74,7 +74,17 @@ void APC::active(bool state) {
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);    
     app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);
     _last_y = y();
-    apc_soa.active(state);
+    if(_target < -20.0f) {
+        ultra_low_output_flag = true;
+        apc_soa._dac_soa.aval(0.1); //fixed 0.1 A for ultra low TXpower
+        apc_soa.active(false);
+    } else {
+        if(ultra_low_output_flag) {
+            apc_soa._dac_soa.aval(sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz)); 
+            ultra_low_output_flag = false; 
+        }
+        apc_soa.active(state);
+    }
     utils::PID::active(state);
 
     #ifdef DEBUG
@@ -83,6 +93,7 @@ void APC::active(bool state) {
 }
 
 void APC::target(float value) {
+
     //initialize output-y()
     float delta = sys_ddm.ddm_other_inram.TxPowerTargetDefault > value ? 
                     sys_ddm.ddm_other_inram.TxPowerTargetDefault - value : 0;
@@ -188,6 +199,7 @@ APC::APC()
     // gain(0.002, 0.08, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
+    ultra_low_output_flag = false;
 }
 
 /* APC SOA CTRL LOOP*/

@@ -2966,7 +2966,9 @@ bool cb_B400_sub(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channe
 bool cb_B410(uint16_t regval, uint16_t oldVal) { // Tx desired ouput power, use voa after cal
     int16_t val;
     val = (int16_t)regval;
-    if (val < -2000 || val > 1000) {
+    int16_t limit_lowest;
+    limit_lowest = sys_msa.vendorNvrPasswordVerified? -7000: -2000;
+    if (val < limit_lowest || val > 1000) {
         app::msa::MSA::write_command_error(0xB410, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true); // DR#623
         sys_msa.internal_write(0xB410, (int16_t)oldVal);
         return false;

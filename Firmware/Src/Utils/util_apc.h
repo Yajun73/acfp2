@@ -90,7 +90,7 @@ class APC : public utils::PID, public utils::ActiveObject {
 
     int _stage;
     int _stage_cnt;    
-
+    bool ultra_low_output_flag;
     #ifdef DEBUG
     uint64_t _start_ticks;
     #endif
@@ -125,15 +125,16 @@ class APC_SOA : public utils::PID, public utils::ActiveObject {
     int stage() { return _stage; }
     void stage(int s) { _stage = s; }
     static constexpr float DEFAULT_ATT_TARGET = 0.4f;
-
+    app::vio::AOUT _dac_voa;
+    app::vio::AOUT _dac_soa;
+    
   protected:
     static const uint16_t DAC_FULL_SCALE = 0xFFF; // 4095 / 2.5V    
     static constexpr float VREF = 2.5f;
     static constexpr float VOLTAGE_NEUTRAL = VREF / 2.0f;
 
   private:
-    app::vio::AOUT _dac_voa;
-    app::vio::AOUT _dac_soa;
+
 
     float _last_y;
 
