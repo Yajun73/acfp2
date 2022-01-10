@@ -297,8 +297,8 @@ void State_HighPowerUp::enter(void) {
     // app::msa::MSA::internal_write_uint64(0x90FC, ~ver, pdBIG_ENDIAN); // slave mcu FW version 0x90FC/0x90FD(A), 0x90FE/0x90FF(B), since V020d35  
 #endif
     // imc_abc.ServoMethod(sys_msa.DISABLE_ABC_DMA_MODE()? 1: 0); // False(0): Method_DMA  True(1): Method_GPT
-    task_polling_slow.dis_abc_polling = true;
-    imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    sys_msa.dis_abc_polling = true;
+    imc_abc_mcu.dis_polling(sys_msa.dis_abc_polling);
     imc_abc_mcu.ENABLE_ABC_POLLING(false);
     imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(false);
     // task_fsm.point(101);
@@ -323,7 +323,7 @@ void State_HighPowerUp::enter(void) {
     app::vio::DIO en_ps(app::vio::DIO::ID::EN_PS);
     app::vio::DIO en_5v_tx(app::vio::DIO::ID::EN_5V_TX);
     app::vio::DIO en_soa_pw(app::vio::DIO::ID::EN_SOA_PW);
-    task_polling.dis_vcc_detect = true;
+    sys_msa.dis_vcc_detect = true;
     utils::rtos::delay(100);
     if(1 == mcu_flash.hardware_version_id()) {
         if(sys_msa.internal_read(0xd803)&1) { //0xd803.bit0 for test
@@ -351,7 +351,7 @@ void State_HighPowerUp::enter(void) {
         utils::rtos::delay(100);
     }
     task_fsm.point(110);
-    task_polling.dis_vcc_detect = false;
+    sys_msa.dis_vcc_detect = false;
 
     app::vio::DIO n5v2_en(app::vio::DIO::ID::EN_N4V);
     n5v2_en.state(app::vio::DIO::State::HIGH);
@@ -504,8 +504,8 @@ void State_HighPowerUp::exit(void) {
 #ifdef DEBUG
     utils::debug::printf("HighPowerUp timing, %10.5f s \n", (sys_hrc.current() - _enter_time) / (float)(utils::clock::hrc::TICKS_PER_S));
 #endif
-    task_polling_slow.dis_abc_polling = false;
-    imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    sys_msa.dis_abc_polling = false;
+    imc_abc_mcu.dis_polling(sys_msa.dis_abc_polling);
     imc_abc_mcu.ENABLE_ABC_POLLING(true);
     imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(true);
 }
@@ -713,8 +713,8 @@ void State_TxTurnOff::process_events(uint32_t events) {
 void State_HighPowerDown::enter(void) {
     _enter_time = sys_hrc.current();
     sys_msa.msm_cur_state = ms_HighPowerDown;
-    task_polling_slow.dis_abc_polling = true;
-    imc_abc_mcu.dis_polling(task_polling_slow.dis_abc_polling);
+    sys_msa.dis_abc_polling = true;
+    imc_abc_mcu.dis_polling(sys_msa.dis_abc_polling);
     imc_abc_mcu.ENABLE_ABC_POLLING(false);
     imc_abc_mcu.ENABLE_CDM_GAIN_ADJ(false);
     utils::rtos::delay(12); // leave some time for polling and pm task
@@ -779,15 +779,17 @@ void FSM::spin() {
 IState *FSM::current_state(void) { return state_; }
 IState *FSM::last_state(void) { return last_state_; }
 
-void FSM::to_state(IState *state, bool force) {
+void FSM::to_state(IState *state, bool force, bool skip_enter) {
     if (force)
         state_ = nullptr;
     if (nullptr != state_)
         state_->exit();
-    last_state_ = state_;    
+    last_state_ = state_;
     state_ = state;
-    state_->enter();
+    if (!skip_enter)
+        state_->enter();
 }
+
 
 void FSM::goto_fault(uint16_t err_code) {
     if (is_Fault()) {
@@ -822,7 +824,33 @@ FSM::FSM()
      : utils::ActiveObject{"FSM", osPriorityNormal, FSM_STACKSIZE},
       //_mq{1, 4, nullptr} {
       _mq{4, 4, nullptr} {
-    to_state(&utils::cfpmsa::fsm::state_Reset, false);
+
+#if HAS_MODULE_HITLESS
+
+    if (a_cfp2::hitless_flag) {
+        // if (0x20 /* Ready */ == sys_msa.internal_read(0xb016)) {
+        if(ms_Ready == sys_msa.msm_cur_state) {
+            to_state(&utils::cfpmsa::fsm::state_Ready, true, true);
+            dsp_canopus.state(9);
+            pm_timer.enable();
+        // } else if (0x2 /* Low-Power */ == sys_msa.internal_read(0xb016)) {
+        } else if (ms_LowPower == sys_msa.msm_cur_state) {
+            to_state(&utils::cfpmsa::fsm::state_LowPower, true, true);
+            dsp_canopus.state(0);
+            pm_timer.disable();
+        // } else if (0x8 /* TX-Off */ == sys_msa.internal_read(0xb016)) {
+        } else if (ms_TxOff == sys_msa.msm_cur_state) {
+            to_state(&utils::cfpmsa::fsm::state_TxOff, true, true);
+        } else {
+            to_state(&utils::cfpmsa::fsm::state_Reset, true);
+        }
+    } else {
+        to_state(&utils::cfpmsa::fsm::state_Reset, true);
+    }
+#else
+	to_state(&utils::cfpmsa::fsm::state_Reset, false);
+#endif
+
 }
 
 } // namespace fsm

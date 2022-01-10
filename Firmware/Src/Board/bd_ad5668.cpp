@@ -93,10 +93,16 @@ void AD5668::rx(uint8_t *data, size_t len) {
 
 AD5668::AD5668(mcu::spi::SPI_BasicMaster &spi, mcu::gpio::ID cs_id) 
 :   _spi{spi}, 
-    _cs{cs_id}, 
-    _avals{0.0f}, 
-    _dvals{0} 
-    { }
+    _cs{cs_id} 
+    { 
+    #if HAS_MODULE_HITLESS
+        if (a_cfp2::hitless_flag) return;
+    #endif
+        for (int i = 0; i < 8; i++) {
+            _avals[i] = 0.0f;
+            _dvals[i] = 0;
+        }
+    }
 
 } // namespace aio
 } // namespace bd

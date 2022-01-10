@@ -190,9 +190,12 @@ bool APC::isSteady() {
 APC::APC()
     : utils::ActiveObject{"APC", osPriorityHigh, APC_STACKSIZE},
       PID(),
-      _period{COARSE_TUNE_PERIOD}, // 20
       _adc{app::vio::AIN::ID::TX_MPD_DC_ADC},
       _dac{app::vio::AOUT::ID::TX_VOA_DAC} {
+#if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) return;
+#endif
+    _period = COARSE_TUNE_PERIOD;
     y(0.0f);
     gain(0.05, 0.03, 0.0);
     // gain(0.025, 0.015, 0.0);
@@ -331,9 +334,12 @@ bool APC_SOA::isSteady() {
 APC_SOA::APC_SOA()
     : utils::ActiveObject{"APC_SOA", osPriorityHigh, APC_SOA_STACKSIZE},
       PID(),
-      _period{COARSE_TUNE_PERIOD}, 
       _dac_voa{app::vio::AOUT::ID::TX_VOA_DAC},
       _dac_soa{app::vio::AOUT::ID::SOA_DAC} {
+#if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) return;
+#endif
+    _period = COARSE_TUNE_PERIOD; 
     y(0.0f);
     // gain(0.01, 0.005, 0.0);
     // gain(0.002, 0.001, 0.0);

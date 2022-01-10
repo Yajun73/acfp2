@@ -220,7 +220,7 @@ void PIN_DIP::spin() {
     while (true) {
         if (osOK == _mq.get(data, nullptr, osWaitForever)) {
             if (LPWR_INT_ACTION == data[0]) {
-                task_polling.dis_vcc_detect = false;
+                sys_msa.dis_vcc_detect = false;
 #if !DEBUG_FAULT_HOLDON_POWER
 
                 app::vio::DIO psen(app::vio::DIO::ID::EN_PS);

@@ -199,15 +199,15 @@ class ADC_Sequencer {
     // bool ADC_sequence = true;
     // bool ADC_single = false;
     #endif
-    bool ADC_sequence = true;
-    bool ADC_single = false;
+    bool ADC_sequence;
+    bool ADC_single;
     #if defined(MCU_ABC)
     void adc_mode_switch(uint8_t mode); // 0:single 1:sequence 
     #endif
     private:
     #if ADC_SAMPLE_AVERAGE
-        uint16_t _AdcBuff[(int)ID::ID_MAX][SAMPLE_COUNT] = {0};
-        uint8_t _sample_index[(int)ID::ID_MAX] = {0};
+        uint16_t _AdcBuff[(int)ID::ID_MAX][SAMPLE_COUNT];
+        uint8_t _sample_index[(int)ID::ID_MAX];
     #else
         uint16_t _AdcBuff[(int)ID::ID_MAX];
     #endif

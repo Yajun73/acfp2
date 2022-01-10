@@ -784,7 +784,7 @@ void faws_type_a_scan() {
     //   0xB025, 7, 6, 5, 4
     // );
 
-    if ((uInt16Value > highAlarmTh) && (!task_polling.dis_vcc_detect)){ /* Disable vcc high-alarm while turn on en_5v_tx*/
+    if ((uInt16Value > highAlarmTh) && (!sys_msa.dis_vcc_detect)){ /* Disable vcc high-alarm while turn on en_5v_tx*/
         MSA::set_status_latch_bit(0xB01F, 7, 0xB025, 7, 1, false);
         // if vcc > 3.6v or vcc < 3v enter fault
         // if (uInt16Value > 34000) // just for test for 3.6v will bring a reset by host
@@ -1319,7 +1319,7 @@ void POLLING_SLOW::spin() {
                 static uint64_t last_time_monitor_components_main = 0;
                 app::msa::call_every(&last_time_monitor_components_main, 1.0f, monitor_components_main);
                 
-                if(!dis_abc_polling) {
+                if(!sys_msa.dis_abc_polling) {
                     static uint64_t last_time_monitor_components_abc = 0;
                     app::msa::call_every(&last_time_monitor_components_abc, 3.0f, monitor_components_abc);
                 }

@@ -266,8 +266,8 @@ class DDM {
   public:
     DDM();
 
-    static constexpr uint32_t DDM_MAGIC_WORD = 0x20200427;
-    static constexpr uint32_t DDM_MAGIC_VERSION = 0xdd210418;
+    // static constexpr uint32_t DDM_MAGIC_WORD = 0x20200427;
+    // static constexpr uint32_t DDM_MAGIC_VERSION = 0xdd210418;
 
     bool cfgTableDownloaded;
     bool cfgNewTableDownloaded; //don't move
@@ -276,8 +276,8 @@ class DDM {
     DDM_OTHER_V1 ddm_other_inram;
 
     /*common parameters*/ 
-    uint32_t magic_word;
-    uint32_t magic_version;
+    // uint32_t magic_word;
+    // uint32_t magic_version;
     uint32_t crc32_common;
     uint32_t cfg_version;
 
@@ -296,21 +296,21 @@ class DDM {
     int32_t min_cd;
     int32_t max_cd;
     
-    uint16_t icr_pi_target_dval[4] ={0};
+    uint16_t icr_pi_target_dval[4];
 
     /*global params*/
-    uint8_t hw_version = 0;
-    uint8_t avs_step = 5; // 5mv, avs_ratio in other_params
-    float avs_cycle = 1.0f;
-    uint32_t avs_boost_pesis_time = 1;
-    uint8_t has_rx_los = 0;
-    uint8_t has_rx_los_last = 0;
-    uint8_t has_rx_lof = 0;
-    uint8_t has_rx_lof_los = 0;
-    uint8_t has_rx_lof_los_last = 0;
+    uint8_t hw_version;
+    uint8_t avs_step; // 5mv, avs_ratio in other_params
+    float avs_cycle;
+    uint32_t avs_boost_pesis_time;
+    uint8_t has_rx_los;
+    uint8_t has_rx_los_last;
+    uint8_t has_rx_lof;
+    uint8_t has_rx_lof_los;
+    uint8_t has_rx_lof_los_last;
     uint8_t los_thres;
     bool rxLosEn;
-    uint8_t hw_version_id  = 0;
+    uint8_t hw_version_id;
     float txVoa_vol[7];
     float txVoa_att[7];
 
@@ -327,10 +327,11 @@ class DDM {
     float EQx;
     float EQy;
     float txPowerTarget; 
-    float siopCal_delta = 0;
+    float siopCal_delta;
 
     void init_hardware_version_id();
     void initializeAll();
+    void initializeGlobal();
     void initializeCommon();
     void initializeOther(bool overwrite_all, bool overwrite_900b);
     void loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b);
@@ -405,18 +406,18 @@ class DDM {
 
 /*Alarms&OpticalMons*/    
     //GetOtnOhpAlarms
-    uint8_t otn_ohp_alm_frm_map[5][4] = {0};    // 5 framer ,4 map_level, 1(available)  0(inavailable)
+    uint8_t otn_ohp_alm_frm_map[5][4];    // 5 framer ,4 map_level, 1(available)  0(inavailable)
     //GetOtnAlarms
-    uint8_t otn_alm_frm_dir[4][2] = {0};        // 4 framer ,2 direction ,1(available)  0(inavailable)
+    uint8_t otn_alm_frm_dir[4][2];        // 4 framer ,2 direction ,1(available)  0(inavailable)
     //GetOtnGmpAlarms
-    uint8_t otn_gmp_alm_frm[4] = {0};           // 4 framer, 1(available)  0(inavailable)
+    uint8_t otn_gmp_alm_frm[4];           // 4 framer, 1(available)  0(inavailable)
     //GetEthernetAlarms
-    uint8_t eth_alm_frm_dir[5][2] = {0};        // 5 framer ,2 direction ,1(available)  0(inavailable)
+    uint8_t eth_alm_frm_dir[5][2];        // 5 framer ,2 direction ,1(available)  0(inavailable)
     //GetFlexOAlarms
-    uint8_t flexo_alm_frm_dir[4][2] = {0};      // 4 framer ,2 direction ,1(available)  0(inavailable)
+    uint8_t flexo_alm_frm_dir[4][2];      // 4 framer ,2 direction ,1(available)  0(inavailable)
     //GetFlexEAlarms
     bool flexe_alm_en = false;  //enabled in setPcsMode(,1)
-    uint8_t flexe_alm_frm_dir[4][2] = {0};      // 4 framer ,2 direction ,1(available)  0(inavailable)
+    uint8_t flexe_alm_frm_dir[4][2];      // 4 framer ,2 direction ,1(available)  0(inavailable)
     //GetLineOpticalChannelMonitorsAll
     // none input params 
     //GetLineIngressDspStatus
@@ -426,15 +427,15 @@ class DDM {
 
 /*PerformanceMons_PMCycle*/
     //GetErrorCorrectionStatistics
-    uint8_t err_corr_stat_frm_dir[5][2] = {0};  // 5 framer ,2 direction ,1(available)  0(inavailable)
+    uint8_t err_corr_stat_frm_dir[5][2];  // 5 framer ,2 direction ,1(available)  0(inavailable)
     //GetFawErrorStatistics
     // none input params 
     //GetPcsErrorStatistics
-    uint8_t pcs_err_stat_frm_dir[5][2] = {0};   // 5 framer ,2 direction ,1(available)  0(inavailable)
+    uint8_t pcs_err_stat_frm_dir[5][2];   // 5 framer ,2 direction ,1(available)  0(inavailable)
     //GetEthernetCounters
-    uint8_t eth_cnts_frm_dir[5][2] = {0};       // 5 framer ,2 direction ,1(available)  0(inavailable)
+    uint8_t eth_cnts_frm_dir[5][2];       // 5 framer ,2 direction ,1(available)  0(inavailable)
     //GetOtnOhpPmCounters
-    uint8_t otn_ohp_pm_cnt_frm_map[5][4] = {0}; // 5 framer ,4 map_level, 1(available)  0(inavailable)
+    uint8_t otn_ohp_pm_cnt_frm_map[5][4]; // 5 framer ,4 map_level, 1(available)  0(inavailable)
 
 
 /*Test Function*/
@@ -442,33 +443,33 @@ class DDM {
 #define TESTPATTERN_PRBS_ENABLE                 1
 #define TESTPATTERN_PCS_ENABLE                  2
 
-    uint8_t prbs_pcs_enable = 0;               //0 DISABLE,  1 PRBS,  2 PCS 
+    uint8_t prbs_pcs_enable;               //0 DISABLE,  1 PRBS,  2 PCS 
     //GetOtuTestPatternCheckerStatistics, from SetOtuClientTestPatternCheckerConfig
-    uint8_t otu_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+    uint8_t otu_tpcheck_stat_frm_dir[5][2];  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
   
     //GetOtuTestPatternCheckerStatistics, from SetOtuServerTestPatternCheckerConfig
-    uint8_t otu_server_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+    uint8_t otu_server_tpcheck_stat_frm_dir[5][2];  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
 
     //GetPcsTestPatternCheckerStatistics, from SetPcsTestPatternCheckerConfig
-    uint8_t pcs_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+    uint8_t pcs_tpcheck_stat_frm_dir[5][2];  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
 
     //GetCoreCfecTestPatternCheckerStatistics, from SetCoreCfecTestPatternCheckerConfig
-    bool core_cfec_enable = false;
+    bool core_cfec_enable;
     // none input params 
     //GetCoreOfecTestPatternCheckerStatistics, from SetCoreOfecTestPatternCheckerConfig/LineOfecFramedTestPatternCheckerConfig
-    bool core_ofec_enable = false;
-    bool line_ofec_enable = false;
+    bool core_ofec_enable;
+    bool line_ofec_enable;
     // none input params 
     //GetHostUnframedTestPatternCheckerStatistics  ,from HostUnframedTestPatternCheckerConfig
-    bool host_ufrm_enable = false;
-    uint8_t host_ufrm_tpcheck_stat_hostlane_sel = 0;
+    bool host_ufrm_enable;
+    uint8_t host_ufrm_tpcheck_stat_hostlane_sel;
     // uint8_t host_ufrm_tpcheck_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
     // GetHostEgressLaneStatus
-    uint8_t host_egress_lane_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t host_egress_lane_stat_hostlane[8]; // 8 host_lane, 1(available)  0(inavailable)
     // GetHostRxStatus
-    uint8_t host_rx_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t host_rx_stat_hostlane[8]; // 8 host_lane, 1(available)  0(inavailable)
     // GetHostPulseResponse
-    uint8_t host_pulse_resp_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t host_pulse_resp_hostlane[8]; // 8 host_lane, 1(available)  0(inavailable)
     // DisruptionTime
     // none input params 
     // void init_PM_Framer_flag();
@@ -524,4 +525,3 @@ class DDM {
 } // namespace app
 
 extern app::ddm::DDM sys_ddm;
-extern bool is_hitless;

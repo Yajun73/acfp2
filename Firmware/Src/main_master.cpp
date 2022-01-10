@@ -100,9 +100,6 @@
 #include "prj_common.h"
 
 
-bool is_hitless;
-bool is_;
-
 
 // utils::clock::rtc sys_rtc;
 utils::clock::hrc sys_hrc(pADI_GPT2);
@@ -168,12 +165,12 @@ static const osMutexAttr_t GLOBAL_ELOG_ATTR = {
 };
 utils::rtos::mutex a_cfp2::elog_mutex{&GLOBAL_ELOG_ATTR};
 #endif 
-bd::dsp::LTC3884 ltc3884{i2cm2, a_cfp2::main_i2c2_mutex, 0x60};
+bd::dsp::LTC3884 ltc3884 __attribute__((section(".state_hitless"))){i2cm2, a_cfp2::main_i2c2_mutex, 0x60};
 bd::aio::AD527X ad5272{i2cm2, a_cfp2::main_i2c2_mutex, 0x5e, false, 20000.0f};
 
 bd::flash::S25FL064 s25fl064(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS2);
-bd::aio::AD5592 ad5592_u28(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS1, REF_OUT3V, 0xf0, 0x0f, 0, 0);
-bd::aio::AD5592 ad5592_u59(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS3, REF_INTER2V5, 0b111<<3, 0b11<<6 , 0, 0b111);
+bd::aio::AD5592 ad5592_u28 __attribute__((section(".state_hitless")))(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS1, REF_OUT3V, 0xf0, 0x0f, 0, 0);
+bd::aio::AD5592 ad5592_u59 __attribute__((section(".state_hitless")))(spim2, a_cfp2::main_spi2_mutex, mcu::gpio::ID::MCU1_SPI2_CS3, REF_INTER2V5, 0b111<<3, 0b11<<6 , 0, 0b111);
 
 utils::imc::IMC_Master imc_master{i2cm0, a_cfp2::main_i2c0_mutex};
 utils::imc::IMC_ABC imc_abc;
@@ -213,8 +210,8 @@ utils::cfpmsa::fsm::State_HighPowerDown utils::cfpmsa::fsm::state_HighPowerDown{
 
 utils::cfpmsa::fsm::FSM task_fsm;
 
-utils::ctrl::APC apc;
-utils::ctrl::APC_SOA apc_soa;
+utils::ctrl::APC apc __attribute__((section(".state_hitless")));
+utils::ctrl::APC_SOA apc_soa __attribute__((section(".state_hitless")));
 
 #if TRACE_TONE_EN   
 utils::ctrl::TraceTone trace_tone;
@@ -223,8 +220,8 @@ utils::ctrl::TraceTone trace_tone;
 ec::dsp::Deneb_DSP dsp_deneb;
 ec::dsp::Canopus_DSP dsp_canopus;
 
-oc::cdm::CDM oc_cdm;
-oc::itla::ITLA itla{uart1};
+oc::cdm::CDM oc_cdm __attribute__((section(".state_hitless")));
+oc::itla::ITLA itla __attribute__((section(".state_hitless"))){uart1};
 
 #if HAS_LOGGER
 utils::log::Recorder logger;

@@ -2581,7 +2581,7 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
     if (b010Val.bit.processorRst_RWSC) {
         b010Val.bit.processorRst_RWSC = 0; // Self clear
         sys_msa.internal_write(0xB010, b010Val.word);
-        sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
+        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
         imc_flash.reset();  // reset slave
         NVIC_SystemReset(); // reset main
     }
@@ -2961,7 +2961,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
         return true;
     }
 
-    task_polling_slow.dis_abc_polling = true;
+    sys_msa.dis_abc_polling = true;
     if (task_fsm.is_Ready()) {
         apc.active(false);
         app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC);
@@ -3019,7 +3019,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
 
     sys_msa.internal_write(0xB420, regval); // RX control register = TX
-    task_polling_slow.dis_abc_polling = false;
+    sys_msa.dis_abc_polling = false;
     return true;
 }
 
@@ -3156,6 +3156,38 @@ bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal) { // inphi just
     return true;
 }
 
+uint32_t MSA::itlaStatusF __attribute__((section(".state_hitless"))) = 0; //0x20 reg, init: 0
+uint32_t MSA::itlaStatusW __attribute__((section(".state_hitless"))) = 0; //0x21 reg, init: 0
+uint8_t MSA::msm_cur_state __attribute__((section(".state_hitless")));  //fsm_state
+// uint8_t networkCheckerEn = 0; // network checker 
+// uint8_t hostUnframeCheckerEn = 0; // host unframe checker
+// uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
+uint8_t MSA::pmInterval __attribute__((section(".state_hitless"))) = 0;          // init: 0, 0:1s, 1:2s, 7:8s, ..., 63:64s
+bool MSA::HW_interlock __attribute__((section(".state_hitless"))) = false;           // init: false
+bool MSA::INIT_DONE __attribute__((section(".state_hitless"))) = false;      // init: false
+bool MSA::rxSquelchOnLOL __attribute__((section(".state_hitless"))) = false;        // init: false
+bool MSA::rxSquelchOnLOLStatus __attribute__((section(".state_hitless"))) = false;  // init: false
+bool MSA::rxLosStaus __attribute__((section(".state_hitless"))) = false;            // init: false
+bool MSA::nvrDownloaded __attribute__((section(".state_hitless"))) = false; // = false;
+bool MSA::userNvrPasswordVerified __attribute__((section(".state_hitless"))) = false;   // init: false
+bool MSA::vendorNvrPasswordVerified __attribute__((section(".state_hitless"))) = false; // init: false
+
+uint8_t MSA::prgAlarm1Src __attribute__((section(".state_hitless"))) = MSA::PRGALRM_HIPWRON;        // init: MSA::PRGALRM_HIPWRON
+uint8_t MSA::prgAlarm2Src __attribute__((section(".state_hitless"))) = MSA::PRGALRM_READY;      // init: MSA::PRGALRM_READY
+uint8_t MSA::prgAlarm3Src __attribute__((section(".state_hitless"))) = MSA::PRGALRM_FAULT;      // init: MSA::PRGALRM_FAULT
+
+uint16_t MSA::theB011ValOld __attribute__((section(".state_hitless")));
+uint16_t MSA::theB012ValOld __attribute__((section(".state_hitless")));
+uint16_t MSA::theB014ValOld __attribute__((section(".state_hitless")));
+uint16_t MSA::defaultVal_9015 __attribute__((section(".state_hitless"))); // pcs_mode
+uint16_t MSA::the9013ValOld __attribute__((section(".state_hitless")));
+uint16_t MSA::the9014ValOld __attribute__((section(".state_hitless")));
+uint16_t MSA::the9015ValOld __attribute__((section(".state_hitless")));
+uint16_t MSA::the9016ValOld __attribute__((section(".state_hitless")));
+
+bool MSA::dis_abc_polling __attribute__((section(".state_hitless"))) = true;
+bool MSA::dis_vcc_detect __attribute__((section(".state_hitless"))) = false;
+
 // uint8_t MSA::_cfp_nvr[CFP_NVR_SIZE];
 uint8_t MSA::_vendor_nvr[CFP_VEDNOR_NVR_SIZE] __attribute__((section(".state_hitless")));
 uint8_t MSA::_user_nvr[CFP_USER_NVR_SIZE] __attribute__((section(".state_hitless")));
@@ -3192,7 +3224,48 @@ MSA::MSA() {
     _module_vr1[0xb04c - MODULE_VR1_BASEADDR] =
         0x80; // maximum upgrade block size 128*2 = 256 bytes
     _module_vr1[0xb04d - MODULE_VR1_BASEADDR] =
-        0x100; // MDIO upgrade ready time 1*5s
+        0x100; // MDIO upgrade ready time 1*5s 
+
+#if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) {
+        return;
+    }
+#endif
+    msa_init_variable(); 
+}
+
+void MSA::msa_init_variable() {
+    itlaStatusF = 0; //0x20 reg, init: 0
+    itlaStatusW = 0; //0x21 reg, init: 0
+    msm_cur_state = utils::cfpmsa::fsm::ms_Reset;  //fsm_state
+    // uint8_t networkCheckerEn = 0; // network checker 
+    // uint8_t hostUnframeCheckerEn = 0; // host unframe checker
+    // uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
+    pmInterval= 0;          // init: 0, 0:1s, 1:2s, 7:8s, ..., 63:64s
+    HW_interlock = false;           // init: false
+    INIT_DONE = false;      // init: false
+    rxSquelchOnLOL = false;        // init: false
+    rxSquelchOnLOLStatus = false;  // init: false
+    rxLosStaus = false;            // init: false
+    nvrDownloaded = false; // = false;
+    userNvrPasswordVerified = false;   // init: false
+    vendorNvrPasswordVerified = false; // init: false
+
+    prgAlarm1Src = MSA::PRGALRM_HIPWRON;        // init: MSA::PRGALRM_HIPWRON
+    prgAlarm2Src = MSA::PRGALRM_READY;      // init: MSA::PRGALRM_READY
+    prgAlarm3Src = MSA::PRGALRM_FAULT;      // init: MSA::PRGALRM_FAULT
+
+    theB011ValOld = 0;
+    theB012ValOld = 0;
+    theB014ValOld = 0;
+    defaultVal_9015 = 0; // pcs_mode
+    the9013ValOld = 0;
+    the9014ValOld = 0;
+    the9015ValOld = 0;
+    the9016ValOld = 0;
+
+    dis_abc_polling = true;
+    dis_vcc_detect = false;
 }
 
 void MSA::regs_init() {
@@ -3207,6 +3280,12 @@ void MSA::regs_init() {
 
     // vendor NVR Init
     init_vendor_nvr();
+
+#if HAS_MODULE_HITLESS
+    if(a_cfp2::hitless_flag) {
+        return;
+    }
+#endif
 
 #if HAS_ODCC
     // internal_write(0x9521, SCB->CPUID & 0xffff);
@@ -3874,8 +3953,8 @@ uint8_t MSA::run_image_A() {
         // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
         // a_cfp2::trial_run_state_flag = true;
   
-        sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
-        MSA::internal_write(0xb016, 0);     // how to do if hitless?
+        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
+        // MSA::internal_write(0xb016, 0);     // how to do if hitless?
 
         // image_state(IMAGE_STATE::SB4);
         // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Master: Image A: running   
@@ -3894,8 +3973,8 @@ uint8_t MSA::run_image_A() {
         // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
         // a_cfp2::trial_run_state_flag = true;
 
-        sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
-        MSA::internal_write(0xb016, 0);     // how to do if hitless?
+        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
+        // MSA::internal_write(0xb016, 0);     // how to do if hitless?
         imc_flash.reset();          // reset slave
         for (int i = 0; i < 10000; i++) { 
         }
@@ -3938,8 +4017,8 @@ uint8_t MSA::run_image_B() {
         // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
         // a_cfp2::trial_run_state_flag = true;
       
-        sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
-        MSA::internal_write(0xb016, 0);     // how to do if hitless?
+        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
+        // MSA::internal_write(0xb016, 0);     // how to do if hitless?
  
         NVIC_SystemReset();
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
@@ -3955,8 +4034,8 @@ uint8_t MSA::run_image_B() {
         // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
         // a_cfp2::trial_run_state_flag = true;
 
-        sys_ddm.magic_word = app::ddm::DDM::DDM_MAGIC_WORD;
-        MSA::internal_write(0xb016, 0);     // how to do if hitless?
+        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
+        // MSA::internal_write(0xb016, 0);     // how to do if hitless?
         imc_flash.reset();          // reset slave
         for (int i = 0; i < 10000; i++) { 
         }

@@ -176,7 +176,9 @@ State Pin::state(void) {
 }
 
 void GPIO_Initialize() {
+#if HAS_MODULE_HITLESS
     if (a_cfp2::hitless_flag) return;
+#endif
     assert(sizeof(gpio_cfgs) / sizeof(gpio_cfg_t) == static_cast<int>(ID::ID_MAX));
     // PORT 0, 1 selsect power rail
 #if defined(MCU_MAIN)

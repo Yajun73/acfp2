@@ -86,10 +86,10 @@ mcu::dac::VDAC mcu_vdac;
 mcu::flash::FLASH mcu_flash;
 
 utils::abc::Timer abc_tmr;
-utils::abc::Servo abc_servo;
-utils::abc::MZ_Controller_PID abc_mzms[6]{{0}, {1}, {2}, {3}, {4}, {5}};
-utils::abc::ABC_Controller abc_control;
-utils::abc::ABC_polling abc_polling __attribute__((section(".state_hitless")));;
+utils::abc::Servo abc_servo __attribute__((section(".state_hitless")));
+utils::abc::MZ_Controller_PID abc_mzms[6] __attribute__((section(".state_hitless"))){{0}, {1}, {2}, {3}, {4}, {5}};
+utils::abc::ABC_Controller abc_control __attribute__((section(".state_hitless")));
+utils::abc::ABC_polling abc_polling __attribute__((section(".state_hitless")));
 
 static const osMutexAttr_t GLOBAL_I2C2_ATTR = {
    "I2C2",                                 // human readable mutex name
@@ -99,8 +99,8 @@ static const osMutexAttr_t GLOBAL_I2C2_ATTR = {
 };
 utils::rtos::mutex a_cfp2::abc_i2c2_mutex{&GLOBAL_I2C2_ATTR};
 
-bd::cdm::Driver cdm_driver{spim0, mcu::gpio::ID::MCU2_SPI0_CS};
-bd::aio::AD5668 ad5668{spim2, mcu::gpio::ID::MCU2_SPI2_CS};
+bd::cdm::Driver cdm_driver __attribute__((section(".state_hitless"))){spim0, mcu::gpio::ID::MCU2_SPI0_CS};
+bd::aio::AD5668 ad5668 __attribute__((section(".state_hitless"))){spim2, mcu::gpio::ID::MCU2_SPI2_CS};
 
 bd::aio::AD527X ad5274{i2cm2, a_cfp2::abc_i2c2_mutex, 0x5e, true, 100000.0f}; 
 

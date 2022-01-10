@@ -182,6 +182,14 @@ ADC_Sequencer::ADC_Sequencer() {
     AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
 #endif
     // NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
+    ADC_sequence = true;
+    ADC_single = false;
+    #if ADC_SAMPLE_AVERAGE
+    _AdcBuff[(int)ID::ID_MAX][SAMPLE_COUNT] = {0};
+    _sample_index[(int)ID::ID_MAX] = {0};
+    #else
+    uint16_t _AdcBuff[(int)ID::ID_MAX] = {0};
+    #endif
 }
 
 uint16_t ADC_Sequencer::dval(int id, bool wait) {

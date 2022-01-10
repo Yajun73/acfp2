@@ -865,27 +865,6 @@ class MSA {
     static uint16_t read_nvr_word(uint16_t addr);          // read word from NVR addr
     static uint16_t external_read_nvr_word(uint16_t addr); // external read word from two NVR addr
 
-    uint32_t itlaStatusF = 0; //0x20 reg
-    uint32_t itlaStatusW = 0; //0x21 reg
-    uint8_t msm_cur_state;  //fsm_state
-    uint8_t networkCheckerEn = 0; // network checker 
-    uint8_t hostUnframeCheckerEn = 0; // host unframe checker
-    uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
-    uint8_t pmInterval = 0;    // 0:1s, 1:2s, 7:8s, ..., 63:64s
-    bool HW_interlock = 0;
-    bool INIT_DONE = false;
-    bool rxSquelchOnLOL = false;
-    bool rxSquelchOnLOLStatus = false;
-    bool rxLosStaus = false;
-    bool nvrDownloaded; // = false;
-    bool userNvrPasswordVerified = false;
-    bool vendorNvrPasswordVerified = false;
-
-    uint8_t prgAlarm1Src = MSA::PRGALRM_HIPWRON;
-    uint8_t prgAlarm2Src = MSA::PRGALRM_READY;
-    uint8_t prgAlarm3Src = MSA::PRGALRM_FAULT;
-
-
     void clear_ErrorCorrection_regs() {
         memset((void*)(&_vendor_private[0x9050 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x9095-0x9050)));
         memset((void*)(&_vendor_private[0x9098 - VENDOR_PRIVATE_BASEADDR]), 0, (size_t)(2*(0x90A5-0x9098)));
@@ -1015,16 +994,45 @@ class MSA {
         _multi_word_flags = old_flags;
     }
 
-    unsigned long long fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
-    uint16_t theB011ValOld;
-    uint16_t theB012ValOld;
-    uint16_t theB014ValOld;
-    uint16_t defaultVal_9015; // pcs_mode
-    uint16_t the9013ValOld;
-    uint16_t the9014ValOld;
-    uint16_t the9015ValOld;
-    uint16_t the9016ValOld;
+    static void msa_init_variable();
+    static uint32_t itlaStatusF; //0x20 reg, init: 0
+    static uint32_t itlaStatusW; //0x21 reg, init: 0
+    static uint8_t msm_cur_state;  //fsm_state
+    // uint8_t networkCheckerEn = 0; // network checker 
+    // uint8_t hostUnframeCheckerEn = 0; // host unframe checker
+    // uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
+    static uint8_t pmInterval;          // init: 0, 0:1s, 1:2s, 7:8s, ..., 63:64s
+    static bool HW_interlock;           // init: 0
+    static bool INIT_DONE;      // init: false
+    static bool rxSquelchOnLOL;        // init: false
+    static bool rxSquelchOnLOLStatus;  // init: false
+    static bool rxLosStaus;            // init: false
+    static bool nvrDownloaded; // = false;
+    static bool userNvrPasswordVerified;   // init: false
+    static bool vendorNvrPasswordVerified; // init: false
+
+    static uint8_t prgAlarm1Src;        // init: MSA::PRGALRM_HIPWRON
+    static uint8_t prgAlarm2Src;      // init: MSA::PRGALRM_READY
+    static uint8_t prgAlarm3Src;      // init: MSA::PRGALRM_FAULT
+
+    //  performance monitor
+    PM_STAT pm_count[5][2];
  
+    uint64_t accum_uncorrect_ingress_allframer_accum;
+    uint64_t accum_uncorrect_egress_allframer_accum;
+    // unsigned long long fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
+    static uint16_t theB011ValOld;
+    static uint16_t theB012ValOld;
+    static uint16_t theB014ValOld;
+    static uint16_t defaultVal_9015; // pcs_mode
+    static uint16_t the9013ValOld;
+    static uint16_t the9014ValOld;
+    static uint16_t the9015ValOld;
+    static uint16_t the9016ValOld;
+
+    static bool dis_abc_polling;
+    static bool dis_vcc_detect;
+
     bool flag_abc_islocked = false;
     bool flag_apc_islocked = false;
 
@@ -1065,7 +1073,6 @@ class MSA {
 } // namespace app
 
 extern app::msa::MSA sys_msa;
-extern bool is_hitless;
 
 #ifdef DEBUG
 extern "C"  void vTaskGetCombinedRunTimeStats(char *pcWriteBuffer, unsigned long uxClear);
