@@ -1729,6 +1729,26 @@ canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *Canopus_DSP::GetFlexOOhpSinkF
     return (canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *)&rsp_;
 }
 
+bool Canopus_DSP::SetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, uint8_t mode, uint8_t override_enable, uint8_t override_value) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetOtnOhpSourceBdi_arg_t *arg = (canopus::IPHI_SetOtnOhpSourceBdi_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x227;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->layer_level = layer_level;
+    arg->mode = mode;
+    arg->override_enable = override_enable;
+    arg->override_value = override_value;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
+
 bool Canopus_DSP::SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));

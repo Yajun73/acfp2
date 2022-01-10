@@ -244,7 +244,7 @@ void S25FL064::enable_write(void) {
     _cs.state(mcu::gpio::State::LOW);
     tx(_preamble.tx.bytes, 1);
     _cs.state(mcu::gpio::State::HIGH);
-    while (!(status() & STATUS_WRITE_ENABLED)) //TODOï¼š timeout
+    while (!(status() & STATUS_WRITE_ENABLED)) //TODOï¼timeout
         ;
 }
 
@@ -352,23 +352,45 @@ uint32_t S25FL064::get_fw_start_address() {
 #if !HAS_S25FL064
     return 0;
 #endif
-    int32_t key1, key2;
-    hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
-    hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
-    return key2 > key1 ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
+    // int32_t key1, key2;
+    // hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
+    // hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
+    // return key2 > key1 ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
+
+    if (DSP_IMAGE_ID_A == sys_msa.CURRENT_DSP_IMAGE_ID()) {
+        return DSP_FW_START_ADDR;
+    } else {
+        return DSP_FW_START_ADDR_2ND;
+    }
 }
 // to store new dsp fw
 uint32_t S25FL064::get_fw_stored_address() {
 #if !HAS_S25FL064
     return 0;
 #endif
-    int32_t key1, key2;
-    hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
-    hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
-    if ((key1==0xffffffff) && (key2==0xffffffff)) return DSP_FW_START_ADDR;
-    return key2 > key1 ? DSP_FW_START_ADDR : DSP_FW_START_ADDR_2ND;
-    // return get_fw_start_address() == DSP_FW_START_ADDR_2ND ? DSP_FW_START_ADDR : DSP_FW_START_ADDR_2ND;
+    // int32_t key1, key2;
+    // hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
+    // hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
+    // if ((key1==0xffffffff) && (key2==0xffffffff)) return DSP_FW_START_ADDR;
+    // return key2 > key1 ? DSP_FW_START_ADDR : DSP_FW_START_ADDR_2ND;
+
+    if(0xffffffff == get_dsp_fw_image_ver(sys_msa.CURRENT_DSP_IMAGE_ID())) { //current id has no available image
+        return DSP_IMAGE_ID_A == sys_msa.CURRENT_DSP_IMAGE_ID()? DSP_FW_START_ADDR: DSP_FW_START_ADDR_2ND; // stored in current id
+    } else {
+        return DSP_IMAGE_ID_A == sys_msa.CURRENT_DSP_IMAGE_ID()? DSP_FW_START_ADDR_2ND: DSP_FW_START_ADDR;  // stored in inactive id
+    }
 }
+//Image id 0: A, 1:B
+uint32_t S25FL064::get_dsp_fw_image_ver(uint16_t id) { 
+    uint32_t ver;
+    if(DSP_IMAGE_ID_A == id) {
+        hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&ver, 4);
+    } else {
+        hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&ver, 4);
+    }
+    return ver;
+}
+
 // erase to store new dsp fw
 bool S25FL064::erase_stored_fw_image(uint32_t siz) {
 #if !HAS_S25FL064

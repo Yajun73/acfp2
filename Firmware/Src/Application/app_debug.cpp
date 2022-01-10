@@ -775,7 +775,7 @@ int DDB::flash() {
 
     case 0x0d /* check_dsp_crc */: {
         uint32_t len, crc_in_header, revision;
-        // uint32_t start_addr = s25fl064.get_fw_start_address();
+        app::msa::init_9027_902A(); //refresh dsp_version regs
         uint8_t image = _regs[3];
         uint32_t start_addr = image == 0 ? bd::flash::S25FL064::DSP_FW_START_ADDR : bd::flash::S25FL064::DSP_FW_START_ADDR_2ND;
         s25fl064.read(start_addr, (uint8_t *)&len, 4);

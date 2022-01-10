@@ -210,6 +210,9 @@ class S25FL064 {
 
     uint32_t get_fw_start_address();
     uint32_t get_fw_stored_address();
+    static constexpr uint16_t DSP_IMAGE_ID_A = 0;
+    static constexpr uint16_t DSP_IMAGE_ID_B = 1;
+    uint32_t get_dsp_fw_image_ver(uint16_t id); //Image id 0: A, 1:B
     bool erase_stored_fw_image(uint32_t siz);
     bool check_nvr_crc();
     bool check_usernvr_crc(uint16_t data_len);

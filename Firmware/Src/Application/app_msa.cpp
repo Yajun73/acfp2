@@ -156,13 +156,13 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0x0000, // 9024
         0xFFFE, // 9025
         0xFF00, // 9026
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
+        0xFFFF, // 9027
+        0xFFFF, // 9028
+        0xFFFF, // 9029
+        0xFFFF, // 902A
+        0xFFFF, // 902B
+        0xFFFF, // 902C
+        0x0000, // 902D
         0xFFFF,
         0xFFFF, // 902F
         0xFFFF, // 9030
@@ -470,6 +470,8 @@ REG_CALLBACK reg_cb[] = {
     {0x9024, cb_9024},
     {0x9025, cb_9025},
     {0x9026, cb_9026},
+    {0x902B, cb_902B},
+    {0x902C, cb_902C},
     {0x904F, cb_904F},
 
     // {0x9074, cb_9074},
@@ -579,6 +581,23 @@ REG_CALLBACK reg_cb[] = {
 };
 
 /****** Register Initializing******/
+void reinit_all_dspAPI_regs() {
+    MSA::internal_write_uint32(0x900c, 0, pdBIG_ENDIAN);
+    MSA::internal_write(0x9010, 0x4);
+    MSA::internal_write(0x9011, 0x7);
+    MSA::internal_write(0x901b, 0x0); // default 0
+    MSA::internal_write(0x901c, 0x0); // default 0
+    MSA::internal_write(0x9026, 0x0); // default 0
+    MSA::internal_write(0x902c, 0x0); // default 0
+    MSA::internal_write(0x902D, 0x0); // default 0
+    MSA::internal_write(0x902D, 0x0); // default 0
+    MSA::internal_write(0x9601, 0x7);
+    MSA::internal_write(0x9602, 0x1);
+    MSA::internal_write(0x9603, 0x0);
+    MSA::internal_write(0x9604, 0x0);
+    MSA::internal_write(0x9607, 0x0);
+    MSA::internal_write(0x9608, 0x0);
+}
 /*0x9000 - 0x9400 Initialize*/
 // void init_9000() {
 //     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
@@ -780,6 +799,44 @@ void init_9024() {
         MSA::internal_write(0x9024, 0);
     }
 }
+//updated after upgrade/power-on 
+void init_9027_902A() {
+    uint32_t ver_dsp_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+    uint32_t ver_dsp_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+    MSA::internal_write_uint32(0x9027, ver_dsp_a, pdBIG_ENDIAN);
+    MSA::internal_write_uint32(0x9029, ver_dsp_b, pdBIG_ENDIAN);
+}
+
+//updated after upgrade/power-on 
+#if 0
+void init_902B() {
+    uint16_t oldval = MSA::internal_read(0x902b);
+    uint16_t old_dsp_fw_id = oldval == 0? bd::flash::S25FL064::DSP_IMAGE_ID_A: bd::flash::S25FL064::DSP_IMAGE_ID_B;
+    uint16_t new_dsp_fw_id = old_dsp_fw_id; //keep image id by default
+    if(0xffffffff == s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A) 
+        && 0xffffffff == s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B)) {  //both id have no valid image, select A by default
+        new_dsp_fw_id = bd::flash::S25FL064::DSP_IMAGE_ID_A;
+    } else if(0xffffffff == s25fl064.get_dsp_fw_image_ver(old_dsp_fw_id)) { //if only current id has no image, exchange image id
+        new_dsp_fw_id = old_dsp_fw_id == bd::flash::S25FL064::DSP_IMAGE_ID_A? bd::flash::S25FL064::DSP_IMAGE_ID_B: bd::flash::S25FL064::DSP_IMAGE_ID_A;
+    }
+
+    MSA::internal_write(0x902B, new_dsp_fw_id);
+}
+#endif
+
+void init_902B() {
+    int16_t ver_dsp_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+    int16_t ver_dsp_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+    uint16_t new_dsp_fw_id;
+    if(ver_dsp_a >= ver_dsp_b) {
+        new_dsp_fw_id = bd::flash::S25FL064::DSP_IMAGE_ID_A;
+    } else {
+        new_dsp_fw_id = bd::flash::S25FL064::DSP_IMAGE_ID_B;
+    }
+    MSA::internal_write(0x902B, new_dsp_fw_id);
+
+}
+
 // loadRegisterFromConfig()
 void init_960B_960F(void) {
     uint8_t lane = 0;
@@ -1648,6 +1705,49 @@ bool cb_9026(uint16_t val, uint16_t oldVal) {
     return true;
 }
 
+bool cb_902B(uint16_t val, uint16_t oldVal) {
+    if (!task_fsm.is_LowPwr()) {
+        sys_msa.internal_write(0x902B, oldVal);
+        return false;
+    }
+    //change from valid image to invalid image is forbidden
+    if(0xffffffff == s25fl064.get_dsp_fw_image_ver(val&0b1) && 0xffffffff != s25fl064.get_dsp_fw_image_ver(oldVal&0b1)) {
+        sys_msa.internal_write(0x902B, oldVal);
+        return false;
+    }
+
+    sys_msa.internal_write(0x902B, val & 0b1); 
+    return true;
+}
+
+bool cb_902C(uint16_t val, uint16_t oldVal) {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+        app::msa::MSA::write_command_error(0x902C, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x902C, oldVal);
+        return false;
+    }
+    uint8_t channel_list[5] = {0};
+    
+    uint8_t map_level = (val >> 4) & 0xf;
+    uint8_t layer_level = val & 0xf;
+    uint8_t mode = (val >> 13) & 0x1;
+    uint8_t override_enable = (val >> 14) & 0x1;
+    uint8_t override_value = sys_msa.internal_read(0x902D);
+
+    for(uint8_t channel = 0; channel<5; channel++) {
+        channel_list[channel] = (val >> (8+channel)) & 0x1;
+        if(0 != channel_list[channel]) {
+            if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+                dsp_canopus.SetOtnOhpSourceBdi(channel, map_level, layer_level, mode, override_enable, override_value);
+                utils::rtos::delay(DSP_DELAY_MS);
+            } else /*DENEB DSP*/{ 
+            }    
+        }
+    }
+    sys_msa.internal_write(0x902C, val);
+    return true;
+}
+
 bool cb_904F(uint16_t val, uint16_t oldVal) {
     if (!ec::dsp::dsp_is_ready()) {
         app::msa::MSA::write_command_error(0x904F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -2291,7 +2391,7 @@ bool cb_D813(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_D814(uint16_t val, uint16_t oldVal) {
-    if (!sys_msa.vendorNvrPasswordVerified) {
+    if (!sys_msa.vendorNvrPasswordVerified || !task_fsm.is_LowPwr()) {
         MSA::internal_write(0xD814, oldVal);
         return false;
     }
@@ -3173,6 +3273,8 @@ void MSA::regs_init() {
     init_9014();
     init_9016();
     internal_word_write_sub(0x9026, 0x1, REG_TYPE::VENDOR_PRIVATE);
+    init_9027_902A();
+    init_902B();
     //0x9017-1A -->ddm
     // internal_write(0x901b, 0x0); // default 0
     // internal_write(0x901c, 0x0); // default 0
@@ -3692,6 +3794,13 @@ uint8_t MSA::fw_download_complete() {
                 s25fl064.program(stored_addr, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].len, sizeof(npsbf.components[npsbf_component::IDX_DSP].len));
                 s25fl064.program(stored_addr + 4, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].crc32, sizeof(npsbf.components[npsbf_component::IDX_DSP].crc32));
                 s25fl064.program(stored_addr + 8, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].revision, sizeof(npsbf.components[npsbf_component::IDX_DSP].revision));
+                init_9027_902A();
+                if(stored_addr == bd::flash::S25FL064::DSP_FW_START_ADDR) {
+                    sys_msa.SET_DSP_IMAGE_ID(bd::flash::S25FL064::DSP_IMAGE_ID_A);    
+                } else {
+                    sys_msa.SET_DSP_IMAGE_ID(bd::flash::S25FL064::DSP_IMAGE_ID_B);   
+                }
+                
             }
             CrcCheck &= dspFwCrc;
         }
@@ -4729,7 +4838,7 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             uint8_t image_A_build = utils::version::image_A_version() >> 8 & 0xff;
             uint8_t image_B_build = utils::version::image_B_version() >> 8 & 0xff;
             return (image_A_build<< 8 | image_B_build);
-        }       
+        }    
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;

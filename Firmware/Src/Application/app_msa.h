@@ -199,6 +199,8 @@ bool cb_901C(uint16_t val, uint16_t oldVal);
 bool cb_9024(uint16_t val, uint16_t oldVal);
 bool cb_9025(uint16_t val, uint16_t oldVal);
 bool cb_9026(uint16_t val, uint16_t oldVal);
+bool cb_902B(uint16_t val, uint16_t oldVal);
+bool cb_902C(uint16_t val, uint16_t oldVal);
 bool cb_904F(uint16_t val, uint16_t oldVal);
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
@@ -253,8 +255,12 @@ void init_9016();
 void init_9017_901A();
 void init_9017_901A_via_dsp();
 void init_9024();
+void init_9027_902A();
+void init_902B();
+
 void init_960B_960F(void);
 void init_D814();
+void reinit_all_dspAPI_regs();
 
 uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);
 #define BIT(val, index) (((val) >> (index)) & 1)
@@ -985,6 +991,14 @@ class MSA {
 
     static inline bool DISABLE_ABC_DMA_MODE() { // False(0): Method_DMA  True(1): Method_GPT
         return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisDmaAbc); 
+    }
+    
+    static inline uint16_t CURRENT_DSP_IMAGE_ID() { //Image id 0: A, 1:B
+        return MSA::internal_read_sub(0x902b, REG_TYPE::VENDOR_PRIVATE) & 0b1; 
+    }
+
+    static inline void SET_DSP_IMAGE_ID(uint16_t id) { //Image id 0: A, 1:B
+        MSA::internal_word_write_sub(0x902b, id, REG_TYPE::VENDOR_PRIVATE); 
     }
 
     void set_multi_word_flag(uint16_t addr);

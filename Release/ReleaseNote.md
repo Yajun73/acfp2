@@ -8,7 +8,7 @@
     4.AVS control interval is 0.5s by default, configurated via 0xd814(refer to MIS), and ArmAvsBoost was enabled.
     5.add dsp fw select(image A/B)
     6.added itla reset
-    7.TXpower limit disabled for vendor, control algo updated later
+    7.TXpower limit disabled for vendor
     8.add hitless
 
 ### 2021-12-29
