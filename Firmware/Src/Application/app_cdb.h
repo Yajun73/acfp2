@@ -152,7 +152,6 @@ class CDB : public utils::ActiveObject {
     int lldp();
     int prbs();
 
-    bool crcConsist = true;
 };
 
 } // namespace cdb

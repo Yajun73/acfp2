@@ -142,7 +142,7 @@ class AD5592 {
     F32 AD5592VREF;
 
     void cmd_tx(uint16_t cmd);
-    uint8_t cmdBuf[2] = {0};
+    uint8_t cmdBuf[2];
     int tx(const uint8_t *data, size_t len);
     int rx(uint8_t *data, size_t len);
 };

@@ -55,7 +55,7 @@ Driver::Driver(mcu::spi::SPI_BasicMaster &spi, mcu::gpio::ID cs_id) : _spi{spi},
     }
     #endif
     initialized_cfg = false;
-    _drv_type = MACOM_DRV;
+    _drv_type = 0;
 }
 
 void Driver::tx(const uint8_t *datap, size_t len) {

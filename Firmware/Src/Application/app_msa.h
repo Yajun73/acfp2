@@ -1016,10 +1016,10 @@ class MSA {
     static uint8_t prgAlarm3Src;      // init: MSA::PRGALRM_FAULT
 
     //  performance monitor
-    PM_STAT pm_count[5][2];
+    // PM_STAT pm_count[5][2];
  
-    uint64_t accum_uncorrect_ingress_allframer_accum;
-    uint64_t accum_uncorrect_egress_allframer_accum;
+    // uint64_t accum_uncorrect_ingress_allframer_accum;
+    // uint64_t accum_uncorrect_egress_allframer_accum;
     // unsigned long long fwDownloadAddr = mcu::flash::FLASH::INACTIVE_IMAGE_BASE;
     static uint16_t theB011ValOld;
     static uint16_t theB012ValOld;

@@ -335,6 +335,8 @@ void DDM::initializeGlobal() {
     icr_pi_target_dval[4] ={0};
     
     avs_step = 5; // 5mv, avs_ratio in other_params
+    avs_cycle = 1.0f;
+    avs_boost_pesis_time = 1;
     siopCal_delta = 0;  
 
     has_rx_los = 0;

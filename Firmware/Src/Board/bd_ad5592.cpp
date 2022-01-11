@@ -266,6 +266,7 @@ AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::g
     initialize();
     memset(dacValShadow, 0, sizeof(uint16_t)*8);
     _gpio_shadow = 0;
+    cmdBuf[2] = {0};
     AD5592VREF = REF_INTER2V5==_ref_source? 2.5f : 3.0f;
 }
 

@@ -212,7 +212,7 @@ CDM::CDM()
         if (a_cfp2::hitless_flag) return;
     #endif
         pw = false;
-        drvType = MACOM_DRV;       
+        drvType = 0;       
 
       }
 
