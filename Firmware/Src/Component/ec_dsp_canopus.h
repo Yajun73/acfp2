@@ -92,6 +92,7 @@ class Canopus_DSP : public DSP {
     uint8_t step_start_dsp();
     uint8_t step_config_dsp();
     bool echo_test();
+    bool fw_hitless_upgrade(uint16_t image_id);
 
     
     static bool avs_query_finished;
@@ -265,7 +266,7 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_ReadFirmwareInformation_rsp_t *ReadFirmwareInformation(void);
     bool TriggerMonitors(void);
 #if DSP_HLU_Upgrade
-    IPHI_Hlupgrade_rsp_t *Hlupgrade(uint8_t HLU_Actions);
+    bool Hlupgrade(uint8_t action);
 #endif
     // 7.6 Operation - Reset
     bool ResetTransceiver(uint8_t path);
@@ -302,6 +303,7 @@ class Canopus_DSP : public DSP {
 
     bool RunDiagnosticUnitCapture(uint8_t signal_source);
     canopus::IPHI_GetDiagnosticUnitCaptureData_rsp_t *GetDiagnosticUnitCaptureData();
+    bool ReleaseDiagnosticUnit(void);
 
     // 8.4 Test Features - GPIO
     bool SetGpio(uint8_t gpio_id, uint8_t gpio_direction, uint8_t gpio_status);

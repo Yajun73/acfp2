@@ -6,10 +6,10 @@
     2.disabled PRBS/PCS test pattern generator in ZR mode to prevent dsp from entering an abnormal state
     3.updated dsp library from 1.14.2 to 1.16.2
     4.AVS control interval is 0.5s by default, configurated via 0xd814(refer to MIS), and ArmAvsBoost was enabled.
-    5.add dsp fw select(image A/B)
-    6.added itla reset
-    7.TXpower limit disabled for vendor
-    8.add hitless
+    5.added 0x902b to select dsp fw image A/B in low power state, added 0x9027-902a to get dsp image A/B fw version. 
+    6.added itla reset in low-power state
+    7.Vendor could set TXpower <-20dBm 
+    8.supported fw hitless upgrade
 
 ### 2021-12-29
     Release 01010403(v0.1.1.4.3), customer version (1.1.4)

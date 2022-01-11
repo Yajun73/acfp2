@@ -417,6 +417,67 @@ bool Canopus_DSP::echo_test() {
     }
     return true;
 }
+
+bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
+
+    if(0xffffffff == s25fl064.get_dsp_fw_image_ver(image_id)) {
+        return false;
+    }
+    uint32_t dspBaseAddr;
+    if (bd::flash::S25FL064::DSP_IMAGE_ID_A ==image_id) { //image A
+        dspBaseAddr = bd::flash::S25FL064::DSP_FW_START_ADDR + bd::flash::S25FL064::DSP_HEADER_LEN;
+    } else { //image B
+        dspBaseAddr = bd::flash::S25FL064::DSP_FW_START_ADDR_2ND + bd::flash::S25FL064::DSP_HEADER_LEN;
+    }
+    int32_t dsp_ver_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+    int32_t dsp_ver_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+    if(dsp_ver_a < 0x10e0200 || dsp_ver_b < 0x10e0200) {
+        return false;
+    }
+    // Set registers to 1
+    const uint32_t dsp_register[2] = {0x800000b4, 0x800000e4};
+    uint32_t reg_val[2] = {0};
+    reg_val[0] = read_register(dsp_register[0]);
+    WriteRegister(dsp_register[0], reg_val[0] | (1<<14));
+    reg_val[1] = read_register(dsp_register[1]);
+    WriteRegister(dsp_register[1], reg_val[1] | (1<<17));
+    
+    //Release DU API call
+    ReleaseDiagnosticUnit();
+    
+    // Set registers to 0
+    reg_val[0] = read_register(dsp_register[0]);
+    WriteRegister(dsp_register[0], reg_val[0] & ~(1<<14));
+    reg_val[1] = read_register(dsp_register[1]);
+    WriteRegister(dsp_register[1], reg_val[1] & ~(1<<17));
+
+    const uint32_t section[2] = {0x0002c800, 0x0013f000};
+    const uint32_t memory[2] = {0x10129800, 0x1023c000};
+    const uint32_t size[2] = {858, 272};
+
+    static uint8_t buf[512] = {0};
+    
+    res_acquire(WAIT);
+    // Stop Task
+    dsp_canopus.Hlupgrade(CANOPUS_HLU_PREPARE);
+
+    // Download firmware
+    for (int z = 0; z < 2; z++) {
+        int y = 0;
+        while (y < size[z] * 1024) {
+            s25fl064.hsread(dspBaseAddr + section[z] + y, buf, 512);
+            dsp_canopus.registerlevel_BurstWrite(memory[z] + y, 512, buf);
+            y += 512;
+        }
+    }
+    // Wake Tasks 
+    dsp_canopus.Hlupgrade(CANOPUS_HLU_START);
+    res_release();
+
+    app::msa::init_900C_900D();
+    return true;    
+}
+
 //state 0 -> 9
 void Canopus_DSP::dsp_bring_up() {
 #if !HAS_DSP
@@ -2478,6 +2539,21 @@ bool Canopus_DSP::TriggerMonitors(void) {
     return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
+bool Canopus_DSP::Hlupgrade(uint8_t action) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_Hlupgrade_arg_t *arg = (canopus::IPHI_Hlupgrade_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x8;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0;
+    arg->action = action;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
+
     // 7.6 Operation - Reset
 bool Canopus_DSP::ResetTransceiver(uint8_t path) {
     res_acquire(WAIT);
@@ -2827,6 +2903,20 @@ canopus::IPHI_GetDiagnosticUnitCaptureData_rsp_t *Canopus_DSP::GetDiagnosticUnit
     api_sub(arg->header.Length, (uint8_t *)arg, (uint8_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]), &status);
     res_release();
     return (canopus::IPHI_GetDiagnosticUnitCaptureData_rsp_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]);
+}
+
+bool Canopus_DSP::ReleaseDiagnosticUnit(void) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_ReleaseDiagnosticUnit_arg_t *arg = (canopus::IPHI_ReleaseDiagnosticUnit_arg_t *)&arg_;
+    arg->header.Length = 0x8;
+    arg->header.Command = 0x238;
+    arg->header.Tag = 0;
+    arg->header.MaxResponse = 4;
+    arg->header.Reserved = 0;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
     // 8.4 Test Features - GPIO

@@ -240,7 +240,7 @@ class Deneb_DSP : public DSP {
     deneb::IPHI_ReadFirmwareInformation_rsp_t *ReadFirmwareInformation(void);
     bool TriggerMonitors(void);
 #if DSP_HLU_Upgrade
-    IPHI_Hlupgrade_rsp_t *Hlupgrade(uint8_t HLU_Actions);
+    bool Hlupgrade(uint8_t HLU_Actions);
 #endif
     // 7.6 Operation - Reset
     bool ResetTransceiver(uint8_t path);

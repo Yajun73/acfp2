@@ -825,8 +825,8 @@ void init_902B() {
 #endif
 
 void init_902B() {
-    int16_t ver_dsp_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
-    int16_t ver_dsp_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+    int32_t ver_dsp_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+    int32_t ver_dsp_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
     uint16_t new_dsp_fw_id;
     if(ver_dsp_a >= ver_dsp_b) {
         new_dsp_fw_id = bd::flash::S25FL064::DSP_IMAGE_ID_A;
@@ -1706,18 +1706,31 @@ bool cb_9026(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_902B(uint16_t val, uint16_t oldVal) {
-    if (!task_fsm.is_LowPwr()) {
+    if (!(task_fsm.is_LowPwr() || task_fsm.is_Ready())) {
         sys_msa.internal_write(0x902B, oldVal);
         return false;
     }
-    //change from valid image to invalid image is forbidden
-    if(0xffffffff == s25fl064.get_dsp_fw_image_ver(val&0b1) && 0xffffffff != s25fl064.get_dsp_fw_image_ver(oldVal&0b1)) {
-        sys_msa.internal_write(0x902B, oldVal);
-        return false;
+    // if((val&0b1) == (oldVal&0b1)) {
+    //     return true;
+    // }
+    if(task_fsm.is_LowPwr()) {
+        if(0xffffffff != s25fl064.get_dsp_fw_image_ver(val&0b1)) {
+            sys_msa.internal_write(0x902B, val & 0b1); 
+            return true;
+        }        
     }
 
-    sys_msa.internal_write(0x902B, val & 0b1); 
-    return true;
+    if(task_fsm.is_Ready() && ec::dsp::dsp_is_ready() && sys_msa.vendorNvrPasswordVerified) {
+        if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+            if(dsp_canopus.fw_hitless_upgrade(val&0b1)) {
+                sys_msa.internal_write(0x902B, val & 0b1); 
+                return true;
+            }
+        } else /*DENEB DSP*/{ 
+        } 
+    }
+    sys_msa.internal_write(0x902B, oldVal);
+    return false;
 }
 
 bool cb_902C(uint16_t val, uint16_t oldVal) {
