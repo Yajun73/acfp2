@@ -431,25 +431,26 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     }
     int32_t dsp_ver_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
     int32_t dsp_ver_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
-    if(dsp_ver_a < 0x10e0200 || dsp_ver_b < 0x10e0200) {
-        return false;
+    
+    //only >1.14.2 need the following procedure
+    if(dsp_ver_a >= 0x10e0200 || dsp_ver_b >= 0x10e0200) {
+        // Set registers to 1
+        const uint32_t dsp_register[2] = {0x800000b4, 0x800000e4};
+        uint32_t reg_val[2] = {0};
+        reg_val[0] = read_register(dsp_register[0]);
+        WriteRegister(dsp_register[0], reg_val[0] | (1<<14));
+        reg_val[1] = read_register(dsp_register[1]);
+        WriteRegister(dsp_register[1], reg_val[1] | (1<<17));
+        
+        //Release DU API call
+        ReleaseDiagnosticUnit();
+        
+        // Set registers to 0
+        reg_val[0] = read_register(dsp_register[0]);
+        WriteRegister(dsp_register[0], reg_val[0] & ~(1<<14));
+        reg_val[1] = read_register(dsp_register[1]);
+        WriteRegister(dsp_register[1], reg_val[1] & ~(1<<17));
     }
-    // Set registers to 1
-    const uint32_t dsp_register[2] = {0x800000b4, 0x800000e4};
-    uint32_t reg_val[2] = {0};
-    reg_val[0] = read_register(dsp_register[0]);
-    WriteRegister(dsp_register[0], reg_val[0] | (1<<14));
-    reg_val[1] = read_register(dsp_register[1]);
-    WriteRegister(dsp_register[1], reg_val[1] | (1<<17));
-    
-    //Release DU API call
-    ReleaseDiagnosticUnit();
-    
-    // Set registers to 0
-    reg_val[0] = read_register(dsp_register[0]);
-    WriteRegister(dsp_register[0], reg_val[0] & ~(1<<14));
-    reg_val[1] = read_register(dsp_register[1]);
-    WriteRegister(dsp_register[1], reg_val[1] & ~(1<<17));
 
     const uint32_t section[2] = {0x0002c800, 0x0013f000};
     const uint32_t memory[2] = {0x10129800, 0x1023c000};
@@ -475,6 +476,7 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     res_release();
 
     app::msa::init_900C_900D();
+    sys_msa.internal_write(0x902b, image_id);
     return true;    
 }
 

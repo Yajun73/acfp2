@@ -45,6 +45,7 @@
 #include "util_clock.h"
 #include "util_debug.h"
 #include "util_rtos.h"
+#include "mcu_flash.h"
 
 #include "app_msa.h"
 
@@ -244,7 +245,7 @@ void S25FL064::enable_write(void) {
     _cs.state(mcu::gpio::State::LOW);
     tx(_preamble.tx.bytes, 1);
     _cs.state(mcu::gpio::State::HIGH);
-    while (!(status() & STATUS_WRITE_ENABLED)) //TODOï¼timeout
+    while (!(status() & STATUS_WRITE_ENABLED)) //TODOï¿½timeout
         ;
 }
 
@@ -352,10 +353,6 @@ uint32_t S25FL064::get_fw_start_address() {
 #if !HAS_S25FL064
     return 0;
 #endif
-    // int32_t key1, key2;
-    // hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
-    // hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
-    // return key2 > key1 ? DSP_FW_START_ADDR_2ND : DSP_FW_START_ADDR;
 
     if (DSP_IMAGE_ID_A == sys_msa.CURRENT_DSP_IMAGE_ID()) {
         return DSP_FW_START_ADDR;
@@ -368,17 +365,16 @@ uint32_t S25FL064::get_fw_stored_address() {
 #if !HAS_S25FL064
     return 0;
 #endif
-    // int32_t key1, key2;
-    // hsread(DSP_FW_START_ADDR + 8, (uint8_t *)&key1, 4);
-    // hsread(DSP_FW_START_ADDR_2ND + 8, (uint8_t *)&key2, 4);
-    // if ((key1==0xffffffff) && (key2==0xffffffff)) return DSP_FW_START_ADDR;
-    // return key2 > key1 ? DSP_FW_START_ADDR : DSP_FW_START_ADDR_2ND;
-
+    #if 0
     if(0xffffffff == get_dsp_fw_image_ver(sys_msa.CURRENT_DSP_IMAGE_ID())) { //current id has no available image
         return DSP_IMAGE_ID_A == sys_msa.CURRENT_DSP_IMAGE_ID()? DSP_FW_START_ADDR: DSP_FW_START_ADDR_2ND; // stored in current id
     } else {
         return DSP_IMAGE_ID_A == sys_msa.CURRENT_DSP_IMAGE_ID()? DSP_FW_START_ADDR_2ND: DSP_FW_START_ADDR;  // stored in inactive id
     }
+    #endif
+    
+    return mcu::flash::FLASH::IMAGE_NO::IMAGE_A == mcu_flash.image_running_at() ? DSP_FW_START_ADDR_2ND: DSP_FW_START_ADDR; //stored in inactive image
+
 }
 //Image id 0: A, 1:B
 uint32_t S25FL064::get_dsp_fw_image_ver(uint16_t id) { 

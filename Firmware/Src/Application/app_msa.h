@@ -1032,7 +1032,7 @@ class MSA {
 
     static bool dis_abc_polling;
     static bool dis_vcc_detect;
-
+   
     bool flag_abc_islocked = false;
     bool flag_apc_islocked = false;
 

@@ -810,21 +810,6 @@ void init_9027_902A() {
 //updated after upgrade/power-on 
 #if 0
 void init_902B() {
-    uint16_t oldval = MSA::internal_read(0x902b);
-    uint16_t old_dsp_fw_id = oldval == 0? bd::flash::S25FL064::DSP_IMAGE_ID_A: bd::flash::S25FL064::DSP_IMAGE_ID_B;
-    uint16_t new_dsp_fw_id = old_dsp_fw_id; //keep image id by default
-    if(0xffffffff == s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A) 
-        && 0xffffffff == s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B)) {  //both id have no valid image, select A by default
-        new_dsp_fw_id = bd::flash::S25FL064::DSP_IMAGE_ID_A;
-    } else if(0xffffffff == s25fl064.get_dsp_fw_image_ver(old_dsp_fw_id)) { //if only current id has no image, exchange image id
-        new_dsp_fw_id = old_dsp_fw_id == bd::flash::S25FL064::DSP_IMAGE_ID_A? bd::flash::S25FL064::DSP_IMAGE_ID_B: bd::flash::S25FL064::DSP_IMAGE_ID_A;
-    }
-
-    MSA::internal_write(0x902B, new_dsp_fw_id);
-}
-#endif
-
-void init_902B() {
     int32_t ver_dsp_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
     int32_t ver_dsp_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
     uint16_t new_dsp_fw_id;
@@ -834,7 +819,18 @@ void init_902B() {
         new_dsp_fw_id = bd::flash::S25FL064::DSP_IMAGE_ID_B;
     }
     MSA::internal_write(0x902B, new_dsp_fw_id);
-
+}
+#endif
+void init_902B() {
+    uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
+    uint16_t inactive_fw_image_id = active_fw_image_id ==0? 1: 0;
+    uint16_t new_dsp_fw_id;
+    if(0xffffffff == s25fl064.get_dsp_fw_image_ver(active_fw_image_id) && 0xffffffff != s25fl064.get_dsp_fw_image_ver(inactive_fw_image_id)) {
+        new_dsp_fw_id = inactive_fw_image_id;
+    } else {
+        new_dsp_fw_id = active_fw_image_id;
+    }
+    MSA::internal_write(0x902B, new_dsp_fw_id);
 }
 
 // loadRegisterFromConfig()
@@ -1719,7 +1715,7 @@ bool cb_902B(uint16_t val, uint16_t oldVal) {
             return true;
         }        
     }
-
+    #if DSP_HLU_Upgrade
     if(task_fsm.is_Ready() && ec::dsp::dsp_is_ready() && sys_msa.vendorNvrPasswordVerified) {
         if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
             if(dsp_canopus.fw_hitless_upgrade(val&0b1)) {
@@ -1729,6 +1725,7 @@ bool cb_902B(uint16_t val, uint16_t oldVal) {
         } else /*DENEB DSP*/{ 
         } 
     }
+    #endif
     sys_msa.internal_write(0x902B, oldVal);
     return false;
 }
@@ -3169,25 +3166,25 @@ bool cb_B64x(uint16_t regAddr, uint16_t regVal, uint16_t oldVal) { // inphi just
     return true;
 }
 
-uint32_t MSA::itlaStatusF __attribute__((section(".state_hitless"))) = 0; //0x20 reg, init: 0
-uint32_t MSA::itlaStatusW __attribute__((section(".state_hitless"))) = 0; //0x21 reg, init: 0
+uint32_t MSA::itlaStatusF __attribute__((section(".state_hitless"))); //0x20 reg, init: 0
+uint32_t MSA::itlaStatusW __attribute__((section(".state_hitless"))); //0x21 reg, init: 0
 uint8_t MSA::msm_cur_state __attribute__((section(".state_hitless")));  //fsm_state
 // uint8_t networkCheckerEn = 0; // network checker 
 // uint8_t hostUnframeCheckerEn = 0; // host unframe checker
 // uint8_t hostFramePrbsCheckerEn = 0; // host frame checker
-uint8_t MSA::pmInterval __attribute__((section(".state_hitless"))) = 0;          // init: 0, 0:1s, 1:2s, 7:8s, ..., 63:64s
-bool MSA::HW_interlock __attribute__((section(".state_hitless"))) = false;           // init: false
-bool MSA::INIT_DONE __attribute__((section(".state_hitless"))) = false;      // init: false
-bool MSA::rxSquelchOnLOL __attribute__((section(".state_hitless"))) = false;        // init: false
-bool MSA::rxSquelchOnLOLStatus __attribute__((section(".state_hitless"))) = false;  // init: false
-bool MSA::rxLosStaus __attribute__((section(".state_hitless"))) = false;            // init: false
-bool MSA::nvrDownloaded __attribute__((section(".state_hitless"))) = false; // = false;
-bool MSA::userNvrPasswordVerified __attribute__((section(".state_hitless"))) = false;   // init: false
-bool MSA::vendorNvrPasswordVerified __attribute__((section(".state_hitless"))) = false; // init: false
+uint8_t MSA::pmInterval __attribute__((section(".state_hitless")));          // init: 0, 0:1s, 1:2s, 7:8s, ..., 63:64s
+bool MSA::HW_interlock __attribute__((section(".state_hitless")));           // init: false
+bool MSA::INIT_DONE __attribute__((section(".state_hitless")));      // init: false
+bool MSA::rxSquelchOnLOL __attribute__((section(".state_hitless")));        // init: false
+bool MSA::rxSquelchOnLOLStatus __attribute__((section(".state_hitless")));  // init: false
+bool MSA::rxLosStaus __attribute__((section(".state_hitless")));            // init: false
+bool MSA::nvrDownloaded __attribute__((section(".state_hitless"))); // = false;
+bool MSA::userNvrPasswordVerified __attribute__((section(".state_hitless")));   // init: false
+bool MSA::vendorNvrPasswordVerified __attribute__((section(".state_hitless"))); // init: false
 
-uint8_t MSA::prgAlarm1Src __attribute__((section(".state_hitless"))) = MSA::PRGALRM_HIPWRON;        // init: MSA::PRGALRM_HIPWRON
-uint8_t MSA::prgAlarm2Src __attribute__((section(".state_hitless"))) = MSA::PRGALRM_READY;      // init: MSA::PRGALRM_READY
-uint8_t MSA::prgAlarm3Src __attribute__((section(".state_hitless"))) = MSA::PRGALRM_FAULT;      // init: MSA::PRGALRM_FAULT
+uint8_t MSA::prgAlarm1Src __attribute__((section(".state_hitless")));        // init: MSA::PRGALRM_HIPWRON
+uint8_t MSA::prgAlarm2Src __attribute__((section(".state_hitless")));      // init: MSA::PRGALRM_READY
+uint8_t MSA::prgAlarm3Src __attribute__((section(".state_hitless")));      // init: MSA::PRGALRM_FAULT
 
 uint16_t MSA::theB011ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::theB012ValOld __attribute__((section(".state_hitless")));
@@ -3198,8 +3195,8 @@ uint16_t MSA::the9014ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::the9015ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::the9016ValOld __attribute__((section(".state_hitless")));
 
-bool MSA::dis_abc_polling __attribute__((section(".state_hitless"))) = true;
-bool MSA::dis_vcc_detect __attribute__((section(".state_hitless"))) = false;
+bool MSA::dis_abc_polling __attribute__((section(".state_hitless")));
+bool MSA::dis_vcc_detect __attribute__((section(".state_hitless")));
 
 // uint8_t MSA::_cfp_nvr[CFP_NVR_SIZE];
 uint8_t MSA::_vendor_nvr[CFP_VEDNOR_NVR_SIZE] __attribute__((section(".state_hitless")));
@@ -3513,6 +3510,7 @@ void MSA::image_state_init(){
             }                       
         }
         a_cfp2::trial_run_state_flag=false;
+
         internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::COMPLETED << 14);
         return;
     }
@@ -3886,13 +3884,7 @@ uint8_t MSA::fw_download_complete() {
                 s25fl064.program(stored_addr, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].len, sizeof(npsbf.components[npsbf_component::IDX_DSP].len));
                 s25fl064.program(stored_addr + 4, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].crc32, sizeof(npsbf.components[npsbf_component::IDX_DSP].crc32));
                 s25fl064.program(stored_addr + 8, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].revision, sizeof(npsbf.components[npsbf_component::IDX_DSP].revision));
-                init_9027_902A();
-                if(stored_addr == bd::flash::S25FL064::DSP_FW_START_ADDR) {
-                    sys_msa.SET_DSP_IMAGE_ID(bd::flash::S25FL064::DSP_IMAGE_ID_A);    
-                } else {
-                    sys_msa.SET_DSP_IMAGE_ID(bd::flash::S25FL064::DSP_IMAGE_ID_B);   
-                }
-                
+                init_9027_902A();               
             }
             CrcCheck &= dspFwCrc;
         }
@@ -4117,7 +4109,18 @@ uint8_t MSA::commit_image_A() {
         // utils::imc::IMC_UPGRADE imc_upgrade;
         imc_upgrade.commit_image_A();
         mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_A); // after switch image A trial run, so commit
-        // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Master: Image A: running
+        #if DSP_HLU_Upgrade
+        if(task_fsm.is_Ready() && ec::dsp::dsp_is_ready()) {
+            uint32_t active_dsp_fw_ver = internal_read_uint32(0x900c, pdBIG_ENDIAN);
+            uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
+            if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+                if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+                    dsp_canopus.fw_hitless_upgrade(active_fw_image_id);
+                } else /*DENEB DSP*/{ 
+                } 
+            }
+        }
+        #endif
         image_state(IMAGE_STATE::SA3);
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
     } break;
@@ -4149,7 +4152,18 @@ uint8_t MSA::commit_image_B() {
         // utils::imc::IMC_UPGRADE imc_upgrade;
         imc_upgrade.commit_image_B();
         mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);       // after switch image A trial run, so commit
-        // mcu_flash.commit_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);   // Master: Image A: commit
+        #if DSP_HLU_Upgrade
+        if(task_fsm.is_Ready() && ec::dsp::dsp_is_ready()) {
+            uint32_t active_dsp_fw_ver = internal_read_uint32(0x900c, pdBIG_ENDIAN);
+            uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
+            if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+                if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+                    dsp_canopus.fw_hitless_upgrade(active_fw_image_id);
+                } else /*DENEB DSP*/{ 
+                } 
+            }
+        }
+        #endif
         image_state(IMAGE_STATE::SB3);
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // success
     } break;

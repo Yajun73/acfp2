@@ -265,9 +265,9 @@ class Canopus_DSP : public DSP {
     // 7.5 Operation - Firmware
     canopus::IPHI_ReadFirmwareInformation_rsp_t *ReadFirmwareInformation(void);
     bool TriggerMonitors(void);
-#if DSP_HLU_Upgrade
+
     bool Hlupgrade(uint8_t action);
-#endif
+
     // 7.6 Operation - Reset
     bool ResetTransceiver(uint8_t path);
     bool RelinkHostEgress(uint8_t lane);

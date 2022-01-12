@@ -136,22 +136,13 @@ extern utils::rtos::mutex abc_i2c0_mutex;
 extern utils::rtos::mutex abc_i2c2_mutex;
 #endif
 // void Reset_State(void);
-// void increase_log_page(void);
-
-// enum class AwsRemoteDspMode {
-//    MSA_MODE = 0,
-//    AWS_APPLICATION_MODE,
-//    DEBUG_MODE,
-//    RPC_MODE
-// };
-
 
 struct hitless_t {
     uint32_t magic_word;
     uint32_t magic_version;
 };
 constexpr uint32_t HITLESS_MAGIC_WORD = 0xfdfdfdfd;
-constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220107;
+constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220112;
 
 
 extern bool hitless_flag;
