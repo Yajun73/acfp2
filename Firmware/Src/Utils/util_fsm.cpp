@@ -307,7 +307,7 @@ void State_HighPowerUp::enter(void) {
     task_fsm.point(105);
     app::msa::glb_alrm_summary();
 #if 0
-    if (!sys_msa.nvrDownloaded || !s25fl064.check_nvr_crc()) {
+    if (!sys_ddm.nvrDownloaded || !s25fl064.check_nvr_crc()) {
         app::msa::MSA::set_status_latch_bit(0xB01E, 1, 0xB024, 1, 1, false); // CFP Checksum Fault
         utils::debug::write_log("nvr crc err or absent");
         // logStop = true;

@@ -3178,7 +3178,7 @@ bool MSA::INIT_DONE __attribute__((section(".state_hitless")));      // init: fa
 bool MSA::rxSquelchOnLOL __attribute__((section(".state_hitless")));        // init: false
 bool MSA::rxSquelchOnLOLStatus __attribute__((section(".state_hitless")));  // init: false
 bool MSA::rxLosStaus __attribute__((section(".state_hitless")));            // init: false
-bool MSA::nvrDownloaded __attribute__((section(".state_hitless"))); // = false;
+// bool MSA::nvrDownloaded __attribute__((section(".state_hitless"))); // = false;
 bool MSA::userNvrPasswordVerified __attribute__((section(".state_hitless")));   // init: false
 bool MSA::vendorNvrPasswordVerified __attribute__((section(".state_hitless"))); // init: false
 
@@ -3257,7 +3257,7 @@ void MSA::msa_init_variable() {
     rxSquelchOnLOL = false;        // init: false
     rxSquelchOnLOLStatus = false;  // init: false
     rxLosStaus = false;            // init: false
-    nvrDownloaded = false; // = false;
+    // nvrDownloaded = false; // = false;
     userNvrPasswordVerified = false;   // init: false
     vendorNvrPasswordVerified = false; // init: false
 
@@ -4773,7 +4773,7 @@ uint16_t MSA::internal_read_sub(uint16_t addr, REG_TYPE regType) { // internal r
     uint16_t ret = 0xffff;
     switch (regType) {
         case REG_TYPE::CFP_NVR /* value */:
-            if (sys_msa.nvrDownloaded) {
+            if (sys_ddm.nvrDownloaded) {
                 ret = sys_msa._cfp_nvr_ptr[addr - CFP_NVR_BASEADDR];
             } else {
                 if ((addr - CFP_NVR_BASEADDR) < 0x80) {
@@ -4895,7 +4895,7 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             return _v81ff;
         }
 
-        if (sys_msa.nvrDownloaded) {
+        if (sys_ddm.nvrDownloaded) {
             ret = sys_msa._cfp_nvr_ptr[addr - CFP_NVR_BASEADDR];
         } else {
             if ((addr - CFP_NVR_BASEADDR) < 0x80) {

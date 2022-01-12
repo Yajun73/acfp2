@@ -270,7 +270,7 @@ class DDM {
     // static constexpr uint32_t DDM_MAGIC_VERSION = 0xdd210418;
 
     bool cfgTableDownloaded;
-    bool cfgNewTableDownloaded; //don't move
+    bool nvrDownloaded; //don't move
 
     DDM_COMMON_V1 ddm_common_inram;
     DDM_OTHER_V1 ddm_other_inram;

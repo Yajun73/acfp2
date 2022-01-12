@@ -308,7 +308,7 @@ void DDM::initializeAll() {
     s25fl064.read(  bd::flash::S25FL064::NVR_FLAGS_ADDR + bd::flash::S25FL064::NVR_DLD_FLAG, 
                     &flag, 
                     1);
-    sys_msa.nvrDownloaded = bd::flash::S25FL064::NVR_DLD_FLAG_VAL == flag;
+    sys_ddm.nvrDownloaded = bd::flash::S25FL064::NVR_DLD_FLAG_VAL == flag;
 
     s25fl064.read(  bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, 
                     &flag, 
@@ -542,7 +542,7 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
 void DDM::load_cfg_nvr_to_mcu_rom() {
     mcu_flash.page_erase(mcu::flash::FLASH::NVR_ADDR_ON_MCU);
     uint64_t temp;
-    if (sys_msa.nvrDownloaded) {
+    if (sys_ddm.nvrDownloaded) {
         for (int i = 0; i < (mcu::flash::FLASH::NVR_LEN_ON_MCU/8); i++) { // params_size= 8 bytes
             s25fl064.read(bd::flash::S25FL064::NVR_DATA_ADDR + i * 8, (uint8_t *)&temp, 8);
             mcu_flash.write_64Bits_with_check(mcu::flash::FLASH::NVR_ADDR_ON_MCU + i * 8, temp);

@@ -1,15 +1,17 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2021-12-xx
-    Release 01010404(v0.1.1.4.4), customer version (1.1.4)
+### 2022-01-12
+    Release 01010406(v0.1.1.4.6), customer version (1.1.4)
     1.fixed bug in setting finetune frequency(0xb430/b440)
     2.disabled PRBS/PCS test pattern generator in ZR mode to prevent dsp from entering an abnormal state
     3.updated dsp library from 1.14.2 to 1.16.2
     4.AVS control interval is 0.5s by default, configurated via 0xd814(refer to MIS), and ArmAvsBoost was enabled.
-    5.added 0x902b to select dsp fw image A/B in low power state, added 0x9027-902a to get dsp image A/B fw version. 
-    6.added itla reset in low-power state
+    5.added 0x902b to select dsp fw image A/B in low power state, added 0x9027-902a to get dsp image A/B fw version, (refer to MIS)
+    6.added itla reset in low-power state, please upgrade ITLA fw version higher than v10.3.14(Important! Low version will cause Fault-state)
     7.Vendor could set TXpower <-20dBm 
-    8.supported fw hitless upgrade
+    8.added 0x902c/0x902d for SetOtnOhpSourceBdi(refer to MIS)
+    9.supported module-fw hitless upgrade, hitless_magic_version = 0x20220112, module could hitless upgrade between the the firmware with the same hitless_magic_version.
+    10.supported dsp hitless upgrade, vendor could use 0x902b to test dsp hitless upgrade in Ready-State((refer to vendor-MIS)).
 
 ### 2021-12-29
     Release 01010403(v0.1.1.4.3), customer version (1.1.4)

@@ -1007,7 +1007,7 @@ class MSA {
     static bool rxSquelchOnLOL;        // init: false
     static bool rxSquelchOnLOLStatus;  // init: false
     static bool rxLosStaus;            // init: false
-    static bool nvrDownloaded; // = false;
+    // static bool nvrDownloaded; // = false;
     static bool userNvrPasswordVerified;   // init: false
     static bool vendorNvrPasswordVerified; // init: false
 
