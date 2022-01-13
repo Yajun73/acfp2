@@ -137,18 +137,7 @@ void State_Reset::enter(void) {
 #endif
     sys_msa.INIT_DONE = false;
     
-    // sys_msa.pins_initial();
     task_fsm.post_event(utils::cfpmsa::fsm::FSM::MOD_RSTs_Deasserted);
-#if HAS_TXDIS_INT
-    NVIC_EnableIRQ(EINT7_IRQn); //tx_dis DEBUG_DISABLE
-#else
-    NVIC_DisableIRQ(EINT7_IRQn); //tx_dis DEBUG_DISABLE
-#endif
-#if HAS_LOWPWR_INT
-    NVIC_EnableIRQ(EINT9_IRQn); //low_pwr
-#else
-    NVIC_DisableIRQ(EINT9_IRQn); //low_pwr
-#endif
 }
 
 void State_Reset::exit(void) {
@@ -831,8 +820,12 @@ FSM::FSM()
         // if (0x20 /* Ready */ == sys_msa.internal_read(0xb016)) {
         if(ms_Ready == sys_msa.msm_cur_state) {
             to_state(&utils::cfpmsa::fsm::state_Ready, true, true);
-            dsp_canopus.state(9);
+            dsp_canopus.state(9);      
+            #if HAS_PLA0_INT
+            NVIC_EnableIRQ(PLA0_IRQn);            
+            #endif
             pm_timer.enable();
+
         // } else if (0x2 /* Low-Power */ == sys_msa.internal_read(0xb016)) {
         } else if (ms_LowPower == sys_msa.msm_cur_state) {
             to_state(&utils::cfpmsa::fsm::state_LowPower, true, true);
@@ -841,6 +834,10 @@ FSM::FSM()
         // } else if (0x8 /* TX-Off */ == sys_msa.internal_read(0xb016)) {
         } else if (ms_TxOff == sys_msa.msm_cur_state) {
             to_state(&utils::cfpmsa::fsm::state_TxOff, true, true);
+            dsp_canopus.state(9);
+            #if HAS_PLA0_INT
+            NVIC_EnableIRQ(PLA0_IRQn);              
+            #endif
         } else {
             to_state(&utils::cfpmsa::fsm::state_Reset, true);
         }

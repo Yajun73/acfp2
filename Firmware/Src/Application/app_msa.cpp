@@ -1702,7 +1702,7 @@ bool cb_9026(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_902B(uint16_t val, uint16_t oldVal) {
-    if (!(task_fsm.is_LowPwr() || task_fsm.is_Ready())) {
+    if (!(task_fsm.is_LowPwr() || task_fsm.is_Ready() || task_fsm.is_TxOff())) {
         sys_msa.internal_write(0x902B, oldVal);
         return false;
     }
@@ -1716,7 +1716,9 @@ bool cb_902B(uint16_t val, uint16_t oldVal) {
         }        
     }
     #if DSP_HLU_Upgrade
-    if(task_fsm.is_Ready() && ec::dsp::dsp_is_ready() && sys_msa.vendorNvrPasswordVerified) {
+    if((task_fsm.is_Ready() || task_fsm.is_TxOff())
+        && ec::dsp::dsp_is_ready() 
+        && sys_msa.vendorNvrPasswordVerified) {
         if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
             if(dsp_canopus.fw_hitless_upgrade(val&0b1)) {
                 sys_msa.internal_write(0x902B, val & 0b1); 
@@ -4110,7 +4112,8 @@ uint8_t MSA::commit_image_A() {
         imc_upgrade.commit_image_A();
         mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_A); // after switch image A trial run, so commit
         #if DSP_HLU_Upgrade
-        if(task_fsm.is_Ready() && ec::dsp::dsp_is_ready()) {
+        if((task_fsm.is_Ready() || task_fsm.is_TxOff())
+            && ec::dsp::dsp_is_ready() ) {
             uint32_t active_dsp_fw_ver = internal_read_uint32(0x900c, pdBIG_ENDIAN);
             uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
             if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
@@ -4153,7 +4156,8 @@ uint8_t MSA::commit_image_B() {
         imc_upgrade.commit_image_B();
         mcu_flash.commit_image(mcu::flash::FLASH::IMAGE_NO::IMAGE_B);       // after switch image A trial run, so commit
         #if DSP_HLU_Upgrade
-        if(task_fsm.is_Ready() && ec::dsp::dsp_is_ready()) {
+        if((task_fsm.is_Ready() || task_fsm.is_TxOff())
+            && ec::dsp::dsp_is_ready() ) {
             uint32_t active_dsp_fw_ver = internal_read_uint32(0x900c, pdBIG_ENDIAN);
             uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
             if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {

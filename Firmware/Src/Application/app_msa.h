@@ -878,7 +878,7 @@ class MSA {
     bool is_MOD_LOPWRs();
 
     void regs_init();   
-    // void pins_initial(void);
+
     bool anyNvrPasswordIsVerified();
     void refresh_user_nvr_crc(uint16_t len);
     void save_user_nvr();

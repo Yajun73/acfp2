@@ -252,14 +252,14 @@ void EXT_INT_Initialize() {
     DioCfgPin(pADI_GPIO4,PIN7,P4_7_GPIO_IRQ7); //TX_DIS,             // P4.7
     DioIenPin(pADI_GPIO4,PIN7,1);   //enable input
     EiCfg(EXTINT7, INT_EN, INT_EDGES); 
-    // NVIC_EnableIRQ(EINT7_IRQn);  //move to pins_initial()
+    NVIC_EnableIRQ(EINT7_IRQn);  
     // NVIC_SetPriority(EINT7_IRQn, 5);    //move to  MDIO::Initialize()
 
     // EXTINT9: MOD_LOPWR
     DioCfgPin(pADI_GPIO3,PIN4,P3_4_GPIO_IRQ9);   //LOW_PWR_MAIN,       // P3.4
     DioIenPin(pADI_GPIO3,PIN4,1);   //enable input
     EiCfg(EXTINT9, INT_EN, INT_EDGES); 
-    // NVIC_EnableIRQ(EINT9_IRQn);  //move to pins_initial()
+    NVIC_EnableIRQ(EINT9_IRQn);  
     // NVIC_SetPriority(EINT9_IRQn, 5);    //move to  MDIO::Initialize()
 
     // PLA ,for LOF
