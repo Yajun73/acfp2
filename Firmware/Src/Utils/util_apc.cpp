@@ -98,7 +98,7 @@ void APC::target(float value) {
     float delta = sys_ddm.ddm_other_inram.TxPowerTargetDefault > value ? 
                     sys_ddm.ddm_other_inram.TxPowerTargetDefault - value : 0;
     float att_target = APC_SOA::DEFAULT_ATT_TARGET + delta;
-    apc_soa.target(att_target);
+    apc_soa.target(att_target + value);
     utils::rtos::delay(10);
     // float output = sys_ddm.get_voa_by_target(value);
     float voa_output = sys_ddm.get_voa_by_att(att_target);
@@ -253,7 +253,7 @@ float APC_SOA::x(void) {
                                         7, 
                                         X_INCREASE);
     // _curr_dac_voa = _dac_voa.aval();
-    return voa_att;
+    return voa_att + sys_ddm.getDDMTxPower(); //tx total power
 
 }
 
@@ -336,6 +336,7 @@ APC_SOA::APC_SOA()
       PID(),
       _dac_voa{app::vio::AOUT::ID::TX_VOA_DAC},
       _dac_soa{app::vio::AOUT::ID::SOA_DAC} {
+    gain(0.05, 0.03, 0.0);
 #if HAS_MODULE_HITLESS
     if (a_cfp2::hitless_flag) return;
 #endif
@@ -344,7 +345,8 @@ APC_SOA::APC_SOA()
     // gain(0.01, 0.005, 0.0);
     // gain(0.002, 0.001, 0.0);
     // gain(0.03, 0.002, 0.0);
-    gain(0.01, 0.001, 0.0);
+    // gain(0.01, 0.001, 0.0);
+    
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
 }
