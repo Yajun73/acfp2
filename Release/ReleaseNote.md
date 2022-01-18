@@ -1,5 +1,11 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-01-18
+    Release 01010500(v0.1.1.5.0), customer version (1.1.5), hitless_magic_version = 0x20220113
+    based on v0.1.1.4.7
+    1.optimized apc-soa control loop
+    2.enabled PCS TestPattern in ZR Mode
+
 ### 2022-01-13
     Release 01010407(v0.1.1.4.7), customer version (1.1.4), hitless_magic_version = 0x20220113
     1.fixed bug in setting finetune frequency(0xb430/b440)
