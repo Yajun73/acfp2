@@ -91,7 +91,7 @@
 #define HAS_IMC_CRC             1
 
 #define HAS_MODULE_HITLESS      1
-
+#define HAS_CASETEMP_AVERAGE    1
 #if defined(MCU_MAIN)
 #define HAS_DSP_DELAY           1
 #define DSP_DELAY_MS            10
@@ -101,14 +101,14 @@
 #define SIOP_CTRL_LOOP_EN       1
 #define TRACE_TONE_EN           0
 #define HAS_ETHERNET            1
-// #define HAS_HARDCODE_HIGH_TERPERATURE_PROTECTION 1
 #define HAS_EQ_BALANCE          1
 
 #define HAS_OSNR_CALIBRATION    1
 #define HAS_ITLA_DOWNLOAD       1
 
 #define HAS_SOA_PW_CTRL_LOOP    1
-#define DSP_HLU_Upgrade         1
+#define HAS_DSP_HLU_Upgrade     1
+#define HAS_OHA                 1
 #endif
 
 #define VGA_RATIO  5

@@ -270,6 +270,7 @@ void ITLA::reset(){
     sys_hrc.wait_us(10000);
     itla_oif_modsel.state(app::vio::DIO::State::LOW);
     sys_hrc.wait_us(10000);
+    uart1.baud_rate(9600);
 }
 /*
 Freq (GHz) = (Laser_Channel - 1) * Grid_Spacing_GHz + First_Channel_Frequency_GHz + Fine_Tune_GHz.
@@ -722,6 +723,8 @@ void ITLA::power_down() {
     #if ITLA_RST_LOWPWR
     if (1 == mcu_flash.hardware_version_id()) {
         rst_n.state(app::vio::DIO::State::LOW);// turn-off itla
+        _baud_rate = 9600;
+        uart1.baud_rate(9600);
     }
     #endif
 }

@@ -237,14 +237,6 @@ void APC_SOA::target(float value) {
 
 //VOA_ATT detect
 float APC_SOA::x(void) {
-    #if 0
-    float voa_att = sys_ddm.linear_n(   sys_ddm.ddm_common_inram.txVoa_v, 
-                                        sys_ddm.ddm_common_inram.txVoa_a, 
-                                        _dac_voa.aval(), 
-                                        5, 
-                                        5, 
-                                        X_INCREASE);
-    #endif
 
     float voa_att = sys_ddm.linear_n(   sys_ddm.txVoa_vol, 
                                         sys_ddm.txVoa_att, 
@@ -253,7 +245,9 @@ float APC_SOA::x(void) {
                                         7, 
                                         X_INCREASE);
     // _curr_dac_voa = _dac_voa.aval();
-    return voa_att + sys_ddm.getDDMTxPower(); //tx total power
+    app::vio::AIN tx_adc(app::vio::AIN::ID::TX_MPD_DC_ADC);
+    float tx_power_dbm = (float) (sys_ddm.ddm_common_inram.txK * tx_adc.dval() + sys_ddm.ddm_common_inram.txB);
+    return voa_att + tx_power_dbm; //tx total power
 
 }
 

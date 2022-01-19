@@ -825,12 +825,14 @@ FSM::FSM()
             NVIC_EnableIRQ(PLA0_IRQn);            
             #endif
             pm_timer.enable();
+            sys_ddm.init_hardware_version_id();
 
         // } else if (0x2 /* Low-Power */ == sys_msa.internal_read(0xb016)) {
         } else if (ms_LowPower == sys_msa.msm_cur_state) {
             to_state(&utils::cfpmsa::fsm::state_LowPower, true, true);
             dsp_canopus.state(0);
             pm_timer.disable();
+            sys_ddm.init_hardware_version_id();
         // } else if (0x8 /* TX-Off */ == sys_msa.internal_read(0xb016)) {
         } else if (ms_TxOff == sys_msa.msm_cur_state) {
             to_state(&utils::cfpmsa::fsm::state_TxOff, true, true);
@@ -838,6 +840,7 @@ FSM::FSM()
             #if HAS_PLA0_INT
             NVIC_EnableIRQ(PLA0_IRQn);              
             #endif
+            sys_ddm.init_hardware_version_id();
         } else {
             to_state(&utils::cfpmsa::fsm::state_Reset, true);
         }

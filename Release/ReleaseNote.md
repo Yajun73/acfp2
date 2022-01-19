@@ -5,6 +5,7 @@
     based on v0.1.1.4.7
     1.optimized apc-soa control loop
     2.enabled PCS TestPattern in ZR Mode
+    3.fixed bug in ITLA-upgrade, fixed bug in hw_id(0xd811) after hitless-upgrade. 
 
 ### 2022-01-13
     Release 01010407(v0.1.1.4.7), customer version (1.1.4), hitless_magic_version = 0x20220113

@@ -1220,6 +1220,7 @@ float DDM::getDDMCaseTemperature() {
     } else {
         floatValue = 1.0f * temperature + 0.0;
     }
+#if HAS_CASETEMP_AVERAGE
     // average  
     static uint8_t index = 0;
     static float temp_sum = 0.0f;
@@ -1240,6 +1241,7 @@ float DDM::getDDMCaseTemperature() {
     if(count !=0) {
         floatValue = sum/count;
     }
+#endif
     return floatValue;
 
 }
