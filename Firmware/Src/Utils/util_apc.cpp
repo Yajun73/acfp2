@@ -330,7 +330,8 @@ APC_SOA::APC_SOA()
       PID(),
       _dac_voa{app::vio::AOUT::ID::TX_VOA_DAC},
       _dac_soa{app::vio::AOUT::ID::SOA_DAC} {
-    gain(0.05, 0.03, 0.0);
+    // gain(0.05, 0.03, 0.0);
+    gain(0.02, 0.01, 0.0);
 #if HAS_MODULE_HITLESS
     if (a_cfp2::hitless_flag) return;
 #endif

@@ -1,6 +1,11 @@
 
 # Release Note for ACFP2 Module Firmware
 ### 2022-01-18
+    Release 01010501(v0.1.1.5.1), customer version (1.1.5), hitless_magic_version = 0x20220113
+    based on v0.1.1.5.0
+    1.optimized apc-soa control loop PID parameter to be more steady
+
+### 2022-01-18
     Release 01010500(v0.1.1.5.0), customer version (1.1.5), hitless_magic_version = 0x20220113
     based on v0.1.1.4.7
     1.optimized apc-soa control loop
