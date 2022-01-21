@@ -28,6 +28,7 @@ from chameleon.nvr import NVR
 from chameleon.common import dumpDict, dumpHex
 from chameleon.eventlog import EventLog
 from chameleon.odcc import ODCC
+from chameleon.oha import OHA
 
 import configparser
 
@@ -66,4 +67,5 @@ tt = TraceTone(b)
 nvr = NVR(b)
 elog = EventLog(b)
 odcc = ODCC(b)
+oha = OHA(b)
 # b.enter_vendor_password()

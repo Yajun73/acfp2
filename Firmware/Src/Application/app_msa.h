@@ -201,6 +201,12 @@ bool cb_9025(uint16_t val, uint16_t oldVal);
 bool cb_9026(uint16_t val, uint16_t oldVal);
 bool cb_902B(uint16_t val, uint16_t oldVal);
 bool cb_902C(uint16_t val, uint16_t oldVal);
+
+bool cb_902E(uint16_t val, uint16_t oldVal);
+bool cb_9037(uint16_t val, uint16_t oldVal);
+bool cb_9039(uint16_t val, uint16_t oldVal);
+bool cb_903B(uint16_t val, uint16_t oldVal);
+
 bool cb_904F(uint16_t val, uint16_t oldVal);
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
@@ -855,6 +861,7 @@ class MSA {
     static inline bool internal_read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(internal_read(addr) >> bit_idx & 1); }                      
     static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
     static uint64_t internal_read_uint48(uint16_t start_addr, uint8_t endian);
+    static uint64_t internal_read_uint64(uint16_t start_addr, uint8_t endian);
     static void internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data, uint8_t endian);
 
     //external_read

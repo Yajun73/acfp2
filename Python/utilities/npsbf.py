@@ -101,6 +101,7 @@ if __name__ == '__main__':
     bin_itla = None
     bin_cfg = None
     bin_nvr = None
+    oha_flag = False
 
     npsbf_header = bytearray()
     npsbf_header.extend(b'\x00' * Flash.NPSBF_BLOCK_SIZE)
@@ -181,6 +182,8 @@ if __name__ == '__main__':
                     arguments.dsprevision, 16))
                 # print("dsp revision = ", hex(int(arguments.dsprevision, 16)))
                 bin_len = len(bin)
+                if bin_len > 0x183000:
+                    oha_flag = True
                 # print("dsp len = ", hex(bin_len))
                 npsbf_header[12 + 12 * COMPONENT_IDX_DSP:16 + 12 * COMPONENT_IDX_DSP] = struct.pack('<I', bin_len)
                 bin_crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, bin, bin_len)
@@ -289,7 +292,10 @@ if __name__ == '__main__':
         if bin_dsp:
             if 'DSP_' not in filename.upper():  # MERGE-FW_1.2.3.29-DSP_0.17.4.1-CFG_A1020600233.bin
                 prefix, extension = os.path.splitext(filename)
-                filename = prefix + '-DSP_' + "{:#010X}".format(int(arguments.dsprevision, 16))[2:] + extension
+                dsp_prefix = '-DSP_'
+                if oha_flag:
+                    dsp_prefix = '-DSP_wo_'
+                filename = prefix + dsp_prefix + "{:#010X}".format(int(arguments.dsprevision, 16))[2:] + extension
 
         if bin_itla:
             if 'ITLA_' not in filename.upper():  # MERGE-FW_1.2.3.29-DSP_0.17.4.1-CFG_A1020600233.bin

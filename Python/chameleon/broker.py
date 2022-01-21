@@ -758,7 +758,7 @@ class Broker(serial.Serial):
         # print('mantissa=', mantissa, 'exponent=', exponent, 'float_val=', float_val)
         return float_val
 
-    def mdio_read_string(self,start_addr, reg_len, endian):
+    def mdio_read_string(self,start_addr, reg_len, endian): # reg_len is len of 16bits-regs(len(1byte element)/2)
         data = []
         for i in range(reg_len):
             reg_val = self.mdio_read(start_addr)
@@ -771,7 +771,7 @@ class Broker(serial.Serial):
             start_addr += 1
         return data
 
-    def mdio_write_string(self,start_addr, data, endian):
+    def mdio_write_string(self,start_addr, data, endian): # data is list of 1byte element
         val = 0
         reg_len = len(data)//2
         for i in range(reg_len):

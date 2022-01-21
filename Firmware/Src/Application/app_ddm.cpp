@@ -1205,6 +1205,11 @@ float DDM::getDDMVcc() {
     return (float)(ddm_common_inram.vccK * (double)mon_3v3.aval() + ddm_common_inram.vccB); // unit: V
 }
 
+#if HAS_CASETEMP_AVERAGE
+static uint8_t temp_index = 0;
+static float temperature_case[TEMP_AVER_CNT] = {0.0f};
+#endif
+
 float DDM::getDDMCaseTemperature() {
     float temperature, floatValue;
     // if (0 == tempSrc) { // Case Temp
@@ -1222,12 +1227,9 @@ float DDM::getDDMCaseTemperature() {
     }
 #if HAS_CASETEMP_AVERAGE
     // average  
-    static uint8_t index = 0;
-    static float temp_sum = 0.0f;
-    static float temperature_case[TEMP_AVER_CNT] = {0.0f};
-    temperature_case[index++] = floatValue;
-    if(index >= TEMP_AVER_CNT) {
-        index = 0;
+    temperature_case[temp_index++] = floatValue;
+    if(temp_index >= TEMP_AVER_CNT) {
+        temp_index = 0;
     }
 
     float sum =0;

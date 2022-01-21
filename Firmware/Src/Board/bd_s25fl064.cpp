@@ -360,6 +360,39 @@ uint32_t S25FL064::get_fw_start_address() {
         return DSP_FW_START_ADDR_2ND;
     }
 }
+//for dsp oha fw load
+uint32_t S25FL064::get_oha_fw_start_address(uint16_t *img_id) {
+#if !HAS_S25FL064
+    return 0;
+#endif
+    uint32_t active_dsp_fw_id = 0;
+    uint32_t inactive_dsp_fw_id = 0;
+    uint32_t active_dsp_fw_addr, inactive_dsp_fw_addr;
+    if(get_fw_start_address() == DSP_FW_START_ADDR) {
+        active_dsp_fw_id = DSP_IMAGE_ID_A;
+        inactive_dsp_fw_id = DSP_IMAGE_ID_B;
+        active_dsp_fw_addr = DSP_FW_START_ADDR;
+        inactive_dsp_fw_addr = DSP_FW_START_ADDR_2ND;
+    } else {
+        active_dsp_fw_id = DSP_IMAGE_ID_B;
+        inactive_dsp_fw_id = DSP_IMAGE_ID_A;
+        active_dsp_fw_addr = DSP_FW_START_ADDR_2ND;
+        inactive_dsp_fw_addr = DSP_FW_START_ADDR;
+    }
+
+    uint32_t active_dsp_fw_length = get_dsp_fw_image_length(active_dsp_fw_id);
+    uint32_t inactive_dsp_fw_length = get_dsp_fw_image_length(inactive_dsp_fw_id);
+
+    if(active_dsp_fw_length > DSP_OHA_OFFSET && active_dsp_fw_length != 0xffffffff) {
+        *img_id = active_dsp_fw_id;
+        return active_dsp_fw_addr + DSP_OHA_OFFSET + DSP_HEADER_LEN;
+    } else if (inactive_dsp_fw_length > DSP_OHA_OFFSET && inactive_dsp_fw_length != 0xffffffff) {
+        *img_id = inactive_dsp_fw_id;
+        return inactive_dsp_fw_addr + DSP_OHA_OFFSET + DSP_HEADER_LEN;
+    }
+    *img_id = 2;
+    return 0xffffffff; // no oha image
+}
 // to store new dsp fw
 uint32_t S25FL064::get_fw_stored_address() {
 #if !HAS_S25FL064
@@ -386,7 +419,16 @@ uint32_t S25FL064::get_dsp_fw_image_ver(uint16_t id) {
     }
     return ver;
 }
-
+//Image id 0: A, 1:B
+uint32_t S25FL064::get_dsp_fw_image_length(uint16_t id) { 
+    uint32_t len;
+    if(DSP_IMAGE_ID_A == id) {
+        hsread(DSP_FW_START_ADDR, (uint8_t *)&len, 4);
+    } else {
+        hsread(DSP_FW_START_ADDR_2ND, (uint8_t *)&len, 4);
+    }
+    return len;
+}
 // erase to store new dsp fw
 bool S25FL064::erase_stored_fw_image(uint32_t siz) {
 #if !HAS_S25FL064

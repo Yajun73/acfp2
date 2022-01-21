@@ -94,6 +94,7 @@ class Canopus_DSP : public DSP {
     bool echo_test();
     bool fw_hitless_upgrade(uint16_t image_id);
 
+    bool load_oha_fw(); 
     
     static bool avs_query_finished;
     void avs_init();
@@ -226,7 +227,22 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetEthernetBjAmConfig_rsp_t *GetEthernetBjAmConfig(uint8_t channel);
 #endif
     // 6.4 Framer - Overhead Access
-
+    bool SetOhaGlobalConfig(uint8_t sgmii_channel, uint8_t sgmii_rate, uint8_t lpbk_mode, uint8_t rx_discard_on_address_mismatch,
+                            uint64_t tx_mac_src_address, uint64_t tx_mac_dst_address);
+    canopus::IPHI_GetOhaGlobalConfig_rsp_t *GetOhaGlobalConfig(uint8_t sgmii_channel, canopus::IPHI_GetOhaGlobalConfig_rsp_t *data);
+    canopus::IPHI_GetOhaGlobalStatus_rsp_t *GetOhaGlobalStatus(uint8_t sgmii_channel, canopus::IPHI_GetOhaGlobalStatus_rsp_t *data);
+    bool SetOtnOhaConfig(uint8_t channel, uint8_t map_level, uint8_t sgmii_channel,
+                                                uint8_t *add_byte_select, uint8_t *add_byte_mask,
+                                                uint8_t add_mfas_align, uint8_t *drop_byte_select,
+                                                uint8_t drop_ohbu_length, uint8_t port_enable);
+    canopus::IPHI_GetOtnOhaConfig_rsp_t *GetOtnOhaConfig(uint8_t channel, uint8_t map_level, canopus::IPHI_GetOtnOhaConfig_rsp_t *data);
+    bool SetFlexeOhaConfig(uint8_t channel, uint8_t sgmii_channel, uint8_t drop_ohbu_length,
+                           uint8_t add_pcs_mask, uint8_t port_enable);
+    canopus::IPHI_GetFlexeOhaConfig_rsp_t *GetFlexeOhaConfig(uint8_t channel, canopus::IPHI_GetFlexeOhaConfig_rsp_t *data);
+    bool SetFlexoOhaConfig(uint8_t channel, uint8_t sgmii_channel, uint8_t *add_byte_select,
+                                                    uint8_t *add_byte_mask, uint8_t *drop_byte_select, uint8_t drop_ohbu_length,
+                                                    uint8_t mfas_insertion_enable, uint8_t port_enable);
+    canopus::IPHI_GetFlexoOhaConfig_rsp_t *GetFlexoOhaConfig(uint8_t channel, canopus::IPHI_GetFlexoOhaConfig_rsp_t *data);                        
     // 7.1 Operation - Configuration
     bool SetHostBallMap(uint8_t *hrx_mapping, uint8_t *htx_mapping);
     canopus::IPHI_GetHostBallMap_rsp_t *GetHostBallMap(void);
@@ -265,9 +281,13 @@ class Canopus_DSP : public DSP {
     // 7.5 Operation - Firmware
     canopus::IPHI_ReadFirmwareInformation_rsp_t *ReadFirmwareInformation(void);
     bool TriggerMonitors(void);
-
     bool Hlupgrade(uint8_t action);
 
+    bool SetOhaFw(uint8_t action);
+    canopus::IPHI_GetOhaFw_rsp_t *GetOhaFw();
+    bool LoadOhaFw(uint16_t *data);
+    canopus::IPHI_GetOhaFwVersion_rsp_t *GetOhaFwVersion();
+    
     // 7.6 Operation - Reset
     bool ResetTransceiver(uint8_t path);
     bool RelinkHostEgress(uint8_t lane);

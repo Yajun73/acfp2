@@ -104,7 +104,7 @@ def SOA_Loop(Mode, TxPowerTar):
         else:
             SOAAdjust_Flag = -1
 
-        SOADAC.aval = SOA_Init + SOAAdjust_Flag * 
+        # SOADAC.aval = SOA_Init + SOAAdjust_Flag *
 
 
 Mode = '400G_ZR'

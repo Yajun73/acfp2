@@ -163,21 +163,21 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFFFF, // 902B
         0xFFFF, // 902C
         0x0000, // 902D
-        0xFFFF,
-        0xFFFF, // 902F
-        0xFFFF, // 9030
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
-        0xFFFF,
+        0xF813, // 902E //0b1111 1000 0001 0011
+        0x0000, // 902F 
+        0x0000, // 9030
+        0x0000,
+        0x0000,
+        0x0000,
+        0x0000,
+        0x0000,
+        0x0000, // 9036
+        0xF003, // 9037 //0b1111 0000 0000 0011
+        0xFF00, // 9038
+        0xFE03, // 9039 //0b1111 1110 0000 0011
+        0x0000, // 903A
+        0xFC03, // 903B //0b1111 1100 0000 0011
+        0xFF00, // 903C
         0xFFFF,
         0xFFFF,
         0xFFFF, // 903F
@@ -472,6 +472,11 @@ REG_CALLBACK reg_cb[] = {
     {0x9026, cb_9026},
     {0x902B, cb_902B},
     {0x902C, cb_902C},
+    {0x902E, cb_902E},
+    {0x9037, cb_9037},
+    {0x9039, cb_9039},
+    {0x903B, cb_903B},
+
     {0x904F, cb_904F},
 
     // {0x9074, cb_9074},
@@ -590,7 +595,10 @@ void reinit_all_dspAPI_regs() {
     MSA::internal_write(0x9026, 0x0); // default 0
     MSA::internal_write(0x902c, 0x0); // default 0
     MSA::internal_write(0x902D, 0x0); // default 0
-    MSA::internal_write(0x902D, 0x0); // default 0
+    MSA::internal_write(0x902E, 0x0); 
+    MSA::internal_write(0x9037, 0x0); // default 0
+    MSA::internal_write(0x9039, 0x0); // default 0
+    MSA::internal_write(0x903B, 0x0); // default 0
     MSA::internal_write(0x9601, 0x7);
     MSA::internal_write(0x9602, 0x1);
     MSA::internal_write(0x9603, 0x0);
@@ -1759,6 +1767,259 @@ bool cb_902C(uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write(0x902C, val);
     return true;
 }
+
+#if HAS_OHA
+
+bool cb_902E(uint16_t val, uint16_t oldVal) {
+    if (!ec::dsp::dsp_is_ready()) {
+        app::msa::MSA::write_command_error(0x902E, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x902E, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t rx_discard_on_address_mismatch = (val>> 10)&0b1;
+    uint8_t sgmii_channel = (val>> 9)&0b1;
+    uint8_t sgmii_rate = BITS(val, 8, 7);
+    uint8_t lpbk_mode  = BITS(val, 6, 5);
+    uint64_t tx_mac_src_address = sys_msa.internal_read_uint64(0x902f, pdBIG_ENDIAN);
+    uint64_t tx_mac_dst_address = sys_msa.internal_read_uint64(0x9033, pdBIG_ENDIAN);
+    canopus::IPHI_GetOhaGlobalConfig_rsp_t* get_cfg_rsp;
+    canopus::IPHI_GetOhaGlobalConfig_rsp_t buf;
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x902E, 1, 0, 2); //cip
+    if(action == 1) { //Load OHA Firmware
+        
+        if(dsp_canopus.load_oha_fw()) {
+            sys_msa.internal_write_bit(0x902E, 4, 1);       //fw is ready
+            goto success;
+        } else {
+            sys_msa.internal_write_bit(0x902E, 4, 0);       //fw is not ready
+            goto err;
+        }
+    } else if (action == 2) {  //set config
+        if(0 == sys_msa.internal_read_bit(0x902e, 4)) { //not ready
+            goto err;
+        }
+        if(dsp_canopus.SetOhaGlobalConfig(sgmii_channel, sgmii_rate, lpbk_mode, rx_discard_on_address_mismatch, tx_mac_src_address, tx_mac_dst_address)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 3) {  //get config
+        get_cfg_rsp = dsp_canopus.GetOhaGlobalConfig(sgmii_channel, &buf);
+        if(get_cfg_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bit(0x902e, 10, get_cfg_rsp->rx_discard_on_address_mismatch);
+            sys_msa.internal_write_bitx(0x902e, 8, 7, get_cfg_rsp->sgmii_rate);
+            sys_msa.internal_write_bitx(0x902e, 6, 5, get_cfg_rsp->lpbk_mode);
+            sys_msa.internal_write_uint64(0x902f, get_cfg_rsp->tx_mac_src_address,pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(0x9033, get_cfg_rsp->tx_mac_dst_address,pdBIG_ENDIAN);
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x902E, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x902E, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x902E, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x902E, 3, 2, 0); //clear action
+    return true;
+}
+
+bool cb_9037(uint16_t val, uint16_t oldVal) {
+    // sys_msa.internal_write_bitx(0x9037, 1, 0, 0); //idle
+    if (!ec::dsp::dsp_is_ready()) {
+        app::msa::MSA::write_command_error(0x9037, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9037, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t map_level = BITS(val, 8, 7);
+    uint8_t sgmii_channel = (val>> 9)&0b1;
+    uint8_t add_mfas_align = (val>> 10)&0b1;
+    uint8_t port_enable = (val>> 11)&0b1;
+    uint8_t drop_ohbu_length = sys_msa.internal_read(0x9038) & 0xff;
+    uint8_t *add_byte_select = (uint8_t *)(&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET]);
+    uint8_t *add_byte_mask = (uint8_t *)(&sys_ddbg._regs[0xbc20 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET]);
+    uint8_t *drop_byte_select = (uint8_t *)(&sys_ddbg._regs[0xbc40 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET]);
+    
+    canopus::IPHI_GetOtnOhaConfig_rsp_t *get_cfg_rsp;
+    canopus::IPHI_GetOtnOhaConfig_rsp_t buf;
+    if(channel > 4) {
+        sys_msa.internal_write(0x9037, oldVal);
+        return false;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x9037, 1, 0, 2); //cip
+    if (action == 1) {  //set config
+        // if(0 == sys_msa.internal_read_bit(0x902e, 4)) {
+        //     goto err;
+        // }
+        if(dsp_canopus.SetOtnOhaConfig(channel, map_level, sgmii_channel, add_byte_select, add_byte_mask, add_mfas_align,drop_byte_select,drop_ohbu_length,port_enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //get config
+        get_cfg_rsp = dsp_canopus.GetOtnOhaConfig(channel, map_level, &buf);
+        if(get_cfg_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bit(0x9037, 9, get_cfg_rsp->sgmii_channel);
+            sys_msa.internal_write_bit(0x9037, 10, get_cfg_rsp->add_mfas_align);
+            sys_msa.internal_write_bit(0x9037, 11, get_cfg_rsp->port_enable);
+            sys_msa.internal_write_bitx(0x9038, 7, 0, get_cfg_rsp->drop_ohbu_length);
+            memcpy(&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], get_cfg_rsp->add_byte_select, sizeof(get_cfg_rsp->add_byte_select));
+            memcpy(&sys_ddbg._regs[0xbc20 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], get_cfg_rsp->add_byte_mask, sizeof(get_cfg_rsp->add_byte_mask));
+            memcpy(&sys_ddbg._regs[0xbc40 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], get_cfg_rsp->drop_byte_select, sizeof(get_cfg_rsp->drop_byte_select));
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x9037, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x9037, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x9037, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x9037, 3, 2, 0); //clear action
+    return true;
+}
+
+bool cb_9039(uint16_t val, uint16_t oldVal) {
+    if (!ec::dsp::dsp_is_ready()) {
+        app::msa::MSA::write_command_error(0x9039, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9039, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t sgmii_channel = (val>> 7)&0b1;
+    uint8_t port_enable = (val>> 8)&0b1;
+    uint8_t drop_ohbu_length = sys_msa.internal_read(0x903A) & 0xff;
+    uint8_t add_pcs_mask = (sys_msa.internal_read(0x903A) >> 8) & 0xff;
+
+    canopus::IPHI_GetFlexeOhaConfig_rsp_t *get_cfg_rsp;
+    canopus::IPHI_GetFlexeOhaConfig_rsp_t buf;
+    if(channel > 4) {
+        sys_msa.internal_write(0x9039, oldVal);
+        return false;
+    }
+    if (action == 0) { //idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x9039, 1, 0, 2); //cip
+    if (action == 1) {  //set config
+        // if(0 == sys_msa.internal_read_bit(0x902e, 4)) {
+        //     goto err;
+        // }
+        if(dsp_canopus.SetFlexeOhaConfig(channel, sgmii_channel, drop_ohbu_length, add_pcs_mask, port_enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //get config
+        get_cfg_rsp = dsp_canopus.GetFlexeOhaConfig(channel, &buf);
+        if(get_cfg_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bit(0x9039, 8, get_cfg_rsp->port_enable);
+            sys_msa.internal_write_bit(0x9039, 7, get_cfg_rsp->sgmii_channel);
+            sys_msa.internal_write(0x903A, get_cfg_rsp->drop_ohbu_length | (get_cfg_rsp->add_pcs_mask << 8));
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x9039, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x9039, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x9039, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x9039, 3, 2, 0); //clear action
+    return true;
+}
+
+bool cb_903B(uint16_t val, uint16_t oldVal) {
+
+    if (!ec::dsp::dsp_is_ready()) {
+        app::msa::MSA::write_command_error(0x903B, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x903B, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t sgmii_channel = (val>> 7)&0b1;
+    uint8_t port_enable = (val>> 8)&0b1;
+    uint8_t mfas_insertion_enable = (val>> 9)&0b1;
+    uint8_t *add_byte_select = (uint8_t *)(&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET]);
+    uint8_t *add_byte_mask = (uint8_t *)(&sys_ddbg._regs[0xbc20 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET]);
+    uint8_t *drop_byte_select = (uint8_t *)(&sys_ddbg._regs[0xbc40 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET]);
+    uint8_t drop_ohbu_length = sys_msa.internal_read(0x903C) & 0xff;
+
+    canopus::IPHI_GetFlexoOhaConfig_rsp_t *get_cfg_rsp;
+    canopus::IPHI_GetFlexoOhaConfig_rsp_t buf;
+    if(channel > 4) {
+        sys_msa.internal_write(0x903B, oldVal);
+        return false;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x903B, 1, 0, 2); //cip
+    if (action == 1) {  //set config
+        // if(0 == sys_msa.internal_read_bit(0x902e, 4)) {
+        //     goto err;
+        // }
+        if(dsp_canopus.SetFlexoOhaConfig(channel, sgmii_channel, add_byte_select,
+            add_byte_mask, drop_byte_select, drop_ohbu_length, mfas_insertion_enable, port_enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //get config
+        get_cfg_rsp = dsp_canopus.GetFlexoOhaConfig(channel, &buf);
+        if(get_cfg_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bit(0x903B, 7, get_cfg_rsp->sgmii_channel);
+            sys_msa.internal_write_bit(0x903B, 8, get_cfg_rsp->port_enable);
+            sys_msa.internal_write_bit(0x903B, 9, get_cfg_rsp->mfas_insertion_enable);
+            sys_msa.internal_write_bitx(0x903C, 7, 0, get_cfg_rsp->drop_ohbu_length);
+            memcpy(&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], get_cfg_rsp->add_byte_select, sizeof(get_cfg_rsp->add_byte_select));
+            memcpy(&sys_ddbg._regs[0xbc20 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], get_cfg_rsp->add_byte_mask, sizeof(get_cfg_rsp->add_byte_mask));
+            memcpy(&sys_ddbg._regs[0xbc40 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], get_cfg_rsp->drop_byte_select, sizeof(get_cfg_rsp->drop_byte_select));
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x903B, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x903B, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x903B, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x903B, 3, 2, 0); //clear action
+    return true;
+}
+
+#endif
 
 bool cb_904F(uint16_t val, uint16_t oldVal) {
     if (!ec::dsp::dsp_is_ready()) {
@@ -4864,9 +5125,16 @@ uint32_t MSA::internal_read_uint32(uint16_t start_addr, uint8_t endian) {
 
 uint64_t MSA::internal_read_uint48(uint16_t start_addr, uint8_t endian) {
     if (endian == pdLITTLE_ENDIAN) {
-        return ((uint64_t)sys_msa.internal_read(start_addr + 2) << 32) | ((uint32_t)sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr);
+        return ((uint64_t)sys_msa.internal_read(start_addr + 2) << 32) | ((uint64_t)sys_msa.internal_read(start_addr + 1) << 16) | (uint64_t)sys_msa.internal_read(start_addr);
     } else {
-        return ((uint64_t)sys_msa.internal_read(start_addr) << 32) | ((uint32_t)sys_msa.internal_read(start_addr + 1) << 16) | sys_msa.internal_read(start_addr + 2);
+        return ((uint64_t)sys_msa.internal_read(start_addr) << 32) | ((uint64_t)sys_msa.internal_read(start_addr + 1) << 16) | (uint64_t)sys_msa.internal_read(start_addr + 2);
+    }
+}
+uint64_t MSA::internal_read_uint64(uint16_t start_addr, uint8_t endian) {
+    if (endian == pdLITTLE_ENDIAN) {
+        return ((uint64_t)sys_msa.internal_read(start_addr + 3) << 48) | ((uint64_t)sys_msa.internal_read(start_addr + 2) << 32) | ((uint64_t)sys_msa.internal_read(start_addr + 1) << 16) | (uint64_t)sys_msa.internal_read(start_addr);
+    } else {
+        return ((uint64_t)sys_msa.internal_read(start_addr) << 48) | ((uint64_t)sys_msa.internal_read(start_addr + 1) << 32) | ((uint64_t)sys_msa.internal_read(start_addr + 2) << 16)| (uint64_t)sys_msa.internal_read(start_addr + 3);
     }
 }
 // external read, with cor at last

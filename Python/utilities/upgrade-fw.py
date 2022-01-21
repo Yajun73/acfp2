@@ -44,6 +44,7 @@ python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_16_2_0_N.bin -p COM3
+python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin --dspimg B -p COM3
 '''
 import sys
 
@@ -455,7 +456,8 @@ if __name__ == '__main__':
                             # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin': '0x01060000',
                         # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin': '0x010D0400',
                         '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin': '0x010E0200',
-                        '../../Release/dsp_bin/canopus/canopus_image_normal_v1_16_2_0_N.bin': '0x01100200',}
+                        '../../Release/dsp_bin/canopus/canopus_image_normal_v1_16_2_0_N.bin': '0x01100200',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin': '0x01100200',}
         itla_bin2ver_dict = {'None': 'None',
                          # '../../Release/itla_fw/ECL_nITLA_V10.03-02.ray': '0x0A030200',
                          '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray': '0x0A030E00',
@@ -756,6 +758,7 @@ if __name__ == '__main__':
                 arguments.dsprevision = dsp_version
             else:
                 print("invalid dsp fw bin, format should be xxx_image_normal_vx_x_x_x_N.bin ")
+                sys.exit(1)
         print("dsp:{}, version:{}, target:{}".format(arguments.dsp, arguments.dsprevision, arguments.dspimg))
         # Step1: merge dsp bin in local directory
         cmd = "python dsp_move.py --merge {} -dr {} -p {}".format(arguments.dsp, arguments.dsprevision, arguments.port)

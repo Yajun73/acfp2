@@ -480,6 +480,51 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     return true;    
 }
 
+bool Canopus_DSP::load_oha_fw() {
+    uint16_t oha_img_id = 0;
+    uint32_t dspOhaAddr = s25fl064.get_oha_fw_start_address(&oha_img_id);    
+    if(0xffffffff == dspOhaAddr) {
+        return false;
+    }
+    //Start routine
+    if(!SetOhaFw(CANOPUS_IPHI_SET_OHA_FW_ACTION_SET_OHA_FW_ACTION_START)) {
+        return false;
+    }
+    //load OHA firmware from image
+    res_acquire(WAIT);
+    uint16_t data[176] = {0};
+    uint16_t block_size = 176 *2;
+    uint32_t oha_bin_length = s25fl064.get_dsp_fw_image_length(oha_img_id) - bd::flash::S25FL064::DSP_OHA_OFFSET;
+    for (uint32_t offset = 0; offset < oha_bin_length;) {
+        s25fl064.hsread(dspOhaAddr + offset, (uint8_t *)data, block_size);
+        // utils::rtos::delay(DSP_DELAY_MS);
+        if(!LoadOhaFw(data)) {
+            return false;
+        } 
+        if((oha_bin_length - offset) < 352) {
+            block_size = oha_bin_length - offset;
+        }
+        offset += block_size;
+        utils::rtos::delay(DSP_DELAY_MS);
+    }
+    res_release();
+    //End routine
+    if(!SetOhaFw(CANOPUS_IPHI_SET_OHA_FW_ACTION_SET_OHA_FW_ACTION_END)) {
+        return false;
+    }
+    // check firmware ready
+    canopus::IPHI_GetOhaFw_rsp_t *rsp_get =  GetOhaFw();
+    if (rsp_get == NULL) {
+        return false;
+    }
+    utils::rtos::delay(50);
+    if(rsp_get->srm_fw_ready != 1) {
+        return false;
+    }
+    return true;
+
+}
+
 //state 0 -> 9
 void Canopus_DSP::dsp_bring_up() {
 #if !HAS_DSP
@@ -2126,6 +2171,179 @@ canopus::IPHI_GetEthernetBjAmConfig_rsp_t *Canopus_DSP::GetEthernetBjAmConfig(ui
 
 #endif  //HAS_ETHERNET
     // 6.4 Framer - Overhead Access
+#if HAS_OHA
+
+bool Canopus_DSP::SetOhaGlobalConfig(uint8_t sgmii_channel, uint8_t sgmii_rate, uint8_t lpbk_mode, uint8_t rx_discard_on_address_mismatch,
+                            uint64_t tx_mac_src_address, uint64_t tx_mac_dst_address){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetOhaGlobalConfig_arg_t *arg = (canopus::IPHI_SetOhaGlobalConfig_arg_t *)&arg_;
+    arg->header.Length = 0x1C;
+    arg->header.Command = 0x1C4;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->sgmii_channel = sgmii_channel;
+    arg->sgmii_rate = sgmii_rate;
+    arg->lpbk_mode = lpbk_mode;
+    arg->rx_discard_on_address_mismatch = rx_discard_on_address_mismatch;
+    arg->tx_mac_src_address = tx_mac_src_address;
+    arg->tx_mac_dst_address = tx_mac_dst_address;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetOhaGlobalConfig_rsp_t *Canopus_DSP::GetOhaGlobalConfig(uint8_t sgmii_channel, canopus::IPHI_GetOhaGlobalConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOhaGlobalConfig_arg_t *arg = (canopus::IPHI_GetOhaGlobalConfig_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x1C5;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x18;
+    arg->header.Reserved = 0x0;
+    arg->sgmii_channel = sgmii_channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+canopus::IPHI_GetOhaGlobalStatus_rsp_t *Canopus_DSP::GetOhaGlobalStatus(uint8_t sgmii_channel, canopus::IPHI_GetOhaGlobalStatus_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOhaGlobalStatus_arg_t *arg = (canopus::IPHI_GetOhaGlobalStatus_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x1C6;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x14;
+    arg->header.Reserved = 0x0;
+    arg->sgmii_channel = sgmii_channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+bool Canopus_DSP::SetOtnOhaConfig(uint8_t channel, uint8_t map_level, uint8_t sgmii_channel,
+                              uint8_t *add_byte_select, uint8_t *add_byte_mask,
+                              uint8_t add_mfas_align, uint8_t *drop_byte_select,
+                              uint8_t drop_ohbu_length, uint8_t port_enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetOtnOhaConfig_arg_t *arg = (canopus::IPHI_SetOtnOhaConfig_arg_t *)&arg_;
+    arg->header.Length = 0xD0;
+    arg->header.Command = 0x1C8;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->sgmii_channel = sgmii_channel;
+    for (int i = 0; i < 64; i++) {
+        arg->add_byte_select[i] = add_byte_select[i];
+        arg->add_byte_mask[i] = add_byte_mask[i];
+        arg->drop_byte_select[i] = drop_byte_select[i];
+    }
+    arg->add_mfas_align = add_mfas_align;
+    arg->drop_ohbu_length = drop_ohbu_length;
+    arg->port_enable = port_enable;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetOtnOhaConfig_rsp_t *Canopus_DSP::GetOtnOhaConfig(uint8_t channel, uint8_t map_level, canopus::IPHI_GetOtnOhaConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtnOhaConfig_arg_t *arg = (canopus::IPHI_GetOtnOhaConfig_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x1C7;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0xC8;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->map_level = map_level;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+bool Canopus_DSP::SetFlexeOhaConfig(uint8_t channel, uint8_t sgmii_channel, uint8_t drop_ohbu_length,
+                                uint8_t add_pcs_mask, uint8_t port_enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetFlexeOhaConfig_arg_t *arg = (canopus::IPHI_SetFlexeOhaConfig_arg_t *)&arg_;
+    arg->header.Length = 0x10;
+    arg->header.Command = 0x1D4;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->sgmii_channel = sgmii_channel;
+    arg->add_pcs_mask = add_pcs_mask;
+    arg->drop_ohbu_length = drop_ohbu_length;
+    arg->port_enable = port_enable;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetFlexeOhaConfig_rsp_t *Canopus_DSP::GetFlexeOhaConfig(uint8_t channel, canopus::IPHI_GetFlexeOhaConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetFlexeOhaConfig_arg_t *arg = (canopus::IPHI_GetFlexeOhaConfig_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x1D3;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0xC8;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+bool Canopus_DSP::SetFlexoOhaConfig(uint8_t channel, uint8_t sgmii_channel, uint8_t *add_byte_select,
+                                uint8_t *add_byte_mask, uint8_t *drop_byte_select, uint8_t drop_ohbu_length,
+                                uint8_t mfas_insertion_enable, uint8_t port_enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetFlexoOhaConfig_arg_t *arg = (canopus::IPHI_SetFlexoOhaConfig_arg_t *)&arg_;
+    arg->header.Length = 0x88;
+    arg->header.Command = 0x1CE;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    arg->sgmii_channel = sgmii_channel;
+    for (int i = 0; i < 40; i++) {
+        arg->add_byte_select[i] = add_byte_select[i];
+        arg->add_byte_mask[i] = add_byte_mask[i];
+        arg->drop_byte_select[i] = drop_byte_select[i];
+    }
+    arg->drop_ohbu_length = drop_ohbu_length;
+    arg->mfas_insertion_enable = mfas_insertion_enable;
+    arg->port_enable = port_enable;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetFlexoOhaConfig_rsp_t *Canopus_DSP::GetFlexoOhaConfig(uint8_t channel, canopus::IPHI_GetFlexoOhaConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetFlexoOhaConfig_arg_t *arg = (canopus::IPHI_GetFlexoOhaConfig_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x1CD;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x80;
+    arg->header.Reserved = 0x0;
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+#endif //End of HAS_OHA
 
     // 7.1 Operation - Configuration
 bool Canopus_DSP::SetHostBallMap(uint8_t *hrx_mapping, uint8_t *htx_mapping) {
@@ -2555,6 +2773,67 @@ bool Canopus_DSP::Hlupgrade(uint8_t action) {
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
+#if HAS_OHA
+bool Canopus_DSP::SetOhaFw(uint8_t action) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetOhaFw_arg_t *arg = (canopus::IPHI_SetOhaFw_arg_t *)&arg_;
+    arg->header.Length = 0xC;
+    arg->header.Command = 0x256;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    arg->action = action;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetOhaFw_rsp_t *Canopus_DSP::GetOhaFw() {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOhaFw_arg_t *arg = (canopus::IPHI_GetOhaFw_arg_t *)&arg_;
+    arg->header.Length = 0x8;
+    arg->header.Command = 0x257;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0x0;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? (canopus::IPHI_GetOhaFw_rsp_t *)&rsp_ : NULL;
+}
+
+bool Canopus_DSP::LoadOhaFw(uint16_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_LoadOhaFw_arg_t *arg = (canopus::IPHI_LoadOhaFw_arg_t *)&arg_;
+    arg->header.Length = 0x168;
+    arg->header.Command = 0x259;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x4;
+    arg->header.Reserved = 0x0;
+    for (int i = 0; i < 176; i++) {
+        arg->data[i] = data[i]; //litttle endian
+    }
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetOhaFwVersion_rsp_t *Canopus_DSP::GetOhaFwVersion() {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOhaFwVersion_arg_t *arg = (canopus::IPHI_GetOhaFwVersion_arg_t *)&arg_;
+    arg->header.Length = 0x8;
+    arg->header.Command = 0x262;
+    arg->header.Tag = 0x0;
+    arg->header.MaxResponse = 0x8;
+    arg->header.Reserved = 0x0;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? (canopus::IPHI_GetOhaFwVersion_rsp_t *)&rsp_ : NULL;    
+}
+#endif
 
     // 7.6 Operation - Reset
 bool Canopus_DSP::ResetTransceiver(uint8_t path) {

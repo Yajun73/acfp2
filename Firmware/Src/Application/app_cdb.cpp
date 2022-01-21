@@ -201,9 +201,9 @@ uint32_t CDB::internal_read_uint32(uint16_t start_addr, uint8_t endian) {
 
 uint64_t CDB::internal_read_uint48(uint16_t start_addr, uint8_t endian) {
     if (endian == pdLITTLE_ENDIAN) {
-        return ((uint64_t)internal_read(start_addr + 2) << 32) | ((uint32_t)internal_read(start_addr + 1) << 16) | internal_read(start_addr);
+        return ((uint64_t)internal_read(start_addr + 2) << 32) | ((uint64_t)internal_read(start_addr + 1) << 16) | (uint64_t)internal_read(start_addr);
     } else {
-        return ((uint64_t)internal_read(start_addr) << 32) | ((uint32_t)internal_read(start_addr + 1) << 16) | internal_read(start_addr + 2);
+        return ((uint64_t)internal_read(start_addr) << 32) | ((uint64_t)internal_read(start_addr + 1) << 16) | (uint64_t)internal_read(start_addr + 2);
     }    
 }
 

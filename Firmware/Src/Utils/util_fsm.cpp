@@ -215,6 +215,7 @@ void State_LowPower::enter(void) {
     sys_msa.internal_write(app::msa::COM_FLAG_ADDR, 0);        //clear COM_FLAG_ADDR flag
     task_fsm.point(90);
     sys_ddm.clear_all_pm_regs();
+    app::msa::reinit_all_dspAPI_regs();
     app::msa::glb_alrm_summary();  
     task_fsm.point(91);  
     sys_msa.prgAlrm_process();

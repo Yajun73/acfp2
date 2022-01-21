@@ -87,6 +87,7 @@ class S25FL064 {
     static constexpr U32 DSP_FW_START_ADDR_2ND = 0x200000;  //  image B of DSP FW, 2M, 256*2 setcotrs, from 0x200000 ~ 0x3fffff
     static constexpr U32 DSP_OHA_FW_START_ADDR = 0x400000;  // DSP OHA FW, 256k bytes , 64 setcotrs,from 0x400000 ~ 0x43ffff
     static constexpr U32 DSP_HEADER_LEN = 0x100;  // little-endian, dsp_len: 4  bytes, dsp_crc32:4 bytes, dsp_revision:4 bytes
+    static constexpr U32 DSP_OHA_OFFSET = 0x183000;
     //MSA Upgrade flags,  4k bytes 0x440000 - 0x440fff
     static constexpr U32 MSA_UPGRADE_FLAGS_ADDR = 0x440000;     // 1 sector reserved    0x440000 - 0x440fff
     static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 1;             // MSA_UPGRADE_FLAGS len: 64 bytes
@@ -209,10 +210,12 @@ class S25FL064 {
     int trx(const uint8_t *, size_t, uint8_t *, size_t);
 
     uint32_t get_fw_start_address();
+    uint32_t get_oha_fw_start_address(uint16_t *img_id);
     uint32_t get_fw_stored_address();
     static constexpr uint16_t DSP_IMAGE_ID_A = 0;
     static constexpr uint16_t DSP_IMAGE_ID_B = 1;
     uint32_t get_dsp_fw_image_ver(uint16_t id); //Image id 0: A, 1:B
+    uint32_t get_dsp_fw_image_length(uint16_t id); //Image id 0: A, 1:B
     bool erase_stored_fw_image(uint32_t siz);
     bool check_nvr_crc();
     bool check_usernvr_crc(uint16_t data_len);
