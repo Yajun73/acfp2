@@ -101,15 +101,6 @@ class Flash:
 
     VENDOR_NVR_PASSWORD_VALUE = 0x87654321
     USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100
-    # old cfg
-    CFG_START_ADDR_COMMON = 0x500000
-    CFG_START_ADDR_200G_QPSK = 0x501000
-    CFG_START_ADDR_16QAM_PS = 0x502000
-    CFG_START_ADDR_100G_QPSK = 0x503000
-    CFG_START_ADDR_400G_16QAM = 0x504000
-    CFG_START_ADDR_400ZR = 0x505000
-    CFG_START_ADDR_200G_16QAM = 0x506000
-    CFG_START_ADDR_400G_16QAM_PS = 0x507000
 
     # new cfg-canopus
     CFG_ADDR_COMMON = 0x500000  # common parameters, 1 sectors, from 0x500000 ~ 0x501000
@@ -182,9 +173,7 @@ class Flash:
         return ''.join(format(b, '02x') for b in data)
 
     # flash.erase_sector(startAddr // self.SECTOR_SIZE)
-    # flash.erase_sector(0x304) # clear user NVR password
-    # flash.erase_sector(0) # erase dsp image A
-    # flash.erase_sector(0x600) erase dsp image B
+
     def erase_sector(self, sec):
         while not self._b.ddb_idle():
             pass

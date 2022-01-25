@@ -232,11 +232,13 @@ void icr_pi_ctrl_loop() {
         // if (fabs(target_delta) < 0.002f) { //0.005f
         //     continue;
         // }
+        sys_msa.internal_write(0x9203 + lane, (uint16_t)(pi[lane].aval()*1000));
         int16_t target_delta_dval = pi[lane].dval() - sys_ddm.icr_pi_target_dval[lane];
         if (abs(target_delta_dval) < AVAL2DVAL(0.001f)) { 
             continue;
         }
         float ga_aval = ga[lane].aval();
+        sys_msa.internal_write(0x9207 + lane, (uint16_t)(ga_aval*1000));
         if (ga_aval < sys_ddm.ddm_other_inram.tia_ga_min || ga_aval > sys_ddm.ddm_other_inram.tia_ga_max) {
             continue;
         }
@@ -247,6 +249,7 @@ void icr_pi_ctrl_loop() {
 #endif            
         // oa[lane].aval(oa[lane].aval() + step);
         oa[lane].dval(oa[lane].dval() + step_dval);
+        sys_msa.internal_write(0x920B + lane, (uint16_t)(oa[lane].aval()*1000));
     }
 }
 
@@ -664,47 +667,58 @@ void move_msa_from_abc(uint16_t start_addr, uint16_t end_addr, uint8_t step) {
 
 void monitor_components_main() {
     app::vio::AOUT tx_voa(app::vio::AOUT::ID::TX_VOA_DAC); // main mcu side
-    sys_msa.internal_write(0x92B0, (uint16_t)(tx_voa.aval() * 1000));
+    sys_msa.internal_write(0x9201, (uint16_t)(tx_voa.aval() * 1000));
 
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC); // AD5592-U59 side
-    sys_msa.internal_write(0x92B1, (uint16_t)(rx_voa.aval() * 1000));
+    sys_msa.internal_write(0x9202, (uint16_t)(rx_voa.aval() * 1000));
+    
+    if (app::msa::MSA::DISABLE_SIOP_CTRL_LOOP()) { //ICR monitor moved to icr_pi_ctrl_loop()
+        app::vio::AIN pi[4] = {
+            app::vio::AIN(app::vio::AIN::ID::PI_XI), 
+            app::vio::AIN(app::vio::AIN::ID::PI_XQ), 
+            app::vio::AIN(app::vio::AIN::ID::PI_YI), 
+            app::vio::AIN(app::vio::AIN::ID::PI_YQ)
+        };
+        app::vio::AOUT oa[4] = {
+            app::vio::AOUT(app::vio::AOUT::ID::OA_XI),
+            app::vio::AOUT(app::vio::AOUT::ID::OA_XQ),
+            app::vio::AOUT(app::vio::AOUT::ID::OA_YI),
+            app::vio::AOUT(app::vio::AOUT::ID::OA_YQ)
+        };
+        app::vio::AIN ga[4] = {
+            app::vio::AIN(app::vio::AIN::ID::GA_XI), 
+            app::vio::AIN(app::vio::AIN::ID::GA_XQ), 
+            app::vio::AIN(app::vio::AIN::ID::GA_YI), 
+            app::vio::AIN(app::vio::AIN::ID::GA_YQ)
+        };
+        for(uint8_t lane = 0; lane<4; lane ++) {
+            sys_msa.internal_write(0x9203 + lane, (uint16_t)(pi[lane].aval() * 1000));
+            sys_msa.internal_write(0x9207 + lane, (uint16_t)(ga[lane].aval() * 1000));
+            sys_msa.internal_write(0x920B + lane, (uint16_t)(oa[lane].aval() * 1000));
+        }
+    }
 
-    app::vio::AIN pi_xi(app::vio::AIN::ID::PI_XI); // main mcu side, icr peak and gain
-    sys_msa.internal_write(0x92B2, (uint16_t)(pi_xi.aval() * 1000));
-    app::vio::AIN pi_yi(app::vio::AIN::ID::PI_YI);
-    sys_msa.internal_write(0x92B3, (uint16_t)(pi_yi.aval() * 1000));
-    app::vio::AIN pi_xq(app::vio::AIN::ID::PI_XQ);
-    sys_msa.internal_write(0x92B4, (uint16_t)(pi_xq.aval() * 1000));
-    app::vio::AIN pi_yq(app::vio::AIN::ID::PI_YQ);
-    sys_msa.internal_write(0x92B5, (uint16_t)(pi_yq.aval() * 1000));
+    app::vio::AIN soa_curr(app::vio::AIN::ID::SOA_CURR_ADC);
+    sys_msa.internal_write(0x920F, (uint16_t)(soa_curr.aval() * 1000));
+    app::vio::AIN soa_vol(app::vio::AIN::ID::SOA_VOL_ADC);
+    sys_msa.internal_write(0x9210, (uint16_t)(soa_vol.aval() * 1000));
+    
+    app::vio::AIN tec_vol(app::vio::AIN::VTEC); // AD5592-U59
+    sys_msa.internal_write(0x9211, (uint16_t)(tec_vol.aval() * 1000)); 
+    app::vio::AIN tec_curr(app::vio::AIN::ITEC); // AD5592-U59
+    sys_msa.internal_write(0x9212, (uint16_t)(tec_curr.aval() * 1000));
 
-    app::vio::AIN ga_xi(app::vio::AIN::ID::GA_XI); // AD5592-U28 side
-    sys_msa.internal_write(0x92B6, (uint16_t)(ga_xi.aval() * 1000));
-    app::vio::AIN ga_yi(app::vio::AIN::ID::GA_YI);
-    sys_msa.internal_write(0x92B7, (uint16_t)(ga_yi.aval() * 1000));
-    app::vio::AIN ga_xq(app::vio::AIN::ID::GA_XQ);
-    sys_msa.internal_write(0x92B8, (uint16_t)(ga_xq.aval() * 1000));
-    app::vio::AIN ga_yq(app::vio::AIN::ID::GA_YQ);
-    sys_msa.internal_write(0x92B9, (uint16_t)(ga_yq.aval() * 1000));
-
-    app::vio::AOUT drb(app::vio::AOUT::DRV_4V_DAC); // main mcu side
-    sys_msa.internal_write(0x92BE, (uint16_t)(drb.aval() * 1000));    
-
-    // MOD_THERM_ADC is already stored 0x901C
+    app::vio::AIN drb(app::vio::AIN::DRV_4V_ADC); // main mcu side
+    sys_msa.internal_write(0x9213, (uint16_t)(drb.aval() * 1000)); 
 }
 
 void monitor_components_abc() {
     move_msa_from_abc(0xB3A0, 0xB3F0, 0x10); // 0xB3A0, 0xB3B0, 0xB3C0, 0xB3D0, 0xB3E0, 0xB3F0
-    move_msa_from_abc(0x92CC, 0x92D5, 1);    // 0x92CC-0x92D4
-    move_msa_from_abc(0x9310, 0x931B, 1);    // 0x9310-0x931B
-    move_msa_from_abc(0x9302, 0x9302, 1);    // 0x9310-0x931B
-    
-    sys_msa.flag_abc_islocked = 0x3f == sys_msa.internal_read_sub(0x92d4, app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE);
+    move_msa_from_abc(0x9214, 0x921C, 1);    // 
+    move_msa_from_abc(0x9302, 0x9302, 1);
 
-    // utils::imc::IMC_CDM_DRV imc_cdm_drv;
-    // sys_msa.internal_write(0x92D6, imc_cdm_drv.squelch_all());
-    // app::vio::AIN mz_mpd_dc(app::vio::AIN::MZ_MPD1_DC_ADC);
-    // sys_msa.internal_write(0x92D5, (uint16_t)(mz_mpd_dc.aval()*1000));
+    sys_msa.flag_abc_islocked = 0x3f == sys_msa.internal_read_sub(0x921C, app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE);
+
 }
 
 void monitor_components_dsp() {

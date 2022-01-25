@@ -318,7 +318,7 @@ class Canopus_DSP : public DSP {
 
     // 8.2 Test Features - Internal Loopbacks
     bool SetLoopbackMode(uint8_t lpbk_mode, uint8_t channel, uint8_t enable);
-
+    canopus::IPHI_GetLoopbackMode_rsp_t* GetLoopbackMode(uint8_t lpbk_mode, uint8_t channel, canopus::IPHI_GetLoopbackMode_rsp_t *data);
     // 8.3 Test Features - Internal Data Capture
 
     bool RunDiagnosticUnitCapture(uint8_t signal_source);

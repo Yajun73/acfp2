@@ -3153,6 +3153,17 @@ bool Canopus_DSP::SetLoopbackMode(uint8_t lpbk_mode, uint8_t channel, uint8_t en
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
+canopus::IPHI_GetLoopbackMode_rsp_t* Canopus_DSP::GetLoopbackMode(uint8_t lpbk_mode, uint8_t channel, canopus::IPHI_GetLoopbackMode_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetLoopbackMode_arg_t *arg = (canopus::IPHI_GetLoopbackMode_arg_t *)&arg_;
+    canopus::IPHI_GetLoopbackMode(arg);
+    arg->lpbk_mode = lpbk_mode;
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
     // 8.3 Test Features - Internal Data Capture
 
 bool Canopus_DSP::RunDiagnosticUnitCapture(uint8_t signal_source) {
