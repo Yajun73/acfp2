@@ -431,7 +431,15 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     }
     int32_t dsp_ver_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
     int32_t dsp_ver_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
-    
+    //only >1.18.2 need the following procedure
+    if(dsp_ver_a >= 0x1120200 || dsp_ver_b >= 0x1120200) {
+        //Reset DU_A to default values
+        WriteRegister(0x95000404, 0x00011025);
+        WriteRegister(0x95000408, 0x0);
+        WriteRegister(0x9500040c, 0x00000010);
+        WriteRegister(0x95000410, 0xFFFF1B);
+        WriteRegister(0x95000414, 0x0);
+    }
     //only >1.14.2 need the following procedure
     if(dsp_ver_a >= 0x10e0200 || dsp_ver_b >= 0x10e0200) {
         // Set registers to 1

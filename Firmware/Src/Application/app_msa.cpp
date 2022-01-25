@@ -1139,34 +1139,44 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
                 last_lpbk_enable_flag = (lpbk_enable_flag >> frame & 1) ? 1 : 0;
             }
         }
-        // 3.reload the amplitude for it perhaps be changed when loopback is disabled, it is a DSP bug.
-        if(1 == sys_ddm.ddm_other_inram.ltx_osr) /*HighSr*/{
-            if (lpbk_enable_flag != 0xf) {
-                for (uint8_t lane = 0; lane < 4; lane++) {
-                    dsp_canopus.SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte); //mode
-                    utils::rtos::delay(DSP_DELAY_MS);
-                }
-            }
-            if (lpbk_mode == CANOPUS_IPHI_LPBK_MODE_LPBK_HOST_FAR) {
-                if (last_lpbk_enable_flag) {
-                    dsp_canopus.SetLineIngressSkew(0, 0);
-                    dsp_canopus.SetLineIngressSkew(1, 0);
-                    for (uint8_t lane = 0; lane < 4; lane++) {
-                        dsp_canopus.SetLineEgressHighSrLaneSkew(lane, 0); //mode, highsr: 0-2, low:345
-                        utils::rtos::delay(DSP_DELAY_MS);
-                    }
-                } else {
-                    dsp_canopus.SetLineIngressSkew(0, sys_ddm.ddm_other_inram.polarization_h_skew);
-                    dsp_canopus.SetLineIngressSkew(1, sys_ddm.ddm_other_inram.polarization_v_skew);
-                    for (uint8_t lane = 0; lane < 4; lane++) {
-                        dsp_canopus.SetLineEgressHighSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
-                        utils::rtos::delay(DSP_DELAY_MS);
-                    }
-                }
-            }
-        } else /*LowSr*/{
-            //todo
+        // workround in g1-cfp2
+        // //3.reload the amplitude for it perhaps be changed when loopback is disabled, it is a DSP bug.
+        // if(1 == sys_ddm.ddm_other_inram.ltx_osr) /*HighSr*/{
+        //     if (lpbk_enable_flag != 0xf) {
+        //         for (uint8_t lane = 0; lane < 4; lane++) {
+        //             dsp_canopus.SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte); //mode
+        //             utils::rtos::delay(DSP_DELAY_MS);
+        //         }
+        //     }
+        //     if (lpbk_mode == CANOPUS_IPHI_LPBK_MODE_LPBK_HOST_FAR) {
+        //         if (last_lpbk_enable_flag) {
+        //             dsp_canopus.SetLineIngressSkew(0, 0);
+        //             dsp_canopus.SetLineIngressSkew(1, 0);
+        //             for (uint8_t lane = 0; lane < 4; lane++) {
+        //                 dsp_canopus.SetLineEgressHighSrLaneSkew(lane, 0); //mode, highsr: 0-2, low:345
+        //                 utils::rtos::delay(DSP_DELAY_MS);
+        //             }
+        //         } else {
+        //             dsp_canopus.SetLineIngressSkew(0, sys_ddm.ddm_other_inram.polarization_h_skew);
+        //             dsp_canopus.SetLineIngressSkew(1, sys_ddm.ddm_other_inram.polarization_v_skew);
+        //             for (uint8_t lane = 0; lane < 4; lane++) {
+        //                 dsp_canopus.SetLineEgressHighSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
+        //                 utils::rtos::delay(DSP_DELAY_MS);
+        //             }
+        //         }
+        //     }
+        // } else /*LowSr*/{
+        //     //todo
+        // }
+        //workround in qdd
+        // when line loopback is disabled, ResetTransceiver(PATH_BOTH)
+        if  (lpbk_enable_flag != 0xf && 
+            (   (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_CORE == lpbk_mode) ||
+                (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_FAR == lpbk_mode) ||
+                (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_VERY_FAR == lpbk_mode))) {
+            dsp_canopus.ResetTransceiver(CANOPUS_IPHI_PATH_BOTH);              
         }
+
 
     } else /*DENEB DSP*/{ 
         //TODO
@@ -1174,11 +1184,11 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write(addr, val);
     return true;
 }
-bool cb_9010(uint16_t val, uint16_t oldVal) {
+bool cb_9010(uint16_t val, uint16_t oldVal) { //host loopback 
     return set_4frames_loopback_func(0x9010, val, oldVal);
 }
 
-bool cb_9011(uint16_t val, uint16_t oldVal) {
+bool cb_9011(uint16_t val, uint16_t oldVal) {//Line loopback 
     return set_4frames_loopback_func(0x9011, val, oldVal);
 }
 
