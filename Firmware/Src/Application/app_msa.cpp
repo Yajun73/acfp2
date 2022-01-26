@@ -4468,6 +4468,11 @@ uint8_t MSA::commit_image_A() {
                 } else /*DENEB DSP*/{ 
                 } 
             }
+        } else {
+            uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
+            if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+                sys_msa.internal_write(0x902B, active_fw_image_id & 0b1); 
+            }        
         }
         #endif
         image_state(IMAGE_STATE::SA3);
@@ -4512,6 +4517,11 @@ uint8_t MSA::commit_image_B() {
                 } else /*DENEB DSP*/{ 
                 } 
             }
+        } else {
+            uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
+            if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+                sys_msa.internal_write(0x902B, active_fw_image_id & 0b1); 
+            }  
         }
         #endif
         image_state(IMAGE_STATE::SB3);

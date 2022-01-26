@@ -4,7 +4,7 @@
     Release 01010502(v0.1.1.5.2), customer version (1.1.5), hitless_magic_version = 0x20220113
     1.added private regs(0x9200~0x921c) to monitor LASER/VOA/ICR/CDM working status
     2.added 0x903d/0x903e to get/set the window length of the Blind Phase Search(Get/SetLineIngressBps)
-    3.buged fixed in DSP 1.18.2 hitless upgrade, according to INPHI lastest docu.
+    3.buged fixed in DSP 1.18.2 hitless upgrade, according to INPHI lastest docu. FW upgrade in Lowpwr-State will auto update 0x902b.
 
 
 ### 2022-01-21
