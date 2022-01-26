@@ -178,8 +178,8 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0x0000, // 903A
         0xFC03, // 903B //0b1111 1100 0000 0011
         0xFF00, // 903C
-        0xFFFF,
-        0xFFFF,
+        0xFFE3, // 903D //0b1111 1111 1110 0011
+        0xFFFF, // 903E
         0xFFFF, // 903F
         0xFFFF, // 9040
         0xFFFF,
@@ -476,6 +476,8 @@ REG_CALLBACK reg_cb[] = {
     {0x9037, cb_9037},
     {0x9039, cb_9039},
     {0x903B, cb_903B},
+    {0x903D, cb_903D},
+    {0x903E, cb_903E},
 
     {0x904F, cb_904F},
 
@@ -2030,6 +2032,77 @@ success:
 }
 
 #endif
+
+bool cb_903D(uint16_t val, uint16_t oldVal) {
+
+    if (!ec::dsp::dsp_is_ready()) {
+        app::msa::MSA::write_command_error(0x903D, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x903D, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t bypass = (val>> 5)&0b1;
+    uint8_t window_h = sys_msa.internal_read(0x903E) >>8;
+    uint8_t window_v = sys_msa.internal_read(0x903E) &0xff;
+    canopus::IPHI_GetLineIngressBps_rsp_t *get_cfg_rsp;
+    canopus::IPHI_GetLineIngressBps_rsp_t buf;
+
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x903D, 1, 0, 2); //cip
+    if (action == 1) {  //set config
+
+        if(dsp_canopus.SetLineIngressBps(window_h, window_v, bypass)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //get config
+        get_cfg_rsp = dsp_canopus.GetLineIngressBps(&buf);
+        if(get_cfg_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bit(0x903D, 4, get_cfg_rsp->bypass);
+            sys_msa.internal_write(0x903E, (get_cfg_rsp->window_h << 8) | get_cfg_rsp->window_v);
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x903D, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x903D, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x903D, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x903D, 3, 2, 0); //clear action
+    return true;
+}
+
+bool cb_903E(uint16_t val, uint16_t oldVal) {
+    if(val == oldVal) {
+        return true;
+    }
+    uint8_t window_h_new = val >> 8;
+    uint8_t window_v_new = val & 0xff;
+    if(window_h_new < 1) {
+        window_h_new = 1;
+    } else if (window_h_new > 125) {
+        window_h_new = 125;
+    } else {
+        window_h_new = ((uint8_t)((window_h_new - 1)/4)) * 4 +1;
+    }
+    if(window_v_new < 1) {
+        window_v_new = 1;
+    } else if (window_v_new > 125) {
+        window_v_new = 125;
+    } else {
+        window_v_new = ((uint8_t)((window_v_new - 1)/4)) * 4 +1;
+    }
+    sys_msa.internal_write(0x903E, (window_h_new << 8) | window_v_new);
+}
 
 bool cb_904F(uint16_t val, uint16_t oldVal) {
     if (!ec::dsp::dsp_is_ready()) {
@@ -3641,6 +3714,8 @@ void MSA::regs_init() {
     // internal_write(0x901b, 0x0); // default 0
     // internal_write(0x901c, 0x0); // default 0
     //0x901d-0x9023   default 0
+    internal_write(0x903E, 0x7D7D);
+
     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
     MSA::internal_write(0xD800, sys_msa.vendorNvrPasswordVerified << 0);
 

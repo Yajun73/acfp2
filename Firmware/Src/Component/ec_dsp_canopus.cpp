@@ -429,10 +429,16 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     } else { //image B
         dspBaseAddr = bd::flash::S25FL064::DSP_FW_START_ADDR_2ND + bd::flash::S25FL064::DSP_HEADER_LEN;
     }
-    int32_t dsp_ver_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
-    int32_t dsp_ver_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+    // int32_t dsp_ver_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+    // int32_t dsp_ver_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+    int32_t dsp_ver_new = s25fl064.get_dsp_fw_image_ver(image_id);
+    uint16_t image_id_old = bd::flash::S25FL064::DSP_IMAGE_ID_A == image_id? bd::flash::S25FL064::DSP_IMAGE_ID_B: bd::flash::S25FL064::DSP_IMAGE_ID_A;
+    int32_t dsp_ver_old = s25fl064.get_dsp_fw_image_ver(image_id_old);
+    if(dsp_ver_new == dsp_ver_old) {
+        return true;
+    }
     //only >1.18.2 need the following procedure
-    if(dsp_ver_a >= 0x1120200 || dsp_ver_b >= 0x1120200) {
+    if(dsp_ver_old >= 0x1120200) {
         //Reset DU_A to default values
         WriteRegister(0x95000404, 0x00011025);
         WriteRegister(0x95000408, 0x0);
@@ -441,7 +447,7 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
         WriteRegister(0x95000414, 0x0);
     }
     //only >1.14.2 need the following procedure
-    if(dsp_ver_a >= 0x10e0200 || dsp_ver_b >= 0x10e0200) {
+    if(dsp_ver_old >= 0x10e0200 ) {
         // Set registers to 1
         const uint32_t dsp_register[2] = {0x800000b4, 0x800000e4};
         uint32_t reg_val[2] = {0};
@@ -1249,6 +1255,30 @@ canopus::IPHI_GetLineIngressFleCdRange_rsp_t *Canopus_DSP::GetLineIngressFleCdRa
     res_release();
     return (canopus::IPHI_GetLineIngressFleCdRange_rsp_t *)&rsp_;
 }
+
+bool Canopus_DSP::SetLineIngressBps(uint8_t window_h, uint8_t window_v, uint8_t bypass) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetLineIngressBps_arg_t *arg = (canopus::IPHI_SetLineIngressBps_arg_t *)&arg_;
+    canopus::IPHI_SetLineIngressBps(arg);
+    arg->window_h = window_h;
+    arg->window_v = window_v;
+    arg->bypass = bypass;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
+
+canopus::IPHI_GetLineIngressBps_rsp_t* Canopus_DSP::GetLineIngressBps(canopus::IPHI_GetLineIngressBps_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetLineIngressBps_arg_t *arg = (canopus::IPHI_GetLineIngressBps_arg_t *)&arg_;
+    canopus::IPHI_GetLineIngressBps(arg);
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 bool Canopus_DSP::SetLineIngressAgcConfig(uint8_t lane, uint8_t signal_ref, uint16_t signal_gain, uint16_t signal_max, uint16_t signal_min, uint8_t enable) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));

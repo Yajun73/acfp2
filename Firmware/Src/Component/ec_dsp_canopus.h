@@ -143,6 +143,8 @@ class Canopus_DSP : public DSP {
     bool SetLineIngressFleCdRange(int32_t min_cd, int32_t max_cd);
     void SetLineIngressFleCdRangeWrapper();
     canopus::IPHI_GetLineIngressFleCdRange_rsp_t *GetLineIngressFleCdRange();
+    bool SetLineIngressBps(uint8_t window_h, uint8_t window_v, uint8_t bypass);
+    canopus::IPHI_GetLineIngressBps_rsp_t *GetLineIngressBps(canopus::IPHI_GetLineIngressBps_rsp_t *data);
     bool SetLineIngressAgcConfig(uint8_t lane, uint8_t signal_ref, uint16_t signal_gain, uint16_t signal_max, uint16_t signal_min, uint8_t enable);
     bool SetLineIngressLosConfig(uint8_t lane, uint8_t signal_dn, uint8_t signal_up, uint8_t signal_high, uint8_t mode, uint8_t enable);
     void SetLineIngressAgcConfigWrapper();
