@@ -110,7 +110,11 @@ uint32_t ITLA::send_and_recv() {
 
 bool ITLA::read_is_untrusted() {
     // return task_fsm.is_Ready() && (sys_msa.internal_read(0x9008) >> 3 & 0b111) != 0b111;
+    #if REDEFINE_9008
+    return task_fsm.is_Ready() && sys_msa.flag_ItlaRdy && sys_msa.flag_AbcLock;
+    #else
     return task_fsm.is_Ready() && (sys_msa.internal_read(0x9008) >> 3 & 0b11) != 0b11; // can read after itla and abc is locked
+    #endif
 }
 
 uint32_t ITLA::read(uint8_t regaddr) {
@@ -173,8 +177,12 @@ uint32_t ITLA::write(uint8_t regaddr, uint16_t regval) {
 #endif
     mutex_acquire();
 
-    if (regaddr == CMD_CHANNEL) {
+    if (regaddr == CMD_CHANNEL || regaddr == CMD_FINE_TUNE_FREQUENCY) {
+        #if REDEFINE_9008
+        sys_msa.flag_ItlaRdy = false;
+        #else
         app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ItlaRdy, 0);
+        #endif
         app::msa::MSA::internal_write_bit(0x9009, 1, 0);
     }
 

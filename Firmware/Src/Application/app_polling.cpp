@@ -716,9 +716,9 @@ void monitor_components_abc() {
     move_msa_from_abc(0xB3A0, 0xB3F0, 0x10); // 0xB3A0, 0xB3B0, 0xB3C0, 0xB3D0, 0xB3E0, 0xB3F0
     move_msa_from_abc(0x9214, 0x921C, 1);    // 
     move_msa_from_abc(0x9302, 0x9302, 1);
-
-    sys_msa.flag_abc_islocked = 0x3f == sys_msa.internal_read_sub(0x921C, app::msa::MSA::REG_TYPE::EXT_VENDOR_PRIVATE);
-
+    if(!sys_msa.check_abc_isReady_en) {
+        sys_msa.flag_AbcLock = sys_msa.internal_read(0x921c) == 0x3f;
+    }   
 }
 
 void monitor_components_dsp() {
@@ -1387,6 +1387,18 @@ void POLLING_SLOW::spin() {
 #if HAS_ODCC
         static uint64_t last_time_getModuleOperationTime = 0;
         app::msa::call_every(&last_time_getModuleOperationTime, 2.0f, sys_odcc.refresh_module_operation_time);
+#endif
+
+#if REDEFINE_9008
+    if(itla.is_power_on() && sys_msa.check_itla_isReady_en) {
+        static uint64_t last_time_check_itla_ready = 0;
+        app::msa::call_every(&last_time_check_itla_ready, 1.0f, sys_msa.check_itla_is_ready);
+    }
+
+    if(sys_msa.check_abc_isReady_en) {
+        static uint64_t last_time_check_abc_ready = 0;
+        app::msa::call_every(&last_time_check_abc_ready, 1.0f, sys_msa.check_abc_is_ready);
+    }
 #endif
 
 #if defined (DEBUG_RTOS) && 0     

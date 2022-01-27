@@ -232,7 +232,15 @@ void State_LowPower::enter(void) {
     task_fsm.point(95);
 
     // clear bit1-5, the success flag of DSP_FW, DSP_BringUP, ITLA, ABC, APC
+    #if REDEFINE_9008
+    sys_msa.flag_DspBringUp = false;
+    sys_msa.flag_DspFwLoad = false;
+    sys_msa.flag_ItlaRdy = false;
+    sys_msa.flag_AbcLock = false;
+    sys_msa.flag_ApcLock = false;
+    #else  
     sys_msa.internal_bits_write(0x9008, 0b11111 << 1, 0);
+    #endif 
     app::msa::MSA::internal_write_bit(0x9009, 1, 0);
     task_fsm.point(97);
 
@@ -427,10 +435,13 @@ void State_HighPowerUp::enter(void) {
     utils::rtos::delay(1000); 
     itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x08); // set itla en register after dis pin pull high several seconds, then itla output open
     task_fsm.point(161);
-
-    itla.wait_wip(30);
-    task_fsm.point(170);
+    #if REDEFINE_9008
+    sys_msa.wait_itla_is_ready(30);
+    #else
+    itla.wait_wip(30);   
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ItlaRdy, 1);
+    #endif
+    task_fsm.point(170);
     app::msa::MSA::internal_write_bit(0x9009, 1, 1);
 
     utils::imc::IMC_CDM_DRV imc_cdm_drv;
@@ -637,7 +648,15 @@ void State_Ready::enter(void) {
     app::vio::AOUT trace_r(app::vio::AOUT::ID::TRACE_R);
     trace_r.aval(0);
 #endif
-
+    #if REDEFINE_9008
+    uint64_t lastTime = sys_hrc.current();
+    while (!sys_msa.flag_ApcLock) {
+        utils::rtos::delay(1);
+        if (sys_hrc.current() - lastTime > 3 * utils::clock::hrc::TICKS_PER_S) {
+            break;
+        }
+    }
+    #else
     uint64_t lastTime = sys_hrc.current();
     while ((sys_msa.internal_read(0x9008) >> 5 & 1) == 0) {
         utils::rtos::delay(1);
@@ -645,6 +664,7 @@ void State_Ready::enter(void) {
             break;
         }
     }
+    #endif
     sys_msa.internal_write(0xb016, 1 << 5); // B016, module state, ready state
     sys_msa.internal_write_bit(0xb022, 5, 1); // B016, module state, ready state
     itla.refreshRegister();  // refresh 0xB450~0xB480
@@ -728,7 +748,15 @@ void State_HighPowerDown::enter(void) {
     sys_msa.internal_write(0x9007, 0);
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
     oc_cdm.drb.dval(75);
+    #if REDEFINE_9008
+    sys_msa.flag_DspBringUp = false;
+    sys_msa.flag_DspFwLoad = false;
+    sys_msa.flag_ItlaRdy = false;
+    sys_msa.flag_AbcLock = false;
+    sys_msa.flag_ApcLock = false;
+    #else  
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
+    #endif
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
     sys_msa.prgAlrm_process();
 

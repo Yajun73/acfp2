@@ -905,6 +905,8 @@ class MSA {
     void write_exponent_odcc(uint16_t addr, float val);
 
 
+    static void check_itla_is_ready();
+    static void check_abc_is_ready();
     static void wait_itla_is_ready(uint8_t seconds);
     static void wait_abc_is_ready(uint8_t seconds);
     static void wait_itla_abc_is_ready(uint8_t seconds);  
@@ -1041,9 +1043,15 @@ class MSA {
 
     static bool dis_abc_polling;
     static bool dis_vcc_detect;
-   
-    bool flag_abc_islocked = false;
-    bool flag_apc_islocked = false;
+      
+    static bool flag_DspFwLoad;
+    static bool flag_DspBringUp;
+    static bool flag_ItlaRdy;
+    static bool flag_AbcLock;
+    static bool flag_ApcLock;
+
+    bool check_itla_isReady_en;
+    bool check_abc_isReady_en;
 
   private:
     void external_write_sub(uint16_t addr, uint16_t val);

@@ -606,8 +606,13 @@ loop:
 
 void IMC_ABC::service(uint16_t sta) {
     imc_master.mutex_acquire();
+    #if REDEFINE_9008
+    sys_msa.flag_AbcLock = false;
+    sys_msa.check_abc_isReady_en = sta==0x3f;
+    #else
     // clear abc successful flag
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
+    #endif
     app::msa::MSA::internal_write_bit(0xD802, 2, sta==0x3f ? 1 : 0);
     service_start_ticks = sta ? sys_hrc.current() : 0;
 loop:
@@ -652,8 +657,12 @@ loop:
 
 void IMC_ABC::polarity(uint16_t ph, uint16_t pol) { //set 1 means 1, set 0 means -1
     imc_master.mutex_acquire();
+    #if REDEFINE_9008
+    sys_msa.flag_AbcLock = false;
+    #else
     // clear abc successful flag
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
+    #endif
 loop:
     imc_master.wait_for_idle();
     imc_master.regw(0x9c02, 0x04);

@@ -477,7 +477,11 @@ void Deneb_DSP::dsp_bring_up() {
 
 #endif //end of QUICK-LOF
     state(9);
+    #if REDEFINE_9008 
+    sys_msa.flag_DspBringUp = true;
+    #else
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspBringUp, 1);
+    #endif
 }
   
 // just for 200G-16QAM-PS
@@ -527,7 +531,11 @@ uint8_t Deneb_DSP::step_start_dsp() {
         }
         
     }
+    #if REDEFINE_9008
+    sys_msa.flag_DspFwLoad = true; 
+    #else
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspFwLoad, 1);
+    #endif
 }
 
 //state 6 -> 8

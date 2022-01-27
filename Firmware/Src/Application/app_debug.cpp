@@ -1095,7 +1095,12 @@ int DDB::abc(uint16_t _9c00) {
     // utils::debug::printf("ABC.\n");
     if(_regs[2] == 0x03 && _regs[1] == 2) { //abc.service set
         // clear abc successful flag
+        #if REDEFINE_9008
+        sys_msa.flag_AbcLock = false;
+        sys_msa.check_abc_isReady_en = _regs[3]==0x3f;
+        #else
         app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
+        #endif
         app::msa::MSA::internal_write_bit(0xD802, 2, _regs[3]==0x3f ? 1 : 0);
     }
     imc_master.forward_to_slave(_9c00);
@@ -1564,6 +1569,7 @@ int DDB::laser() {
         itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x08); // set itla en register after dis pin pull high several seconds, then itla output open
         utils::rtos::delay(10);
         itla.wait_wip(30);
+        sys_msa.check_itla_isReady_en = true;
         _regs[1] = 0;
     } break;
     case 6: { // ITLA upgrade start

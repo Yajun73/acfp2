@@ -3462,6 +3462,7 @@ bool cb_B430(uint16_t regval, uint16_t oldVal) { // set Tx Fine Tune Frequency
     sys_msa.internal_write(0xB440, regval); //tx=rx
     if(task_fsm.is_Ready()) {
         itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
+        sys_msa.check_itla_isReady_en = true;
         sys_hrc.wait_us(50 * 1000);
         itla.refreshRegister();
     }
@@ -3478,6 +3479,7 @@ bool cb_B440(uint16_t regval, uint16_t oldVal) { // set Rx Fine Tune Frequency
     sys_msa.internal_write(0xB430, regval); //tx=rx
     if(task_fsm.is_Ready()) {
         itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
+        sys_msa.check_itla_isReady_en = true;
         sys_hrc.wait_us(50 * 1000);
         itla.refreshRegister();
     }
@@ -3544,6 +3546,12 @@ uint16_t MSA::the9016ValOld __attribute__((section(".state_hitless")));
 bool MSA::dis_abc_polling __attribute__((section(".state_hitless")));
 bool MSA::dis_vcc_detect __attribute__((section(".state_hitless")));
 
+bool MSA::flag_DspFwLoad __attribute__((section(".state_hitless")));
+bool MSA::flag_DspBringUp __attribute__((section(".state_hitless")));
+bool MSA::flag_ItlaRdy __attribute__((section(".state_hitless")));
+bool MSA::flag_AbcLock __attribute__((section(".state_hitless")));
+bool MSA::flag_ApcLock __attribute__((section(".state_hitless")));
+
 // uint8_t MSA::_cfp_nvr[CFP_NVR_SIZE];
 uint8_t MSA::_vendor_nvr[CFP_VEDNOR_NVR_SIZE] __attribute__((section(".state_hitless")));
 uint8_t MSA::_user_nvr[CFP_USER_NVR_SIZE] __attribute__((section(".state_hitless")));
@@ -3588,6 +3596,9 @@ MSA::MSA() {
     }
 #endif
     msa_init_variable(); 
+    check_itla_isReady_en = false;
+    check_abc_isReady_en = false;
+
 }
 
 void MSA::msa_init_variable() {
@@ -3650,8 +3661,9 @@ void MSA::regs_init() {
     internal_write(0x9466, sys_odcc._line_BER_alarm_threshold_limit);   //Line side PRE-FEC limit for the running line mode
 #endif
     // internal_write(0xb050, 1 << 15); // Module Ready for MDIO Write  // move it at the end
+    #if !REDEFINE_9008 
     internal_write_bit(0x9008, app::msa::Bit_9008_RSVD0, 1);
-
+    #endif
     // for the registers which has no relational config item
     internal_write(0xb00b, pmInterval << 4); // bit13 TX FEC, BIT12 RX FEC, BIT4-9 PM INTERVAL
 
@@ -5175,6 +5187,11 @@ uint16_t MSA::internal_read_sub(uint16_t addr, REG_TYPE regType) { // internal r
             ret = sys_ddbg._regs[addr - BULK1_DATA_VR_BASEADDR + BULK_DATA_REDEFINE_OFFSET];
             break;
         case REG_TYPE::VENDOR_PRIVATE /* value */:
+            #if REDEFINE_9008
+            if(0x9008 == addr) {
+                return (sys_msa.flag_ApcLock << 5) | (sys_msa.flag_AbcLock << 4) | (sys_msa.flag_ItlaRdy << 3) | (sys_msa.flag_DspBringUp << 2) | (sys_msa.flag_DspFwLoad << 1) | 1;
+            }
+            #endif 
             ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
             break;
         case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
@@ -5311,7 +5328,12 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             uint8_t image_A_build = utils::version::image_A_version() >> 8 & 0xff;
             uint8_t image_B_build = utils::version::image_B_version() >> 8 & 0xff;
             return (image_A_build<< 8 | image_B_build);
-        }    
+        }
+        #if REDEFINE_9008
+        if(0x9008 == addr) {
+            return (sys_msa.flag_ApcLock << 5) | (sys_msa.flag_AbcLock << 4) | (sys_msa.flag_ItlaRdy << 3) | (sys_msa.flag_DspBringUp << 2) | (sys_msa.flag_DspFwLoad << 1) | 1;
+        }
+        #endif    
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;
@@ -5592,24 +5614,83 @@ void MSA::getHostRXStatusData(uint8_t lane) {
 }
 #endif 
 
-#if 0
+#if REDEFINE_9008 
+
+void MSA::check_itla_is_ready() {
+    if (!itla.wip()) {
+        sys_msa.check_itla_isReady_en = false;
+        sys_msa.flag_ItlaRdy = true;
+        app::msa::MSA::internal_write_bit(0x9009, 1, 1);
+    } else {
+        sys_msa.flag_ItlaRdy = false;
+        app::msa::MSA::internal_write_bit(0x9009, 1, 0);
+    }
+}
+
+void MSA::check_abc_is_ready() {
+    if (imc_abc.stage_get_all() == 0x3f) {
+        sys_msa.check_abc_isReady_en = false;
+        sys_msa.flag_AbcLock = true;
+    } else {
+        sys_msa.flag_AbcLock = false;
+    }
+}
+
+
 void MSA::wait_itla_is_ready(uint8_t seconds) {
     uint64_t lastTime = sys_hrc.current();
+    sys_msa.check_itla_isReady_en = true;
     while (true) {
-        if (itla.wip()) {
-            utils::rtos::delay(1);
+        if (!sys_msa.flag_ItlaRdy) { // wait itla ready
+            utils::rtos::delay(50);
             if (abs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
+                sys_msa.check_itla_isReady_en = false;
                 break;
             }
         } else {
-            app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ItlaRdy, 1);
-            app::msa::MSA::internal_write_bit(0x9009, 1, 1);
+            sys_msa.check_itla_isReady_en = false;
             break;
         }
     }
 }
-#endif
 
+void MSA::wait_abc_is_ready(uint8_t seconds) {
+    uint64_t lastTime = sys_hrc.current();
+    sys_msa.check_abc_isReady_en = true;
+    while (true) {
+        if (!sys_msa.flag_AbcLock) { // wait abc ready
+            utils::rtos::delay(50);
+            if (abs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
+                sys_msa.check_abc_isReady_en = false;
+                break;
+            }
+        } else {
+            sys_msa.check_abc_isReady_en = false;
+            break;
+        }
+    }
+}
+
+void MSA::wait_itla_abc_is_ready(uint8_t seconds) {
+    uint64_t lastTime = sys_hrc.current();
+    sys_msa.check_itla_isReady_en = true;
+    sys_msa.check_abc_isReady_en = true;
+    while (true) {
+        if (sys_msa.flag_AbcLock && sys_msa.flag_ItlaRdy) {
+            sys_msa.check_itla_isReady_en = false;
+            sys_msa.check_abc_isReady_en = false;
+            break;
+        }
+        if (abs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
+            sys_msa.check_itla_isReady_en = false;
+            sys_msa.check_abc_isReady_en = false;
+            break;
+        }
+        utils::rtos::delay(50);
+    }
+}
+
+#else
 void MSA::wait_abc_is_ready(uint8_t seconds) {
     uint64_t lastTime = sys_hrc.current();
     while (true) {
@@ -5656,6 +5737,7 @@ void MSA::wait_itla_abc_is_ready(uint8_t seconds) {
         utils::rtos::delay(50);
     }
 }
+#endif
 
 void MSA::stat_pm_over_interval() {
     int16_t outputDBM;

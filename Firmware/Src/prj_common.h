@@ -92,6 +92,7 @@
 
 #define HAS_MODULE_HITLESS      1
 #define HAS_CASETEMP_AVERAGE    1
+#define REDEFINE_9008           1
 #if defined(MCU_MAIN)
 #define HAS_DSP_DELAY           1
 #define DSP_DELAY_MS            10
@@ -142,7 +143,7 @@ struct hitless_t {
     uint32_t magic_version;
 };
 constexpr uint32_t HITLESS_MAGIC_WORD = 0xfdfdfdfd;
-constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220113;
+constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220126;
 
 
 extern bool hitless_flag;

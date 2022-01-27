@@ -70,8 +70,11 @@ void APC::active(bool state) {
     _stage = COARSE_STAGE;
     period(state ? COARSE_TUNE_PERIOD : period());
     // period(COARSE_TUNE_PERIOD);
-    sys_msa.flag_apc_islocked = false;
-    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);    
+    #if REDEFINE_9008
+    sys_msa.flag_ApcLock = false;
+    #else
+    app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);  
+    #endif  
     app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);
     _last_y = y();
     if(_target < -20.0f) {
@@ -126,8 +129,9 @@ void APC::y(float pid_out) {
             if (_stage_cnt >= 10) {
                 _stage = COARSE_STAGE;
                 period(COARSE_TUNE_PERIOD);
-                sys_msa.flag_apc_islocked = false;
-                app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);
+                #if !REDEFINE_9008
+                app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);  
+                #endif  
                 _stage_cnt = 0;
                 #ifdef DEBUG
                 utils::debug::printf("APC COARSE_STAGE \n");
@@ -143,8 +147,9 @@ void APC::y(float pid_out) {
             if (_stage_cnt >= 40) {
                 _stage = FINE_STAGE;
                 period(FINE_TUNE_PERIOD);
-                sys_msa.flag_apc_islocked = true;                
-                app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 1);    
+                #if !REDEFINE_9008
+                app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 1);  
+                #endif     
                 _stage_cnt = 0;
                 #ifdef DEBUG
                 uint64_t current;
@@ -156,6 +161,9 @@ void APC::y(float pid_out) {
             _stage_cnt = 0;
         }                
     }
+    #if REDEFINE_9008
+    sys_msa.flag_ApcLock = _stage == FINE_STAGE;
+    #endif
     // auto output = y() - pid_out;
     _last_y = _last_y -pid_out;
     if (_last_y < 0.0f) {
