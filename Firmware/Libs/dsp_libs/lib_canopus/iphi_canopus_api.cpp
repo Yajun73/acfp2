@@ -1,10 +1,10 @@
 /*
-####################################################
-#          Copyright (c) 2021 Inphi Corp.          #
-####################################################
-####################################################
-#                Inphi Confidential                #
-####################################################
+#######################################################
+#        Copyright (c) 2022 Marvell Technology        #
+#######################################################
+#######################################################
+#                Marvell Confidential                 #
+#######################################################
 */
 
 
@@ -1956,6 +1956,24 @@ void IPHI_GetOhaFwVersion (IPHI_GetOhaFwVersion_arg_t *arg)
 	arg->header.Command = 0x262;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetOhaSnr (IPHI_GetOhaSnr_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2C0;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 12;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_RestartOha (IPHI_RestartOha_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2C1;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
 	arg->header.Reserved = 0;
 }
 

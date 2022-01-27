@@ -437,8 +437,8 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     if(dsp_ver_new == dsp_ver_old) {
         return true;
     }
-    //only >1.18.2 need the following procedure
-    if(dsp_ver_old >= 0x1120200) {
+    //only >=1.18.0 need the following procedure
+    if(dsp_ver_old >= 0x1120000) {
         //Reset DU_A to default values
         WriteRegister(0x95000404, 0x00011025);
         WriteRegister(0x95000408, 0x0);
@@ -446,8 +446,8 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
         WriteRegister(0x95000410, 0xFFFF1B);
         WriteRegister(0x95000414, 0x0);
     }
-    //only >1.14.2 need the following procedure
-    if(dsp_ver_old >= 0x10e0200 ) {
+    //only >=1.14.0 need the following procedure
+    if(dsp_ver_old >= 0x10e0000 ) {
         // Set registers to 1
         const uint32_t dsp_register[2] = {0x800000b4, 0x800000e4};
         uint32_t reg_val[2] = {0};

@@ -1,12 +1,12 @@
 /*
-####################################################
-#          Copyright (c) 2021 Inphi Corp.          #
-####################################################
-####################################################
-#                Inphi Confidential                #
-####################################################
+#######################################################
+#        Copyright (c) 2022 Marvell Technology        #
+#######################################################
+#######################################################
+#                Marvell Confidential                 #
+#######################################################
 */
-/*	V1.16.2.0 */
+/*	V1.18.1.0 */
 #pragma once
 
 #include <stdint.h>
@@ -3721,6 +3721,36 @@ void IPHI_GetOhaFwVersion (IPHI_GetOhaFwVersion_arg_t *arg);
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+	uint8_t	sgmii_channel;
+} IPHI_GetOhaSnr_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	oha_snr;
+	uint16_t	reserved_1;
+	uint8_t	reserved_2;
+} IPHI_GetOhaSnr_rsp_t;
+
+void IPHI_GetOhaSnr (IPHI_GetOhaSnr_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_RestartOha_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_RestartOha_rsp_t;
+
+void IPHI_RestartOha (IPHI_RestartOha_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 	uint8_t	channel;
 	uint8_t	direction;
 	uint8_t	pcs_signal_type;
@@ -5730,6 +5760,8 @@ typedef union
 	IPHI_GetOhaFw_arg_t IPHI_GetOhaFw_t;
 	IPHI_LoadOhaFw_arg_t IPHI_LoadOhaFw_t;
 	IPHI_GetOhaFwVersion_arg_t IPHI_GetOhaFwVersion_t;
+	IPHI_GetOhaSnr_arg_t IPHI_GetOhaSnr_t;
+	IPHI_RestartOha_arg_t IPHI_RestartOha_t;
 	IPHI_SetPcsTestPatternGeneratorConfig_arg_t IPHI_SetPcsTestPatternGeneratorConfig_t;
 	IPHI_GetPcsTestPatternGeneratorConfig_arg_t IPHI_GetPcsTestPatternGeneratorConfig_t;
 	IPHI_SetPcsTestPatternCheckerConfig_arg_t IPHI_SetPcsTestPatternCheckerConfig_t;
@@ -6035,6 +6067,8 @@ typedef union
 	IPHI_GetOhaFw_rsp_t IPHI_GetOhaFw_t;
 	IPHI_LoadOhaFw_rsp_t IPHI_LoadOhaFw_t;
 	IPHI_GetOhaFwVersion_rsp_t IPHI_GetOhaFwVersion_t;
+	IPHI_GetOhaSnr_rsp_t IPHI_GetOhaSnr_t;
+	IPHI_RestartOha_rsp_t IPHI_RestartOha_t;
 	IPHI_SetPcsTestPatternGeneratorConfig_rsp_t IPHI_SetPcsTestPatternGeneratorConfig_t;
 	IPHI_GetPcsTestPatternGeneratorConfig_rsp_t IPHI_GetPcsTestPatternGeneratorConfig_t;
 	IPHI_SetPcsTestPatternCheckerConfig_rsp_t IPHI_SetPcsTestPatternCheckerConfig_t;

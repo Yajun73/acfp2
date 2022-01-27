@@ -455,9 +455,9 @@ if __name__ == '__main__':
                             # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin': '0x01050000',
                             # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin': '0x01060000',
                         # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin': '0x010D0400',
-                        '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin': '0x010E0200',
+                        # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin': '0x010E0200',
                         '../../Release/dsp_bin/canopus/canopus_image_normal_v1_16_2_0_N.bin': '0x01100200',
-                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin': '0x01100200',}
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_18_1_0_N.bin': '0x01120100',}
         itla_bin2ver_dict = {'None': 'None',
                          # '../../Release/itla_fw/ECL_nITLA_V10.03-02.ray': '0x0A030200',
                          '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray': '0x0A030E00',

@@ -1,9 +1,9 @@
-####################################################
-#          Copyright (c) 2021 Inphi Corp.          #
-####################################################
-####################################################
-#                Inphi Confidential                #
-####################################################
+#######################################################
+#        Copyright (c) 2022 Marvell Technology        #
+#######################################################
+#######################################################
+#                Marvell Confidential                 #
+#######################################################
 
 
 # from canopus_enum import *
@@ -27,7 +27,7 @@ class CanopusApi:
         self.com = com
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
-        self.api_hash = [0xfa,0xc5,0xc4,0xf0,0x0,0xc2,0xea,0x5f,0x3b,0xd1,0x6,0x8d]    # fac5c4f000c2ea5f3bd1068d20fa62a8e6ecc453
+        self.api_hash = [0x6b,0xda,0x14,0x13,0xd1,0x8f,0x51,0x53,0xfa,0xb2,0xe8,0xf3]    # 6bda1413d18f5153fab2e8f373093c94d7d44918
 
     def enable_fw_support(self, support):
         self.check_response = support.check_response
@@ -14034,6 +14034,77 @@ class CanopusApi:
              'fw_version' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8))|((response[6]<<16) & (0xFF<<16))|((response[7]<<24) & (0xFF<<24)),
         }
         self.check_response(apiResponse, CanopusApi.GetOhaFwVersion)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetOhaSnr (self, sgmii_channel):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2C0
+        header.Tag = 0
+        header.MaxResponse = 12
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = sgmii_channel>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'oha_snr' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8)),
+             'reserved_1' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+             'reserved_2' : (response[8] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.GetOhaSnr)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def RestartOha (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2C1
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.RestartOha)
         self.add_api_exec_cb()
         return apiResponse
 

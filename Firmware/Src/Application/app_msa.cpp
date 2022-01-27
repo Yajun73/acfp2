@@ -4474,7 +4474,8 @@ uint8_t MSA::commit_image_A() {
             && ec::dsp::dsp_is_ready() ) {
             uint32_t active_dsp_fw_ver = internal_read_uint32(0x900c, pdBIG_ENDIAN);
             uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
-            if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            // if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
                 if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
                     dsp_canopus.fw_hitless_upgrade(active_fw_image_id);
                 } else /*DENEB DSP*/{ 
@@ -4523,7 +4524,8 @@ uint8_t MSA::commit_image_B() {
             && ec::dsp::dsp_is_ready() ) {
             uint32_t active_dsp_fw_ver = internal_read_uint32(0x900c, pdBIG_ENDIAN);
             uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
-            if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            // if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
                 if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
                     dsp_canopus.fw_hitless_upgrade(active_fw_image_id);
                 } else /*DENEB DSP*/{ 
