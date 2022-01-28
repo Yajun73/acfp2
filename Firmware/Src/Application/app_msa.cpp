@@ -1783,7 +1783,7 @@ bool cb_902C(uint16_t val, uint16_t oldVal) {
 #if HAS_OHA
 
 bool cb_902E(uint16_t val, uint16_t oldVal) {
-    if (!ec::dsp::dsp_is_ready()) {
+    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
         app::msa::MSA::write_command_error(0x902E, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x902E, oldVal);
         return false;
@@ -1847,7 +1847,7 @@ success:
 
 bool cb_9037(uint16_t val, uint16_t oldVal) {
     // sys_msa.internal_write_bitx(0x9037, 1, 0, 0); //idle
-    if (!ec::dsp::dsp_is_ready()) {
+    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
         app::msa::MSA::write_command_error(0x9037, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9037, oldVal);
         return false;
@@ -1911,7 +1911,7 @@ success:
 }
 
 bool cb_9039(uint16_t val, uint16_t oldVal) {
-    if (!ec::dsp::dsp_is_ready()) {
+    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
         app::msa::MSA::write_command_error(0x9039, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9039, oldVal);
         return false;
@@ -1968,7 +1968,7 @@ success:
 
 bool cb_903B(uint16_t val, uint16_t oldVal) {
 
-    if (!ec::dsp::dsp_is_ready()) {
+    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
         app::msa::MSA::write_command_error(0x903B, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x903B, oldVal);
         return false;

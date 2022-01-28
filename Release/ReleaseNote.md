@@ -1,13 +1,14 @@
 
 # Release Note for ACFP2 Module Firmware
 ### 2022-01-xx
-    Release 01010502(v0.1.1.5.2), customer version (1.1.5), hitless_magic_version = 0x20220113
+    Release 01010502(v0.1.1.5.2), customer version (1.1.5), hitless_magic_version = 0x20220126
     1.added private regs(0x9200~0x921c) to monitor LASER/VOA/ICR/CDM working status
     2.added 0x903d/0x903e to get/set the window length of the Blind Phase Search(Get/SetLineIngressBps)
-    3.added workround in DSP 1.18.1 hitless upgrade, according to INPHI lastest docu. 
-    4.bug fixed, FW upgrade in Lowpwr-State will auto switch dsp image(0x902b).
-    5.redesigned 0x9008, bit3(Itla Ready) =0 while itla in process of switching finetune frequency, bit4(ABC ready) is status bit instead of latch bit
-    6.updated dsp c-lib, python-lib to 1.18.1 
+    3.bug fixed in dsp hitless upgrade: added workround in DSP 1.18.1 hitless upgrade according to INPHI lastest docu,FW upgrade in Lowpwr-State will auto switch dsp image(0x902b)
+    4.redesigned 0x9008, bit3(Itla Ready) =0 while itla in process of switching finetune frequency, bit4(ABC ready) now is status bit instead of latch bit
+    5.updated dsp c-lib, python-lib to 1.18.1 
+    6.disabled OHA feature in ZR mode, according to INPHI docu
+    7.added workround in Loopback (0x9010/0x9011)
 
 
 ### 2022-01-21
