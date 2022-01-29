@@ -416,7 +416,7 @@ class DDM {
     //GetFlexOAlarms
     uint8_t flexo_alm_frm_dir[4][2];      // 4 framer ,2 direction ,1(available)  0(inavailable)
     //GetFlexEAlarms
-    bool flexe_alm_en = false;  //enabled in setPcsMode(,1)
+    uint8_t flexe_en[5];                       //enabled in setPcsMode(,1)
     uint8_t flexe_alm_frm_dir[4][2];      // 4 framer ,2 direction ,1(available)  0(inavailable)
     //GetLineOpticalChannelMonitorsAll
     // none input params 

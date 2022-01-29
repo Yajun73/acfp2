@@ -790,6 +790,7 @@ uint8_t Canopus_DSP::step_config_dsp() {
     app::msa::cb_9015_func(sys_msa.internal_read(0x9015), sys_msa.the9015ValOld);   //SetPcsMode
     app::msa::cb_9016_func(sys_msa.internal_read(0x9016), sys_msa.the9016ValOld);   //SetPcsMlgAlignmentMarkers
 
+    app::msa::init_9015_via_dsp();
     state(8);
     return 0;
 }
@@ -1578,7 +1579,7 @@ bool Canopus_DSP::SetPcsMode(uint8_t channel, uint8_t mode) {
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
-canopus::IPHI_GetPcsMode_rsp_t* Canopus_DSP::GetPcsMode(uint8_t channel){
+canopus::IPHI_GetPcsMode_rsp_t* Canopus_DSP::GetPcsMode(uint8_t channel, canopus::IPHI_GetPcsMode_rsp_t* data){
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_GetPcsMode_arg_t *arg = (canopus::IPHI_GetPcsMode_arg_t *)&arg_;
@@ -1588,9 +1589,9 @@ canopus::IPHI_GetPcsMode_rsp_t* Canopus_DSP::GetPcsMode(uint8_t channel){
     arg->header.MaxResponse = 0x8;
     arg->header.Reserved = 0;
     arg->channel = channel;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
-    return (canopus::IPHI_GetPcsMode_rsp_t *)&rsp_;    
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL; 
 }
 
 
@@ -2224,11 +2225,12 @@ bool Canopus_DSP::SetOhaGlobalConfig(uint8_t sgmii_channel, uint8_t sgmii_rate, 
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_SetOhaGlobalConfig_arg_t *arg = (canopus::IPHI_SetOhaGlobalConfig_arg_t *)&arg_;
-    arg->header.Length = 0x1C;
-    arg->header.Command = 0x1C4;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0x4;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_SetOhaGlobalConfig(arg);
+    // arg->header.Length = 0x1C;
+    // arg->header.Command = 0x1C4;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0x4;
+    // arg->header.Reserved = 0x0;
     arg->sgmii_channel = sgmii_channel;
     arg->sgmii_rate = sgmii_rate;
     arg->lpbk_mode = lpbk_mode;
@@ -2244,11 +2246,12 @@ canopus::IPHI_GetOhaGlobalConfig_rsp_t *Canopus_DSP::GetOhaGlobalConfig(uint8_t 
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_GetOhaGlobalConfig_arg_t *arg = (canopus::IPHI_GetOhaGlobalConfig_arg_t *)&arg_;
-    arg->header.Length = 0xC;
-    arg->header.Command = 0x1C5;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0x18;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_GetOhaGlobalConfig(arg);
+    // arg->header.Length = 0xC;
+    // arg->header.Command = 0x1C5;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0x18;
+    // arg->header.Reserved = 0x0;
     arg->sgmii_channel = sgmii_channel;
     uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
@@ -2259,11 +2262,12 @@ canopus::IPHI_GetOhaGlobalStatus_rsp_t *Canopus_DSP::GetOhaGlobalStatus(uint8_t 
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_GetOhaGlobalStatus_arg_t *arg = (canopus::IPHI_GetOhaGlobalStatus_arg_t *)&arg_;
-    arg->header.Length = 0xC;
-    arg->header.Command = 0x1C6;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0x14;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_GetOhaGlobalStatus(arg);
+    // arg->header.Length = 0xC;
+    // arg->header.Command = 0x1C6;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0x14;
+    // arg->header.Reserved = 0x0;
     arg->sgmii_channel = sgmii_channel;
     uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
@@ -2277,11 +2281,12 @@ bool Canopus_DSP::SetOtnOhaConfig(uint8_t channel, uint8_t map_level, uint8_t sg
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_SetOtnOhaConfig_arg_t *arg = (canopus::IPHI_SetOtnOhaConfig_arg_t *)&arg_;
-    arg->header.Length = 0xD0;
-    arg->header.Command = 0x1C8;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0x4;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_SetOtnOhaConfig(arg);
+    // arg->header.Length = 0xD0;
+    // arg->header.Command = 0x1C8;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0x4;
+    // arg->header.Reserved = 0x0;
     arg->channel = channel;
     arg->map_level = map_level;
     arg->sgmii_channel = sgmii_channel;
@@ -2302,11 +2307,12 @@ canopus::IPHI_GetOtnOhaConfig_rsp_t *Canopus_DSP::GetOtnOhaConfig(uint8_t channe
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_GetOtnOhaConfig_arg_t *arg = (canopus::IPHI_GetOtnOhaConfig_arg_t *)&arg_;
-    arg->header.Length = 0xC;
-    arg->header.Command = 0x1C7;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0xC8;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_GetOtnOhaConfig(arg);
+    // arg->header.Length = 0xC;
+    // arg->header.Command = 0x1C7;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0xC8;
+    // arg->header.Reserved = 0x0;
     arg->channel = channel;
     arg->map_level = map_level;
     uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
@@ -2319,11 +2325,12 @@ bool Canopus_DSP::SetFlexeOhaConfig(uint8_t channel, uint8_t sgmii_channel, uint
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_SetFlexeOhaConfig_arg_t *arg = (canopus::IPHI_SetFlexeOhaConfig_arg_t *)&arg_;
-    arg->header.Length = 0x10;
-    arg->header.Command = 0x1D4;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0x4;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_SetFlexeOhaConfig(arg);
+    // arg->header.Length = 0x10;
+    // arg->header.Command = 0x1D4;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0x4;
+    // arg->header.Reserved = 0x0;
     arg->channel = channel;
     arg->sgmii_channel = sgmii_channel;
     arg->add_pcs_mask = add_pcs_mask;
@@ -2338,11 +2345,12 @@ canopus::IPHI_GetFlexeOhaConfig_rsp_t *Canopus_DSP::GetFlexeOhaConfig(uint8_t ch
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_GetFlexeOhaConfig_arg_t *arg = (canopus::IPHI_GetFlexeOhaConfig_arg_t *)&arg_;
-    arg->header.Length = 0xC;
-    arg->header.Command = 0x1D3;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0xC8;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_GetFlexeOhaConfig(arg);
+    // arg->header.Length = 0xC;
+    // arg->header.Command = 0x1D3;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0x8;
+    // arg->header.Reserved = 0x0;
     arg->channel = channel;
     uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
@@ -2355,11 +2363,12 @@ bool Canopus_DSP::SetFlexoOhaConfig(uint8_t channel, uint8_t sgmii_channel, uint
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_SetFlexoOhaConfig_arg_t *arg = (canopus::IPHI_SetFlexoOhaConfig_arg_t *)&arg_;
-    arg->header.Length = 0x88;
-    arg->header.Command = 0x1CE;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0x4;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_SetFlexoOhaConfig(arg);
+    // arg->header.Length = 0x88;
+    // arg->header.Command = 0x1CE;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0x4;
+    // arg->header.Reserved = 0x0;
     arg->channel = channel;
     arg->sgmii_channel = sgmii_channel;
     for (int i = 0; i < 40; i++) {
@@ -2379,11 +2388,12 @@ canopus::IPHI_GetFlexoOhaConfig_rsp_t *Canopus_DSP::GetFlexoOhaConfig(uint8_t ch
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_GetFlexoOhaConfig_arg_t *arg = (canopus::IPHI_GetFlexoOhaConfig_arg_t *)&arg_;
-    arg->header.Length = 0xC;
-    arg->header.Command = 0x1CD;
-    arg->header.Tag = 0x0;
-    arg->header.MaxResponse = 0x80;
-    arg->header.Reserved = 0x0;
+    canopus::IPHI_GetFlexoOhaConfig(arg);
+    // arg->header.Length = 0xC;
+    // arg->header.Command = 0x1CD;
+    // arg->header.Tag = 0x0;
+    // arg->header.MaxResponse = 0x80;
+    // arg->header.Reserved = 0x0;
     arg->channel = channel;
     uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();

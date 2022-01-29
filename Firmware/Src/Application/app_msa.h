@@ -259,6 +259,7 @@ void init_9012();
 void init_9013();
 void init_9014();
 void init_9015();
+void init_9015_via_dsp();
 void init_9016();
 void init_9017_901A();
 void init_9017_901A_via_dsp();
@@ -1035,7 +1036,7 @@ class MSA {
     static uint16_t theB011ValOld;
     static uint16_t theB012ValOld;
     static uint16_t theB014ValOld;
-    static uint16_t defaultVal_9015; // pcs_mode
+    // static uint16_t defaultVal_9015; // pcs_mode
     static uint16_t the9013ValOld;
     static uint16_t the9014ValOld;
     static uint16_t the9015ValOld;

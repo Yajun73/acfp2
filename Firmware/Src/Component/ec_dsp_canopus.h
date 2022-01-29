@@ -174,7 +174,7 @@ class Canopus_DSP : public DSP {
     bool SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal);
     
     bool SetPcsMode(uint8_t channel, uint8_t mode);
-    canopus::IPHI_GetPcsMode_rsp_t* GetPcsMode(uint8_t channel);
+    canopus::IPHI_GetPcsMode_rsp_t* GetPcsMode(uint8_t channel, canopus::IPHI_GetPcsMode_rsp_t* data);
 
     bool SetFlexoGroupConfig(uint8_t *channel_sync);
     void SetFlexoGroupConfigWrapper(uint16_t regv);

@@ -357,7 +357,7 @@ void DDM::initializeGlobal() {
     //GetFlexOAlarms
     flexo_alm_frm_dir[4][2] = {0};      // 4 framer ,2 direction ,1(available)  0(inavailable)
     //GetFlexEAlarms
-    flexe_alm_en = false;  //enabled in setPcsMode(,1)
+    flexe_en[5] = {0};  //enabled in setPcsMode(,1)
     flexe_alm_frm_dir[4][2] = {0};      // 4 framer ,2 direction ,1(available)  0(inavailable)
 
 /*PerformanceMons_PMCycle*/
@@ -1404,7 +1404,7 @@ void DDM::get_PM_Framer_flag() {
     memset(eth_alm_frm_dir, 0, sizeof(eth_alm_frm_dir));
     memset(flexo_alm_frm_dir, 0, sizeof(flexo_alm_frm_dir));
     memset(flexe_alm_frm_dir, 0, sizeof(flexe_alm_frm_dir));
-    flexe_alm_en = false;
+    memset(flexe_en, 0, sizeof(flexe_en));
 
     memset(err_corr_stat_frm_dir, 0, sizeof(err_corr_stat_frm_dir));
     memset(pcs_err_stat_frm_dir, 0, sizeof(pcs_err_stat_frm_dir));
@@ -1441,8 +1441,8 @@ void DDM::get_PM_Framer_flag() {
                 flexo_alm_frm_dir[i][0] = 0;    //0(Ingress)
                 flexo_alm_frm_dir[i][1] = 0;    //1(Egress)
                 //GetFlexEAlarms
-                flexe_alm_frm_dir[i][0] = flexe_alm_en? 1: 0;   //0(Ingress)
-                flexe_alm_frm_dir[i][1] = flexe_alm_en? 1: 0;   //1(Egress)
+                flexe_alm_frm_dir[i][0] = flexe_en[i];   //0(Ingress)
+                flexe_alm_frm_dir[i][1] = flexe_en[i];   //1(Egress)
                 //GetOtnOhpPmCounters
                 otn_ohp_pm_cnt_frm_map[i][0] = 0;   //Host(0) 
                 otn_ohp_pm_cnt_frm_map[i][1] = 1;   //MAP1(1) 

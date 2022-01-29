@@ -734,18 +734,35 @@ void init_9014() {
 }
 // loadRegisterFromConfig()
 void init_9015() {
-    sys_msa.defaultVal_9015 = 0;
+    sys_msa.the9015ValOld = (7<<12)|(7<<9)|(7<<6)|(7<<3)|(7<<0);
     if(sys_ddm.is_Canopus_400G_Mode()) {
         for(uint8_t framer = 0; framer<4; framer++) {
+            uint16_t mode_mask = 0b111 << (framer*3);
             if(   CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBA == sys_ddm.ddm_other_inram.signal_type[framer]
                 ||CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR == sys_ddm.ddm_other_inram.signal_type[framer]
                 ||CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJLR == sys_ddm.ddm_other_inram.signal_type[framer]) {
-                    sys_msa.defaultVal_9015 |= (3<< (3*framer));
+                    sys_msa.the9015ValOld = (sys_msa.the9015ValOld & (~mode_mask)) | (3 << (framer*3) & mode_mask);
                 }
         }
     }
-    sys_msa.the9015ValOld = sys_msa.defaultVal_9015;
-    MSA::internal_write(0x9015, sys_msa.defaultVal_9015);
+    MSA::internal_write(0x9015, sys_msa.the9015ValOld);
+}
+// via dsp-api, dsp_bring_up()
+void init_9015_via_dsp() {
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+        canopus::IPHI_GetPcsMode_rsp_t* rsp;
+        canopus::IPHI_GetPcsMode_rsp_t buf;
+        for(uint8_t framer=0; framer<5; framer++) {
+            uint16_t mode_mask = 0b111 << (framer*3);
+            rsp = dsp_canopus.GetPcsMode(framer, &buf);
+            if(rsp != NULL) {
+                sys_msa.the9015ValOld = (sys_msa.the9015ValOld & (~mode_mask)) | (rsp->mode << (framer*3) & mode_mask);
+                sys_ddm.flexe_en[framer] = CANOPUS_IPHI_PCS_MODE_PCS_MODE__FLEXE == rsp->mode? 1: 0;  
+            }
+        }
+    } else /*DENEB DSP*/{ 
+    }
+    MSA::internal_write(0x9015, sys_msa.the9015ValOld);
 }
 //regs_init()
 void init_9016() {
@@ -1123,6 +1140,7 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
         }
     }
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+        #if 0
         //1. disable all the old loopback first if the position is changed
         if (lpbk_mode != lpbk_mode_old) { 
             for (uint8_t frame = 0; frame < 5; frame++) {
@@ -1132,50 +1150,57 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
                 }
             }
         }
+        #endif
         //2.SetLoopbackMode
-        uint8_t last_lpbk_enable_flag = 0;
+        // uint8_t last_lpbk_enable_flag = 0;
+        uint8_t line_lpbk_dis_flag = 0;
         for (uint8_t frame = 0; frame < 5; frame++) {
             if(framer_avail[frame]) {
                 dsp_canopus.SetLoopbackMode(lpbk_mode, frame, (lpbk_enable_flag >> frame & 1) ? 1 : 0);
                 utils::rtos::delay(DSP_DELAY_MS);
-                last_lpbk_enable_flag = (lpbk_enable_flag >> frame & 1) ? 1 : 0;
+                // last_lpbk_enable_flag = (lpbk_enable_flag >> frame & 1) ? 1 : 0;
+                if( (0 == lpbk_enable_flag >> frame & 1) &&
+                    ((CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_CORE == lpbk_mode) ||
+                    (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_FAR == lpbk_mode) ||
+                    (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_VERY_FAR == lpbk_mode))){
+                    line_lpbk_dis_flag = 1;
+                }
             }
         }
         // workround in g1-cfp2
-        // //3.reload the amplitude for it perhaps be changed when loopback is disabled, it is a DSP bug.
-        // if(1 == sys_ddm.ddm_other_inram.ltx_osr) /*HighSr*/{
-        //     if (lpbk_enable_flag != 0xf) {
-        //         for (uint8_t lane = 0; lane < 4; lane++) {
-        //             dsp_canopus.SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte); //mode
-        //             utils::rtos::delay(DSP_DELAY_MS);
-        //         }
-        //     }
-        //     if (lpbk_mode == CANOPUS_IPHI_LPBK_MODE_LPBK_HOST_FAR) {
-        //         if (last_lpbk_enable_flag) {
-        //             dsp_canopus.SetLineIngressSkew(0, 0);
-        //             dsp_canopus.SetLineIngressSkew(1, 0);
-        //             for (uint8_t lane = 0; lane < 4; lane++) {
-        //                 dsp_canopus.SetLineEgressHighSrLaneSkew(lane, 0); //mode, highsr: 0-2, low:345
-        //                 utils::rtos::delay(DSP_DELAY_MS);
-        //             }
-        //         } else {
-        //             dsp_canopus.SetLineIngressSkew(0, sys_ddm.ddm_other_inram.polarization_h_skew);
-        //             dsp_canopus.SetLineIngressSkew(1, sys_ddm.ddm_other_inram.polarization_v_skew);
-        //             for (uint8_t lane = 0; lane < 4; lane++) {
-        //                 dsp_canopus.SetLineEgressHighSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
-        //                 utils::rtos::delay(DSP_DELAY_MS);
-        //             }
-        //         }
-        //     }
-        // } else /*LowSr*/{
-        //     //todo
-        // }
+        #if 0
+        //3.reload the amplitude for it perhaps be changed when loopback is disabled, it is a DSP bug.
+        if(1 == sys_ddm.ddm_other_inram.ltx_osr) /*HighSr*/{
+            if (lpbk_enable_flag != 0xf) {
+                for (uint8_t lane = 0; lane < 4; lane++) {
+                    dsp_canopus.SetLineEgressHighSrLaneAmplitude(lane, sys_ddm.ddm_other_inram.lane_amp_atte); //mode
+                    utils::rtos::delay(DSP_DELAY_MS);
+                }
+            }
+            if (lpbk_mode == CANOPUS_IPHI_LPBK_MODE_LPBK_HOST_FAR) {
+                if (last_lpbk_enable_flag) {
+                    dsp_canopus.SetLineIngressSkew(0, 0);
+                    dsp_canopus.SetLineIngressSkew(1, 0);
+                    for (uint8_t lane = 0; lane < 4; lane++) {
+                        dsp_canopus.SetLineEgressHighSrLaneSkew(lane, 0); //mode, highsr: 0-2, low:345
+                        utils::rtos::delay(DSP_DELAY_MS);
+                    }
+                } else {
+                    dsp_canopus.SetLineIngressSkew(0, sys_ddm.ddm_other_inram.polarization_h_skew);
+                    dsp_canopus.SetLineIngressSkew(1, sys_ddm.ddm_other_inram.polarization_v_skew);
+                    for (uint8_t lane = 0; lane < 4; lane++) {
+                        dsp_canopus.SetLineEgressHighSrLaneSkew(lane, sys_ddm.ddm_other_inram.lane_skew[lane]);
+                        utils::rtos::delay(DSP_DELAY_MS);
+                    }
+                }
+            }
+        } else /*LowSr*/{
+            //todo
+        }
+        #endif
         //workround in qdd
         // when line loopback is disabled, ResetTransceiver(PATH_BOTH)
-        if  (lpbk_enable_flag != 0xf && 
-            (   (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_CORE == lpbk_mode) ||
-                (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_FAR == lpbk_mode) ||
-                (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_VERY_FAR == lpbk_mode))) {
+        if  (line_lpbk_dis_flag) {
             dsp_canopus.ResetTransceiver(CANOPUS_IPHI_PATH_BOTH);              
         }
 
@@ -1314,9 +1339,7 @@ bool cb_9015_func(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_ZR_Mode()){  //Not support 400ZR Mode
         return false;
     }
-    uint16_t val_final = 0;
-    uint8_t mode_val;
-    uint8_t mode_oldval;
+    uint16_t val_final = oldVal;
     uint8_t framer_avail[5] = {0}; //framer available in api:SetPcsMode 
     for(uint8_t i = 0; i<4; i ++) {
         if(sys_ddm.ddm_other_inram.signal_type[i]== 6) {
@@ -1330,19 +1353,15 @@ bool cb_9015_func(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         for(uint8_t framer=0; framer<5; framer++) { //A/B/C/D/X00GE
             if(framer_avail[framer] != 0) /* used framer*/{
-                mode_val = (val >> (3*framer)) & 0b111;
-                mode_oldval = (oldVal >> (3*framer)) & 0b111;
+                uint8_t mode_val = (val >> (3*framer)) & 0b111;
+                uint16_t mode_mask = 0b111 >> (3*framer);
                 if(mode_val<=5) {
-                    // if (mode_val != mode_oldval) {//val == oldVal in bringup
-                        dsp_canopus.SetPcsMode(framer, mode_val);
-                    // } 
-                } else /*out of range*/{
-                    mode_val = mode_oldval; //out of range, keep old value
+                    if(dsp_canopus.SetPcsMode(framer, mode_val)) {
+                        val_final = (val_final & (~mode_mask)) | ((mode_val<<(3*framer)) & mode_mask);
+                        sys_ddm.flexe_en[framer] = CANOPUS_IPHI_PCS_MODE_PCS_MODE__FLEXE == mode_val? 1: 0;                  
+                    }
                 }
-            } else /* unused framer*/{
-                mode_val = (sys_msa.defaultVal_9015 >> (3*framer)) & 0b111; // unused framer, default value   
             }
-            val_final |= (mode_val << (3*framer));
         }
     } else /*DENEB DSP*/{ 
         //TODO
@@ -1928,6 +1947,10 @@ bool cb_9039(uint16_t val, uint16_t oldVal) {
     if(channel > 4) {
         sys_msa.internal_write(0x9039, oldVal);
         return false;
+    }
+    if(sys_ddm.flexe_en[channel] !=1) {
+        sys_msa.internal_write(0x9039, oldVal);
+        return false;        
     }
     if (action == 0) { //idle
         return true;
@@ -3537,7 +3560,7 @@ uint8_t MSA::prgAlarm3Src __attribute__((section(".state_hitless")));      // in
 uint16_t MSA::theB011ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::theB012ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::theB014ValOld __attribute__((section(".state_hitless")));
-uint16_t MSA::defaultVal_9015 __attribute__((section(".state_hitless"))); // pcs_mode
+// uint16_t MSA::defaultVal_9015 __attribute__((section(".state_hitless"))); // pcs_mode
 uint16_t MSA::the9013ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::the9014ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::the9015ValOld __attribute__((section(".state_hitless")));
@@ -3625,10 +3648,10 @@ void MSA::msa_init_variable() {
     theB011ValOld = 0;
     theB012ValOld = 0;
     theB014ValOld = 0;
-    defaultVal_9015 = 0; // pcs_mode
+    // defaultVal_9015 = 0; // pcs_mode
     the9013ValOld = 0;
     the9014ValOld = 0;
-    the9015ValOld = 0;
+    // the9015ValOld = 0; // move to ddm()
     the9016ValOld = 0;
 
     dis_abc_polling = true;
