@@ -76,20 +76,20 @@ void AbcDma_ParamsInit(void)
     for(ucChan = 0; ucChan < 6; ucChan++)
     {
         DacWr(PHASE_VDACs[ucChan],ABC_DITHER_OFFSET);
-        if ((PH_XP == ucChan) || (PH_YP == ucChan))
-        {
-            usAmp = 10;
-            usTheta = 0;
-        }
-        else
-        {
-            usAmp = 10;
-            usTheta = 195;
-        }
+        // if ((PH_XP == ucChan) || (PH_YP == ucChan))
+        // {
+        //     usAmp = 10;
+        //     usTheta = 0;
+        // }
+        // else
+        // {
+        //     usAmp = 10;
+        //     usTheta = 195;
+        // }
 
-        gAbcCtrlPara.usDitherAmp_aval[ucChan] = usAmp;
-        gAbcCtrlPara.usDemodTheta[ucChan] = usTheta;
-        gAbcCtrlPara.usDitherAmp_dval[ucChan] = ABC_DITHER_AMP_TO_CODE(usAmp);
+        // gAbcCtrlPara.usDitherAmp_aval[ucChan] = usAmp;
+        // gAbcCtrlPara.usDemodTheta[ucChan] = usTheta;
+        // gAbcCtrlPara.usDitherAmp_dval[ucChan] = ABC_DITHER_AMP_TO_CODE(usAmp);
     }
 
     gAbcCtrlPara.ucDemodFilterDiscardIndex[0] = 3;
@@ -102,15 +102,15 @@ void AbcDma_ParamsInit(void)
     dmadone_set(false);
 }
 
-void AbcDma_Start(uint8_t ucAdcChl)
-{
-    AdcSetup(&gDmaAdcSetup);    //sequence -> dma
-    AdcPinSingleExt(ucAdcChl);	
-    AdcGo(ENUM_ADC_ADCCON_CONVTYPE_PLA);
-    GptGo(pADI_GPT0);
-}
+// void AbcDma_Start(uint8_t ucAdcChl)
+// {
+//     AdcSetup(&gDmaAdcSetup);    //sequence -> dma
+//     AdcPinSingleExt(ucAdcChl);	
+//     AdcGo(ENUM_ADC_ADCCON_CONVTYPE_PLA);
+//     GptGo(pADI_GPT0);
+// }
 
-// compare the next arm dither data and calculate current arm ABC demod data
+// prepare the next arm dither data(gAbcDataBuf.uDitherSineTa[2])
 void AbcDma_DitherConfig(uint8_t ucAbcChan)
 {
     uint16_t usDataCnt = 0;  
@@ -142,7 +142,7 @@ void AbcDma_DitherConfig(uint8_t ucAbcChan)
     } 
 }
 
-
+//config dma-dac data source and dma-adc data destination, then start output
 void AbcDma_Trigger(uint8_t ucAbcChan)
 {
     AbcDma_DitherConfig(ucAbcChan);
@@ -405,7 +405,7 @@ void AbcDma_DacDualInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,ADI
 // pADI_DMAREQ->PLAREQEN |= BITM_DMAREQ_PLAREQEN_PLA_DMA_REQ1_EN; 
 }
 
-
+//adc sample from ucAdcChl to pAdcDataBuff
 void AbcDma_AdcInit(uint8_t ucAdcChl, uint32_t *pAdcDataBuff, uint16_t usAdcDataLen)
 {
     uint32_t uAdcRemainNum = 0;
@@ -448,7 +448,7 @@ void AbcDma_AdcInit(uint8_t ucAdcChl, uint32_t *pAdcDataBuff, uint16_t usAdcData
     // AdcGo(ENUM_ADC_ADCCON_CONVTYPE_PLA);					//ADC conversion triggered by Timer
 }
 
-// dma done for a cycle
+// dma done for a cycle(ABC_LCM_LEN points output completed)
 void DMA_TRIG0_Int_Handler(void)
 {    
     if ((gAbcCtrlPara.ucCtrlChan == PH_XP) || (gAbcCtrlPara.ucCtrlChan == PH_YP))

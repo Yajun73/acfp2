@@ -56,34 +56,34 @@ enum
 
 typedef struct
 {
-    int16_t     ssISineTab[ABC_LCM_LEN];
-    int16_t     ssQSineTab[ABC_LCM_LEN];
-    int16_t 	ssLoSineTab[ABC_LCM_LEN];
-    int16_t 	ssLoCosineTab[ABC_LCM_LEN];
-    uint32_t 	uDitherSineTab[2][ABC_LCM_LEN];
-    uint32_t    uAdcDataTab[ABC_DATA_LEN];
-    uint16_t    usDemodTab[ABC_LCM_LEN];
-    float       fAdcCalcTab[ABC_DATA_LEN];
+    int16_t     ssISineTab[ABC_LCM_LEN];        //SinWaveData for I dac output
+    int16_t     ssQSineTab[ABC_LCM_LEN];        //SinWaveData for Q dac output
+    int16_t 	ssLoSineTab[ABC_LCM_LEN];       //reference data for demod calc
+    int16_t 	ssLoCosineTab[ABC_LCM_LEN];     //reference data for demod calc
+    uint32_t 	uDitherSineTab[2][ABC_LCM_LEN]; //data buff for dac output(beating:Dual, fundamental:single), 0:ISineTab +OFFSET, 1:QSineTab +OFFSET 
+    uint32_t    uAdcDataTab[ABC_DATA_LEN];      //data buff for sampling demod adc from ucDmaAdcChan
+    uint16_t    usDemodTab[ABC_LCM_LEN];        //data buff for Dma_Demod_Table
+    float       fAdcCalcTab[ABC_DATA_LEN];      //data buff for demod signal filter result
      
 }ABC_DATA_BUF_t;
 
 typedef struct
 {
-    uint8_t     ucCtrlChan;
-    uint16_t    usDitherAmp_aval[6];    //unit mV
-    uint16_t    usDitherAmp_dval[6];
-    uint16_t    usDemodTheta[6];
-    uint8_t     ucDemodFilterDiscardIndex[2];  
-    float       fDemod[2];    
+    uint8_t     ucCtrlChan;                     //current mod/demod phase
+    uint16_t    usDitherAmp_aval[6];            //unit mV, Amp of 6 phase
+    uint16_t    usDitherAmp_dval[6];            //Amp of 6 phase
+    uint16_t    usDemodTheta[6];                //theta of 6 phase
+    uint8_t     ucDemodFilterDiscardIndex[2];   //fixed value, for filter calc
+    float       fDemod[2];                      //reserved for store demod calc result, no used
 }ABC_CTRL_PARA_t;
 
 typedef struct
 {
-    uint16_t    usDmaTxPingpongCnts;
-    uint8_t     ucDmaTxCnts;
-    uint8_t     ucDmaAdcChan;   
-    int16_t     ssDmaAdcLeftCnts;
-    volatile uint8_t     ucDmaAdcDone;
+    uint16_t    usDmaTxPingpongCnts;            //dma-dac abc ping-pong counts, count for DMA_TRIG0_Int_Handler()
+    uint8_t     ucDmaTxCnts;                    // count for dma-dac one cycle done, used to alternate pingpong channel
+    uint8_t     ucDmaAdcChan;                   //demod Adc channel: AIN2
+    int16_t     ssDmaAdcLeftCnts;               // count for DMA_ADC_Int_Handler(), 1024 points per cycle
+    volatile uint8_t     ucDmaAdcDone;          // flag of demod adc sample done
     
 }ABC_DMA_CTRL_PARA_t;
 
@@ -95,7 +95,7 @@ typedef struct
 }ABC_FILTER_COEFF_t;
 
 void AbcDma_ParamsInit(void);
-void AbcDma_Start(uint8_t ucAdcChl);
+// void AbcDma_Start(uint8_t ucAdcChl);
 void AbcDma_DitherConfig(uint8_t ucAbcChan);
 void AbcDma_Trigger(uint8_t ucAbcChan);
 void dmadone_set(bool done);

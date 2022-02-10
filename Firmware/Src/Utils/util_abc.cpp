@@ -743,13 +743,10 @@ ABC_Controller::ABC_Controller()
         }
     #endif
         vga_base = 0x4;
+        initialize_default();
     }
 
-void ABC_Controller::spin(void) {
-#ifdef DEBUG
-    utils::debug::printf("ABC_CTRL\n");
-#endif // DEBUG
-
+void ABC_Controller::initialize_default() {
     if(Servo::METHOD_DMA == abc_servo.ServoMethod()) { /*Method_DMA*/  
         AbcDma_ParamsInit();
     }
@@ -774,6 +771,12 @@ void ABC_Controller::spin(void) {
        }
        //  abc_mzms[i].active(true);
     }
+}
+
+void ABC_Controller::spin(void) {
+#ifdef DEBUG
+    utils::debug::printf("ABC_CTRL\n");
+#endif // DEBUG
 
     while (true)
     {

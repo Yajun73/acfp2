@@ -252,7 +252,8 @@ class ABC_Controller : public utils::ActiveObject {
     enum { PID, BUTTERFLY };
     ABC_Controller();
     ~ABC_Controller() = default;
-
+    
+    void initialize_default();
     #ifdef DEBUG
     uint64_t _start_ticks;
     #endif
