@@ -2064,7 +2064,7 @@ bool cb_903D(uint16_t val, uint16_t oldVal) {
         return false;
     }
     uint8_t action = BITS(val, 3, 2);
-    uint8_t bypass = (val>> 5)&0b1;
+    uint8_t bypass = (val>> 4)&0b1;
     uint8_t window_h = sys_msa.internal_read(0x903E) >>8;
     uint8_t window_v = sys_msa.internal_read(0x903E) &0xff;
     canopus::IPHI_GetLineIngressBps_rsp_t *get_cfg_rsp;
