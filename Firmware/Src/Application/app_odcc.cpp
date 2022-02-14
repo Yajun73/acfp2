@@ -1103,7 +1103,7 @@ void ODCC::getOtnAlarms() {
             has_dlol = has_dlol || ((rsp1[0] && rsp1[0]->flexo_dlol) || (rsp1[1] && rsp1[1]->flexo_dlol) || (rsp1[2] && rsp1[2]->flexo_dlol) || (rsp1[3] && rsp1[3]->flexo_dlol) || (rsp1[4] && rsp1[4]->flexo_dlol));
             has_dlof = has_dlof || ((rsp1[0] && rsp1[0]->flexo_dloflom) || (rsp1[1] && rsp1[1]->flexo_dloflom) || (rsp1[2] && rsp1[2]->flexo_dloflom) || (rsp1[3] && rsp1[3]->flexo_dloflom) || (rsp1[4] && rsp1[4]->flexo_dloflom));
             has_dlom = has_dlom || ((rsp1[0] && rsp1[0]->flexo_dlom) || (rsp1[1] && rsp1[1]->flexo_dlom) || (rsp1[2] && rsp1[2]->flexo_dlom) || (rsp1[3] && rsp1[3]->flexo_dlom) || (rsp1[4] && rsp1[4]->flexo_dlom));
-
+            sys_msa.rxLolStaus = has_dlol;
             sys_msa.internal_write_bit_latch(0x9467 + direction, 2, has_dlol ? 1 : 0);
             sys_msa.internal_write_bit_latch(0x9467 + direction, 1, has_dlof ? 1 : 0);
             sys_msa.internal_write_bit_latch(0x9467 + direction, 0, has_dlom ? 1 : 0);

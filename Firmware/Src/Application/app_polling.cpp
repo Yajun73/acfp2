@@ -931,7 +931,7 @@ void faws_type_b_scan() {
     }
 
     moduleGeneralStatus.bit.rxLOS_RO = sys_msa.rxLosStaus ? 1 : 0;
-    moduleGeneralStatus.bit.rxNetworkLOL_RO = sys_msa.rxLosStaus ? 1 : 0;
+    moduleGeneralStatus.bit.rxNetworkLOL_RO = sys_msa.rxLolStaus ? 1 : 0;
 
     sys_msa.internal_write(0xB01D, moduleGeneralStatus.word);      //update local msa table value
     sys_msa.internal_write(0xB023, moduleGeneralStatusLatch.word); //update local msa table value, lacth reg

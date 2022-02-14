@@ -3621,6 +3621,7 @@ MSA::MSA() {
     msa_init_variable(); 
     check_itla_isReady_en = false;
     check_abc_isReady_en = false;
+    rxLolStaus = false;
 
 }
 

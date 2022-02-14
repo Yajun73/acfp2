@@ -1053,6 +1053,7 @@ class MSA {
 
     bool check_itla_isReady_en;
     bool check_abc_isReady_en;
+    bool rxLolStaus;
 
   private:
     void external_write_sub(uint16_t addr, uint16_t val);

@@ -99,7 +99,7 @@ namespace msa {
 DIP_QUEUE dip_queue;
 
 bool DIP_QUEUE::enqueue(uint8_t action, uint16_t addr, uint16_t val, uint16_t old_val) {
-    app::msa::MSA::internal_write_bit(0xB050, 15, 0);
+    app::msa::MSA::internal_write_bit(0xB050, 15, 0); //TODO: flow control
     _queue[_rear].action = action;
     _queue[_rear].addr = addr;
     _queue[_rear].val = val;
@@ -116,7 +116,7 @@ DIP_ITEM *DIP_QUEUE::dequeue() {
     DIP_ITEM *item;
     item = &_queue[_front];
     _front = (_front + 1) % DIP_QUEUE_CAPACITY;
-    _size--;
+    _size--; //TODO:move out after set data[]  
     return item;
 }
 

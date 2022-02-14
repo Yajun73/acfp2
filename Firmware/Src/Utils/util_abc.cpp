@@ -855,9 +855,9 @@ void ABC_polling::abc_collect_modulator_bias() {
 
     abc_polling.write_msa(0xB3A0, (uint16_t)(ph_xi_dac.aval() * 1000 / 2.0f));
     abc_polling.write_msa(0xB3B0, (uint16_t)(ph_xq_dac.aval() * 1000 / 2.0f));
-    abc_polling.write_msa(0xB3C0, (uint16_t)(ph_xp_dac.aval() * 1000 / 2.0f));
-    abc_polling.write_msa(0xB3D0, (uint16_t)(ph_yi_dac.aval() * 1000 / 2.0f));
-    abc_polling.write_msa(0xB3E0, (uint16_t)(ph_yq_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3C0, (uint16_t)(ph_yi_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3D0, (uint16_t)(ph_yq_dac.aval() * 1000 / 2.0f));
+    abc_polling.write_msa(0xB3E0, (uint16_t)(ph_xp_dac.aval() * 1000 / 2.0f));
     abc_polling.write_msa(0xB3F0, (uint16_t)(ph_yp_dac.aval() * 1000 / 2.0f));
 }
 
