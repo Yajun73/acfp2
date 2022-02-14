@@ -111,7 +111,7 @@ uint32_t ITLA::send_and_recv() {
 bool ITLA::read_is_untrusted() {
     // return task_fsm.is_Ready() && (sys_msa.internal_read(0x9008) >> 3 & 0b111) != 0b111;
     #if REDEFINE_9008
-    return task_fsm.is_Ready() && sys_msa.flag_ItlaRdy && sys_msa.flag_AbcLock;
+    return !(task_fsm.is_txOffOrAbove() && sys_msa.flag_ItlaRdy && sys_msa.flag_AbcLock);
     #else
     return task_fsm.is_Ready() && (sys_msa.internal_read(0x9008) >> 3 & 0b11) != 0b11; // can read after itla and abc is locked
     #endif
