@@ -291,15 +291,33 @@ void DDM::init_hardware_version_id() {
     #endif
     app::vio::AIN hw_version_adc(app::vio::AIN::ID::HW_VER_ADC);
     float hw_ver_aval = hw_version_adc.aval();
-    if (hw_ver_aval <= 0.2 && hw_ver_aval >=0.0) {
+
+    if (hw_ver_aval >=0.0 && hw_ver_aval < 0.2) {
         hw_version_id = 0;
-    } else if (hw_ver_aval <= 0.45 && hw_ver_aval >=0.25) {
+        dsp_encryption_type = 0;
+    } else if (hw_ver_aval >=0.2 && hw_ver_aval < 0.3 ) {
         hw_version_id = 1;
+        dsp_encryption_type = 1;
+    } else if (hw_ver_aval >=0.3 && hw_ver_aval < 0.4 ) {
+        hw_version_id = 1;
+        dsp_encryption_type = 0;
+    } else if (hw_ver_aval >=0.4 && hw_ver_aval < 0.5 ) {
+        hw_version_id = 2;
+        dsp_encryption_type = 1;
+    } else if (hw_ver_aval >=0.5 && hw_ver_aval < 0.6 ) {
+        hw_version_id = 2;
+        dsp_encryption_type = 0;
     }
+    
     if(hw_version_id != mcu_flash.hardware_version_id()) {
         mcu_flash.hardware_version_id(hw_version_id);
     }
     hw_version_id = mcu_flash.hardware_version_id();
+
+    if(dsp_encryption_type != mcu_flash.dsp_encryption_type()) {
+        mcu_flash.dsp_encryption_type(dsp_encryption_type);
+    }
+    dsp_encryption_type = mcu_flash.dsp_encryption_type();
 }
 
 void DDM::initializeAll() {

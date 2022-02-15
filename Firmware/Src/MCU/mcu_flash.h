@@ -82,6 +82,7 @@ class FLASH{
       IMAGE_COMMIT,
       IMAGE_VALID,
       HW_VERSION,
+      DSP_E_TYPE,
       ID_MAX
     };
     enum class PAGE_L3rd_ID : uint8_t {  //Last 3rd page
@@ -97,6 +98,7 @@ class FLASH{
     static constexpr uint32_t ACTIVE_IMAGE_COMMIT_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8;        //0x7C018
     static constexpr uint32_t ACTIVE_IMAGE_VALID_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_VALID)*8;          //0x7C020
     static constexpr uint32_t ACTIVE_HW_VERSION_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::HW_VERSION)*8;            //0x7C028
+    static constexpr uint32_t ACTIVE_DSP_E_TYPE_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::DSP_E_TYPE)*8;            //0x7C030
     
     static constexpr uint32_t ACTIVE_IMAGE_USTATE_ADDRESS = ACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;           //0x7A000
 
@@ -106,6 +108,7 @@ class FLASH{
     static constexpr uint32_t INACTIVE_IMAGE_COMMIT_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8;        //0xFC018
     static constexpr uint32_t INACTIVE_IMAGE_VALID_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_VALID)*8;          //0xFC020
     static constexpr uint32_t INACTIVE_HW_VERSION_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::HW_VERSION)*8;            //0xFC028
+    static constexpr uint32_t INACTIVE_DSP_E_TYPE_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::DSP_E_TYPE)*8;            //0x7C030
     
     static constexpr uint32_t INACTIVE_IMAGE_USTATE_ADDRESS = INACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;         //0xFA000
   
@@ -198,6 +201,9 @@ class FLASH{
     
     uint8_t hardware_version_id();
     void hardware_version_id(uint8_t id);
+
+    uint8_t dsp_encryption_type();
+    void dsp_encryption_type(uint8_t type);
 
     private:
     utils::rtos::mutex mutex_;    

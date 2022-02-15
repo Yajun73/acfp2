@@ -3549,6 +3549,8 @@ bool MSA::INIT_DONE __attribute__((section(".state_hitless")));      // init: fa
 bool MSA::rxSquelchOnLOL __attribute__((section(".state_hitless")));        // init: false
 bool MSA::rxSquelchOnLOLStatus __attribute__((section(".state_hitless")));  // init: false
 bool MSA::rxLosStaus __attribute__((section(".state_hitless")));            // init: false
+bool MSA::rxLolStaus __attribute__((section(".state_hitless")));            // init: false
+
 // bool MSA::nvrDownloaded __attribute__((section(".state_hitless"))); // = false;
 bool MSA::userNvrPasswordVerified __attribute__((section(".state_hitless")));   // init: false
 bool MSA::vendorNvrPasswordVerified __attribute__((section(".state_hitless"))); // init: false
@@ -3621,7 +3623,6 @@ MSA::MSA() {
     msa_init_variable(); 
     check_itla_isReady_en = false;
     check_abc_isReady_en = false;
-    rxLolStaus = false;
 
 }
 
@@ -3638,6 +3639,7 @@ void MSA::msa_init_variable() {
     rxSquelchOnLOL = false;        // init: false
     rxSquelchOnLOLStatus = false;  // init: false
     rxLosStaus = false;            // init: false
+    rxLolStaus = false;
     // nvrDownloaded = false; // = false;
     userNvrPasswordVerified = false;   // init: false
     vendorNvrPasswordVerified = false; // init: false
@@ -5422,6 +5424,8 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             return utils::version::Inactive_version() & 0xffff;
         } else if (0xD811 == addr) {
             return mcu_flash.hardware_version_id();
+        } else if (0xD815 == addr) {
+            return mcu_flash.dsp_encryption_type();
         }    
         ret = _vendor_0xD800[addr - VENDOR_0xD800_BASEADDR];
         break;

@@ -310,7 +310,8 @@ class DDM {
     uint8_t has_rx_lof_los_last;
     uint8_t los_thres;
     bool rxLosEn;
-    uint8_t hw_version_id;
+    uint8_t hw_version_id;          // PCBA ver id
+    uint8_t dsp_encryption_type;    // 0: without encryption. 1: with encryption
     float txVoa_vol[7];
     float txVoa_att[7];
 
