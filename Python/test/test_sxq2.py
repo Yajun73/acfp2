@@ -182,6 +182,45 @@ def boot():
     print(ret)
     imc.regw_dld(0x07, b'\x0E\x06\x45\x00\x00\x00\x00\x00\xb5')
 
+def get_loop_back_all():
+    LINE_MODE_LIST = [6,7,8]
+    HOST_MODE_LIST = [0, 1, 2, 4]
+    for mode in LINE_MODE_LIST:
+        for frm in range(4):
+            print("line mode:{}, chan:{}: {}".format(mode, frm, ca.GetLoopbackMode(mode,frm)))
+    for mode in HOST_MODE_LIST:
+        for frm in range(4):
+            print("host mode:{}, chan:{}: {}".format(mode, frm, ca.GetLoopbackMode(mode,frm)))
+
+def set_line_loop_back_all(en,sel=None):
+    LINE_MODE_LIST = [6,7,8]
+    for mode in LINE_MODE_LIST:
+        if sel != None:
+            if mode == sel:
+                for frm in range(4):
+                    print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode,frm,en)))
+        else:
+            for frm in range(4):
+                print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode,frm,en)))
+
+def set_host_loop_back_all(en,sel=None):
+    HOST_MODE_LIST = [0, 1, 2, 4]
+    for mode in HOST_MODE_LIST:
+        if sel != None:
+            if mode == sel:
+                for frm in range(4):
+                    print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode, frm, en)))
+        else:
+            for frm in range(4):
+                print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode, frm, en)))
+
+def get_dsp_highsr_coeff_all():
+    for lane in range(4):
+        print(ca.GetLineEgressHighSrPulseShaping(lane))
+        print(ca.GetLineEgressHighSrLaneAmplitude(lane))
+        print(ca.GetLineEgressHighSrLaneSkew(lane))
+        print(ca.GetLineEgressHighSrPreEmphasis(lane))
+
 def test_adc():
     b.disable_polling(True)
     time.sleep(5)

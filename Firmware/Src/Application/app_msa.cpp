@@ -1117,6 +1117,7 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
     uint8_t lpbk_mode = val & 0xff;
     uint8_t lpbk_mode_old = oldVal & 0xff;
     uint8_t lpbk_enable_flag = (val >> 8) & 0x1f; //bit 12-8
+    uint16_t val_final = lpbk_mode;
     if(   (addr ==0x9010 && (lpbk_mode >4 || lpbk_mode==3))
         ||(addr ==0x9011 && (lpbk_mode <6 || lpbk_mode >8)) ){
         app::msa::MSA::write_command_error(addr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
@@ -1159,12 +1160,20 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
                 dsp_canopus.SetLoopbackMode(lpbk_mode, frame, (lpbk_enable_flag >> frame & 1) ? 1 : 0);
                 utils::rtos::delay(DSP_DELAY_MS);
                 // last_lpbk_enable_flag = (lpbk_enable_flag >> frame & 1) ? 1 : 0;
-                if( (0 == lpbk_enable_flag >> frame & 1) &&
+                if( (0 == ((lpbk_enable_flag >> frame) & 1)) &&
                     ((CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_CORE == lpbk_mode) ||
                     (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_FAR == lpbk_mode) ||
                     (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_VERY_FAR == lpbk_mode))){
                     line_lpbk_dis_flag = 1;
                 }
+            }
+        }
+        ec::dsp::canopus::IPHI_GetLoopbackMode_rsp_t *rsp;
+        ec::dsp::canopus::IPHI_GetLoopbackMode_rsp_t rsp_buf;
+        for (uint8_t frame = 0; frame < 5; frame++) {
+            rsp = dsp_canopus.GetLoopbackMode(lpbk_mode, frame, &rsp_buf);
+            if(rsp) {
+                val_final |= ((rsp->enable) << (8+frame));
             }
         }
         // workround in g1-cfp2
@@ -1208,7 +1217,7 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
     } else /*DENEB DSP*/{ 
         //TODO
     }
-    sys_msa.internal_write(addr, val);
+    sys_msa.internal_write(addr, val_final);
     return true;
 }
 bool cb_9010(uint16_t val, uint16_t oldVal) { //host loopback 

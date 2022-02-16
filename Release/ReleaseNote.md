@@ -1,6 +1,15 @@
 
 # Release Note for ACFP2 Module Firmware
 ### 2022-01-29
+    Release 01010600(v0.1.1.6.1), customer version (1.1.6), hitless_magic_version = 0x20220215
+    1.fixed bug in polling itla and modulator bias voltage(0xb3a0-0xb3f0) 
+    2.fixed bug in reg(0x903d) for setLineIngressBps
+    3.fixed potential bug in ABC control during hitless upgrade 
+    4.fixed bug in rxNetworkLOL alarm(0xb01d.bit4)
+    5.added vendor reg 0xd815 to indicate the dsp encryption type(0:dsp without encrpytion, 1:dsp with encrpytion), redefined hardware version adc range to support beta-002 PCBA.
+    6.fixed bug in reg 0x9010/0x9011 while setting loop back
+
+### 2022-01-29
     Release 01010600(v0.1.1.6.0), customer version (1.1.6), hitless_magic_version = 0x20220129
     1.added private regs(0x9200~0x921c) to monitor LASER/VOA/ICR/CDM working status
     2.added 0x903d/0x903e to get/set the window length of the Blind Phase Search(Get/SetLineIngressBps)
