@@ -436,7 +436,8 @@ int CDB::lldp() {
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         uint8_t framer_idx = _regs[2]/2;
         uint8_t direct_idx = _regs[2]%2;
-        ec::dsp::canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *rsp1 = dsp_canopus.GetEthernetPacketTrapConfig(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx]);
+        ec::dsp::canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *rsp1,buff1;
+        rsp1 = dsp_canopus.GetEthernetPacketTrapConfig(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &buff1);
         if (rsp1 != NULL) {
             sys_cdb.internal_write_uint48(0xAC04, rsp1->mac_source_address, pdBIG_ENDIAN);
             sys_cdb.internal_write_uint48(0xAC07, rsp1->mac_destination_address, pdBIG_ENDIAN);

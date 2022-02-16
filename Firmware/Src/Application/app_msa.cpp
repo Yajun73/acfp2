@@ -699,17 +699,16 @@ void init_900C_900D() {
         return;
     }
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{      
-        canopus::IPHI_ReadFirmwareInformation_rsp_t *rsp = dsp_canopus.ReadFirmwareInformation();
-        MSA::internal_write_uint32(0x900c, rsp->dFirmwareVersion, pdBIG_ENDIAN); // 0x900c, 0x900d        
+        canopus::IPHI_ReadFirmwareInformation_rsp_t *rsp,buff;
+        rsp = dsp_canopus.ReadFirmwareInformation(&buff);
+        if(rsp != NULL) {
+            MSA::internal_write_uint32(0x900c, rsp->dFirmwareVersion, pdBIG_ENDIAN); // 0x900c, 0x900d  
+        } 
 #ifdef DEBUG
         utils::debug::printf("dsp=%x \n", rsp->dFirmwareVersion);
 #endif
     } else /*DENEB DSP*/{         
-        deneb::IPHI_ReadFirmwareInformation_rsp_t *rsp = dsp_deneb.ReadFirmwareInformation();
-        MSA::internal_write_uint32(0x900c, rsp->dFirmwareVersion, pdBIG_ENDIAN); // 0x900c, 0x900d
-#ifdef DEBUG
-        utils::debug::printf("dsp=%x \n", rsp->dFirmwareVersion);
-#endif
+        //todo
     }
 #if HAS_ODCC
     MSA::internal_write(0x9522, MSA::internal_read(0x900C));
@@ -795,8 +794,8 @@ void init_9017_901A() { //unit: ps/nm, init regs 9017_901A according to the bcd_
 // via dsp-api, dsp_bring_up()
 void init_9017_901A_via_dsp() { //unit: ps/nm, re-init regs 9017_901A via dsp-api
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{  
-        canopus::IPHI_GetLineIngressFleCdRange_rsp_t *rsp;
-        rsp = dsp_canopus.GetLineIngressFleCdRange();
+        canopus::IPHI_GetLineIngressFleCdRange_rsp_t *rsp,_buff;
+        rsp = dsp_canopus.GetLineIngressFleCdRange(&_buff);
         if (rsp != NULL) {
             sys_ddm.min_cd = rsp->min_cd;
             sys_ddm.max_cd = rsp->max_cd;
@@ -804,14 +803,14 @@ void init_9017_901A_via_dsp() { //unit: ps/nm, re-init regs 9017_901A via dsp-ap
             MSA::internal_write_uint32(0x9019, sys_ddm.max_cd, pdBIG_ENDIAN); // 0x9019, 0x901a
         }
     } else /*DENEB DSP*/{ 
-        deneb::IPHI_GetLineIngressFleCdRange_rsp_t *rsp;
-        rsp = dsp_deneb.GetLineIngressFleCdRange();
-        if (rsp != NULL) {
-            sys_ddm.min_cd = rsp->min_cd;
-            sys_ddm.max_cd = rsp->max_cd;
-            MSA::internal_write_uint32(0x9017, sys_ddm.min_cd, pdBIG_ENDIAN); // 0x9017, 0x9018
-            MSA::internal_write_uint32(0x9019, sys_ddm.max_cd, pdBIG_ENDIAN); // 0x9019, 0x901a
-        }
+        // deneb::IPHI_GetLineIngressFleCdRange_rsp_t *rsp,_buff;
+        // rsp = dsp_deneb.GetLineIngressFleCdRange();
+        // if (rsp != NULL) {
+        //     sys_ddm.min_cd = rsp->min_cd;
+        //     sys_ddm.max_cd = rsp->max_cd;
+        //     MSA::internal_write_uint32(0x9017, sys_ddm.min_cd, pdBIG_ENDIAN); // 0x9017, 0x9018
+        //     MSA::internal_write_uint32(0x9019, sys_ddm.max_cd, pdBIG_ENDIAN); // 0x9019, 0x901a
+        // }
     }
 }
 // loadRegisterFromConfig()
@@ -1469,19 +1468,19 @@ bool cb_9018(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
         if (ec::dsp::dsp_is_ready()) {
             canopus::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
-            rsp = dsp_canopus.GetLineIngressFleCdRange();
+            rsp = dsp_canopus.GetLineIngressFleCdRange(&_buff);
             if (rsp != NULL) {
                 dsp_canopus.SetLineIngressFleCdRange(sys_ddm.min_cd, rsp->max_cd);
             }
         }
     } else /*DENEB DSP*/{ 
-        if (dsp_deneb.isReady()) {
-            deneb::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
-            rsp = dsp_deneb.GetLineIngressFleCdRange();
-            if (rsp != NULL) {
-                dsp_deneb.SetLineIngressFleCdRange(sys_ddm.min_cd, rsp->max_cd);
-            }
-        }    
+        // if (dsp_deneb.isReady()) {
+        //     deneb::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
+        //     rsp = dsp_deneb.GetLineIngressFleCdRange();
+        //     if (rsp != NULL) {
+        //         dsp_deneb.SetLineIngressFleCdRange(sys_ddm.min_cd, rsp->max_cd);
+        //     }
+        // }    
     }
     // MSA::internal_write(0x9018, val);
     MSA::internal_write_uint32(0x9017, sys_ddm.min_cd, pdBIG_ENDIAN);
@@ -1515,19 +1514,19 @@ bool cb_901A(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
         if (ec::dsp::dsp_is_ready()) {
             canopus::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
-            rsp = dsp_canopus.GetLineIngressFleCdRange();
+            rsp = dsp_canopus.GetLineIngressFleCdRange(&_buff);
             if (rsp != NULL) {
                 dsp_canopus.SetLineIngressFleCdRange(rsp->min_cd, sys_ddm.max_cd);
             }
         }
     } else /*DENEB DSP*/{ 
-        if (dsp_deneb.isReady()) {
-            deneb::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
-            rsp = dsp_deneb.GetLineIngressFleCdRange();
-            if (rsp != NULL) {
-                dsp_deneb.SetLineIngressFleCdRange(rsp->min_cd, sys_ddm.max_cd);
-            }
-        }
+        // if (dsp_deneb.isReady()) {
+        //     deneb::IPHI_GetLineIngressFleCdRange_rsp_t _buff, *rsp;
+        //     rsp = dsp_deneb.GetLineIngressFleCdRange();
+        //     if (rsp != NULL) {
+        //         dsp_deneb.SetLineIngressFleCdRange(rsp->min_cd, sys_ddm.max_cd);
+        //     }
+        // }
     }
     MSA::internal_write_uint32(0x9019, sys_ddm.max_cd, pdBIG_ENDIAN);
     return true;
@@ -1596,8 +1595,8 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
                 }
             // } else if((val>>1) & 0x1) /*bit 1*/{   //read from dsp
             } else if(val == 2) /*2*/{   //read from dsp
-                canopus::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *rsp;
-                rsp = dsp_canopus.GetLineEgressHighSrPreEmphasis(0); //4 same lane
+                canopus::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *rsp,buff;
+                rsp = dsp_canopus.GetLineEgressHighSrPreEmphasis(0, &buff); //4 same lane
                 for (int i=0; i<7; i++) {
                     // sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[i] = rsp->coefficients[26+i]; //refresh config or not?
                     sys_msa.internal_write(0x901D+i,  rsp->coefficients[26+i]); //26-32
@@ -1618,8 +1617,8 @@ bool cb_901C(uint16_t val, uint16_t oldVal) {
                 }
             // } else if((val>>1) & 0x1) /*bit 1*/{   //read from dsp
             } else if(val == 2) /*2*/{   //read from dsp
-                canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *rsp;
-                rsp = dsp_canopus.GetLineEgressLowSrFilterCoefficients(0); //4 same lane
+                canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *rsp,buff;
+                rsp = dsp_canopus.GetLineEgressLowSrFilterCoefficients(0, &buff); //4 same lane
                 for (int i=0; i<7; i++) {
                     // sys_ddm.ddm_other_inram.high_low_sr_pre_emphasis_coeffs[i] = rsp->coefficients[i]; //refresh config or not?
                     sys_msa.internal_write(0x901D+i,  rsp->coefficients[i]); 
@@ -2522,19 +2521,25 @@ bool cb_9610(uint16_t val, uint16_t oldVal) {
     if ((val >> 8) == 1) /*Read*/{
         if (ec::dsp::dsp_is_ready()) {
             if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
-                canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *rsp = dsp_canopus.GetHostIngressFilterCoefficients(lane);
-                sys_msa.internal_write(0x960B, rsp->coefficients[0]);
-                sys_msa.internal_write(0x960C, rsp->coefficients[1]);
-                sys_msa.internal_write(0x960D, rsp->coefficients[2]);
-                sys_msa.internal_write(0x960E, rsp->low_eye);
-                sys_msa.internal_write(0x960F, rsp->high_eye);
+                canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *rsp,_buff;
+                rsp = dsp_canopus.GetHostIngressFilterCoefficients(lane, &_buff);
+                if(rsp != NULL) {
+                    sys_msa.internal_write(0x960B, rsp->coefficients[0]);
+                    sys_msa.internal_write(0x960C, rsp->coefficients[1]);
+                    sys_msa.internal_write(0x960D, rsp->coefficients[2]);
+                    sys_msa.internal_write(0x960E, rsp->low_eye);
+                    sys_msa.internal_write(0x960F, rsp->high_eye);
+                }
             } else /*DENEB DSP*/{
-                deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *rsp = dsp_deneb.GetHostIngressFilterCoefficients(lane);
-                sys_msa.internal_write(0x960B, rsp->coefficients[0]);
-                sys_msa.internal_write(0x960C, rsp->coefficients[1]);
-                sys_msa.internal_write(0x960D, rsp->coefficients[2]);
-                sys_msa.internal_write(0x960E, rsp->low_eye);
-                sys_msa.internal_write(0x960F, rsp->high_eye); 
+                deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *rsp,_buff;
+                rsp = dsp_deneb.GetHostIngressFilterCoefficients(lane, &_buff);
+                if(rsp != NULL) {
+                    sys_msa.internal_write(0x960B, rsp->coefficients[0]);
+                    sys_msa.internal_write(0x960C, rsp->coefficients[1]);
+                    sys_msa.internal_write(0x960D, rsp->coefficients[2]);
+                    sys_msa.internal_write(0x960E, rsp->low_eye);
+                    sys_msa.internal_write(0x960F, rsp->high_eye);
+                }
             } 
         } else {
             sys_msa.internal_write(0x960B, sys_ddm.host_ingress_filter_coefficients[lane][0]);

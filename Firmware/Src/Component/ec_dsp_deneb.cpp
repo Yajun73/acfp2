@@ -826,7 +826,7 @@ bool Deneb_DSP::SetHostIngressFilterCoefficients(
     return true;
 }
 
-deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *Deneb_DSP::GetHostIngressFilterCoefficients(uint8_t lane) {
+deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *Deneb_DSP::GetHostIngressFilterCoefficients(uint8_t lane, deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *data) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(deneb::DenebApi_arg_t));
     deneb::IPHI_GetHostIngressFilterCoefficients_arg_t *arg = (deneb::IPHI_GetHostIngressFilterCoefficients_arg_t *)&arg_;
@@ -836,9 +836,9 @@ deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *Deneb_DSP::GetHostIngressFil
     arg->header.MaxResponse = 16;
     arg->header.Reserved = 0;
     arg->lane = lane;
-    api(arg->header.Length, (uint8_t *)arg);
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
     res_release();
-    return (deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *)&rsp_;
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
 }
 
 

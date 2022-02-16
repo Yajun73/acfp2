@@ -113,16 +113,16 @@ class Canopus_DSP : public DSP {
     bool SetHostIngressLanePolarity(uint8_t polarity);
     bool SetHostIngressLaneMute(uint8_t dual, uint8_t mute);
     bool SetHostIngressFilterCoefficients(uint8_t lane, int16_t *coefficients, uint16_t low_eye, uint16_t high_eye);
-    canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *GetHostIngressFilterCoefficients(uint8_t);
+    canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *GetHostIngressFilterCoefficients(uint8_t lane, canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *data);
 
     // 4.0 Line Egress Interface
     bool SetLineEgressLowSrLaneAttenuation(uint8_t, uint16_t);
     bool SetLineEgressLowSrFilterCoefficients(uint8_t, int16_t *);
-    canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *GetLineEgressLowSrFilterCoefficients(uint8_t lane);
+    canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *GetLineEgressLowSrFilterCoefficients(uint8_t lane, canopus::IPHI_GetLineEgressLowSrFilterCoefficients_rsp_t *data);
     bool SetLineEgressLowSrLaneSkew(uint8_t, int16_t);
     bool SetLineEgressHighSrLaneSkew(uint8_t lane, int16_t skew);
     bool SetLineEgressHighSrPulseShaping(uint8_t lane, uint8_t roll_off_factor, uint8_t pulse_shaping_filter);
-    canopus::IPHI_GetLineEgressHighSrPulseShaping_rsp_t *GetLineEgressHighSrPulseShaping(uint8_t lane);
+    canopus::IPHI_GetLineEgressHighSrPulseShaping_rsp_t *GetLineEgressHighSrPulseShaping(uint8_t lane, canopus::IPHI_GetLineEgressHighSrPulseShaping_rsp_t *data);
     
     bool SetLineEgressHighSrPreEmphasis(    uint8_t lane,
                                             uint8_t enable,
@@ -133,7 +133,7 @@ class Canopus_DSP : public DSP {
                                             int8_t coefficients_30,
                                             int8_t coefficients_31,
                                             int8_t coefficients_32);
-    canopus::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *GetLineEgressHighSrPreEmphasis(uint8_t lane);
+    canopus::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *GetLineEgressHighSrPreEmphasis(uint8_t lane, canopus::IPHI_GetLineEgressHighSrPreEmphasis_rsp_t *data);
     bool SetLineEgressHighSrLaneAmplitude(uint8_t lane, uint16_t amplitude);
     bool SetLineEgressLaneMute(uint8_t lane, uint8_t mute); 
     bool SetLineEgressLanePolarity(uint8_t lane, uint8_t polarity); 
@@ -142,7 +142,7 @@ class Canopus_DSP : public DSP {
     bool SetLineIngressSkew(uint8_t, int16_t);
     bool SetLineIngressFleCdRange(int32_t min_cd, int32_t max_cd);
     void SetLineIngressFleCdRangeWrapper();
-    canopus::IPHI_GetLineIngressFleCdRange_rsp_t *GetLineIngressFleCdRange();
+    canopus::IPHI_GetLineIngressFleCdRange_rsp_t *GetLineIngressFleCdRange(canopus::IPHI_GetLineIngressFleCdRange_rsp_t *data);
     bool SetLineIngressBps(uint8_t window_h, uint8_t window_v, uint8_t bypass);
     canopus::IPHI_GetLineIngressBps_rsp_t *GetLineIngressBps(canopus::IPHI_GetLineIngressBps_rsp_t *data);
     bool SetLineIngressAgcConfig(uint8_t lane, uint8_t signal_ref, uint16_t signal_gain, uint16_t signal_max, uint16_t signal_min, uint8_t enable);
@@ -179,7 +179,7 @@ class Canopus_DSP : public DSP {
     bool SetFlexoGroupConfig(uint8_t *channel_sync);
     void SetFlexoGroupConfigWrapper(uint16_t regv);
     bool SetOtnMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal);
-    canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t *GetOtnMaintenanceSignalConfig(uint8_t channel);
+    canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t *GetOtnMaintenanceSignalConfig(uint8_t channel, canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t *data);
     bool SetFlexOMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal);
 
     // 6.2 Framer - Overhead Processor
@@ -187,7 +187,7 @@ class Canopus_DSP : public DSP {
     bool SetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_mode);
     canopus::IPHI_RunOtnOhpDm_rsp_t *RunOtnOhpDm(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_action, canopus::IPHI_RunOtnOhpDm_rsp_t *data);
     bool SetFlexOOhpSourceMode(uint8_t channel, uint32_t *phy_map, uint32_t gid, uint8_t pid, uint8_t avail);
-    canopus::IPHI_GetFlexOOhpSourceMode_rsp_t *GetFlexOOhpSourceMode(uint8_t channel);
+    canopus::IPHI_GetFlexOOhpSourceMode_rsp_t *GetFlexOOhpSourceMode(uint8_t channel, canopus::IPHI_GetFlexOOhpSourceMode_rsp_t *data);
 
     canopus::IPHI_GetOtnOhpSourceTti_rsp_t *GetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceTti_rsp_t *data);
     bool SetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi, uint8_t *tti_dapi, uint8_t *tti_os, uint8_t enable);
@@ -197,7 +197,7 @@ class Canopus_DSP : public DSP {
     
 
     bool SetFlexOOhpSinkFieldsExpected(uint8_t channel, uint32_t *phy_map, uint32_t gid, uint8_t pid);
-    canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *GetFlexOOhpSinkFieldsAccepted(uint8_t channel);
+    canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *GetFlexOOhpSinkFieldsAccepted(uint8_t channel, canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *data);
 
     bool SetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, uint8_t mode, uint8_t override_enable, uint8_t override_value);
     bool SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker);
@@ -209,14 +209,14 @@ class Canopus_DSP : public DSP {
     bool SetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction, uint64_t mac_source_address, uint64_t mac_source_address_mask,
                                      uint64_t mac_destination_address, uint64_t mac_destination_address_mask, uint16_t mac_ethertype,
                                      uint16_t mac_ethertype_mask);
-    canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *GetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction);
+    canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *GetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction, canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *data);
 
     bool SetEthernetFec(uint8_t channel, uint8_t bypass_correction_enable, uint8_t bypass_indication_enable);
     canopus::IPHI_GetEthernetFec_rsp_t *GetEthernetFec(uint8_t channel, canopus::IPHI_GetEthernetFec_rsp_t *data);  
 
     bool SetEthernetMaxFrameLength(uint8_t channel, uint8_t direction, uint16_t max_packet_length,
                                    uint16_t max_broad_multi_length, uint16_t max_jabber_length);
-    canopus::IPHI_GetEthernetMaxFrameLength_rsp_t *GetEthernetMaxFrameLength(uint8_t channel, uint8_t direction);
+    canopus::IPHI_GetEthernetMaxFrameLength_rsp_t *GetEthernetMaxFrameLength(uint8_t channel, uint8_t direction, canopus::IPHI_GetEthernetMaxFrameLength_rsp_t *data);
 
     bool SetEthernetIdleTrafficTimer(uint8_t channel, uint16_t timer_value);
     canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *GetEthernetIdleTrafficTimer(uint8_t channel, canopus::IPHI_GetEthernetIdleTrafficTimer_rsp_t *data);
@@ -224,9 +224,9 @@ class Canopus_DSP : public DSP {
     bool SetPcsFramePauseConfig(uint64_t frame_pause_source_address, uint64_t frame_pause_destination_address, uint8_t frame_pause_enable,
                                 uint8_t frame_pause_time_override_enable, uint16_t frame_pause_time_override_value, uint8_t frame_pause_gap_override_enable,
                                 uint8_t frame_pause_gap_override_value);
-    canopus::IPHI_GetPcsFramePauseConfig_rsp_t *GetPcsFramePauseConfig();
+    canopus::IPHI_GetPcsFramePauseConfig_rsp_t *GetPcsFramePauseConfig(canopus::IPHI_GetPcsFramePauseConfig_rsp_t *data);
     bool SetEthernetBjAmConfig(uint8_t channel, uint8_t four_lane_pmd);
-    canopus::IPHI_GetEthernetBjAmConfig_rsp_t *GetEthernetBjAmConfig(uint8_t channel);
+    canopus::IPHI_GetEthernetBjAmConfig_rsp_t *GetEthernetBjAmConfig(uint8_t channel, canopus::IPHI_GetEthernetBjAmConfig_rsp_t *data);
 #endif
     // 6.4 Framer - Overhead Access
     bool SetOhaGlobalConfig(uint8_t sgmii_channel, uint8_t sgmii_rate, uint8_t lpbk_mode, uint8_t rx_discard_on_address_mismatch,
@@ -247,7 +247,7 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetFlexoOhaConfig_rsp_t *GetFlexoOhaConfig(uint8_t channel, canopus::IPHI_GetFlexoOhaConfig_rsp_t *data);                        
     // 7.1 Operation - Configuration
     bool SetHostBallMap(uint8_t *hrx_mapping, uint8_t *htx_mapping);
-    canopus::IPHI_GetHostBallMap_rsp_t *GetHostBallMap(void);
+    canopus::IPHI_GetHostBallMap_rsp_t *GetHostBallMap(canopus::IPHI_GetHostBallMap_rsp_t *data);
     bool SetTransceiverMode(uint8_t path, uint8_t line_fec, uint8_t pilot_symbol_separation, uint8_t line_shaping,
                             uint8_t line_modulation, uint32_t bcd_mode, uint8_t ltx_osr, uint8_t lrx_osr, uint32_t reference_clock,
                             uint8_t *signal_type, uint8_t *line_mapping, uint8_t host_modulation);
@@ -281,14 +281,14 @@ class Canopus_DSP : public DSP {
     bool SetOpticalMonitorsConfig(uint8_t action, uint8_t lut, uint16_t *vectors);
 
     // 7.5 Operation - Firmware
-    canopus::IPHI_ReadFirmwareInformation_rsp_t *ReadFirmwareInformation(void);
+    canopus::IPHI_ReadFirmwareInformation_rsp_t *ReadFirmwareInformation(canopus::IPHI_ReadFirmwareInformation_rsp_t *data);
     bool TriggerMonitors(void);
     bool Hlupgrade(uint8_t action);
 
     bool SetOhaFw(uint8_t action);
-    canopus::IPHI_GetOhaFw_rsp_t *GetOhaFw();
+    canopus::IPHI_GetOhaFw_rsp_t *GetOhaFw(canopus::IPHI_GetOhaFw_rsp_t *data);
     bool LoadOhaFw(uint16_t *data);
-    canopus::IPHI_GetOhaFwVersion_rsp_t *GetOhaFwVersion();
+    canopus::IPHI_GetOhaFwVersion_rsp_t *GetOhaFwVersion(canopus::IPHI_GetOhaFwVersion_rsp_t *data);
     
     // 7.6 Operation - Reset
     bool ResetTransceiver(uint8_t path);
@@ -339,7 +339,7 @@ class Canopus_DSP : public DSP {
     void register_bit_write(uint32_t addrs, uint8_t bit_end, uint8_t bit_init, uint32_t data); 
 
     // 8.6 Test Features - Miscelaneous
-    canopus::IPHI_ExceptionBacktrace_rsp_t *ExceptionBacktrace(uint8_t processorId);
+    canopus::IPHI_ExceptionBacktrace_rsp_t *ExceptionBacktrace(uint8_t processorId, canopus::IPHI_ExceptionBacktrace_rsp_t *data);
     bool SetOverrideDefaultConfig(uint8_t param_index, uint32_t value);
     canopus::IPHI_GetDisruptionTime_rsp_t *GetDisruptionTime(canopus::IPHI_GetDisruptionTime_rsp_t *data);
 

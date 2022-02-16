@@ -494,7 +494,8 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
     sys_msa.internal_write_bitx(0x9445, 3, 0, ODCC_CMD_IN_PROGRESS);
     if (sys_ddm.is_canopus()) {
         if (action == ODCC_ACTION_GET) {
-            ec::dsp::canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *rsp = dsp_canopus.GetEthernetPacketTrapConfig(channel, direction);
+            ec::dsp::canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *rsp,buff;
+            rsp = dsp_canopus.GetEthernetPacketTrapConfig(channel, direction, &buff);
             if (rsp != NULL) {
                 sys_msa.internal_write_uint48(0xAC04, rsp->mac_source_address, pdBIG_ENDIAN);
                 sys_msa.internal_write_uint48(0xAC07, rsp->mac_destination_address, pdBIG_ENDIAN);

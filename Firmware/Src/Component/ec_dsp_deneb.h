@@ -109,7 +109,7 @@ class Deneb_DSP : public DSP {
     bool SetHostIngressLanePolarity(uint8_t polarity);
     bool SetHostIngressLaneMute(uint8_t dual, uint8_t mute);
     bool SetHostIngressFilterCoefficients(uint8_t lane, int16_t *coefficients, uint16_t low_eye, uint16_t high_eye);
-    deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *GetHostIngressFilterCoefficients(uint8_t);
+    deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *GetHostIngressFilterCoefficients(uint8_t lane, deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *data);
 
     // 4.0 Line Egress Interface
     bool SetLineEgressLowSrLaneAttenuation(uint8_t, uint16_t);
