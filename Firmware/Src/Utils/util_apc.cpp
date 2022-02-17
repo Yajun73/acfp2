@@ -98,10 +98,17 @@ void APC::active(bool state) {
 void APC::target(float value) {
 
     //initialize output-y()
-    float delta = sys_ddm.ddm_other_inram.TxPowerTargetDefault > value ? 
-                    sys_ddm.ddm_other_inram.TxPowerTargetDefault - value : 0;
-    float att_target = APC_SOA::DEFAULT_ATT_TARGET + delta;
-    apc_soa.target(att_target + value);
+    // float delta = sys_ddm.ddm_other_inram.TxPowerTargetDefault > value ? 
+    //                 sys_ddm.ddm_other_inram.TxPowerTargetDefault - value : 0;
+    // float att_target = APC_SOA::DEFAULT_ATT_TARGET + delta;
+    float total_power_target = sys_ddm.ddm_other_inram.TxPowerTargetDefault;
+    if(value < sys_ddm.ddm_other_inram.TxPowerTargetDefault) {
+        total_power_target = sys_ddm.ddm_other_inram.TxPowerTargetDefault + APC_SOA::DEFAULT_ATT_TARGET;
+    } else {
+        total_power_target = value + APC_SOA::DEFAULT_ATT_TARGET;
+    }
+    apc_soa.target(total_power_target);
+    float att_target = total_power_target - value;
     utils::rtos::delay(10);
     // float output = sys_ddm.get_voa_by_target(value);
     float voa_output = sys_ddm.get_voa_by_att(att_target);
@@ -303,8 +310,8 @@ void APC_SOA::y(float pid_out) {
         }
         // output = y() + pid_out; 
         _last_y = _last_y + pid_out; 
-        if (_last_y < 0.05f) {
-            _last_y = 0.05f;
+        if (_last_y < 0.1f) {
+            _last_y = 0.1f;
         } else if (_last_y > 0.5f) {
             _last_y = 0.5f;
         }

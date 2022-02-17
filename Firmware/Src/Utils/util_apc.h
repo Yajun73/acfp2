@@ -124,7 +124,7 @@ class APC_SOA : public utils::PID, public utils::ActiveObject {
     enum { COARSE_STAGE = 0, FINE_STAGE = 1 };
     int stage() { return _stage; }
     void stage(int s) { _stage = s; }
-    static constexpr float DEFAULT_ATT_TARGET = 1.0f;
+    static constexpr float DEFAULT_ATT_TARGET = 0.4f;
     app::vio::AOUT _dac_voa;
     app::vio::AOUT _dac_soa;
     
