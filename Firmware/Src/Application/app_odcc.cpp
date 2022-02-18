@@ -1077,6 +1077,7 @@ void ODCC::getOtnAlarms() {
     if (!ec::dsp::dsp_is_ready()) {
         return;
     }
+    bool rx_line_lol = false; 
     if (sys_ddm.is_canopus()) {
         for (uint8_t direction = 0; direction < 2; direction++) {
             ec::dsp::canopus::IPHI_GetOtnAlarms_rsp_t _buf[5], *rsp[5];
@@ -1091,7 +1092,9 @@ void ODCC::getOtnAlarms() {
             bool has_dlol = (rsp[0] && rsp[0]->otu_dlol) || (rsp[1] && rsp[1]->otu_dlol) || (rsp[2] && rsp[2]->otu_dlol) || (rsp[3] && rsp[3]->otu_dlol) || (rsp[4] && rsp[4]->otu_dlol);
             bool has_dlof = (rsp[0] && rsp[0]->otu_dlof) || (rsp[1] && rsp[1]->otu_dlof) || (rsp[2] && rsp[2]->otu_dlof) || (rsp[3] && rsp[3]->otu_dlof) || (rsp[4] && rsp[4]->otu_dlof);
             bool has_dlom = (rsp[0] && rsp[0]->otu_dlom) || (rsp[1] && rsp[1]->otu_dlom) || (rsp[2] && rsp[2]->otu_dlom) || (rsp[3] && rsp[3]->otu_dlom) || (rsp[4] && rsp[4]->otu_dlom);
-
+            if(direction == 0) { // only ingress, using lof instead of lol because dlol of api is always 0(bug)
+                rx_line_lol = (rsp[0] && rsp[0]->otu_dlof) || (rsp[1] && rsp[1]->otu_dlof) || (rsp[2] && rsp[2]->otu_dlof) || (rsp[3] && rsp[3]->otu_dlof) || (rsp[4] && rsp[4]->otu_dlof);
+            }
             ec::dsp::canopus::IPHI_GetFlexOAlarms_rsp_t _buf1[5], *rsp1[5];
             memset(rsp1, 0, sizeof(rsp1));
             for (uint8_t frame = 0; frame < 5; frame++) {
@@ -1104,7 +1107,9 @@ void ODCC::getOtnAlarms() {
             has_dlol = has_dlol || ((rsp1[0] && rsp1[0]->flexo_dlol) || (rsp1[1] && rsp1[1]->flexo_dlol) || (rsp1[2] && rsp1[2]->flexo_dlol) || (rsp1[3] && rsp1[3]->flexo_dlol) || (rsp1[4] && rsp1[4]->flexo_dlol));
             has_dlof = has_dlof || ((rsp1[0] && rsp1[0]->flexo_dloflom) || (rsp1[1] && rsp1[1]->flexo_dloflom) || (rsp1[2] && rsp1[2]->flexo_dloflom) || (rsp1[3] && rsp1[3]->flexo_dloflom) || (rsp1[4] && rsp1[4]->flexo_dloflom));
             has_dlom = has_dlom || ((rsp1[0] && rsp1[0]->flexo_dlom) || (rsp1[1] && rsp1[1]->flexo_dlom) || (rsp1[2] && rsp1[2]->flexo_dlom) || (rsp1[3] && rsp1[3]->flexo_dlom) || (rsp1[4] && rsp1[4]->flexo_dlom));
-            sys_msa.rxLolStaus = has_dlol;
+
+            rx_line_lol = rx_line_lol || ((rsp1[0] && rsp1[0]->flexo_dloflom) || (rsp1[1] && rsp1[1]->flexo_dloflom) || (rsp1[2] && rsp1[2]->flexo_dloflom) || (rsp1[3] && rsp1[3]->flexo_dloflom) || (rsp1[4] && rsp1[4]->flexo_dloflom));
+            sys_msa.rxLolStaus = rx_line_lol;
             sys_msa.internal_write_bit_latch(0x9467 + direction, 2, has_dlol ? 1 : 0);
             sys_msa.internal_write_bit_latch(0x9467 + direction, 1, has_dlof ? 1 : 0);
             sys_msa.internal_write_bit_latch(0x9467 + direction, 0, has_dlom ? 1 : 0);
