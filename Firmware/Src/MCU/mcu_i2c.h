@@ -46,6 +46,7 @@
 #include <cstddef>
 
 
+// i2c dev_addr, 0x40(PCAL6416), 0x5e(AD5272), 0x60(LTC3884), 0x80(Slave MCU) 
 
 namespace mcu {
 namespace i2c {

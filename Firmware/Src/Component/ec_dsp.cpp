@@ -561,13 +561,15 @@ void DSP::wait_voltage_get_steady(app::vio::AIN::ID id, app::vio::DIO::ID en_id,
         if (val >= min && val <= max) {
             return;
         }
-    #if HAS_LOGGER
-        logger.log_AIN((uint8_t)id, times, val);
-    #endif
         utils::rtos::delay(1);  
     } while (times <= 30);
     app::vio::DIO en_pin(en_id);
     uint8_t en_state = en_pin.state() == app::vio::DIO::State::HIGH? 1: 0;
+    #if HAS_LOGGER
+    logger.log_AIN((uint8_t)id, val);
+    logger.log_DIO((uint8_t)en_id, en_state);
+    logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_DSP_VCC, 0);
+    #endif
     utils::debug::write_log("wait_v, id=%d, v=%d, en_pin=%d", (int)id, (int)(val * 1000), en_state);
     app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_DSP_VCC, 0xB024, app::msa::FAULT_DSP_VCC, 1, false);
     task_fsm.goto_fault();

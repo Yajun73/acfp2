@@ -123,10 +123,12 @@ class Flash:
     CFG_ADDR_D_300G_8QAM_OpenRoadm = 0x510000
     CFG_ADDR_D_400G_16QAM_OpenRoadm = 0x511000
 
-    LOG_DATA_BASE = 0x00780000
-    LOG_DATA_SIZE = 0x80000
-    LOG_INDEX_BASE = 0x00788000
-    LOG_BOOT_COUNT = 0x00789000
+    # event log
+    LOG_INDEX_BASE = 0x00780000
+    LOG_BOOT_COUNT = 0x00781000
+    LOG_DATA_BASE = 0x00782000
+    LOG_DATA_SIZE = 0x8000
+
 
     availModes = [
         # old format
@@ -184,7 +186,60 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    def read(self, addr, len):
+    def read_byte(self, addr, len): # byte read
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x09)
+        self._b.mdio_write(0x9c03, addr >> 16)
+        self._b.mdio_write(0x9c04, addr & 0xffff)
+        self._b.mdio_write(0x9c05, len)
+        self._b.mdio_write(0x9c01, 4)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+        len = self._b.mdio_read(0x9c01)
+        data = ''
+        for i in range(len):
+            r = self._b.mdio_read(0x9c02 + i)
+            data += ''.join(format(b, '02x') for b in struct.pack('<H', r))
+            # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
+        return data
+
+    def rb2(self, addr, len):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x09)
+        self._b.mdio_write(0x9c03, addr >> 16)
+        self._b.mdio_write(0x9c04, addr & 0xffff)
+        self._b.mdio_write(0x9c05, len)
+        self._b.mdio_write(0x9c01, 4)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+        len = self._b.mdio_read(0x9c01)
+        data = bytearray()
+        for i in range(len):
+            r = self._b.mdio_read(0x9c02 + i)
+            data += struct.pack('<H', r)
+            # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
+        return data
+
+    def rb2_bulk(self, addr, len):
+        data = bytearray()
+        block_size = 3 * self.PAGE_SIZE
+        while len > block_size:  # ddb length: 512, reg[2] ~reg[511]: 510(uint16_t), 1020(uint8_t)(max len),768 =3*self.PAGE_SIZE
+            data += self.rb2(addr, block_size)
+            # print(data)
+            addr += block_size
+            len -= block_size
+            print("\rRead bulk data length left ({:#x})... ".format(len), end='', flush=True)
+        if len > 0:
+            data += self.rb2(addr, len)
+            print("Read bulk data complete")
+            # print(data)
+        return data
+
+    def read(self, addr, len): # page read, addr should be n*256
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x03)
@@ -220,7 +275,7 @@ class Flash:
             # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
-    def rb_bulk(self, addr, len):
+    def rb_bulk(self, addr, len): # addr should be n*256
         data = bytearray()
         block_size = 3 * self.PAGE_SIZE
         while len > block_size:  # ddb length: 512, reg[2] ~reg[511]: 510(uint16_t), 1020(uint8_t)(max len),768 =3*self.PAGE_SIZE
@@ -228,7 +283,7 @@ class Flash:
             # print(data)
             addr += block_size
             len -= block_size
-            print("\rRead bulk data length left ({})... ".format(len), end='', flush=True)
+            print("\rRead bulk data length left ({:#x})... ".format(len), end='', flush=True)
         if len > 0:
             data += self.rb(addr, len)
             print("Read bulk data complete")
@@ -263,7 +318,7 @@ class Flash:
             addr += block_size
             len_data -= block_size
             i += 1
-            print("\rProgram bulk data length left ({})... ".format(len_data), end='', flush=True)
+            print("\rProgram bulk data length left ({:#x})... ".format(len_data), end='', flush=True)
         if len_data > 0:
             data_send = data[block_size * i: block_size * i + len_data]
             self.program(addr, data_send)

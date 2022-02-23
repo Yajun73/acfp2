@@ -148,17 +148,16 @@ loop:
         
         sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_UART_RETRY,1); //flag
         if(retry_times>mcu::uart::UART_CHIP_TRY_COUNT){
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA_FAIL, retry_times, regaddr);
-#endif
+
+            #if HAS_LOGGER
+            logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_UART_ITLA);
+            #endif          
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
             mutex_release();
             task_fsm.goto_fault(app::msa::FAULT_OTHER_UART_ITLA);
             return ret;
         }
-#if HAS_LOGGER
-        logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA, retry_times, regaddr);
-#endif
+
         retry_times ++;
         if(!_ITLA_FW_START) {
             reset();
@@ -211,17 +210,15 @@ loop:
         
         sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_UART_RETRY,1); //flag
         if(retry_times>mcu::uart::UART_CHIP_TRY_COUNT){
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA_FAIL, retry_times, regaddr);
-#endif
+            #if HAS_LOGGER
+            logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_UART_ITLA);
+            #endif 
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
             mutex_release();
             task_fsm.goto_fault(app::msa::FAULT_OTHER_UART_ITLA);
             return ret;
         }
-#if HAS_LOGGER
-        logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_ITLA, retry_times, regaddr);
-#endif
+
         retry_times ++;
 
         if(!_ITLA_FW_START) {

@@ -585,6 +585,7 @@ REG_CALLBACK reg_cb[] = {
     {0xD803, cb_D803}, // test
     {0xD813, cb_D813}, 
     {0xD814, cb_D814},
+    {0xD816, cb_D816},
 };
 
 /****** Register Initializing******/
@@ -2718,9 +2719,10 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
 #endif
     if ((val >> 3 & 1) == 1) { // bit 3
         utils::debug::write_log("test fault");
-    #if HAS_LOGGER
-        logger.log_HTP(app::msa::FAULT_DSP_JUN_TEMP, 4, 123.45f);
-    #endif        
+        #if HAS_LOGGER
+        logger.log_HTP(utils::log::HTP_ID::HTP_DSP, 123.3f);
+        logger.log_FAULT(utils::log::FAULT_DSP_JUN_TEMP, 0);
+        #endif      
         task_fsm.goto_fault();
     }
 
@@ -2797,6 +2799,28 @@ bool cb_D814(uint16_t val, uint16_t oldVal) {
 
     MSA::internal_write(0xD814, (uint16_t)(10*sys_ddm.avs_cycle) | sys_ddm.avs_boost_pesis_time << 8);  
 
+    return true;
+}
+
+bool cb_D816(uint16_t val, uint16_t oldVal) {
+    if (!sys_msa.vendorNvrPasswordVerified ) {
+        MSA::internal_write(0xD816, oldVal);
+        return false;
+    }
+    uint8_t level = val &0xff;
+    uint8_t disable = (val >> 8) &0x1;
+    if (level > 5) {
+        MSA::internal_write(0xD816, oldVal);
+        return false;
+    }
+    if((val>>15) & 1) {
+        logger.clear_all_log();
+    }
+
+    logger.enable(disable==0);
+    logger.level(val);
+
+    MSA::internal_write(0xD816, (disable << 8) | level);  
     return true;
 }
 
@@ -3779,7 +3803,12 @@ void MSA::regs_init() {
     internal_word_write_sub(0x9608, 0x0, REG_TYPE::VENDOR_0x9600);
 
     internal_word_write_sub(0xD813, 1000, REG_TYPE::VENDOR_0xD800);
-    init_D814();    
+
+
+    init_D814();
+    #if HAS_LOGGER
+    internal_word_write_sub(0xD816, ((!logger.enable()) << 8) | logger.level(), REG_TYPE::VENDOR_0xD800); 
+    #endif
 }
 
 /*****        Firmware Upgrade   Design     *****/
@@ -5143,6 +5172,7 @@ bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal) {
     if ((addr >= 0xB640) && (addr <= 0xB647)) { // set host ingress pre emp, lane 0 - 7
         return true;
     }
+
     for (int i = 0; i < (sizeof(reg_cb) / sizeof(REG_CALLBACK)); i++) {
         if (addr == reg_cb[i].regAddr) {
             return true;
@@ -5161,7 +5191,12 @@ bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal) {
             // if (!check_before(addr, val, oldVal)) { // on-demand
             //     return false;
             // }
-            return reg_cb[i].reg_callback(val, oldVal);
+            #if HAS_LOGGER
+            if(addr!=0xb001) { //not record msa password
+                logger.log_MSA(addr, val, oldVal);
+            }
+            #endif
+            return reg_cb[i].reg_callback(val, oldVal); 
         }
     }
     return false;

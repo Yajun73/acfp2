@@ -627,7 +627,7 @@ int DDB::flash() {
         s25fl064.erase_sector(_regs[3]);
         _regs[1] = 0;
     } break;
-    case 0x03 /* read */: {
+    case 0x03 /* page read */: {
         uint32_t addr = _regs[3];
         size_t len = _regs[4];
         s25fl064.hsread(addr << 8, (uint8_t *)&_regs[2], len);
@@ -690,6 +690,12 @@ int DDB::flash() {
 
     } break;
 #endif
+    case 0x09 /* byte read */: {
+        uint32_t addr = (_regs[3]<<16) | _regs[4];
+        size_t len = _regs[5];
+        s25fl064.hsread(addr, (uint8_t *)&_regs[2], len);
+        _regs[1] = ((len + 1) / 2);
+    } break;
     case 0x0a /*new_cfg table download flag setting*/: {
         uint8_t success = bd::flash::S25FL064::CFG_DLD_FLAG_VAL;
         // s25fl064.program(bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, &success, 1);
@@ -1102,6 +1108,9 @@ int DDB::abc(uint16_t _9c00) {
         app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
         #endif
         app::msa::MSA::internal_write_bit(0xD802, 2, _regs[3]==0x3f ? 1 : 0);
+        #if HAS_LOGGER
+        logger.log_CTRL(utils::log::CTRL_ID::ABC, utils::log::CTRL_INFO::SERVICE, _regs[3]==0x3f ? 1 : 0);
+        #endif
     }
     imc_master.forward_to_slave(_9c00);
     return 0;

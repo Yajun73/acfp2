@@ -1272,10 +1272,11 @@ void DDM::checkCaseTemperature(float temp) {
         return;
     if (temp > sys_ddm.ddm_common_inram.max_module_case_temp) {
         retry_time++;
-    #if HAS_LOGGER
-        logger.log_HTP(app::msa::FAULT_CASE_TEMP, retry_time, temp);
-    #endif
         if (retry_time > 3) {
+            #if HAS_LOGGER
+            logger.log_HTP(utils::log::HTP_ID::HTP_CASE, temp);
+            logger.log_FAULT(utils::log::FAULT_CASE_TEMP, 0);
+            #endif
             utils::debug::write_log("case temp ot,%d,%d", (int)(temp), (int)sys_ddm.ddm_common_inram.max_module_case_temp);
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_CASE_TEMP, 0xB024, app::msa::FAULT_CASE_TEMP, 1, false);
             task_fsm.goto_fault();
@@ -1291,10 +1292,11 @@ void DDM::checkLaserTemperature(float temp) {
         return;
     if (temp > sys_ddm.ddm_common_inram.max_laser_case_temp) {
         retry_time++;
-    #if HAS_LOGGER
-        logger.log_HTP(app::msa::FAULT_LASER_TEMP, retry_time, temp);
-    #endif
         if (retry_time > 3) {
+            #if HAS_LOGGER
+            logger.log_HTP(utils::log::HTP_ID::HTP_ITLA_CASE, temp);
+            logger.log_FAULT(utils::log::FAULT_LASER_TEMP, 0);
+            #endif
             utils::debug::write_log("laser temp ot,%d,%d", (int)(temp), (int)sys_ddm.ddm_common_inram.max_laser_case_temp);
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_LASER_TEMP, 0xB024, app::msa::FAULT_LASER_TEMP, 1, false);
             task_fsm.goto_fault();
@@ -1359,10 +1361,11 @@ void DDM::getDSPTemperature() {
     // float temp = app::ddm::DDM::getSignFloat(rsp->temperature_id_1, 11, 2); // use temperature_id_1 LRX
     if (dsp_temparature_id_1 > sys_ddm.ddm_common_inram.max_dsp_junction_temp) { // use temperature_id_1 LRX
         retry_time++;
-    #if HAS_LOGGER
-        logger.log_HTP(app::msa::FAULT_DSP_JUN_TEMP, retry_time, dsp_temparature_id_1);
-    #endif
         if (retry_time > 3) {
+            #if HAS_LOGGER
+            logger.log_HTP(utils::log::HTP_ID::HTP_DSP, dsp_temparature_id_1);
+            logger.log_FAULT(utils::log::FAULT_DSP_JUN_TEMP, 0);
+            #endif
             utils::debug::write_log("dsp junc: %d, max:%d", (int)(dsp_temparature_id_1 * 100), (int)sys_ddm.ddm_common_inram.max_dsp_junction_temp * 100);
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_DSP_JUN_TEMP, 0xB024, app::msa::FAULT_DSP_JUN_TEMP, 1, false);
             task_fsm.goto_fault();

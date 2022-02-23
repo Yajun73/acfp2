@@ -614,6 +614,9 @@ void IMC_ABC::service(uint16_t sta) {
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
     #endif
     app::msa::MSA::internal_write_bit(0xD802, 2, sta==0x3f ? 1 : 0);
+    #if HAS_LOGGER
+    logger.log_CTRL(utils::log::CTRL_ID::ABC, utils::log::CTRL_INFO::SERVICE, sta==0x3f ? 1 : 0);
+    #endif
     service_start_ticks = sta ? sys_hrc.current() : 0;
 loop:
     imc_master.wait_for_idle();

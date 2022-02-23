@@ -804,12 +804,14 @@ void faws_type_a_scan() {
         // if (uInt16Value > 34000) // just for test for 3.6v will bring a reset by host
         static uint8_t count = 0;
         if (uInt16Value > 36000) {
-#if HAS_LOGGER
-            logger.log_AIN((uint8_t)app::vio::AIN::ID::MCU1INTERNAL_IOVDD0, 0, uInt16Value);
-#endif
+
             count ++;
             if(count > 2) {
                 count = 0;
+                #if HAS_LOGGER
+                logger.log_AIN((uint8_t)app::vio::AIN::ID::MCU1INTERNAL_IOVDD0, ((float)uInt16Value)/10000.0f);
+                logger.log_FAULT(utils::log::FAULT_POWER_SUPPLY, 0);
+                #endif
                 app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_POWER_SUPPLY, 0xB024, app::msa::FAULT_POWER_SUPPLY, 1, false);
                 utils::debug::write_log("vccHigh,%d,%d", uInt16Value, highAlarmTh);
                 task_fsm.goto_fault();

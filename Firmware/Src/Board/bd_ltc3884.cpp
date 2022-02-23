@@ -125,9 +125,9 @@ uint8_t LTC3884::read_byte(const uint8_t reg) {
     // _i2cm.rrx(_dev_addr, reg, buf, 1 + RD_SHIFT);
     while(0!=_i2cm.rrx(_dev_addr, reg, buf, 1 + RD_SHIFT)){
         if(retry_times>=mcu::i2c::I2C_CHIP_TRY_COUNT){
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_LTC3884_FAIL, retry_times, reg);
-#endif
+            #if HAS_LOGGER
+            logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_LTC_RW);
+            #endif
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
             _mutex.release();
             task_fsm.goto_fault(app::msa::FAULT_OTHER_LTC_RW);
@@ -135,9 +135,6 @@ uint8_t LTC3884::read_byte(const uint8_t reg) {
         }
         if(retry_times >=1){     //0:reset mcu-i2c,then re-write; 1-2:reset i2c&component, then re-write;3:fault
 
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_LTC3884, retry_times, reg);
-#endif
             sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_LTC_RETRY,1);//flag
         }
         retry_times ++;  
@@ -159,19 +156,16 @@ void LTC3884::write_byte(const uint8_t reg, const uint8_t val) {
     // _i2cm.tx(_dev_addr, buf, 2);
     while(0!=_i2cm.tx(_dev_addr, buf, 2)){
         if(retry_times>=mcu::i2c::I2C_CHIP_TRY_COUNT){
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_LTC3884_FAIL, retry_times, reg);
-#endif            
+            #if HAS_LOGGER
+            logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_LTC_RW);
+            #endif           
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
             _mutex.release();
             task_fsm.goto_fault(app::msa::FAULT_OTHER_LTC_RW);
             return;
         }
         if(retry_times >=1){     //0:reset mcu-i2c,then re-write; 1-2:reset i2c&component, then re-write;3:fault
-
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_LTC3884, retry_times, reg);
-#endif    
+ 
             sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_LTC_RETRY,1);//flag
         }
         retry_times ++;  
@@ -191,6 +185,9 @@ uint16_t LTC3884::read_word(const uint8_t reg) {
     // _i2cm.rrx(_dev_addr, reg, buf, 2 + RD_SHIFT);
     while(0!=_i2cm.rrx(_dev_addr, reg, buf, 2 + RD_SHIFT)){
         if(retry_times>=3){
+            #if HAS_LOGGER
+            logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_LTC_RW);
+            #endif          
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
             _mutex.release();
             task_fsm.goto_fault(app::msa::FAULT_OTHER_LTC_RW);

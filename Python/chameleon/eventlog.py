@@ -1,42 +1,34 @@
+'''
+usage:
+elog.enable                                         #get/set eventlog enable
+elog.level                                          #get/set eventlog level
+elog.dispAll()                                      #disp all logs
+elog.disp(10)                                       #disp latest 10 logs
+elog.exportAll(log_dir="../Release/EventLog")       #export all logs
+elog.export(10,log_dir="../Release/EventLog")       #export latest 10 logs
+elog.exportAll()                                    #export all logs
+elog.export(10)                                     #export latest 10 logs
+'''
+
 import struct
 import sys
+import os
+import time
 from .broker import Broker
 from .flash import Flash
+from .ain import Ain
+from .aout import Aout
+from .dpin import DPin
+from .version import Version
 
-LEVEL = '''
-    LEVEL_ASSERT = 0
-    LEVEL_ERROR
-    LEVEL_WARNING
-    LEVEL_INFO
-    LEVEL_DEBUG
-    LEVEL_VERBOSE
-    '''.split()
 
-TYPES = '''
-    FSM
-    MSA
-    CDM
-    DSP
-    HTP
-    DDB
-    RXLOS
-    LATCH
-    IMC
-    ITLA
-    AIN
-    LTC
-    AD5592
-    DIO
-    AOUT
-    OTHER
-    '''.split()
 
-def logIndexToAddr(log_index):
+def logIndexToAddr(log_index): # log start addr
     log_addr = Flash.LOG_DATA_BASE + \
                ((log_index // EventLog.LOG_NUM_1SECTOR) % 8) * Flash.SECTOR_SIZE + \
                (log_index % EventLog.LOG_NUM_1SECTOR) * EventLog.LOG_SIZE
-    if log_addr > Flash.LOG_DATA_BASE + Flash.LOG_DATA_SIZE:
-        log_addr = Flash.LOG_DATA_BASE + Flash.LOG_DATA_SIZE
+    if log_addr > Flash.LOG_DATA_BASE + Flash.LOG_DATA_SIZE - EventLog.LOG_SIZE:
+        log_addr = Flash.LOG_DATA_BASE + Flash.LOG_DATA_SIZE - EventLog.LOG_SIZE
     return log_addr
 
 def logIndexToOffsetInSector(log_index):
@@ -44,35 +36,173 @@ def logIndexToOffsetInSector(log_index):
 
 
 class EventLog:
-    LOG_SIZE = 16  # bytes
-    LOG_NUM_1SECTOR = 256  # 256 = 4096/16
-    LOG_MAX_NUM = 256 * 8  # 2048
-    INDEX_SIZE = 4  # bytes
-    INDEX_NUM_1SECTOR = 1024  # 1024 = 4096/4
+    LOG_SIZE = 16                                           # bytes
+    LOG_NUM_1SECTOR = Flash.SECTOR_SIZE//LOG_SIZE           # 256 = 4096/16
+    LOG_SECTOR_NUM = Flash.LOG_DATA_SIZE//Flash.SECTOR_SIZE # 8 sectors in total
+    LOG_MAX_NUM = LOG_NUM_1SECTOR * LOG_SECTOR_NUM          # 2048
+    INDEX_SIZE = 4                                          # bytes
+    INDEX_NUM_1SECTOR = Flash.SECTOR_SIZE//INDEX_SIZE       # 1024 = 4096/4
+
+    # 0: ASSERT ,1: ERROR, 2:WARNING ,3:INFO, 4: DEBUG, 5: VERBOSE
+    LEVEL = '''
+        LEVEL_ASSERT
+        LEVEL_ERROR
+        LEVEL_WARNING
+        LEVEL_INFO
+        LEVEL_DEBUG
+        LEVEL_VERBOSE
+        '''.split()
+
+    TYPES = '''
+        FAULT
+        FSM
+        MSA
+        CDM
+        DSP
+        ITLA
+        HTP
+        CTRL
+        AIN
+        AOUT
+        DIO
+        OTHER
+        '''.split()
+
+    FAULT_ID = '''
+        RSVD0
+        FAULT_CRC_CHECKSUM
+        RSVD2
+        RSVD3
+        RSVD4
+        FAULT_POWER_SUPPLY
+        FAULT_FLASH_INIT
+        FAULT_DSP_JUN_TEMP
+        FAULT_LASER_TEMP
+        FAULT_CASE_TEMP
+        FAULT_DSP_VCC
+        FAULT_CDM_TEC
+        RSVD12
+        RSVD13
+        RSVD14
+        FAULT_OTHER
+        '''.split()
+
+    FAULT_INFO = '''
+        NONE
+        FAULT_OTHER_I2C
+        FAULT_OTHER_SPI
+        FAULT_OTHER_UART
+        FAULT_OTHER_LTC_RW
+        FAULT_OTHER_RSVD5
+        FAULT_OTHER_SET_MAIN_5272_R
+        FAULT_OTHER_SET_ABC_VGA_R
+        FAULT_OTHER_UART_ITLA
+        FAULT_OTHER_CDM_REGW
+        FAULT_OTHER_RSVD10
+        FAULT_OTHER_IMC
+        '''.split()
+
+    FSM_ID = '''
+        state_Reset
+        state_Initialize
+        state_LowPower
+        state_HighPowerUp
+        state_TxOff
+        state_TxTurnOn
+        state_Ready
+        state_TxTurnOff
+        state_HighPowerDown 
+        state_Fault
+        '''.split()
+
+    FSM_INFO = '''
+        ENTER
+        EXIT
+        '''.split()
+
+    HTP_ID = '''
+        HTP_CASE
+        HTP_ITLA_CASE
+        HTP_ITLA_TEC
+        HTP_DSP
+        HTP_CDM_DRV
+        HTP_CDM_TEC
+        HTP_MCU_MAIN
+        HTP_MCU_SLAVE
+        HTP_AD5592_1
+        HTP_AD5592_2
+        '''.split()
+
+    CTRL_ID = '''
+        ABC
+        APC
+        APC_SOA
+        CDM_TEC
+        '''.split()
+
+    # lock info unsupported
+    CTRL_INFO = '''
+        SERVICE
+        LOCK
+        '''.split()
 
     def __init__(self, broker):
         self._b = broker
         self._f = Flash(broker)
         self._boot_count = 0
         self._log_max_index = 0
+        self._log_min_index = 0
+        self._max_index_log_addr = 0
+        self._min_index_log_addr = 0
         self._index_list = []
+        self._log_len = 0
         self.raw_data_log = bytearray()
+        self.raw_data_log_idx_list =[]
+
+    @property
+    def level(self):
+        self._b.enter_vendor_password()
+        level_idx = self._b.mdio_read(0xd816) &0xff
+        print(self.LEVEL[level_idx])
+        return level_idx
+
+    @level.setter
+    def level(self, v):
+        self._b.enter_vendor_password()
+        self._b.mdio_write_bitx(0xd816, 7, 0, v)
+
+    @property
+    def enable(self):
+        self._b.enter_vendor_password()
+        val = (self._b.mdio_read(0xd816) >> 8) &0b1
+        return val==0
+
+    @enable.setter
+    def enable(self, v):
+        self._b.enter_vendor_password()
+        self._b.mdio_write_bit(0xd816, 8, 0 if v else 1)
 
     def eraseAll(self):
-        print("Erasing Event Log Index Sector ... ", end='', flush=True)
-        self._f.erase_sector(Flash.LOG_INDEX_BASE // Flash.SECTOR_SIZE)
-        print('Done.')
-        print("Erasing Event Log boot count ... ", end='', flush=True)
-        self._f.erase_sector(Flash.LOG_BOOT_COUNT // Flash.SECTOR_SIZE)
-        print('Done.')
-        sector_number = Flash.LOG_DATA_SIZE // Flash.SECTOR_SIZE  # sector_number = 8
-        for i in range(sector_number):
-            self._f.erase_sector(Flash.LOG_DATA_BASE // Flash.SECTOR_SIZE + i)
-            print("\rErase Log Record Sector {}/{} ...".format(i, sector_number-1), end='', flush=True)
-        print("\nErase Log Record Sectors Done")
+        self._b.enter_vendor_password()
+        self._b.mdio_write_bit(0xd816, 15, 1)
+        # print("Erasing Event Log Index Sector ... ", end='', flush=True)
+        # self._f.erase_sector(Flash.LOG_INDEX_BASE // Flash.SECTOR_SIZE)
+        # print('Done.')
+        # print("Erasing Event Log boot count ... ", end='', flush=True)
+        # self._f.erase_sector(Flash.LOG_BOOT_COUNT // Flash.SECTOR_SIZE)
+        # print('Done.')
+        # sector_number = Flash.LOG_DATA_SIZE // Flash.SECTOR_SIZE  # sector_number = 8
+        # for i in range(sector_number):
+        #     self._f.erase_sector(Flash.LOG_DATA_BASE // Flash.SECTOR_SIZE + i)
+        #     print("\rErase Log Record Sector {}/{} ...".format(i, sector_number-1), end='', flush=True)
+        # print("\nErase Log Record Sectors Done")
 
-    def load(self):
-        self._boot_count = struct.unpack('<I', self._f.rb(Flash.LOG_BOOT_COUNT, 4))[0]
+    def get_boot_count(self):
+        self._boot_count = struct.unpack('<H', self._f.rb(Flash.LOG_BOOT_COUNT, 2))[0]
+        return self._boot_count
+
+    def load_index_list(self):
+        self.get_boot_count()
         self._log_max_index = 0
         print("Get log index...")
         raw_data_index = self._f.rb_bulk(Flash.LOG_INDEX_BASE, Flash.SECTOR_SIZE)
@@ -83,68 +213,205 @@ class EventLog:
         if 0xffffffff in index_list_raw:
             last_index = index_list_raw.index(0xffffffff)
             if 0 == last_index:
-                self._index_list = index_list_raw[:last_index]
-                self._log_max_index = -1
+                self._log_max_index = 0
+                self._log_min_index = 0
+                self._max_index_log_addr = 0
+                self._min_index_log_addr = 0
+                self._index_list = []
+                self._log_len = 0
                 print('No logs.')
                 return
             elif 0 < last_index:
                 self._log_max_index = index_list_raw[last_index - 1]
-                self._index_list = index_list_raw[:last_index]
         else:
-            self._index_list = index_list_raw
-            self._log_max_index = index_list_raw[-1]
+            self._log_max_index = max(index_list_raw)
 
-        print("log_max_index:{}".format(self._log_max_index),flush=True)
-        print("index_list:{}".format(self._index_list),flush=True)
-        print("Get valid log...")
-        self.raw_data_log = self._f.rb_bulk(Flash.LOG_DATA_BASE, logIndexToAddr(self._log_max_index) + EventLog.LOG_SIZE - Flash.LOG_DATA_BASE)
+        if self._log_max_index >= EventLog.LOG_MAX_NUM: # latest sector is erased, so min_index_addr is the first addr of next sector
+            self._log_len = EventLog.LOG_NUM_1SECTOR*(EventLog.LOG_SECTOR_NUM-1) + (self._log_max_index + 1) % EventLog.LOG_NUM_1SECTOR
+            self._log_min_index = self._log_max_index - self._log_len + 1
+        else:
+            self._log_len = self._log_max_index + 1
+            self._log_min_index = self._log_max_index - self._log_len + 1
+        self._index_list =[]
+        for i in range(self._log_min_index, self._log_max_index+1, 1):
+            self._index_list.append(i)
+        # print("index_list:{}, len = {}".format(self._index_list, self._log_len))
+        print("log_len = {}".format(self._log_len))
+        assert len(self._index_list) == self._log_len
+        self._min_index_log_addr = logIndexToAddr(self._log_min_index)
+        self._max_index_log_addr = logIndexToAddr(self._log_max_index)
+        print("log_min_index:{}".format(self._log_min_index), flush=True)
+        print("log_max_index:{}".format(self._log_max_index), flush=True)
+        print("min_index_log_addr:{:#x}".format(self._min_index_log_addr), flush=True)
+        print("max_index_log_addr:{:#x}".format(self._max_index_log_addr), flush=True)
+
+    def load(self, latest_num=1, reload_index=True):
+        if reload_index:
+            self.load_index_list()
+        if self._log_len == 0:
+            print('No logs.')
+            return
+        if latest_num > self._log_len:
+            latest_num = self._log_len
+        if latest_num < 1:
+            latest_num = 1
+        print("Get resent {} valid log...".format(latest_num))
+        if self._min_index_log_addr <= self._max_index_log_addr:
+            start_addr = self._max_index_log_addr - (latest_num-1)*EventLog.LOG_SIZE
+            end_addr = self._max_index_log_addr + EventLog.LOG_SIZE
+            print("start_addr:{:#x}, end_addr:{:#x}".format(start_addr, end_addr))
+            # return
+            self.raw_data_log = self._f.rb2_bulk(start_addr, end_addr - start_addr)
+
+        else:
+            len1 = (self._max_index_log_addr + EventLog.LOG_SIZE - Flash.LOG_DATA_BASE) // EventLog.LOG_SIZE
+            len2 = (Flash.LOG_DATA_BASE + Flash.LOG_DATA_SIZE - self._min_index_log_addr) // EventLog.LOG_SIZE
+            assert (len1+len2) == self._log_len
+            if latest_num <= len1:
+                start_addr = self._max_index_log_addr - (latest_num-1)*EventLog.LOG_SIZE
+                end_addr = self._max_index_log_addr + EventLog.LOG_SIZE
+                print("start_addr:{:#x}, end_addr:{:#x}".format(start_addr, end_addr))
+                # return
+                self.raw_data_log = self._f.rb2_bulk(start_addr, end_addr - start_addr)
+
+            elif latest_num > len1:
+                start_addr1 = self._max_index_log_addr - (len1-1)*EventLog.LOG_SIZE
+                end_addr1 = self._max_index_log_addr + EventLog.LOG_SIZE
+                assert (start_addr1 == Flash.LOG_DATA_BASE)
+                print("start_addr1:{:#x}, end_addr1:{:#x}, len={}".format(start_addr1, end_addr1, len1))
+
+                start_addr2 = Flash.LOG_DATA_BASE + Flash.LOG_DATA_SIZE - (latest_num-len1)*EventLog.LOG_SIZE
+                end_addr2 = Flash.LOG_DATA_BASE + Flash.LOG_DATA_SIZE
+                print("start_addr2:{:#x}, end_addr2:{:#x}, len={}".format(start_addr2, end_addr2,latest_num-len1))
+                # return
+                self.raw_data_log = self._f.rb2_bulk(start_addr2, end_addr2 - start_addr2)
+                self.raw_data_log += self._f.rb2_bulk(start_addr1, end_addr1 - start_addr1)
+
+
+        self.raw_data_log_idx_list = self._index_list[(-1 * latest_num):]
+        # print("raw_data_log_idx_list:{}".format(self.raw_data_log_idx_list))
+        # print("raw_data_log len is {}".format(len(self.raw_data_log)))
         print("Done")
 
     def disp_one(self, log_idx):
         if len(self._index_list) == 0:
             print('No logs.')
             return
-        if log_idx > self._log_max_index:
+        if log_idx > len(self._index_list) -1 or log_idx < 0:
             print("exceed max log index")
             return
-        elog_raw = self.raw_data_log[log_idx*16 : log_idx*16+16]
+        result = {}
+        elog_index = self._index_list[log_idx]
+        raw_data_start = self.raw_data_log_idx_list.index(elog_index)
+        elog_raw = self.raw_data_log[raw_data_start*16 : (raw_data_start+1)*16]
+        # print("raw_data_start={}, idx={}, elog_raw={}".format(raw_data_start, log_idx, elog_raw))
         elog_level = (struct.unpack('<H',elog_raw[0:2])[0] >> 0) &0x7
         elog_type = (struct.unpack('<H',elog_raw[0:2])[0] >> 3 ) &0x1f
         elog_id = (struct.unpack('<H', elog_raw[0:2])[0] >> 8) & 0xff
         elog_bootcount = struct.unpack('<H', elog_raw[2:4])[0]
         elog_timestamp = struct.unpack('<f', elog_raw[4:8])[0]
         elog_recordraw = elog_raw[8:16]
-        print("{}\t"
-              "{}\t"
-              "{}\t"
-              "id:{}\t"
-              "bootcount:{}\t"
-              "time:{:.1f}\t"
-              "record_raw:{}".format(log_idx,
-                                    LEVEL[elog_level],
-                                    TYPES[elog_type],
-                                    elog_id,
-                                    elog_bootcount,
-                                    elog_timestamp,
-                                    elog_recordraw))
+        result["Index"] = elog_index
+        result["Level"] = self.LEVEL[elog_level]
+        result["bootcount"] = elog_bootcount
+        result["timestamp"] = round(elog_timestamp,2)
+        result["type"] = self.TYPES[elog_type]
+        if 'FAULT' == result["type"]:
+            result["id"] = self.FAULT_ID[elog_id]
+            result["info"] = self.FAULT_INFO[struct.unpack('<H', elog_recordraw[0:2])[0]]
+        elif 'FSM' == result["type"]:
+            result["id"] = self.FSM_ID[elog_id]
+            result["info"] = self.FSM_INFO[struct.unpack('<H', elog_recordraw[0:2])[0]]
+        elif 'MSA' == result["type"]:
+            result["id"] = 0
+            result["info"]={}
+            result["info"]["addr"] = "{:#x}".format(struct.unpack('<H', elog_recordraw[0:2])[0])
+            result["info"]["val"] = "{:#x}".format(struct.unpack('<H', elog_recordraw[2:4])[0])
+            result["info"]["oldval"] = "{:#x}".format(struct.unpack('<H', elog_recordraw[4:6])[0])
+        elif 'HTP' == result["type"]:
+            result["id"] = self.HTP_ID[elog_id]
+            result["info"] = round(struct.unpack('<f', elog_recordraw[0:4])[0],2)
+        elif 'CTRL' == result["type"]:
+            result["id"] = self.CTRL_ID[elog_id]
+            result["info"] = {}
+            result["info"]["action_type"] = self.CTRL_INFO[struct.unpack('<H', elog_recordraw[0:2])[0]]
+            result["info"]["action_val"] = struct.unpack('<H', elog_recordraw[2:4])[0]
+        elif 'AIN' == result["type"]:
+            result["id"] = Ain.IDS[elog_id]
+            result["info"] = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+        elif 'AOUT' == result["type"]:
+            result["id"] = Aout.IDS[elog_id]
+            result["info"] = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+        elif 'DIO' == result["type"]:
+            result["id"] = DPin.IDS[elog_id]
+            result["info"] = struct.unpack('<H', elog_recordraw[0:2])[0]
+        else:
+            result["info"] = "unknown"
+        print(result)
+        return result
 
-    def disp(self, len_log=1):
+    def disp(self, latest_num=1, reload=True, reload_index=True):
+        if reload_index:
+            self.load_index_list()
+        if reload:
+            self.load(latest_num=latest_num, reload_index=False)
         if len(self._index_list) == 0:
             print('No logs.')
             return
-        if len_log < 1:
-            len_log = 1
-        if len_log > self._log_max_index + 1:
-            len_log = self._log_max_index + 1
-        for i in range(len_log):
-            self.disp_one(self._log_max_index - i)
+        if latest_num < 1:
+            latest_num = 1
+        if latest_num > self._log_len:
+            latest_num = self._log_len
+        for idx in range(self._log_len - 1, self._log_len - 1- latest_num, -1):
+            self.disp_one(idx)
 
-    def dispAll(self):
+    def dispAll(self, reload=True):
+        self.load_index_list()
+        self.disp(self._log_len, reload=reload, reload_index=False)
+
+    def export(self, latest_num=1,log_dir=None, reload=True, reload_index=True):
+        if reload_index:
+            self.load_index_list()
+        if reload:
+            self.load(latest_num=latest_num, reload_index=False)
         if len(self._index_list) == 0:
             print('No logs.')
             return
-        len_log = self._log_max_index + 1
-        for i in range(len_log):
-            self.disp_one(self._log_max_index - i)
+        if latest_num < 1:
+            latest_num = 1
+        if latest_num > self._log_len:
+            latest_num = self._log_len
+        result_list = []
+        for idx in range(self._log_len - 1, self._log_len - 1 - latest_num, -1):
+            result_list.append(self.disp_one(idx))
+
+        if log_dir==None:
+            log_dir = "../Release/EventLog"
+        print(log_dir)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        run_ver = Version(self._b)
+        log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+                                                                                 hex(run_ver.val['A_image']),
+                                                                                 time.strftime("%Y%m%d-%H-%M-%S"))), 'w')
+        log_file.write('index, level, bootcount, timestamp, type, id, info\n')
+        for result in result_list:
+            log_file.write('{},{},{},{},{},{},{}\n'.format(
+                result["Index"],
+                result["Level"],
+                result["bootcount"],
+                result["timestamp"],
+                result["type"],
+                result["id"],
+                result["info"]
+            ))
+            log_file.flush()
+        log_file.close()
+
+    def exportAll(self, log_dir=None, reload=True):
+        self.load_index_list()
+        self.export(latest_num=self._log_len, log_dir=log_dir, reload=reload, reload_index=False)
+
+
 
 

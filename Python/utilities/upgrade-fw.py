@@ -45,6 +45,8 @@ python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_16_2_0_N.bin -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin --dspimg B -p COM3
+
+python upgrade-fw.py -exportelog ../../Release/EventLog --elognum 10 -p COM3
 '''
 import sys
 
@@ -306,7 +308,17 @@ if __name__ == '__main__':
                         action='store',
                         default=False,
                         help='Export new nvr talbe to PC')
-
+    parser.add_argument('-exportelog',
+                        '--exportelog',
+                        action='store',
+                        default=False,
+                        help='Export event log to PC')
+    parser.add_argument('-elognum',
+                        '--elognum',
+                        type=int,
+                        action='store',
+                        default=-1,
+                        help='num of event log')
     parser.add_argument('-r',
                         '--release',
                         action='store',
@@ -700,6 +712,19 @@ if __name__ == '__main__':
         nvr = NVR(broker)
         nvr.export(arguments.exportnvr)
         print('Download NVR table completely Time: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+
+    if arguments.exportelog:
+        from chameleon.eventlog import EventLog
+
+        print('------- export Event Log -------')
+        print(arguments.exportelog)
+        elog = EventLog(broker)
+        if -1 == arguments.elognum:
+            elog.exportAll(arguments.exportnvr)
+        else:
+            elog.export(latest_num=arguments.elognum, log_dir=arguments.exportelog)
+        print('Download Event Log completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
     if arguments.eraseimageb:

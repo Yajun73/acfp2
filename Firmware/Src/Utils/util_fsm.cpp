@@ -108,7 +108,10 @@ void State_Fault::enter(void) {
     itla.power_down();
     #endif
     imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
-
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_Fault, utils::log::FSM_INFO::ENTER);
+    logger.enable(false);    
+    #endif  
     imc_abc.service(0);
     apc.active(false);
     soa_dac.aval(0);
@@ -207,6 +210,9 @@ void State_LowPower::enter(void) {
 #endif
 
     sys_msa.msm_cur_state = ms_LowPower;
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_LowPower, utils::log::FSM_INFO::ENTER);
+    #endif
     utils::rtos::delay(10);    
 
     sys_msa.internal_write(0xb016, 1 << 1);
@@ -287,6 +293,9 @@ void State_HighPowerUp::enter(void) {
 
     sys_msa.internal_write(0xb016, 1 << 2); // B016, module state, high power up state
     sys_msa.internal_write_bit(0xb022, 2, 1);
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_HighPowerUp, utils::log::FSM_INFO::ENTER);
+    #endif
     task_fsm.point(100);
 #if 0 // 1:move imc-version from State_LowPower to State_HighPowerUp, 0:disable now
     auto ver = imc_upgrade.version();   
@@ -364,25 +373,7 @@ void State_HighPowerUp::enter(void) {
 
     uint16_t vga_dset = (uint16_t)((sys_ddm.ddm_other_inram.vga / 100000.0f) * (float)0xff);
     imc_abc.vga_base(vga_dset);   
-#if 0
-    app::vio::AOUT vga(app::vio::AOUT::ABC_VGA_R);
-    // vga.aval(sys_ddm.ddm_other_inram.vga);
-    uint8_t vga_try_count = 0;
-    uint16_t vga_dset = (uint16_t)((sys_ddm.ddm_other_inram.vga / 100000.0f) * (float)0xff);
-    while(vga.dval() != vga_dset){
-        if(vga_try_count>=3){
-            app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_AD5274_FAIL, vga_try_count, vga_dset);
-#endif
-            task_fsm.goto_fault(app::msa::FAULT_OTHER_SET_ABC_VGA_R);
-            return;
-        }
-        vga.dval(vga_dset);
-        utils::rtos::delay(2);
-        vga_try_count++;
-    }
-#endif    
+  
     // utils::rtos::delay(50);
     // itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x00);
 
@@ -522,7 +513,9 @@ void State_TxOff::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 3); // B016, module state, txoff state
     sys_msa.internal_write_bit(0xb022, 3, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 1); // HIPWR_ON
-
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_TxOff, utils::log::FSM_INFO::ENTER);
+    #endif
     app::msa::glb_alrm_summary();
     sys_msa.prgAlrm_process();
 
@@ -568,6 +561,9 @@ void State_TxTurnOn::enter(void) {
 
     sys_msa.internal_write(0xb016, 1 << 4); // B016, module state, turn on
     sys_msa.internal_write_bit(0xb022, 4, 1);
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_TxTurnOn, utils::log::FSM_INFO::ENTER);
+    #endif
     app::msa::glb_alrm_summary();
 
     apc.target(sys_ddm.txPowerTarget);
@@ -621,6 +617,9 @@ void State_Ready::enter(void) {
     utils::rtos::delay(10); 
 
     sys_msa.internal_write_bit(0xb01d, 1, 1); // HIPWR_ON
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_Ready, utils::log::FSM_INFO::ENTER);
+    #endif
     sys_msa.prgAlrm_process();
 
     pm_timer.enable();
@@ -694,6 +693,9 @@ void State_TxTurnOff::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 7); // B016, module state, tx turn off state
     sys_msa.internal_write_bit(0xb022, 7, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 1); // HIPWR_ON
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_TxTurnOff, utils::log::FSM_INFO::ENTER);
+    #endif
     app::msa::glb_alrm_summary();
 
       
@@ -733,6 +735,9 @@ void State_HighPowerDown::enter(void) {
 
     sys_msa.internal_write(0xb016, 1 << 8); // B016, module state, high power down state
     sys_msa.internal_write_bit(0xb022, 8, 1);
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_HighPowerDown, utils::log::FSM_INFO::ENTER);
+    #endif
     app::msa::glb_alrm_summary();
 
     imc_abc_mcu.ABC_Process_Lowpwr();
@@ -817,9 +822,7 @@ void FSM::goto_fault(uint16_t err_code) {
         sys_msa.internal_write(app::msa::FAULT_OTHER_CODE_ADDR, err_code);
     }
     logStop = true;
-#if HAS_LOGGER
-    logger.enable(false);
-#endif    
+  
     if (is_Transient()) {
         // restart();
         // to_state(&utils::cfpmsa::fsm::state_Fault, true);

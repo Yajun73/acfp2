@@ -56,8 +56,17 @@ const osMutexAttr_t LOGGER_MUTEX_ATTR = {
     0U                                     // size for control block
 };
 
+bool Recorder::enabled __attribute__((section(".state_hitless")));
+uint8_t Recorder::log_level __attribute__((section(".state_hitless")));
+
 Recorder::Recorder() : mutex_ {&LOGGER_MUTEX_ATTR} {
-    load();    
+    load();
+    #if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) return;
+    #endif
+    log_type_mask = 0x3ff;
+    enabled = true;
+    log_level = LEVEL_INFO;    
 }
 
 bool Recorder::res_acquire(uint32_t timeout_ms) {
@@ -132,7 +141,7 @@ bool Recorder::log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uin
     // if (!((1 << type) & log_type_mask))
     //     return false;
 
-    float timestamp = sys_hrc.current() * 1.0 / (5e6); // TICKS_PER_S
+    float timestamp = sys_hrc.current() * 1.0 / (sys_hrc.SEC_TICKS); // TICKS_PER_S
     event_log_t log;
     log.header.level = level;
     log.header.type = type;
@@ -158,54 +167,96 @@ bool Recorder::log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uin
     return true;
 }
 
-bool Recorder::log_HTP(uint8_t type_id, uint32_t count, float aval) {
+bool Recorder::clear_all_log() {
+    s25fl064.erase_sector(bd::flash::S25FL064::LOG_INDEX_BASE / bd::flash::S25FL064::SECTOR_SIZE);
+    s25fl064.erase_sector(bd::flash::S25FL064::LOG_BOOT_COUNT / bd::flash::S25FL064::SECTOR_SIZE);
+    uint16_t data_sector_cnt = bd::flash::S25FL064::LOG_DATA_SIZE / bd::flash::S25FL064::SECTOR_SIZE;
+    for(uint8_t idx=0; idx < data_sector_cnt; idx++) {
+        s25fl064.erase_sector(bd::flash::S25FL064::LOG_DATA_BASE / bd::flash::S25FL064::SECTOR_SIZE + idx);
+    }
+    bool ret = load();
+    return ret;
+}
+
+bool Recorder::log_FAULT(uint8_t type_id, uint16_t detail) {
     struct {
-        uint32_t count;
-        float aval;
+        uint16_t detail;
+        uint16_t rsvd1;
+        uint32_t rsvd2;
     } info;
-    info.count = count;
-    info.aval = aval;
-    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_HTP, type_id, &info, osWaitForever);
+    info.detail = detail;
+    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_FAULT, type_id, &info, osWaitForever);    
 }
 
-bool Recorder::log_AIN(uint8_t type_id, uint32_t count, float aval) {
+bool Recorder::log_FSM(uint8_t type_id, uint16_t action) {
     struct {
-        uint32_t count;
-        float aval;
+        uint16_t action;
+        uint16_t rsvd1;
+        uint32_t rsvd2;
     } info;
-    info.count = count;
+    info.action = action;
+    log(utils::log::LEVEL_DEBUG, utils::log::TYPE_FSM, type_id, &info, osWaitForever);      
+}
+
+bool Recorder::log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal) {
+    struct {
+        uint16_t addr;
+        uint16_t val;
+        uint16_t oldVal;
+        uint16_t rsvd;
+    } info;
+    info.addr = addr;
+    info.val = val;
+    info.oldVal = oldVal;
+    log(utils::log::LEVEL_INFO, utils::log::TYPE_MSA, 0, &info, osWaitForever);      
+}
+
+bool Recorder::log_HTP(uint8_t type_id, float aval) {
+    struct {
+        float aval;
+        uint32_t rsvd;
+    } info;
     info.aval = aval;
-    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_AIN, type_id, &info, osWaitForever);
+    log(utils::log::LEVEL_ERROR, utils::log::TYPE_HTP, type_id, &info, osWaitForever);  
 }
 
-bool Recorder::log_LTC(uint8_t cmd, uint16_t count, uint16_t dval, uint8_t is_write) {
-    union {
-        uint64_t room;
-        struct {
-            uint16_t count;
-            uint16_t dval;
-            uint8_t is_write;
-        } info;
-    } data;
-    memset(&data, 0, sizeof(data));
-    data.info.count = count;
-    data.info.dval = dval;
-    data.info.is_write = is_write;
-    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_LTC, cmd, &data, osWaitForever);
+bool Recorder::log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_val) {
+    struct {
+        uint16_t action_type;
+        uint16_t action_val;
+        uint32_t rsvd;
+    } info;
+    info.action_type = action_type;
+    info.action_val = action_val;
+    log(utils::log::LEVEL_DEBUG, utils::log::TYPE_CTRL, type_id, &info, osWaitForever);     
 }
 
-bool Recorder::log_OTHER(uint8_t type_id, uint16_t count, uint16_t dval) {
-    union {
-        uint64_t room;
-        struct {
-            uint16_t count;
-            uint16_t dval;
-        } info;
-    } data;
-    memset(&data, 0, sizeof(data));
-    data.info.count = count;
-    data.info.dval = dval;
-    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_OTHER, type_id, &data, osWaitForever);
+bool Recorder::log_AIN(uint8_t id, float aval) {
+    struct {
+        float aval;
+        uint32_t rsvd;
+    } info;
+    info.aval = aval;
+    log(utils::log::LEVEL_INFO, utils::log::TYPE_AIN, id, &info, osWaitForever);      
+}
+
+bool Recorder::log_AOUT(uint8_t id, float aval) {
+    struct {
+        float aval;
+        uint32_t rsvd;
+    } info;
+    info.aval = aval;
+    log(utils::log::LEVEL_INFO, utils::log::TYPE_AOUT, id, &info, osWaitForever);      
+}
+
+bool Recorder::log_DIO(uint8_t id, uint16_t val) {
+    struct {
+        uint16_t val;
+        uint16_t rsvd1;
+        uint32_t rsvd2;
+    } info;
+    info.val = val;
+    log(utils::log::LEVEL_INFO, utils::log::TYPE_DIO, id, &info, osWaitForever);     
 }
 
 bool Recorder::log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader) {
@@ -221,19 +272,18 @@ bool Recorder::log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::
     info.rsp_length = rspHeader->Length;
     info.rsp_status = rspHeader->Status;
     info.rsp_info = rspHeader->Info;
-    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
+    log(utils::log::LEVEL_DEBUG, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
 
-    if (rspHeader->Length == 4) { // for the Set API, log the request parameters
-        uint8_t blocks = (argHeader->Length + 7) / 8; // 8 bytes per block
-        uint8_t *ptr = (uint8_t *)argHeader;
-        for (int i = 0; i < blocks; i++) {
-            log(utils::log::LEVEL_ASSERT, utils::log::TYPE_DSP, i + 1, ptr, osWaitForever); // other frames
-            ptr += 8;
-            if (i > 4) break;
-        }
-    }
+    // if (rspHeader->Length == 4) { // for the Set API, log the request parameters
+    //     uint8_t blocks = (argHeader->Length + 7) / 8; // 8 bytes per block
+    //     uint8_t *ptr = (uint8_t *)argHeader;
+    //     for (int i = 0; i < blocks; i++) {
+    //         log(utils::log::LEVEL_DEBUG, utils::log::TYPE_DSP, i + 1, ptr, osWaitForever); // other frames
+    //         ptr += 8;
+    //         if (i > 4) break;
+    //     }
+    // }    
 }
-
 bool Recorder::log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::deneb::RspHeader *rspHeader) {
     struct {
         uint16_t arg_length;
@@ -247,17 +297,17 @@ bool Recorder::log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::dene
     info.rsp_length = rspHeader->Length;
     info.rsp_status = rspHeader->Status;
     info.rsp_info = rspHeader->Info;
-    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
+    log(utils::log::LEVEL_DEBUG, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
 
-    if (rspHeader->Length == 4) { // for the Set API, log the request parameters
-        uint8_t blocks = (argHeader->Length + 7) / 8; // 8 bytes per block
-        uint8_t *ptr = (uint8_t *)argHeader;
-        for (int i = 0; i < blocks; i++) {
-            log(utils::log::LEVEL_ASSERT, utils::log::TYPE_DSP, i + 1, ptr, osWaitForever); // other frames
-            ptr += 8;
-            if (i > 4) break;
-        }
-    }
+    // if (rspHeader->Length == 4) { // for the Set API, log the request parameters
+    //     uint8_t blocks = (argHeader->Length + 7) / 8; // 8 bytes per block
+    //     uint8_t *ptr = (uint8_t *)argHeader;
+    //     for (int i = 0; i < blocks; i++) {
+    //         log(utils::log::LEVEL_DEBUG, utils::log::TYPE_DSP, i + 1, ptr, osWaitForever); // other frames
+    //         ptr += 8;
+    //         if (i > 4) break;
+    //     }
+    // }    
 }
 
 #endif

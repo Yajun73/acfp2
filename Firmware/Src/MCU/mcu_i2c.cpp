@@ -180,9 +180,6 @@ int I2C_BasicMaster::tx(const uint16_t addr, const uint8_t *datap, size_t len) {
             count++;
             reset();
 #if defined(MCU_MAIN)
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_I2C_TX, count, addr);
-#endif
             sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_I2C_TIMEOUT_RST,1); //flag
 #endif 
             return I2C_RETURN_ERROR;
@@ -208,9 +205,6 @@ int I2C_BasicMaster::rx(const uint16_t addr, uint8_t *datap, size_t len) {
             count++;
             
 #if defined(MCU_MAIN)
-#if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_I2C_TX, count, addr);
-#endif
             sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_I2C_TIMEOUT_RST,1); //flag
 #endif
             reset();
@@ -247,9 +241,6 @@ loop:
             count++;
             
     #if defined(MCU_MAIN)
-    #if HAS_LOGGER
-            logger.log_OTHER(utils::log::OTHER_ID::OTHER_TYPE_RESET_I2C_RRX, count, addr);
-    #endif
             sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_I2C_TIMEOUT_RST,1); //flag
     #endif 
             pmRead = false;

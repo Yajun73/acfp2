@@ -82,7 +82,7 @@
 
 #define HAS_EFLASH      0
 #if defined(MCU_MAIN)
-#define HAS_LOGGER      0
+#define HAS_LOGGER      1
 #elif defined(MCU_ABC)
 #define HAS_LOGGER      0
 #endif
@@ -143,7 +143,7 @@ struct hitless_t {
     uint32_t magic_version;
 };
 constexpr uint32_t HITLESS_MAGIC_WORD = 0xfdfdfdfd;
-constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220215;
+constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220221;
 
 
 extern bool hitless_flag;

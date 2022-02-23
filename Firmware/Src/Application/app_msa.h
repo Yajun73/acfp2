@@ -241,6 +241,7 @@ bool cb_D802(uint16_t val, uint16_t oldVal);
 bool cb_D803(uint16_t val, uint16_t oldVal);
 bool cb_D813(uint16_t val, uint16_t oldVal);
 bool cb_D814(uint16_t val, uint16_t oldVal);
+bool cb_D816(uint16_t val, uint16_t oldVal);
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);

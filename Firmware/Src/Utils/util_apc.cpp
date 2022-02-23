@@ -54,6 +54,7 @@
 #include "util_rtos.h"
 #include "util_pid.h"
 #include "util_apc.h"
+#include "util_log.h"
 #include <arm_math.h>
 
 namespace utils {
@@ -76,6 +77,9 @@ void APC::active(bool state) {
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_ApcLock, 0);  
     #endif  
     app::msa::MSA::internal_write_bit(0xD802, 0, state ? 1 : 0);
+    #if HAS_LOGGER
+    logger.log_CTRL(utils::log::CTRL_ID::APC, utils::log::CTRL_INFO::SERVICE, state ? 1 : 0);
+    #endif
     _last_y = y();
     if(_target < -20.0f) {
         ultra_low_output_flag = true;
@@ -230,6 +234,9 @@ void APC_SOA::active(bool state) {
     }
     _stage = COARSE_STAGE;
     app::msa::MSA::internal_write_bit(0xD802, 1, state ? 1 : 0);
+    #if HAS_LOGGER
+    logger.log_CTRL(utils::log::CTRL_ID::APC_SOA, utils::log::CTRL_INFO::SERVICE, state ? 1 : 0);
+    #endif
     // period(state ? COARSE_TUNE_PERIOD : FINE_TUNE_PERIOD);
     period(state ? COARSE_TUNE_PERIOD : period());
     // period(COARSE_TUNE_PERIOD);

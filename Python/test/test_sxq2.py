@@ -37,6 +37,8 @@ from chameleon.canopus_enum import *
 from chameleon.i2c1 import I2C1
 from chameleon.ltc import LTC
 from chameleon.eventlog import EventLog
+from chameleon.odcc import ODCC
+from chameleon.oha import OHA
 SER_PORT = 'COM3'
 
 b = Broker()
@@ -54,6 +56,9 @@ flash = Flash(b)
 log=Log(b)
 imc=IMC(b)
 apc = APC(b)
+elog = EventLog(b)
+odcc = ODCC(b)
+oha = OHA(b)
 result_tuning = {}
 
 """
@@ -381,20 +386,34 @@ def high_powerup_test_log(mode=0):
             mode_cycle = mode
     log_sum_file.close()
 
+def eventlog_test():
+    cycle = 0
+    elog.level = 4  # 4: DEBUG
+    elog.enable = True
+    b.MOD_LOPWR = 1
+    while True:
+        print("cycle:{}".format(cycle))
+        b.enter_vendor_password()
+        time.sleep(0.1)
+        cycle +=1
+
 def high_powerup_test():
     cycle = 0
+    elog.level = 4  # 4: DEBUG
+    elog.enable =True
+    b.MOD_LOPWR = 0
     while True:
-        print("cycle:{}".format(cycle), end='\t')
+        print("cycle:{}\t".format(cycle), end='')
         if b.wait_register_over(0xd80b, 181, 100, 1) == b.WAIT_REGISTER_TIMEOUT:
             print("error")
             break
         # b.wait_register(0x9008, 0x3f, 180)
         # b.wait_register(0x9007, 0xff, 120, 1)
-        if b.mdio_read(0xd809)!=0:
-            print("0xd809:{}".format(b.mdio_read(0xd809)))
-        b.btn_set_cfpwroff(1)
+        # if b.mdio_read(0xd809)!=0:
+        #     print("0xd809:{}".format(b.mdio_read(0xd809)))
+        b.MOD_LOPWR = 1
         time.sleep(2)
-        b.btn_set_cfpwroff(0)
+        b.MOD_LOPWR = 0
         cycle += 1
 
 def cdm_regRead_Test(mode=0):
@@ -993,11 +1012,12 @@ if __name__ == '__main__':
     # cdm_regRead_Test()
     # cdm_rw_test()
     # high_powerup_test()
+    eventlog_test()
     # eq_balance_test()
     # test_adc()
     # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
-    apc_tuning_enable = 1
+    apc_tuning_enable = 0
     abc_tuning_enable = 0
 
     if apc_tuning_enable:

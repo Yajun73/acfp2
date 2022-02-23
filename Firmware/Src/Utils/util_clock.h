@@ -117,7 +117,7 @@ void hrc_callback(void *);
  * free running mode
  * frequency: 80MHz/16 = 5MHz
  * full-scale:65536
- * time-out interrupt: 65536/5MHz = 13.1ms
+ * time-out interrupt: 65536/5MHz = 13.1ms = (1<<16) * 200ns, count_bottom_top_ ++
  */
 class hrc {
   public:

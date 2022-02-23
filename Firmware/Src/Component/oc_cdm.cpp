@@ -68,7 +68,9 @@ void TEC::active(bool state) {
         sys_hrc.delay(1000);
         _tec_enable.state(app::vio::DIO::HIGH);
     }
-
+    #if HAS_LOGGER
+    logger.log_CTRL(utils::log::CTRL_ID::CDM_TEC, utils::log::CTRL_INFO::SERVICE, state ? 1 : 0);
+    #endif
     PID::active(state);
 }
 
@@ -122,10 +124,12 @@ void TEC::wait_tec_reach_target(uint32_t timeout_ms, bool need_fault) {
     float temp;
     while (fabs((temp = x()) - target()) > 5.0f) {
         if (++tec_timeout > timeout_ms) {
-    #if HAS_LOGGER
-            logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, need_fault ? 1 : 0, temp);
-    #endif
+
             if (need_fault || temp > 80.0f) {
+                #if HAS_LOGGER
+                logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
+                logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_CDM_TEC, 0);
+                #endif
                 utils::debug::write_log("cdm tec %d,%d", (int)(temp * 1000), (int)(target() * 1000));
                 app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_CDM_TEC, 0xB024, app::msa::FAULT_CDM_TEC, 1, false);
                 task_fsm.goto_fault();
@@ -155,9 +159,10 @@ void TEC::spin(void) {
                     if (overtemp_times > TEMP_THRESHOLD_TIMES) {
                         // dsp_canopus.dsp_power_down();
                         // oc_cdm.power(false);
-    #if HAS_LOGGER
-                        logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, overtemp_times, temp);
-    #endif    
+
+                        #if HAS_LOGGER
+                        logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
+                        #endif   
                     }
                 } else {
                     overtemp_times = 0;
@@ -166,9 +171,10 @@ void TEC::spin(void) {
                 if ((temp = x()) > TEMP_THRESHOLD) {
                     overtemp_times++;
                     if (overtemp_times > TEMP_THRESHOLD_TIMES) {
-    #if HAS_LOGGER
-                        logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, overtemp_times, temp);
-    #endif    
+  
+                        #if HAS_LOGGER
+                        logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
+                        #endif   
                         dsp_canopus.dsp_power_down();
                         oc_cdm.power(false);
                         utils::debug::write_log("tec OT,%d", int(temp * 1000));

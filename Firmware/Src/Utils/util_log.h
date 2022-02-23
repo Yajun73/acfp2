@@ -45,7 +45,6 @@
 #include "ec_dsp_canopus.h"
 #include "ec_dsp_deneb.h"
 
-// i2c dev_addr, 0x40(PCAL6416), 0x5e(AD5272), 0x60(LTC3884), 0x80(Slave MCU) 
 
 
 namespace utils {
@@ -91,22 +90,113 @@ enum {
 };
 
 enum {
-    TYPE_FSM = 0,
+    TYPE_FAULT = 0,
+    TYPE_FSM,
     TYPE_MSA,
-    TYPE_CDM,
-    TYPE_DSP,
-    TYPE_HTP, // High Temperature Protection
-    TYPE_DDB,
-    TYPE_RXLOS,
-    TYPE_LATCH,
-    TYPE_IMC,
-    TYPE_ITLA,
-    TYPE_AIN, // dsp vcc adc, 10
-    TYPE_LTC, // ltc3884, 11    
-    TYPE_AD5592, // 12    
-    TYPE_DIO, // 13    
-    TYPE_AOUT, // 14    
-    TYPE_OTHER, // 15
+    TYPE_CDM,   //reserved
+    TYPE_DSP,   //reserved
+    TYPE_ITLA,  //reserved
+    TYPE_HTP,   // High Temperature Protection
+    TYPE_CTRL,   //ID: SERVICE, LOCK, INFO: val
+    TYPE_AIN,   //ID: AIO_id, INFO: val
+    TYPE_AOUT,  //ID: AIO_id, INFO: val
+    TYPE_DIO,   //ID: AIO_id, INFO: val 
+    TYPE_OTHER, 
+};
+
+//FAULT log Definition
+//Level: LEVEL_ASSERT
+enum FAULT_ID: uint8_t {
+    FAULT_CRC_CHECKSUM = 1,
+    FAULT_POWER_SUPPLY = 5,
+    FAULT_FLASH_INIT,
+    FAULT_DSP_JUN_TEMP,
+    FAULT_LASER_TEMP,
+    FAULT_CASE_TEMP,
+    FAULT_DSP_VCC,
+    FAULT_CDM_TEC,
+    FAULT_OTHER = 15
+};
+
+enum FAULT_INFO: uint8_t {
+    NONE = 0,
+    FAULT_OTHER_I2C,
+    FAULT_OTHER_SPI,
+    FAULT_OTHER_UART,
+    FAULT_OTHER_LTC_RW,
+    FAULT_OTHER_RSVD5,
+    FAULT_OTHER_SET_MAIN_5272_R,
+    FAULT_OTHER_SET_ABC_VGA_R,
+    FAULT_OTHER_UART_ITLA,
+    FAULT_OTHER_CDM_REGW,
+    FAULT_OTHER_RSVD10,
+    FAULT_OTHER_IMC
+};
+
+
+//FSM log Definition
+//Level: LEVEL_DEBUG
+enum FSM_ID: uint8_t {
+    state_Reset = 0,        //Reserved,//dis log 
+    state_Initialize,       //Reserved //dis log 
+    state_LowPower,
+    state_HighPowerUp,      //dis log 
+    state_TxOff,    
+    state_TxTurnOn,         //dis log 
+    state_Ready,
+    state_TxTurnOff,        //dis log 
+    state_HighPowerDown,    //dis log 
+    state_Fault
+};
+
+enum FSM_INFO: uint8_t {
+    ENTER,
+    EXIT        //dis log 
+};
+
+//MSA log Definition
+/*
+    Level: LEVEL_INFO
+    ID:   0
+    INFO: addr, write value
+*/
+
+//HTP log Definition
+/*
+    Level: LEVEL_ERROR
+    ID:   
+    INFO: temperature value
+*/
+enum HTP_ID: uint8_t {
+    HTP_CASE = 0,
+    HTP_ITLA_CASE,
+    HTP_ITLA_TEC,
+    HTP_DSP,        //LRX
+    HTP_CDM_DRV,
+    HTP_CDM_TEC,
+    HTP_MCU_MAIN,
+    HTP_MCU_SLAVE,
+    HTP_AD5592_1,   //u28
+    HTP_AD5592_2   //u59
+};
+
+
+//TYPE_ABC,TYPE_APC log Definition
+/*
+    Level: LEVEL_DEBUG
+    ID:   SERVICE, LOCK
+    INFO: val
+*/
+enum CTRL_ID: uint8_t {
+    ABC = 0,
+    APC,
+    APC_SOA,
+    CDM_TEC,
+};
+
+enum CTRL_INFO: uint8_t {
+    SERVICE = 0,
+    LOCK,
 };
 
 struct event_log_t { // 16 bytes per record
@@ -166,13 +256,21 @@ class Recorder {
         return index % LOG_NUM_1SECTOR;
     }
 
-    bool log_HTP(uint8_t type_id, uint32_t count, float aval);
-    bool log_AIN(uint8_t type_id, uint32_t count, float aval);
+    bool log_FAULT(uint8_t type_id, uint16_t detail);
+    bool log_FSM(uint8_t type_id, uint16_t action);
+    bool log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal);
+    bool log_HTP(uint8_t type_id, float aval);
+    bool log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_val);
+    bool log_AIN(uint8_t id, float aval);
+    bool log_AOUT(uint8_t id, float aval);
+    bool log_DIO(uint8_t id, uint16_t val);
+
     bool log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader);
     bool log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::deneb::RspHeader *rspHeader);
-    bool log_LTC(uint8_t cmd, uint16_t count, uint16_t dval, uint8_t is_write);
-    bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0); 
-
+    // bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0); 
+    
+    bool clear_all_log();
+    
     utils::rtos::mutex mutex_;
 
   private:
@@ -180,10 +278,9 @@ class Recorder {
     uint32_t _log_index_addr;
     uint32_t _log_index;
 
-
-    bool enabled = true;
-    uint32_t log_type_mask = 0x3ff;
-    uint8_t log_level = LEVEL_DEBUG;
+    uint32_t log_type_mask;
+    static bool enabled;
+    static uint8_t log_level;
 
     bool res_acquire(uint32_t timeout);
     void res_release();
@@ -196,16 +293,6 @@ class Recorder {
     bool log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uint32_t timeout);
 };
 
-//#else
-//class Recorder { // dummy functions
-//  public:
-//    bool log_HTP(uint8_t type_id, uint32_t count, float aval) {} 
-//    bool log_AIN(uint8_t type_id, uint32_t count, float aval) {}
-//    bool log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader) {}
-//    bool log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::deneb::RspHeader *rspHeader) {}
-//    bool log_LTC(uint8_t cmd, uint16_t count, uint16_t dval, uint8_t is_write) {}
-//    bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0) {}   
-//};
 #endif
 } // namespace log
 } // namespace utils
