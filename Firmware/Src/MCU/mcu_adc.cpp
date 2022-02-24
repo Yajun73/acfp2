@@ -69,15 +69,15 @@ ADC_SETUP_t gAdcSetup =
    .timerTrigConv = 0,  //ADC conversion not triggered by timer event
    .osr = ENUM_ADC_ADCCON_OSR_OSR_NS1, //no oversample
 #if defined(MCU_ABC)
-   .cnvFreqHighDiv = 64, //16,   //conversion frequency = ADC clock Freq/64
+   .cnvFreqHighDiv = 64, //16,   //conversion frequency = ADC clock Freq/cnvFreqHighDiv = 32MHz/cnvFreqHighDiv. ADC Sampling frequency for Channel AIN0 to Channel AIN15
 #elif defined(MCU_MAIN)
-    .cnvFreqHighDiv = 16, //16,   //conversion frequency = ADC clock Freq/16
+    .cnvFreqHighDiv = 16, //16,   //conversion frequency = ADC clock Freq/cnvFreqHighDiv = 32MHz/cnvFreqHighDiv. ADC Sampling frequency for Channel AIN0 to Channel AIN15
 #endif
-   .cnvFreqLowDiv = 80,     //conversion frequency = ADC clock/160
+   .cnvFreqLowDiv = 80,     //conversion frequency = ADC clock Freq/cnvFreqLowDiv = 32 MHz/ADCCNVCSLOW. Internal Channels and PGA/TIA Channels
    .bypassPChanPreBuf = 0, //bypass P channel precharge buffer
    .bypassNChanPreBuf = 0, //bypass N channel precharge buffer
 //------------ sequence ---------
-   .seqInterval = 150,  //repeat sequence
+   .seqInterval = 150,  //repeat sequence, ADCSEQC set to 255 later
    .seqEn = 0,       //enable sequence
 //---------- Interrupt setup -------
    .CnvIntEn = 0, //Enable ADC conversion interrupt
@@ -99,7 +99,7 @@ ADC_SETUP_t gDmaAdcSetup =
    .bypassPChanPreBuf = 0, //P channel precharge buffer
    .bypassNChanPreBuf = 0, //N channel precharge buffer
 //------------ sequnce ---------
-   .seqInterval = 255,  //run sequence once
+   .seqInterval = 255,  //run sequence once, single-sequence mode 
    .seqEn = 0,       //enable sequence
 //---------- Interrupt setup -------
    .CnvIntEn = 0, //disable ADC conversion interrupt
@@ -160,7 +160,7 @@ ADC_Sequencer::ADC_Sequencer() {
     pADI_ADC->ADCSEQCH = AIN0_Seq | AIN1_Seq | AIN2_Seq | AIN3_Seq | AIN5_Seq | AIN6_Seq | AIN7_Seq | AIN8_Seq | 
                          AIN9_Seq | AIN10_Seq | AIN11_Seq | AIN12_Seq | AIN13_Seq | AIN14_Seq | AIN15_Seq | 
                          AIN20_Seq | AIN21_Seq | AIN22_Seq | AIN23_Seq;
-    pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat
+    pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat,single-sequence mode 
 
     pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));
     
@@ -173,7 +173,7 @@ ADC_Sequencer::ADC_Sequencer() {
                          AIN8_Seq | AIN9_Seq | AIN10_Seq | AIN11_Seq | AIN12_Seq | AIN13_Seq | AIN14_Seq | AIN15_Seq | 
                          AIN20_Seq | AIN21_Seq | AIN22_Seq | AIN23_Seq;
     
-    pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat
+    pADI_ADC->ADCSEQC =  255;//sequencer no auto repeat, single-sequence mode 
 
     pADI_ADC->ADCSEQ |= ((1 << BITP_ADC_ADCSEQ_SEQEN)|(1 << BITP_ADC_ADCSEQ_SEQIRQEN));
     
@@ -182,6 +182,11 @@ ADC_Sequencer::ADC_Sequencer() {
     AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
 #endif
     // NVIC_EnableIRQ(SEQ_IRQn);//enable sequence interrupt
+    #if HAS_MODULE_HITLESS
+    if(a_cfp2::hitless_flag) {
+        return;
+    }
+    #endif
     ADC_sequence = true;
     ADC_single = false;
     #if ADC_SAMPLE_AVERAGE
@@ -262,6 +267,19 @@ void ADC_Sequencer::sequence_isr(void)
             #endif
                          
         }               
+    } else { //added by xianqing, sometimes ADCIRQSTAT = 0 when using JTAG debug 
+        #if defined(MCU_MAIN)
+            // siop_rxLosCheck();
+            pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN); 
+        #elif defined(MCU_ABC)
+            if (ADC_sequence){
+                pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);
+                ADC_single = false;
+
+            }else{
+                ADC_single = true;
+            } 
+        #endif        
     }
     // AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
     // pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);

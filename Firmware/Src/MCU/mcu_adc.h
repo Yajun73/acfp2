@@ -165,7 +165,7 @@ class ADC_Sequencer {
   public:
     ADC_Sequencer();
     ~ADC_Sequencer() = default;
-    static constexpr uint16_t FULLSCALE = 0xFFFF; // 65535
+    static constexpr uint16_t FULLSCALE = 0xFFFF; // 65535, 16-bit ADC in ADuCM410
 
     uint16_t dval(int id, bool wait = false);
 
