@@ -418,8 +418,6 @@ void ITLA::getCaseTemperatures() {
         return;
     }
     uint16_t temp_case = uInt32Value & 0xffff; // read another data
-    // sys_msa.internal_write(0x90b8, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
-    // sys_msa.internal_write(0x9094, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f));
     sys_msa.internal_write(0x904A, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f)); //ctypes.c_int8((int)(b.mdio_read(0x904a)/256)), ctypes.c_int16(b.mdio_read(0x904a)).value/256
 }
 

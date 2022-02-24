@@ -41,6 +41,7 @@
 
 #include <cmath>
 #include "prj_common.h"
+#include "app_msa.h"
 #include "app_ddm.h"
 #include "app_vio.h"
 #include "bd_s25fl064.h"
@@ -86,7 +87,9 @@ F32 TEC::x(void) {
         sum += v;
         utils::rtos::delay(1);
     }
-    return (sum - min - max) / (TIMES - 2);
+    float temp = (sum - min - max) / (TIMES - 2);
+    sys_msa.internal_write(0x921F, (uint16_t)(temp*256));
+    return temp;
 }
 
 void TEC::y(F32 value) {
@@ -127,7 +130,7 @@ void TEC::wait_tec_reach_target(uint32_t timeout_ms, bool need_fault) {
 
             if (need_fault || temp > 80.0f) {
                 #if HAS_LOGGER
-                logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
+                logger.log_HTP(utils::log::HTP_ID::HTP_CDM_TEC, temp);
                 logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_CDM_TEC, 0);
                 #endif
                 utils::debug::write_log("cdm tec %d,%d", (int)(temp * 1000), (int)(target() * 1000));
@@ -160,9 +163,9 @@ void TEC::spin(void) {
                         // dsp_canopus.dsp_power_down();
                         // oc_cdm.power(false);
 
-                        #if HAS_LOGGER
-                        logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
-                        #endif   
+                        // #if HAS_LOGGER
+                        // logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
+                        // #endif   
                     }
                 } else {
                     overtemp_times = 0;
@@ -174,6 +177,7 @@ void TEC::spin(void) {
   
                         #if HAS_LOGGER
                         logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
+                        logger.enable(false);
                         #endif   
                         dsp_canopus.dsp_power_down();
                         oc_cdm.power(false);

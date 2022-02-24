@@ -387,7 +387,7 @@ class EventLog:
 
         if log_dir==None:
             log_dir = "../Release/EventLog"
-        print(log_dir)
+        # print(log_dir)
         if not (os.path.exists(log_dir)):
             os.makedirs(log_dir)
         run_ver = Version(self._b)
