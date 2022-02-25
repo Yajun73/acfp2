@@ -110,7 +110,8 @@ void State_Fault::enter(void) {
     imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
     #if HAS_LOGGER
     logger.log_FSM(utils::log::FSM_ID::state_Fault, utils::log::FSM_INFO::ENTER);
-    logger.enable(false);    
+    logger.enable(false);
+    sys_msa.internal_write(0xd816,((!logger.enable()) << 8) | logger.level());
     #endif  
     imc_abc.service(0);
     apc.active(false);

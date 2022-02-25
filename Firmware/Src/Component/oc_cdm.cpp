@@ -175,14 +175,23 @@ void TEC::spin(void) {
                     overtemp_times++;
                     if (overtemp_times > TEMP_THRESHOLD_TIMES) {
   
+                        // #if HAS_LOGGER
+                        // logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
+                        // logger.enable(false);
+                        // sys_msa.internal_write(0xd816,((!logger.enable()) << 8) | logger.level());
+                        // #endif   
+                        // dsp_canopus.dsp_power_down();
+                        // oc_cdm.power(false);
+                        // utils::debug::write_log("tec OT,%d", int(temp * 1000));
+                        // logStop = true;
                         #if HAS_LOGGER
-                        logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
-                        logger.enable(false);
-                        #endif   
-                        dsp_canopus.dsp_power_down();
-                        oc_cdm.power(false);
+                        logger.log_HTP(utils::log::HTP_ID::HTP_CDM_TEC, temp);
+                        logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_CDM_TEC, 0);
+                        #endif
                         utils::debug::write_log("tec OT,%d", int(temp * 1000));
-                        logStop = true;
+                        app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_CDM_TEC, 0xB024, app::msa::FAULT_CDM_TEC, 1, false);
+                        task_fsm.goto_fault();
+                        while (1) { utils::rtos::delay(1); }
                     }
                 } else {
                     overtemp_times = 0;
