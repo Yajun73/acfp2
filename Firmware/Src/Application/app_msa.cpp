@@ -2674,7 +2674,10 @@ bool cb_D802(uint16_t val, uint16_t oldVal) {
     if (val == oldVal) {
         return true;
     }
-
+    if ((val >> 3 & 1) != (oldVal >> 3 & 1)) { // bit 3 cdm.squelch_all
+        utils::imc::IMC_CDM_DRV imc_cdm_drv;
+        imc_cdm_drv.squelch_all((val >> 3 & 1) == 1);
+    }
     if ((val >> 2 & 1) != (oldVal >> 2 & 1)) { // bit 2 ABC.service    
         uint16_t cmd = (val >> 2 & 1) == 1 ? 0x3f: 0;
         imc_abc.service(cmd);

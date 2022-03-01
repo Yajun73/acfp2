@@ -1197,6 +1197,7 @@ void IMC_CDM_DRV::squelch_all(bool tf) {
         else
             regw(0x040c0000);
     }
+    app::msa::MSA::internal_write_bit(0xD802, 3, tf? 1 : 0);
 }
 
 void IMC_UPGRADE::upgrade_start() {

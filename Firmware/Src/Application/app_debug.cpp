@@ -1783,6 +1783,29 @@ int DDB::cdm(uint16_t _9c00) {
         }
     } break;
     default: {
+        if(0x05 == _regs[2] && 0x03 == _regs[1] ) {  //regw
+            uint32_t regw_addr_val = (_regs[3]<<16) | _regs[4];
+            if (oc::cdm::CDM::MACOM_DRV == oc_cdm.drvType) {
+                if(regw_addr_val == 0x05240001) {
+                    app::msa::MSA::internal_write_bit(0xD802, 3, 1);
+                } else if (regw_addr_val == 0x05240000) {
+                    app::msa::MSA::internal_write_bit(0xD802, 3, 0);
+                } 
+            } else if (oc::cdm::CDM::INPHI_DRV == oc_cdm.drvType) {
+                if(regw_addr_val == 0x040c0001) {
+                    app::msa::MSA::internal_write_bit(0xD802, 3, 1);
+                } else if (regw_addr_val == 0x040c0000) {
+                    app::msa::MSA::internal_write_bit(0xD802, 3, 0);
+                } 
+            } else if (oc::cdm::CDM::NEOSEMI_DRV == oc_cdm.drvType) {
+
+                if(regw_addr_val == 0x040c000f) {
+                    app::msa::MSA::internal_write_bit(0xD802, 3, 1);
+                } else if (regw_addr_val == 0x040c0000) {
+                    app::msa::MSA::internal_write_bit(0xD802, 3, 0);
+                } 
+            }
+        }
         imc_master.forward_to_slave(_9c00);
     } break;
     }
