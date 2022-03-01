@@ -71,11 +71,14 @@ public:
     uint32_t spi(uint32_t);
 
     uint16_t drv_type();
+
     void gain(uint16_t ch, uint16_t g);
     uint16_t gain(uint16_t ch);
     void peakctl(uint16_t ch, uint16_t p);
     uint16_t peakctl(uint16_t ch);
     uint16_t peak_detector(uint16_t ch);
+    
+    uint16_t temperature();
 
 private:
     static constexpr F32 VREF = 3.3f;

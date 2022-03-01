@@ -66,7 +66,7 @@ Recorder::Recorder() : mutex_ {&LOGGER_MUTEX_ATTR} {
     #endif
     log_type_mask = 0x3ff;
     enabled = true;
-    log_level = LEVEL_INFO;    
+    log_level = LEVEL_WARNING;    
 }
 
 bool Recorder::res_acquire(uint32_t timeout_ms) {
@@ -237,7 +237,7 @@ bool Recorder::log_AIN(uint8_t id, float aval) {
         uint32_t rsvd;
     } info;
     info.aval = aval;
-    log(utils::log::LEVEL_INFO, utils::log::TYPE_AIN, id, &info, osWaitForever);      
+    log(utils::log::LEVEL_WARNING, utils::log::TYPE_AIN, id, &info, osWaitForever);      
 }
 
 bool Recorder::log_AOUT(uint8_t id, float aval) {
@@ -246,7 +246,7 @@ bool Recorder::log_AOUT(uint8_t id, float aval) {
         uint32_t rsvd;
     } info;
     info.aval = aval;
-    log(utils::log::LEVEL_INFO, utils::log::TYPE_AOUT, id, &info, osWaitForever);      
+    log(utils::log::LEVEL_WARNING, utils::log::TYPE_AOUT, id, &info, osWaitForever);      
 }
 
 bool Recorder::log_DIO(uint8_t id, uint16_t val) {
@@ -256,7 +256,7 @@ bool Recorder::log_DIO(uint8_t id, uint16_t val) {
         uint32_t rsvd2;
     } info;
     info.val = val;
-    log(utils::log::LEVEL_INFO, utils::log::TYPE_DIO, id, &info, osWaitForever);     
+    log(utils::log::LEVEL_WARNING, utils::log::TYPE_DIO, id, &info, osWaitForever);     
 }
 
 bool Recorder::log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader) {

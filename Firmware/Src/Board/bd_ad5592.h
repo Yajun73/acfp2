@@ -96,6 +96,8 @@ class AD5592 {
 
     void state(int channel, bool state);
     bool state(int channel);
+
+    float temperature();
     uint16_t dacValShadow[8];
     uint8_t _gpio_shadow;
 
@@ -129,6 +131,7 @@ class AD5592 {
     static constexpr U32 COMMAND_CFGGPI = 0b1010;
 
   private:
+    bool _tempadc_en;      // built-in temperature in adc-sequence, True: enable, false: disable 
     uint8_t _cfgVal_ad;   // 1-adc, 0-other
     uint8_t _cfgVal_da;   // 1-dac, 0-other
     uint8_t _cfgVal_gpi;  // 1-gpio_in, 0-other

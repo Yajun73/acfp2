@@ -162,10 +162,7 @@ void TEC::spin(void) {
                     if (overtemp_times > TEMP_THRESHOLD_TIMES) {
                         // dsp_canopus.dsp_power_down();
                         // oc_cdm.power(false);
-
-                        // #if HAS_LOGGER
-                        // logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
-                        // #endif   
+ 
                     }
                 } else {
                     overtemp_times = 0;
@@ -174,12 +171,7 @@ void TEC::spin(void) {
                 if ((temp = x()) > TEMP_THRESHOLD) {
                     overtemp_times++;
                     if (overtemp_times > TEMP_THRESHOLD_TIMES) {
-  
-                        // #if HAS_LOGGER
-                        // logger.log_AIN((uint8_t)app::vio::AIN::MOD_THERM_ADC, temp);
-                        // logger.enable(false);
-                        // sys_msa.internal_write(0xd816,((!logger.enable()) << 8) | logger.level());
-                        // #endif   
+   
                         // dsp_canopus.dsp_power_down();
                         // oc_cdm.power(false);
                         // utils::debug::write_log("tec OT,%d", int(temp * 1000));

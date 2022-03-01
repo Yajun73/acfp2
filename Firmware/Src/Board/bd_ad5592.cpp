@@ -93,7 +93,11 @@ uint16_t AD5592::dval_adc(int channel) { // read adc as adc value
         rx(buf, 2);
         _cs.state(mcu::gpio::State::HIGH);
         res = (buf[0] << 8) | buf[1];
-        if(channel == ((res >> 12) & 0x07)){
+        // if(channel == ((res >> 12) & 0x07)){
+        //     _mutex.release();
+        //     return res & 0xFFF;
+        // }
+        if((channel <= 8) && (channel == ((res >> 12) & 0xf))) {
             _mutex.release();
             return res & 0xFFF;
         }
@@ -108,6 +112,11 @@ float AD5592::aval_adc(int channel) { // read adc as voltage
     float vol = 0.0;
     vol = ((float)adcVal / (float)FULLSCALE) * AD5592VREF;
     return vol;
+}
+float AD5592::temperature() {
+    uint16_t adcVal = dval_adc(8);
+    float temp = 25.0f + ((float)(adcVal -820))/2.654f;
+    return temp;
 }
 //DAC dval_SET
 void AD5592::dval_dac(int channel, uint16_t dacVal) { // set dac as dac value
@@ -195,15 +204,18 @@ void AD5592::initialize() {
         uint16_t configAsAdc = (COMMAND_CFGADC << 11) | _cfgVal_ad;
         cmd_tx(configAsAdc);
         sys_hrc.wait_us(10);
+        // config ADC sequence, enable adc repeated
+        uint16_t configAdcSeq = (COMMAND_ADCSEQ << 11) | (COMMAND_ADCREP << 9)| (_tempadc_en << 8) | _cfgVal_ad;
+        cmd_tx(configAdcSeq);
         adcChannels = 0;
         for(int i=0;i<8;i++){
             if((_cfgVal_ad >> i) & 0x01){
                 adcChannels++;
             }
         }
-        // config ADC sequence, enable adc repeated
-        uint16_t configAdcSeq = (COMMAND_ADCSEQ << 11) | (COMMAND_ADCREP << 9) | _cfgVal_ad;
-        cmd_tx(configAdcSeq);
+        if(_tempadc_en){
+            adcChannels++;
+        }
         sys_hrc.wait_us(10);
     }
     // PIN as DAC
@@ -256,6 +268,7 @@ AD5592::AD5592(mcu::spi::SPI_BasicMaster &spi, utils::rtos::mutex &mutex, mcu::g
     _cfgVal_gpi{cfgVal_gpi}, 
     _cfgVal_gpo{cfgVal_gpo}
 {
+    _tempadc_en = true;
     #if HAS_MODULE_HITLESS
     if (a_cfp2::hitless_flag) {
         _cs.state(mcu::gpio::State::HIGH);

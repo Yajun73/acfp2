@@ -59,7 +59,7 @@ class LTC3884 {
   public:
     LTC3884(mcu::i2c::I2C_BasicMaster &, utils::rtos::mutex &, uint16_t);
 
-    void linear_5s_11s(uint16_t val, int &, int &);
+    void linear_5s_11s(uint16_t val, int &mantissa, int &exponent);
 
     void mfr_id(void);
     void mfr_spec_id(void);
@@ -74,6 +74,8 @@ class LTC3884 {
 
     void Initialize();
 
+    float temperature();
+    
     uint16_t vout_val; // dac
 
     inline uint16_t get_dac_by_mv(float mv) {
@@ -103,6 +105,8 @@ class LTC3884 {
     static const uint8_t MFR_CONFIG_ALL = 0xd1;
     static const uint8_t MFR_PWM_COMP = 0xd3;
     static const uint8_t MFR_PWM_CONFIG = 0xf5;
+
+    static const uint8_t READ_TEMPERATURE_2 = 0x8E; //Internal die junction temperature
 
   private:
     mcu::i2c::I2C_BasicMaster &_i2cm;

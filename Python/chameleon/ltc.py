@@ -1,5 +1,30 @@
 from .broker import Broker
 
+
+def Linear_5s_11s(val):
+    y = val & 0x7ff
+    if y > 0x3ff:
+        y = y - 0x800
+    n = (val >> 11) & 0x1f
+    if n > 0xf:
+        n = n - 0x20
+    print("{}exp({})".format(y, n))
+    return y * (2 ** n)
+
+
+# def Linear_5s_11s2(val):
+#     y = val & 0x7ff
+#     if y & (1<<10):
+#         y = 0x400 - (y & 0x3ff)
+#         y = (-1)*y
+#
+#     n = (val >> 11) & 0x1f
+#     if n & (1<<4):
+#         n = 0x10 - (n & 0xf)
+#         n = (-1)*n
+#     print("{}exp({})".format(y,n))
+#     return y * (2 ** n)
+
 class LTC:
     def __init__(self, broker):
         self._b = broker
@@ -108,6 +133,7 @@ class LTC:
         while self._b.ddb_cip():
             pass
 
+
     def reset_mdio(self):
         while not self._b.ddb_idle():
             pass
@@ -116,3 +142,8 @@ class LTC:
         self._b.mdio_write(0x9c00, 0x0f0b)
         while self._b.ddb_cip():
             pass
+
+    def temperature2(self):
+        raw = self.read_word(0x8e)
+        return Linear_5s_11s(raw)
+

@@ -197,6 +197,7 @@ class IMC_CDM_DRV {
     void peakctl(uint16_t ch, uint16_t p);
     uint16_t peakctl(uint16_t ch);
     uint16_t peak_detector(uint16_t ch);
+    uint16_t temperature();
     void squelch_all(bool);
     bool squelch_all(void);
 };

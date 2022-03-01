@@ -714,11 +714,19 @@ void monitor_components_main() {
 
     app::vio::AIN drb(app::vio::AIN::DRV_4V_ADC); // main mcu side
     sys_msa.internal_write(0x9213, (uint16_t)(drb.aval() * 1000)); 
+
+    app::vio::AIN mcu1_temp(app::vio::AIN::MCU1INTERNAL_TEMP_SNS); // main mcu side
+    sys_msa.internal_write(0x9220, (uint16_t)(mcu1_temp.aval() * 256)); 
+
+    // sys_msa.internal_write(0x9221,  (uint16_t)(ad5592_u28.temperature()*256)); //incorrect val
+    sys_msa.internal_write(0x9221, (uint16_t)(ad5592_u59.temperature()*256));
+
+    sys_msa.internal_write(0x9222, (uint16_t)(ltc3884.temperature()*256));
 }
 
 void monitor_components_abc() {
     move_msa_from_abc(0xB3A0, 0xB3F0, 0x10); // 0xB3A0, 0xB3B0, 0xB3C0, 0xB3D0, 0xB3E0, 0xB3F0
-    move_msa_from_abc(0x9214, 0x921C, 1);    // 
+    move_msa_from_abc(0x9214, 0x921D, 1);    // 
     move_msa_from_abc(0x9302, 0x9302, 1);
     if(!sys_msa.check_abc_isReady_en) {
         sys_msa.flag_AbcLock = sys_msa.internal_read(0x921c) == 0x3f;

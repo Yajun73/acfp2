@@ -51,7 +51,7 @@ namespace dsp {
 
 LTC3884::LTC3884(mcu::i2c::I2C_BasicMaster &i2cm, utils::rtos::mutex &mutex, uint16_t dev_addr) : _i2cm{i2cm}, _mutex{mutex}, _dev_addr{dev_addr} {}
 
-#if 0
+
 void LTC3884::linear_5s_11s(uint16_t val, int &mantissa, int &exponent) {
     uint8_t exponent_temp = 0;
     uint16_t mantissa_temp = 0;
@@ -76,6 +76,7 @@ void LTC3884::linear_5s_11s(uint16_t val, int &mantissa, int &exponent) {
     }
 }
 
+#if 0
 constexpr int MFR_SHIFT = 0;
 
 void LTC3884::mfr_id(void) {
@@ -438,6 +439,13 @@ void LTC3884::Initialize() {
     // } else {
     //     // utils::debug::printf("ltc3884 reg MFR_PWM_CONFIG suceess\n");
     // }
+}
+
+float LTC3884::temperature() {
+    uint16_t val = read_word(READ_TEMPERATURE_2);
+    int mantissa, exponent;
+    linear_5s_11s(val, mantissa, exponent);
+    return (float)mantissa * pow((float)2, (float)exponent);
 }
 
 } // namespace dsp

@@ -174,10 +174,10 @@ enum HTP_ID: uint8_t {
     HTP_DSP,        //LRX
     HTP_CDM_DRV,
     HTP_CDM_TEC,
-    HTP_MCU_MAIN,
-    HTP_MCU_SLAVE,
-    HTP_AD5592_1,   //u28
-    HTP_AD5592_2   //u59
+    HTP_MCU_MAIN,   //reserved
+    HTP_MCU_SLAVE,  //reserved
+    HTP_AD5592_1,   //reserved
+    HTP_AD5592_2    //reserved
 };
 
 

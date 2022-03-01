@@ -869,6 +869,11 @@ void ABC_polling::abc_collect_cdm_gain_peak() {
     for (uint8_t ch = 0; ch < 4; ch++) {
         abc_polling.write_msa(0x9218 + ch, cdm_driver.peak_detector(ch)); // 0x9218: XI, 0x9219: XQ, 0x921A:YI, 0x921B:YQ
     }
+   
+    app::vio::AIN mcu_slave(app::vio::AIN::ID::MCU2INTERNAL_TEMP_SNS);
+    abc_polling.write_msa(0x921d, (uint16_t)(mcu_slave.aval()*256));
+    
+    // abc_polling.write_msa(0x921e, (uint16_t)(cdm_driver.temperature()*256));//error val
 }
  
 float ABC_polling::get_average_peak(uint16_t ch) {
