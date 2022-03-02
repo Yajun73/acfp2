@@ -1865,6 +1865,16 @@ bool Canopus_DSP::SetFlexOOhpSinkFieldsExpected(uint8_t channel, uint32_t *phy_m
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
+canopus::IPHI_GetFlexOOhpSinkFieldsExpected_rsp_t *Canopus_DSP::GetFlexOOhpSinkFieldsExpected(uint8_t channel, canopus::IPHI_GetFlexOOhpSinkFieldsExpected_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetFlexOOhpSinkFieldsExpected_arg_t *arg = (canopus::IPHI_GetFlexOOhpSinkFieldsExpected_arg_t *)&arg_;
+    canopus::IPHI_GetFlexOOhpSinkFieldsExpected(arg);
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
 
 canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *Canopus_DSP::GetFlexOOhpSinkFieldsAccepted(uint8_t channel, canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *data) {
     res_acquire(WAIT);

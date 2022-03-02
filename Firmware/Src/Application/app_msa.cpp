@@ -180,9 +180,9 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFF00, // 903C
         0xFFE3, // 903D //0b1111 1111 1110 0011
         0xFFFF, // 903E
-        0xFFFF, // 903F
-        0xFFFF, // 9040
-        0xFFFF,
+        0xFF03, // 903F //0b1111 1111 0000 0011
+        0x0000, // 9040
+        0x0000, // 9041
         0xFFFF,
         0xFFFF,
         0xFFFF,
@@ -478,6 +478,7 @@ REG_CALLBACK reg_cb[] = {
     {0x903B, cb_903B},
     {0x903D, cb_903D},
     {0x903E, cb_903E},
+    {0x903F, cb_903F},
 
     {0x904F, cb_904F},
 
@@ -2134,6 +2135,89 @@ bool cb_903E(uint16_t val, uint16_t oldVal) {
         window_v_new = ((uint8_t)((window_v_new - 1)/4)) * 4 +1;
     }
     sys_msa.internal_write(0x903E, (window_h_new << 8) | window_v_new);
+    return true;
+}
+
+bool cb_903F(uint16_t val, uint16_t oldVal) {
+
+    if (!ec::dsp::dsp_is_ready()) {
+        app::msa::MSA::write_command_error(0x903F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x903F, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 4, 2);
+    uint8_t channel = BITS(val, 7, 5);
+    uint32_t gid_value = sys_msa.internal_read_uint32(0x9040, pdBIG_ENDIAN);
+    uint8_t pid_value = sys_msa.internal_read(0x9042) >> 8;
+    uint8_t avail_value = sys_msa.internal_read(0x9042) & 0xff;
+    uint32_t *phy_map_value = (uint32_t *)(&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET]);
+
+    canopus::IPHI_GetFlexOOhpSourceMode_rsp_t *_osm_rsp, _osm_buf;
+    canopus::IPHI_GetFlexOOhpSinkFieldsExpected_rsp_t *_osfe_rsp,_osfe_buf;
+    canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *_osfa_rsp,_osfa_buf;
+
+    if (action == 0) {//idle
+        return true;
+    }
+    if((channel > 4) || (action > 5)) {
+        return false;
+    }
+    sys_msa.internal_write_bitx(0x903F, 1, 0, 2); //cip
+    if (action == 1) {  //SetFlexOOhpSourceMode
+
+        if(dsp_canopus.SetFlexOOhpSourceMode(channel, phy_map_value, gid_value, pid_value, avail_value)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetFlexOOhpSourceMode
+        _osm_rsp = dsp_canopus.GetFlexOOhpSourceMode(channel, &_osm_buf);
+        if(_osm_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_uint32(0x9040, _osm_rsp->gid_value, pdBIG_ENDIAN);
+            sys_msa.internal_write(0x9042, (_osm_rsp->pid_value << 8) | _osm_rsp->avail_value);
+            memcpy(&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], _osm_rsp->phy_map_value, sizeof(_osm_rsp->phy_map_value));
+            goto success;
+        }
+    }  else if (action == 3) {  //SetFlexOOhpSinkFieldsExpected
+        if(dsp_canopus.SetFlexOOhpSinkFieldsExpected(channel, phy_map_value, gid_value, pid_value)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    }  else if (action == 4) {  //GetFlexOOhpSinkFieldsExpected
+        _osfe_rsp = dsp_canopus.GetFlexOOhpSinkFieldsExpected(channel, &_osfe_buf);
+        if(_osfe_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_uint32(0x9040, _osfe_rsp->gid_expected, pdBIG_ENDIAN);
+            sys_msa.internal_write_bitx(0x9042, 15, 8, _osfe_rsp->pid_expected);
+            memcpy(&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], _osfe_rsp->phy_map_expected, sizeof(_osfe_rsp->phy_map_expected));
+            goto success;
+        }
+    }  else if (action == 5) {  //GetFlexOOhpSinkFieldsAccepted
+        _osfa_rsp = dsp_canopus.GetFlexOOhpSinkFieldsAccepted(channel, &_osfa_buf);
+        if(_osfa_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_uint32(0x9040, _osfa_rsp->gid_accepted, pdBIG_ENDIAN);
+            sys_msa.internal_write(0x9042, (_osfa_rsp->pid_accepted << 8) | _osfa_rsp->avail_accepted);
+            memcpy(&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET], _osfa_rsp->phy_map_accepted, sizeof(_osfa_rsp->phy_map_accepted));
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x903F, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x903F, 4, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x903F, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x903F, 4, 2, 0); //clear action
+    return true;
 }
 
 bool cb_904F(uint16_t val, uint16_t oldVal) {

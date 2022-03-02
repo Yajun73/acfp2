@@ -197,6 +197,7 @@ class Canopus_DSP : public DSP {
     
 
     bool SetFlexOOhpSinkFieldsExpected(uint8_t channel, uint32_t *phy_map, uint32_t gid, uint8_t pid);
+    canopus::IPHI_GetFlexOOhpSinkFieldsExpected_rsp_t *GetFlexOOhpSinkFieldsExpected(uint8_t channel, canopus::IPHI_GetFlexOOhpSinkFieldsExpected_rsp_t *data);
     canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *GetFlexOOhpSinkFieldsAccepted(uint8_t channel, canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *data);
 
     bool SetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, uint8_t mode, uint8_t override_enable, uint8_t override_value);
