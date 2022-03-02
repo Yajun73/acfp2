@@ -100,10 +100,10 @@ bool Recorder::load(void) {
         _log_index_addr = 0;
     }
     //add _boot_count
-    s25fl064.read(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, 2);
+    s25fl064.read(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, sizeof(_boot_count));
     _boot_count++;
     s25fl064.erase_sector(bd::flash::S25FL064::LOG_BOOT_COUNT / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, 2);
+    s25fl064.program(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, sizeof(_boot_count));
 
     return true;
 }
@@ -185,7 +185,7 @@ bool Recorder::log_FAULT(uint8_t type_id, uint16_t detail) {
         uint32_t rsvd2;
     } info;
     info.detail = detail;
-    log(utils::log::LEVEL_ASSERT, utils::log::TYPE_FAULT, type_id, &info, osWaitForever);    
+    return log(utils::log::LEVEL_ASSERT, utils::log::TYPE_FAULT, type_id, &info, osWaitForever); 
 }
 
 bool Recorder::log_FSM(uint8_t type_id, uint16_t action) {
@@ -195,7 +195,7 @@ bool Recorder::log_FSM(uint8_t type_id, uint16_t action) {
         uint32_t rsvd2;
     } info;
     info.action = action;
-    log(utils::log::LEVEL_DEBUG, utils::log::TYPE_FSM, type_id, &info, osWaitForever);      
+    return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_FSM, type_id, &info, osWaitForever);  
 }
 
 bool Recorder::log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal) {
@@ -208,7 +208,7 @@ bool Recorder::log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal) {
     info.addr = addr;
     info.val = val;
     info.oldVal = oldVal;
-    log(utils::log::LEVEL_INFO, utils::log::TYPE_MSA, 0, &info, osWaitForever);      
+    return log(utils::log::LEVEL_INFO, utils::log::TYPE_MSA, 0, &info, osWaitForever);
 }
 
 bool Recorder::log_HTP(uint8_t type_id, float aval) {
@@ -217,7 +217,7 @@ bool Recorder::log_HTP(uint8_t type_id, float aval) {
         uint32_t rsvd;
     } info;
     info.aval = aval;
-    log(utils::log::LEVEL_ERROR, utils::log::TYPE_HTP, type_id, &info, osWaitForever);  
+    return log(utils::log::LEVEL_ERROR, utils::log::TYPE_HTP, type_id, &info, osWaitForever);
 }
 
 bool Recorder::log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_val) {
@@ -228,7 +228,7 @@ bool Recorder::log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_v
     } info;
     info.action_type = action_type;
     info.action_val = action_val;
-    log(utils::log::LEVEL_DEBUG, utils::log::TYPE_CTRL, type_id, &info, osWaitForever);     
+    return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_CTRL, type_id, &info, osWaitForever);
 }
 
 bool Recorder::log_AIN(uint8_t id, float aval) {
@@ -237,7 +237,7 @@ bool Recorder::log_AIN(uint8_t id, float aval) {
         uint32_t rsvd;
     } info;
     info.aval = aval;
-    log(utils::log::LEVEL_WARNING, utils::log::TYPE_AIN, id, &info, osWaitForever);      
+    return log(utils::log::LEVEL_WARNING, utils::log::TYPE_AIN, id, &info, osWaitForever); 
 }
 
 bool Recorder::log_AOUT(uint8_t id, float aval) {
@@ -246,7 +246,7 @@ bool Recorder::log_AOUT(uint8_t id, float aval) {
         uint32_t rsvd;
     } info;
     info.aval = aval;
-    log(utils::log::LEVEL_WARNING, utils::log::TYPE_AOUT, id, &info, osWaitForever);      
+    return log(utils::log::LEVEL_WARNING, utils::log::TYPE_AOUT, id, &info, osWaitForever);
 }
 
 bool Recorder::log_DIO(uint8_t id, uint16_t val) {
@@ -256,7 +256,7 @@ bool Recorder::log_DIO(uint8_t id, uint16_t val) {
         uint32_t rsvd2;
     } info;
     info.val = val;
-    log(utils::log::LEVEL_WARNING, utils::log::TYPE_DIO, id, &info, osWaitForever);     
+    return log(utils::log::LEVEL_WARNING, utils::log::TYPE_DIO, id, &info, osWaitForever);
 }
 
 bool Recorder::log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader) {
@@ -272,7 +272,7 @@ bool Recorder::log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::
     info.rsp_length = rspHeader->Length;
     info.rsp_status = rspHeader->Status;
     info.rsp_info = rspHeader->Info;
-    log(utils::log::LEVEL_DEBUG, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
+    return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
 
     // if (rspHeader->Length == 4) { // for the Set API, log the request parameters
     //     uint8_t blocks = (argHeader->Length + 7) / 8; // 8 bytes per block
@@ -297,7 +297,7 @@ bool Recorder::log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::dene
     info.rsp_length = rspHeader->Length;
     info.rsp_status = rspHeader->Status;
     info.rsp_info = rspHeader->Info;
-    log(utils::log::LEVEL_DEBUG, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
+    return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_DSP, 0, &info, osWaitForever); // first frame
 
     // if (rspHeader->Length == 4) { // for the Set API, log the request parameters
     //     uint8_t blocks = (argHeader->Length + 7) / 8; // 8 bytes per block

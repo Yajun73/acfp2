@@ -879,26 +879,31 @@ class Broker(serial.Serial):
 
     def change_user_password(self,new_pwd):
         password = new_pwd & 0xffffffff
-        self.enter_vendor_password()
+        if not self.is_vendor_verified():
+            self.enter_vendor_password()
         self.mdio_write(0xb002, (password >> 16)&0xffff )
         self.mdio_write(0xb003, password & 0xffff)
         self.mdio_write(0xb004, 0b100010)
 
     def restore_usernvr(self):
-        self.enter_vendor_password()
+        if not self.is_vendor_verified():
+            self.enter_vendor_password()
         self.mdio_write(0xB004, 0x3)
 
     def store_usernvr(self):
-        self.enter_vendor_password()
+        if not self.is_vendor_verified():
+            self.enter_vendor_password()
         self.mdio_write(0xB004, 0x23)
 
     def disable_pm(self, disable):
-        self.enter_vendor_password()
+        if not self.is_vendor_verified():
+            self.enter_vendor_password()
         self.mdio_write_bit(0xD801, 10, disable)
         time.sleep(1)
 
     def disable_polling(self, disable):
-        self.enter_vendor_password()
+        if not self.is_vendor_verified():
+            self.enter_vendor_password()
         self.mdio_write_bit(0xD801, 12, disable)
         time.sleep(1)
 
@@ -989,6 +994,11 @@ class Broker(serial.Serial):
         from .flash import Flash
         return Flash.availModes[self.mdio_read(0x900b) & 0xff][0]
 
+    def is_user_verified(self):
+        return self.mdio_read(0x9000)&0b1 ==1
+
+    def is_vendor_verified(self):
+        return self.mdio_read(0xd800)&0b1 ==1 and self.mdio_read(0xd800) !=0xffff
 # def sort_array(arr, length):
 #     for i in range(length -1):
 #         for j in range(length -1 -i):

@@ -321,7 +321,7 @@ int CDB::eth_stat() {
         return 0;
     } else /*DENEB DSP*/{ 
     }
-
+    return -1;
     
 }
 
@@ -354,6 +354,7 @@ int CDB::pcs_bip() {
         return 0;
     } else /*DENEB DSP*/{ 
     }
+    return -1;
 }
 
 int CDB::host_fec() {
@@ -390,6 +391,7 @@ int CDB::host_fec() {
         return 0;
     } else /*DENEB DSP*/{ 
     }
+    return -1;
 }
 
 int CDB::oh_cnt() {
@@ -461,6 +463,7 @@ int CDB::lldp() {
         return 0;
     } else /*DENEB DSP*/{ 
     }
+    return -1;
 }
 
 int CDB::prbs() {
@@ -521,6 +524,7 @@ int CDB::prbs() {
         return 0;
     } else /*DENEB DSP*/{ 
     }
+    return -1;
 }
 
 

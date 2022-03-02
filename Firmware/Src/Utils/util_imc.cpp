@@ -1293,6 +1293,7 @@ loop:
         goto loop;
     }
     */
+    return true;
 }
 bool IMC_UPGRADE::run_image_A() {
     return run_image(0x04);

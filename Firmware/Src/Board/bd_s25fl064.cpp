@@ -320,6 +320,7 @@ int S25FL064::tx(const uint8_t *data, size_t len) {
                     BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
     _spi.tx(data, len);
     //    _cs.state(mcu::gpio::State::HIGH);
+    return 0;
 }
 
 int S25FL064::rx(uint8_t *data, size_t len) {
@@ -331,6 +332,7 @@ int S25FL064::rx(uint8_t *data, size_t len) {
                 BITM_SPI_CTL_TIM | BITM_SPI_CTL_SPIEN); //CPOL=0,CPHA=0
     _spi.rx(data, len);
     //    _cs.state(mcu::gpio::State::HIGH);
+    return 0;
 }
 
 int S25FL064::trx(const uint8_t *tx_data, size_t tx_len, uint8_t *rx_data, size_t rx_len) {
@@ -347,6 +349,7 @@ int S25FL064::trx(const uint8_t *tx_data, size_t tx_len, uint8_t *rx_data, size_
     if (rx_data && 0 != rx_len)
         _spi.rx(rx_data, rx_len);
     _cs.state(mcu::gpio::State::HIGH);
+    return 0;
 }
 //for dsp fw load
 uint32_t S25FL064::get_fw_start_address() {

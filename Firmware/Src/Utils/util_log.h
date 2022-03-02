@@ -274,7 +274,7 @@ class Recorder {
     utils::rtos::mutex mutex_;
 
   private:
-    uint16_t _boot_count;
+    uint32_t _boot_count;
     uint32_t _log_index_addr;
     uint32_t _log_index;
 

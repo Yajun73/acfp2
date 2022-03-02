@@ -681,6 +681,7 @@ uint8_t Canopus_DSP::step_start_dsp() {
     #else
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspFwLoad, 1);
     #endif
+    return 0;
 }
 
 //state 6 -> 8

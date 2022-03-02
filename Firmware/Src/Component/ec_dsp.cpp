@@ -172,6 +172,7 @@ int DSP::tx(const uint8_t *data, size_t len) {
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                           BITM_SPI_CTL_CPHA | BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=1
     _spi.tx(data, len);
+    return 0;
 }
 
 int DSP::rx(uint8_t *data, size_t len) {
@@ -182,6 +183,7 @@ int DSP::rx(uint8_t *data, size_t len) {
     _spi.configure(BITM_SPI_CTL_CON | BITM_SPI_CTL_RXOF | BITM_SPI_CTL_ZEN | BITM_SPI_CTL_TIM |
                                           BITM_SPI_CTL_CPHA | BITM_SPI_CTL_SPIEN);  //CPOL=0,CPHA=1
     _spi.rx(data, len);
+    return 0;
 }
 
 bool DSP::res_acquire(uint32_t timeout_ms) {

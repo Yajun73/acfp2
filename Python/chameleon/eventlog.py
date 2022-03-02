@@ -161,29 +161,34 @@ class EventLog:
 
     @property
     def level(self):
-        self._b.enter_vendor_password()
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
         level_idx = self._b.mdio_read(0xd816) &0xff
         print(self.LEVEL[level_idx])
         return level_idx
 
     @level.setter
     def level(self, v):
-        self._b.enter_vendor_password()
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
         self._b.mdio_write_bitx(0xd816, 7, 0, v)
 
     @property
     def enable(self):
-        self._b.enter_vendor_password()
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
         val = (self._b.mdio_read(0xd816) >> 8) &0b1
         return val==0
 
     @enable.setter
     def enable(self, v):
-        self._b.enter_vendor_password()
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
         self._b.mdio_write_bit(0xd816, 8, 0 if v else 1)
 
     def eraseAll(self):
-        self._b.enter_vendor_password()
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
         self._b.mdio_write_bit(0xd816, 15, 1)
         # print("Erasing Event Log Index Sector ... ", end='', flush=True)
         # self._f.erase_sector(Flash.LOG_INDEX_BASE // Flash.SECTOR_SIZE)
@@ -198,7 +203,7 @@ class EventLog:
         # print("\nErase Log Record Sectors Done")
 
     def get_boot_count(self):
-        self._boot_count = struct.unpack('<H', self._f.rb(Flash.LOG_BOOT_COUNT, 2))[0]
+        self._boot_count = struct.unpack('<I', self._f.rb(Flash.LOG_BOOT_COUNT, 4))[0]
         return self._boot_count
 
     def load_index_list(self):
