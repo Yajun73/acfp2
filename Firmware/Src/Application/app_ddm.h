@@ -367,9 +367,10 @@ class DDM {
     bool is_Canopus_200G_Mode();
     bool is_Canopus_400G_Mode();
     bool is_Canopus_400G_4X100GE();
-    bool is_Ethernet_type();
+    // bool is_Ethernet_type(uint8_t framer);
     bool is_ZR_Mode();
     bool is_canopus();
+    bool has_otn_flexo_signal();
     uint32_t get_bcd_mode_max();
     bool bcd_is_valid(uint32_t bcd_mode);
 

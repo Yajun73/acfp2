@@ -480,15 +480,14 @@ void PLA0_Int_Handler(void) {
         PlaIntCfg(0, 1, 8);  // PLA0_IRQn monitor E8
     }
 
+    sys_ddm.has_rx_lof = has_lof_alarm? 1: 0;
     // app::vio::DIO pin(app::vio::DIO::ID::RX_LOS);
     // quick update the PRG_ALRM1 pin state
     if (app::msa::MSA::internal_read_sub(0xB00A, app::msa::MSA::REG_TYPE::MODULE_VR1) == app::msa::MSA::PRGALRM_RX_LOF) {
         // app::vio::DIO pin(app::vio::DIO::ID::PRG_ALRM1);
         // pin.state(has_lof_alarm ? app::vio::DIO::State::HIGH : app::vio::DIO::State::LOW); // _mutex.acquire in IRQ is forbidden
         pin_dip.notify_set_alm_pin(has_lof_alarm); 
-    } else {
-        sys_ddm.has_rx_lof = has_lof_alarm? 1: 0;
-    }
+    } 
 }
 
 void GPIO_INTA_Int_Handler(void) {

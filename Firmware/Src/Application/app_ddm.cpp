@@ -411,6 +411,15 @@ void DDM::initializeGlobal() {
     host_ufrm_enable = false;
     host_ufrm_tpcheck_stat_hostlane_sel = 0;
     // uint8_t host_ufrm_tpcheck_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t lane = sys_msa.internal_read(0x960A)&0xff;   
+    for (int i =0; i<8; i++) {
+        // GetHostEgressLaneStatus
+        sys_ddm.host_egress_lane_stat_hostlane[i] = i==lane? 1:0;
+        // GetHostRxStatus
+        sys_ddm.host_rx_stat_hostlane[i] = i==lane? 1:0;
+        // GetHostPulseResponse
+        sys_ddm.host_pulse_resp_hostlane[i] = i==lane? 1:0;
+    }
     // GetHostEgressLaneStatus
     host_egress_lane_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
     // GetHostRxStatus
@@ -942,9 +951,21 @@ bool DDM::is_Canopus_400G_4X100GE() {
     }
     return false;    
 }
+
 bool DDM::is_canopus() {
     return DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type;
 }
+
+bool DDM::has_otn_flexo_signal() {
+    for(uint8_t i = 0; i<4; i++) {
+        if( sys_ddm.ddm_other_inram.signal_type[i] ==CANOPUS_IPHI_SIGNAL_TYPE_ST_OTL
+            || sys_ddm.ddm_other_inram.signal_type[i] ==CANOPUS_IPHI_SIGNAL_TYPE_ST_FLEXO) {
+            return true;
+        }
+    }
+    return false;
+}
+
 uint32_t DDM::get_bcd_mode_max() {
     uint32_t bcd_mode_max = 50000; //init default  /unit: ps/nm
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
@@ -2717,7 +2738,8 @@ void DDM::clear_TestPattern_buf() {
 void DDM::clear_all_pm_regs() {
 
     clear_TestPattern_buf();
-    clear_ErrorCorrection_buf();  
+    clear_ErrorCorrection_buf();
+
 }
 
 } // namespace ddm
