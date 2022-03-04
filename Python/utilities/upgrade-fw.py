@@ -50,6 +50,7 @@ python upgrade-fw.py -exportelog ../../Release/EventLog --elognum 10 -p COM3
 python upgrade-fw.py -exportelog ../../Release/EventLog -p COM3
 python upgrade-fw.py -exportelog elog --elognum 10 -p COM3
 python upgrade-fw.py -exportelog elog -p COM3
+python upgrade-fw.py -eraseElog -p COM3
 '''
 import sys
 
@@ -321,7 +322,12 @@ if __name__ == '__main__':
                         type=int,
                         action='store',
                         default=-1,
-                        help='num of event log')
+                        help='num of event log')   
+    parser.add_argument('-eraseElog',
+                        '--eraseElog',
+                        action='store_true',
+                        default=False,
+                        help='Erase event log')
     parser.add_argument('-r',
                         '--release',
                         action='store',
@@ -732,6 +738,15 @@ if __name__ == '__main__':
         else:
             elog.export(latest_num=arguments.elognum, log_dir=log_dir)
         print('Download Event Log completely Time: {:.3f} s'.format(time.time() - epoch))
+        sys.exit(0)
+    
+    if arguments.eraseElog:
+        from chameleon.eventlog import EventLog
+
+        print('------- Erase Event Log -------')
+        elog = EventLog(broker)
+        elog.eraseAll()
+        print('Erase Event Log completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
 
     if arguments.eraseimageb:
