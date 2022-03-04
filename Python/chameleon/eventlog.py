@@ -4,8 +4,8 @@ elog.enable                                         #get/set eventlog enable
 elog.level                                          #get/set eventlog level
 elog.dispAll()                                      #disp all logs
 elog.disp(10)                                       #disp latest 10 logs
-elog.exportAll(log_dir="../Release/EventLog")       #export all logs
-elog.export(10,log_dir="../Release/EventLog")       #export latest 10 logs
+elog.exportAll(log_dir="../../Release/EventLog")    #export all logs
+elog.export(10,log_dir="../../Release/EventLog")    #export latest 10 logs
 elog.exportAll()                                    #export all logs
 elog.export(10)                                     #export latest 10 logs
 '''
@@ -391,12 +391,12 @@ class EventLog:
             result_list.append(self.disp_one(idx))
 
         if log_dir==None:
-            log_dir = "../Release/EventLog"
+            log_dir = "../../Release/EventLog"
         # print(log_dir)
         if not (os.path.exists(log_dir)):
             os.makedirs(log_dir)
         run_ver = Version(self._b)
-        log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+        log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.xlsx".format(self._b.get_module_sn(),
                                                                                  hex(run_ver.val['A_image']),
                                                                                  time.strftime("%Y%m%d-%H-%M-%S"))), 'w')
         log_file.write('index, level, bootcount, timestamp, type, id, info\n')
