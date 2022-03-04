@@ -624,6 +624,44 @@ typedef union _AD_HOC_TYPE_U_ {
     } data_bit;
 } AD_HOC_TYPE_u;
 
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t deskew_error : 1;      //Lanes deskew error
+        uint16_t pcs_bip : 1;           //Ingress PCS BIP Error Blocks detected
+        uint16_t pcs_hi_ber : 1;        //High BER Detected
+        uint16_t remote_degraded : 1;   //Remote Fault Detected
+        uint16_t local_degraded : 1;    //Local Fault Detected
+        uint16_t fec_align_changed : 1; //FEC alignment changed event
+        uint16_t pcs_error : 1;         //Ingress PCS Error Blocks detected
+        uint16_t pcs_invalid : 1;       //PCS Invalid block detected
+        uint16_t blk_lol : 1;           //Loss of Block Lock
+        uint16_t am_lol : 1;     //Loss of Alignment Marker Lock
+        uint16_t rf : 1;     //Remote Fault
+        uint16_t lf : 1;     //Local Fault
+        uint16_t los_sync : 1;     //Loss of Synchronization
+        uint16_t loa : 1;           //Loss of Alignment
+        uint16_t rsvd : 2;     //
+    } bit;
+} VAL97DD; //Ethernet Alarm
+
+typedef union {
+    uint16_t word;
+    struct {
+        uint16_t sm_bip : 1;    //SM BIP8 Indication
+        uint16_t ais : 1;       //Alarm Indication Signal 
+        uint16_t bersd : 1;     //Bit Error Rate Signal Degrade
+        uint16_t bdi : 1;       //BackWard Defect Indication
+        uint16_t tim : 1;       //Trace Identifier Mismatch
+        uint16_t fed : 1;       //FEC Excessive Degrade (for line only)
+        uint16_t fdd : 1;       //FEC Detected Degrade (for line only)
+        uint16_t lom : 1;       //Loss of MultiFrame
+        uint16_t lof : 1;       //Loss Of Frame 
+        uint16_t los : 1;       //Loss Of Signal (for client only)
+        uint16_t rsvd : 6;      //
+    } bit;
+} VAL97E0; //OTUCn/OTU4 Alarm
+
 #define SUPPORT_COMPONENTS_COUNT 5 // main, slave, dsp, ITLA, config, ITLA_download
 #define COMPONENT_IDX_MAIN 0
 #define COMPONENT_IDX_SLAVE 1
@@ -858,6 +896,7 @@ class MSA {
     static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);
     static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
     void clear_all_9600_test_buffer();
+    void clear_all_9700_alarm_opmon_buf();
 
     //reg read
     // internal read
@@ -1057,7 +1096,8 @@ class MSA {
     bool check_itla_isReady_en;
     bool check_abc_isReady_en;
     
-
+    VAL97DD val_97dd; //ethernet alarm
+    VAL97E0 val_97e0; //OTUCn/OTU4 Alarm
   private:
     void external_write_sub(uint16_t addr, uint16_t val);
     static void internal_word_write(uint16_t addr, uint16_t val);

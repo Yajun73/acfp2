@@ -950,6 +950,7 @@ void faws_type_b_scan() {
     sys_msa.internal_write(0xB01D, moduleGeneralStatus.word);      //update local msa table value
     sys_msa.internal_write(0xB023, moduleGeneralStatusLatch.word); //update local msa table value, lacth reg
                                                                    //end of MODULE_GENERAL_STATUS
+    sys_msa.internal_write_latch(0x97DE, (sys_msa.rxLosStaus << 1) | sys_msa.rxLolStaus);
 }
 
 void faws_type_c_scan() {

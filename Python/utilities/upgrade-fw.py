@@ -47,6 +47,9 @@ python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin --dspimg B -p COM3
 
 python upgrade-fw.py -exportelog ../../Release/EventLog --elognum 10 -p COM3
+python upgrade-fw.py -exportelog ../../Release/EventLog --elognum 10 -p COM3
+python upgrade-fw.py -exportelog elog --elognum 10 -p COM3
+python upgrade-fw.py -exportelog elog -p COM3
 '''
 import sys
 
@@ -719,9 +722,11 @@ if __name__ == '__main__':
 
         print('------- export Event Log -------')
         print(arguments.exportelog)
+        if arguments.exportelog == "elog":
+            arguments.exportelog = None
         elog = EventLog(broker)
         if -1 == arguments.elognum:
-            elog.exportAll(arguments.exportnvr)
+            elog.exportAll(log_dir=arguments.exportelog)
         else:
             elog.export(latest_num=arguments.elognum, log_dir=arguments.exportelog)
         print('Download Event Log completely Time: {:.3f} s'.format(time.time() - epoch))

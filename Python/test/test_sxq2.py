@@ -187,6 +187,12 @@ def boot():
     print(ret)
     imc.regw_dld(0x07, b'\x0E\x06\x45\x00\x00\x00\x00\x00\xb5')
 
+def get_ethalarm_all():
+    for channel in range(4):
+        for dir in range(2):
+            print("fr:{}, dir:{},Alarm: {}".format(channel, dir+1, ca.GetEthernetAlarms(channel,dir+1)))
+            print("PcsErrorStat: {}".format(ca.GetPcsErrorStatistics(channel,dir+1)))
+
 def get_loop_back_all():
     LINE_MODE_LIST = [6,7,8]
     HOST_MODE_LIST = [0, 1, 2, 4]
@@ -196,6 +202,7 @@ def get_loop_back_all():
     for mode in HOST_MODE_LIST:
         for frm in range(4):
             print("host mode:{}, chan:{}: {}".format(mode, frm, ca.GetLoopbackMode(mode,frm)))
+
 
 def set_line_loop_back_all(en,sel=None):
     LINE_MODE_LIST = [6,7,8]

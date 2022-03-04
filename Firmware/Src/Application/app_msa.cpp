@@ -615,7 +615,7 @@ void reinit_all_dspAPI_regs() {
 //     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
 // }
 
-uint32_t get_mask(uint8_t bit_end, uint8_t bit_start) { // bit_end <= 31, bit_start >= 0
+uint32_t get_mask(uint8_t bit_end, uint8_t bit_start) { // bit_end <= 31, bit_start >= 0, return 0b0011...100(bit_end:bit_start = 0b11...1)
     return ((0xffffffff >> (31 - bit_end)) & ~(0xffffffff >> (31 - bit_start + 1)));
 }
 
@@ -3748,6 +3748,8 @@ MSA::MSA() {
     msa_init_variable(); 
     check_itla_isReady_en = false;
     check_abc_isReady_en = false;
+    memset(&val_97dd,0,sizeof(val_97dd));
+    memset(&val_97e0,0,sizeof(val_97e0));
 
 }
 
@@ -4854,7 +4856,8 @@ void MSA::internal_write(uint16_t addr, uint16_t val) {
 
 void MSA::internal_write_latch(uint16_t addr, uint16_t val) {
     uint16_t oldval = internal_read(addr);
-    if(oldval == 0 && val != 0) {
+    uint16_t newval = oldval | val;
+    if(oldval != newval) {
         internal_word_write(addr, val);
     }
 }
@@ -5293,6 +5296,12 @@ void MSA::clear_all_9600_test_buffer() {
     memset((void*)(&_vendor_0x9600[VENDOR_0x9600_BUFF_ADDR - VENDOR_0x9600_BASEADDR]), 0, (size_t)(2*(VENDOR_0x9600_SIZE +VENDOR_0x9600_BASEADDR-VENDOR_0x9600_BUFF_ADDR)));
 }
 
+void MSA::clear_all_9700_alarm_opmon_buf() {
+    memset((void*)(&_vendor_0x9700), 0, (size_t)(_vendor_0x9700));
+    memset(&val_97dd, 0, sizeof(val_97dd));
+    memset(&val_97e0, 0, sizeof(val_97e0));
+}
+
 // internal read, no cor
 uint16_t MSA::internal_read(uint16_t addr) { // internal read, no cor
     REG_TYPE regType = within(addr);
@@ -5497,7 +5506,8 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         if(0x9008 == addr) {
             return (sys_msa.flag_ApcLock << 5) | (sys_msa.flag_AbcLock << 4) | (sys_msa.flag_ItlaRdy << 3) | (sys_msa.flag_DspBringUp << 2) | (sys_msa.flag_DspFwLoad << 1) | 1;
         }
-        #endif    
+        #endif
+     
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;
@@ -5526,6 +5536,16 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         ret = _vendor_0x9600[addr - VENDOR_0x9600_BASEADDR];
         break;
     case REG_TYPE::VENDOR_0x9700 /* value */:
+        if(0x97dd == addr) {
+            ret = sys_msa.val_97dd.word;
+            memset(&sys_msa.val_97dd,0,sizeof(sys_msa.val_97dd)); //COR
+            return ret;
+        }
+        if(0x97e0 == addr) {
+            ret = sys_msa.val_97e0.word;
+            memset(&sys_msa.val_97e0,0,sizeof(sys_msa.val_97e0));//COR
+            return ret;
+        }   
         ret = _vendor_0x9700[addr - VENDOR_0x9700_BASEADDR];
         break;
     case REG_TYPE::VENDOR_0x9800 /* value */:
@@ -5652,7 +5672,12 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
             _odcc_private[addr - ODCC_PRIVATE_BASEADDR] = 0;
         }
         break;
-#endif        
+#endif
+    case REG_TYPE::VENDOR_0x9700 /* value */:
+        if ((addr >= 0x97dc && addr <= 0x97e2)) {   //ALARM 
+            _vendor_0x9700[addr - VENDOR_0x9700_BASEADDR] = 0;
+        }
+        break;            
     default:
         break;
     }

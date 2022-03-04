@@ -1,5 +1,15 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-03-04
+    Release 01010700(v0.1.1.7.0), customer version (1.1.7), hitless_magic_version = 0x20220225
+    1. Fixed bug about RxNetworkLOL(0xb01d)
+    2. supported “EventLog”, added vendor register “0xd816” to config EventLog (erase, enable ,level)
+    3. Added 0x921d~0x9222 for component temperature monitor (ad5592, ltc3884, aduCM410, et.al)
+    4. Added 0xd802.bit3 for CDM squelch all
+    5. Added 0x903F_0X9041 for Flexo Overhead insertion(PHY ID, GROUP ID)
+    6. Added regs 0x97dc~0x97e2 for alarms of SerDes/Ethernet/FlexO/OTU4/ODU.
+
+
 ### 2022-02-16
     Release 01010600(v0.1.1.6.1), customer version (1.1.6), hitless_magic_version = 0x20220215
     1.fixed bug in polling itla and modulator bias voltage(0xb3a0-0xb3f0) 

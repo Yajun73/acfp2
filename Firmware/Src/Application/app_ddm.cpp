@@ -1705,6 +1705,17 @@ void DDM::GetOtnOhpAlarms(){
     if (!ec::dsp::dsp_is_ready()) {
         return;
     }
+    bool alm_bersd_odu = false;
+    bool alm_lck_odu = false;
+    bool alm_oci_odu = false;
+    bool alm_ais_odu= false;
+    bool alm_bdi_odu= false;
+    bool alm_tim_odu= false;
+    bool alm_plm_odu= false;
+    bool alm_csf_opu= false;
+    bool alm_lrc= false;
+    bool alm_encrypt_fail= false;
+    bool alm_keyex_fail= false;
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetOtnOhpAlarms_rsp_t *rsp;
         canopus::IPHI_GetOtnOhpAlarms_rsp_t buf;
@@ -1752,6 +1763,15 @@ void DDM::GetOtnOhpAlarms(){
                             sys_msa.internal_write_bit_latch(start_addr + 4, 0, rsp->dcsf ? 1 : 0);                        
                         }
                         #endif
+
+                        alm_bersd_odu |= (rsp->ddeg_bus !=0);
+                        alm_lck_odu |= (rsp->dlck_bus !=0);
+                        alm_oci_odu |= (rsp->doci_bus !=0);
+                        alm_ais_odu |= (rsp->dais_bus !=0);
+                        alm_bdi_odu |= (rsp->dbdi_bus !=0);
+                        alm_tim_odu |= (rsp->dtim_bus !=0);
+                        alm_plm_odu |= (rsp->dplm !=0);
+                        alm_csf_opu |= (rsp->dcsf !=0);
                     
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
@@ -1763,12 +1783,22 @@ void DDM::GetOtnOhpAlarms(){
     } else /*DENEB DSP*/{
         //TODO 
     }
+    sys_msa.val_97e0.bit.tim |= alm_tim_odu;
+    sys_msa.val_97e0.bit.bdi |= alm_bdi_odu;
+    sys_msa.val_97e0.bit.bersd |= alm_bersd_odu;
+    sys_msa.val_97e0.bit.ais |= alm_ais_odu;
+    sys_msa.internal_write_latch(0x97E1, (alm_bersd_odu << 10) |(alm_lck_odu<<9)|(alm_oci_odu<<8)|(alm_ais_odu<<7)|(alm_bdi_odu<<6)|(alm_tim_odu<<5)|(alm_plm_odu<<4)|(alm_csf_opu<<3));
+    sys_msa.internal_write_latch(0x97E2, (alm_bersd_odu << 5) |(alm_lck_odu<<4)|(alm_oci_odu<<3)|(alm_ais_odu<<2)|(alm_bdi_odu<<1)|(alm_tim_odu<<0));
+
 }
 
 void DDM::GetOtnAlarms(){
     if (!ec::dsp::dsp_is_ready()) {
         return;
     }
+
+    bool alm_otu_dlof = false;
+    bool alm_otu_dlom = false;
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetOtnAlarms_rsp_t *rsp;
         canopus::IPHI_GetOtnAlarms_rsp_t buf;
@@ -1790,6 +1820,8 @@ void DDM::GetOtnAlarms(){
                             sys_msa.internal_write_bit(0x9467 + direct_idx, 0, rsp->otu_dlom ? 1 : 0);
                         }
                         #endif
+                        alm_otu_dlof |= (rsp->otu_dlof !=0);
+                        alm_otu_dlom |= (rsp->otu_dlom !=0);
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
                 }
@@ -1798,7 +1830,8 @@ void DDM::GetOtnAlarms(){
 
     } else /*DENEB DSP*/{ 
     }
-    
+    sys_msa.val_97e0.bit.lof |= alm_otu_dlof;
+    sys_msa.val_97e0.bit.lom |= alm_otu_dlom;
 }
 
 void DDM::GetOtnGmpAlarms(){
@@ -1832,6 +1865,17 @@ void DDM::GetEthernetAlarms(){
     if (!ec::dsp::dsp_is_ready()) {
         return;
     }
+    bool alm_loa = false;
+    bool alm_los_sync = false;
+    bool alm_lf = false;
+    bool alm_rf = false;
+    bool alm_am_lol = false;
+    bool alm_blk_lol = false;
+    bool alm_pcs_invalid = false;
+    bool alm_pcs_error = false;
+    bool alm_local_degraded = false;
+    bool alm_remote_degraded = false;
+    bool alm_pcs_hi_ber = false;
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetEthernetAlarms_rsp_t *rsp;
         canopus::IPHI_GetEthernetAlarms_rsp_t buf;
@@ -1863,6 +1907,18 @@ void DDM::GetEthernetAlarms(){
                         sys_msa.internal_write_uint32_latch(start_addr + 2, rsp->pcs66_block_lock_n, pdBIG_ENDIAN);
                         sys_msa.internal_write_uint32_latch(start_addr + 4, rsp->pcs66_am_lock_n, pdBIG_ENDIAN);
                     #endif
+                        alm_loa |= (rsp->pcs_align_status_n !=0);
+                        alm_los_sync |= (rsp->pcs_align_status_n !=0);
+                        alm_lf |= (rsp->pcs_lf_detected !=0);
+                        alm_rf |= (rsp->pcs_rf_detected !=0);
+                        alm_am_lol |= (rsp->pcs257_am_lock_n !=0 || rsp->pcs66_am_lock_n !=0 );
+                        alm_blk_lol |= (rsp->pcs66_am_lock_n !=0 );
+                        alm_pcs_invalid |= (rsp->pcs_align_status_n !=0 || rsp->pcs257_am_lock_n !=0 || rsp->pcs66_block_lock_n !=0|| rsp->pcs66_am_lock_n !=0);
+                        alm_pcs_error |= (rsp->pcs_hi_ber !=0);
+                        alm_local_degraded |= (rsp->pcs_lf_detected !=0);
+                        alm_remote_degraded |= (rsp->pcs_rf_detected !=0);
+                        alm_pcs_hi_ber |= (rsp->pcs_hi_ber !=0);
+
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
                 }
@@ -1871,12 +1927,26 @@ void DDM::GetEthernetAlarms(){
 
     } else /*DENEB DSP*/{ 
     }
-    
+    sys_msa.val_97dd.bit.loa |= alm_loa;
+    sys_msa.val_97dd.bit.los_sync |= alm_los_sync;
+    sys_msa.val_97dd.bit.lf |= alm_lf;
+    sys_msa.val_97dd.bit.rf |= alm_rf;
+    sys_msa.val_97dd.bit.am_lol |= alm_am_lol;
+    sys_msa.val_97dd.bit.blk_lol |= alm_blk_lol;
+    sys_msa.val_97dd.bit.pcs_invalid |= alm_pcs_invalid;
+    sys_msa.val_97dd.bit.pcs_error |= alm_pcs_error;
+    sys_msa.val_97dd.bit.local_degraded |= alm_local_degraded;
+    sys_msa.val_97dd.bit.remote_degraded |= alm_remote_degraded;
+    sys_msa.val_97dd.bit.pcs_hi_ber |= alm_pcs_hi_ber;
 }
 void DDM::GetFlexOAlarms(){
     if (!ec::dsp::dsp_is_ready()) {
         return;
     }
+    bool has_lol = false;
+    bool has_loflom = false;
+    bool has_gidm = false;
+    bool has_pmm= false;
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetFlexOAlarms_rsp_t *rsp;
         canopus::IPHI_GetFlexOAlarms_rsp_t buf;
@@ -1892,6 +1962,10 @@ void DDM::GetFlexOAlarms(){
                         sys_msa.internal_write_bit(0x97A3 + framer_idx*2 + direct_idx, 2, rsp->flexo_drdi ? 1: 0);
                         sys_msa.internal_write_bit(0x97A3 + framer_idx*2 + direct_idx, 1, rsp->flexo_dgidm ? 1: 0);
                         sys_msa.internal_write_bit(0x97A3 + framer_idx*2 + direct_idx, 0, rsp->flexo_dpmm ? 1: 0);
+                        has_lol |= (rsp->flexo_dlol != 0);
+                        has_loflom |= (rsp->flexo_dloflom != 0);
+                        has_gidm |= (rsp->flexo_dgidm != 0);
+                        has_pmm |= (rsp->flexo_dpmm != 0);
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
                 }
@@ -1900,6 +1974,8 @@ void DDM::GetFlexOAlarms(){
 
     } else /*DENEB DSP*/{ 
     }
+    // sys_msa.internal_write(0x97DF, (has_lol << 3) | (has_loflom << 2) | (has_gidm << 1) | has_pmm);
+    sys_msa.internal_write_latch(0x97DF, (has_lol << 3) | (has_loflom << 2) | (has_gidm << 1) | has_pmm);
     
 }
 void DDM::GetFlexEAlarms(){
@@ -2274,6 +2350,7 @@ void DDM::GetPcsErrorStatistics(){
     if (!ec::dsp::dsp_is_ready()) {
         return;
     }
+    bool alm_pcs_bip = false;
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetPcsErrorStatistics_rsp_t buf;
         canopus::IPHI_GetPcsErrorStatistics_rsp_t *rsp;
@@ -2290,6 +2367,7 @@ void DDM::GetPcsErrorStatistics(){
                         sys_msa.internal_write_uint64(0x98A4 + direct_idx*16 + framer_idx*16*2, rsp->accum_bip8_error_count, pdBIG_ENDIAN); // 0x98A4-0x98A7
                         sys_msa.internal_write_uint64(0x98A8 + direct_idx*16 + framer_idx*16*2, rsp->accum_sh_count, pdBIG_ENDIAN); // 0x98A8-0x98AB
                         sys_msa.internal_write_uint64(0x98AC + direct_idx*16 + framer_idx*16*2, rsp->accum_sh_error_count, pdBIG_ENDIAN); // 0x98AC-0x98AF
+                        alm_pcs_bip |= (rsp->accum_bip8_error_count != 0);
                     }
                     utils::rtos::delay(10);  // DSP_DELAY
                 }
@@ -2298,6 +2376,7 @@ void DDM::GetPcsErrorStatistics(){
 
     } else /*DENEB DSP*/{ 
     }
+    sys_msa.val_97dd.bit.pcs_bip |= alm_pcs_bip;
     
 }
 
@@ -2421,6 +2500,7 @@ void DDM::GetOtnOhpPmCounters(){
         app::msa::MSA::internal_write_uint32(0xB742, host_sm_bei_count, pdBIG_ENDIAN); // 0xb742,0xb743
         app::msa::MSA::internal_write_uint32(0xB5C5, network_sm_bip8_count, pdBIG_ENDIAN); // 0xb5c5,0xb5c6
         app::msa::MSA::internal_write_uint32(0xB5C7, network_sm_bei_count, pdBIG_ENDIAN); // 0xb5c7,0xb5c8
+        sys_msa.val_97e0.bit.sm_bip |= (network_sm_bip8_count != 0);
     } else /*DENEB DSP*/{ 
     }
 
@@ -2585,21 +2665,27 @@ void DDM::GetHostEgressLaneStatus() {
     if (!ec::dsp::dsp_is_ready()) {
         return;
     }
+    bool loss_signal = false;
+    bool cdr_unlocked = false;
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetHostEgressLaneStatus_rsp_t buf;
         canopus::IPHI_GetHostEgressLaneStatus_rsp_t *rsp; 
-        for(int lane_idx =0; lane_idx < 8; lane_idx ++){
-            if(0 != host_egress_lane_stat_hostlane[lane_idx]) { //only one lane selected
-                rsp = dsp_canopus.GetHostEgressLaneStatus(lane_idx, &buf);
-                if (rsp != NULL) {
+        for(int lane_idx =0; lane_idx < 8; lane_idx ++){        
+            rsp = dsp_canopus.GetHostEgressLaneStatus(lane_idx, &buf);
+            if (rsp != NULL) {
+                if(0 != host_egress_lane_stat_hostlane[lane_idx]) { //only one lane selected
                     sys_msa.internal_write_bits(0x968F, 0xff << 8, rsp->has_signal << 8);
                     sys_msa.internal_write_bits(0x968F, 0xff << 0, rsp->is_clk_locked << 0);
                 }
-                utils::rtos::delay(10); // DSP_DELAY
+                loss_signal |= (rsp->has_signal == 0);
+                cdr_unlocked |= (rsp->is_clk_locked == 0);
             }
+            utils::rtos::delay(10); // DSP_DELAY
         }
     } else /*DENEB DSP*/{ 
     }
+    sys_msa.val_97e0.bit.los |= loss_signal;
+    sys_msa.internal_write_bitx_latch(0x97DC, 1, 0, loss_signal<<1 | cdr_unlocked);
 }
 
 void DDM::GetHostRxStatus() {
@@ -2662,6 +2748,7 @@ void DDM::getAllAlarms() {
     #if HAS_ODCC
     sys_odcc.getAllAlarms();
     #endif
+    sys_ddm.GetHostEgressLaneStatus(); //used for check host SerDes ALARM
 
 }
 
