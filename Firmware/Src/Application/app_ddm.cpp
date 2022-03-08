@@ -268,6 +268,29 @@ DDM_OTHER_V1 ddm_other_v1_default = {
 
 };
 
+const uint16_t BCD_C_200G_QPSK[] = { //unit:10ps/nm   
+    240, 300, 400, 600, 720, 800, 1000, 1100, 1300, 1400, 1600, 1800, 
+    2000, 2200, 2400, 2600, 2900, 3200, 3500, 3800, 4000,
+};
+
+const uint16_t BCD_C_200G_16QAM_PS[] = { //unit:10ps/nm 
+    600, 900, 1200, 1440, 1800, 2000, 2400,
+};
+
+const uint16_t BCD_C_400G_16QAM_SDFEC[] = { //unit:10ps/nm 
+    240, 300, 400, 600, 720, 800, 1000, 1100, 1300, 1400, 1600, 1800, 
+    2000, 2200, 2400, 2600, 2900, 3200, 3500, 3800, 4000,
+};
+
+const uint16_t BCD_C_400G_16QAMps_67Gbd[] ={//unit:10ps/nm 
+    240, 300, 400, 600, 720, 800, 1080, 1300, 1400, 1600, 1800, 
+    2000, 2200, 2400, 2600, 2900, 3200, 3600,
+};
+
+const uint16_t BCD_C_400G_16QAM_ZR_400GE[] = { //unit:10ps/nm 
+    240, 480,
+};
+
 DDM::DDM() {
 
     initializeAll();
@@ -997,6 +1020,82 @@ bool DDM::bcd_is_valid(uint32_t bcd_mode) {
         return false; 
     }
     return true;
+}
+//bcd_mode unit: ps/nm, return: normalized_bcd, unit: ps/nm
+uint32_t DDM::normalize_bcd(uint32_t bcd_mode) {
+    uint16_t bcd_mode_10ps = (uint16_t)(bcd_mode/10);
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+        if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
+            uint16_t len_arr = sizeof(BCD_C_200G_QPSK)/sizeof(uint16_t);
+            if (bcd_mode_10ps <= BCD_C_200G_QPSK[0]) {
+                return 10*(uint32_t)BCD_C_200G_QPSK[0];
+            }
+            if (bcd_mode_10ps >= BCD_C_200G_QPSK[len_arr-1]) {
+                return 10*(uint32_t)BCD_C_200G_QPSK[len_arr-1];
+            }
+            for (uint8_t i=0; i< len_arr-1; i++) {
+                if(bcd_mode_10ps>BCD_C_200G_QPSK[i] && bcd_mode_10ps<=BCD_C_200G_QPSK[i+1]) {
+                    return 10*(uint32_t)BCD_C_200G_QPSK[i+1];
+                }
+            }
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_16QAM_PS) {
+            uint16_t len_arr = sizeof(BCD_C_200G_16QAM_PS)/sizeof(uint16_t);
+            if (bcd_mode_10ps <= BCD_C_200G_16QAM_PS[0]) {
+                return 10*(uint32_t)BCD_C_200G_16QAM_PS[0];
+            }
+            if (bcd_mode_10ps >= BCD_C_200G_16QAM_PS[len_arr-1]) {
+                return 10*(uint32_t)BCD_C_200G_16QAM_PS[len_arr-1];
+            }
+            for (uint8_t i=0; i< len_arr-1; i++) {
+                if(bcd_mode_10ps>BCD_C_200G_16QAM_PS[i] && bcd_mode_10ps<=BCD_C_200G_16QAM_PS[i+1]) {
+                    return 10*(uint32_t)BCD_C_200G_16QAM_PS[i+1];
+                }
+            }
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_SDFEC) {
+            uint16_t len_arr = sizeof(BCD_C_400G_16QAM_SDFEC)/sizeof(uint16_t);
+            if (bcd_mode_10ps <= BCD_C_400G_16QAM_SDFEC[0]) {
+                return 10*(uint32_t)BCD_C_400G_16QAM_SDFEC[0];
+            }
+            if (bcd_mode_10ps >= BCD_C_400G_16QAM_SDFEC[len_arr-1]) {
+                return 10*(uint32_t)BCD_C_400G_16QAM_SDFEC[len_arr-1];
+            }
+            for (uint8_t i=0; i< len_arr-1; i++) {
+                if(bcd_mode_10ps>BCD_C_400G_16QAM_SDFEC[i] && bcd_mode_10ps<=BCD_C_400G_16QAM_SDFEC[i+1]) {
+                    return 10*(uint32_t)BCD_C_400G_16QAM_SDFEC[i+1];
+                }
+            }
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_67Gbd) {
+            uint16_t len_arr = sizeof(BCD_C_400G_16QAMps_67Gbd)/sizeof(uint16_t);
+            if (bcd_mode_10ps <= BCD_C_400G_16QAMps_67Gbd[0]) {
+                return 10*(uint32_t)BCD_C_400G_16QAMps_67Gbd[0];
+            }
+            if (bcd_mode_10ps >= BCD_C_400G_16QAMps_67Gbd[len_arr-1]) {
+                return 10*(uint32_t)BCD_C_400G_16QAMps_67Gbd[len_arr-1];
+            }
+            for (uint8_t i=0; i< len_arr-1; i++) {
+                if(bcd_mode_10ps>BCD_C_400G_16QAMps_67Gbd[i] && bcd_mode_10ps<=BCD_C_400G_16QAMps_67Gbd[i+1]) {
+                    return 10*(uint32_t)BCD_C_400G_16QAMps_67Gbd[i+1];
+                }
+            }
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE) {
+            uint16_t len_arr = sizeof(BCD_C_400G_16QAM_ZR_400GE)/sizeof(uint16_t);
+            if (bcd_mode_10ps <= BCD_C_400G_16QAM_ZR_400GE[0]) {
+                return 10*(uint32_t)BCD_C_400G_16QAM_ZR_400GE[0];
+            }
+            if (bcd_mode_10ps >= BCD_C_400G_16QAM_ZR_400GE[len_arr-1]) {
+                return 10*(uint32_t)BCD_C_400G_16QAM_ZR_400GE[len_arr-1];
+            }
+            for (uint8_t i=0; i< len_arr-1; i++) {
+                if(bcd_mode_10ps>BCD_C_400G_16QAM_ZR_400GE[i] && bcd_mode_10ps<=BCD_C_400G_16QAM_ZR_400GE[i+1]) {
+                    return 10*(uint32_t)BCD_C_400G_16QAM_ZR_400GE[i+1];
+                }
+            }
+        }
+        
+    } else /*DENEB DSP*/{ 
+
+    }
+    return 40000;  // default  /unit: ps/nm
 }
 
 float DDM::get_voa_by_target(float x_dbm) {

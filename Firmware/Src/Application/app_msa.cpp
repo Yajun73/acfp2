@@ -666,9 +666,11 @@ void init_9004() {
 }
 // loadRegisterFromConfig()
 void init_9005() {
-    uint16_t val = 0;
-    val = (uint16_t)((sys_ddm.ddm_other_inram.bcd_mode / 10) & 0xffff);  //BCD MODE /10 
-    MSA::internal_write(0x9005, val);
+    #if 0
+    uint16_t val = (uint16_t)((sys_ddm.ddm_other_inram.bcd_mode / 10) & 0xffff);  //BCD MODE /10
+    #endif
+    sys_ddm.ddm_other_inram.bcd_mode = sys_ddm.normalize_bcd(sys_ddm.ddm_other_inram.bcd_mode);
+    MSA::internal_write(0x9005, sys_ddm.ddm_other_inram.bcd_mode/10);
 }
 // loadRegisterFromConfig()
 void init_9006() {
@@ -1024,16 +1026,16 @@ bool cb_9005(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9005, oldVal);
         return false;
     }
-    // uint16_t bcd_mode_max_10ps = sys_ddm.get_bcd_mode_max()/10; //init default  /unit: 10ps/nm
-
-    // if (val <= bcd_mode_max_10ps) {
-    //     sys_ddm.ddm_other_inram.bcd_mode = (val*10); //unit: ps/nm
-    // }
+    #if 0
     if(sys_ddm.bcd_is_valid(val*10)) {
         sys_ddm.ddm_other_inram.bcd_mode = (val*10); //unit: ps/nm
     }
     app::msa::init_9017_901A(); // re-init cd-range regs
     sys_msa.internal_write(0x9005, sys_ddm.ddm_other_inram.bcd_mode/10);  //unit: 10ps/nm
+    #endif
+    sys_ddm.ddm_other_inram.bcd_mode = sys_ddm.normalize_bcd((uint32_t)val*10);
+    MSA::internal_write(0x9005, sys_ddm.ddm_other_inram.bcd_mode/10);
+    app::msa::init_9017_901A(); // re-init cd-range regs
     return true;
 }
 #if 0
@@ -2759,8 +2761,10 @@ bool cb_D802(uint16_t val, uint16_t oldVal) {
         return true;
     }
     if ((val >> 3 & 1) != (oldVal >> 3 & 1)) { // bit 3 cdm.squelch_all
-        utils::imc::IMC_CDM_DRV imc_cdm_drv;
-        imc_cdm_drv.squelch_all((val >> 3 & 1) == 1);
+        if(task_fsm.is_txOffOrAbove()) {
+            utils::imc::IMC_CDM_DRV imc_cdm_drv;
+            imc_cdm_drv.squelch_all((val >> 3 & 1) == 1);
+        }
     }
     if ((val >> 2 & 1) != (oldVal >> 2 & 1)) { // bit 2 ABC.service    
         uint16_t cmd = (val >> 2 & 1) == 1 ? 0x3f: 0;

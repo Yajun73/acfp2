@@ -11,7 +11,7 @@
 
 
 ### 2022-02-16
-    Release 01010600(v0.1.1.6.1), customer version (1.1.6), hitless_magic_version = 0x20220215
+    Release 01010601(v0.1.1.6.1), customer version (1.1.6), hitless_magic_version = 0x20220215
     1.fixed bug in polling itla and modulator bias voltage(0xb3a0-0xb3f0) 
     2.fixed bug in reg(0x903d) for setLineIngressBps
     3.fixed potential bug in ABC control during hitless upgrade 

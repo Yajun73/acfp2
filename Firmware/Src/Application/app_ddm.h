@@ -262,6 +262,12 @@ static constexpr int C_Idx2Dir[2] = {
     CANOPUS_IPHI_PATH_EGRESS,
 };
 
+extern const uint16_t BCD_C_200G_QPSK[];
+extern const uint16_t BCD_C_200G_16QAM_PS[];
+extern const uint16_t BCD_C_400G_16QAM_SDFEC[];
+extern const uint16_t BCD_C_400G_16QAMps_67Gbd[];
+extern const uint16_t BCD_C_400G_16QAM_ZR_400GE[];
+
 class DDM {
   public:
     DDM();
@@ -373,6 +379,7 @@ class DDM {
     bool has_otn_flexo_signal();
     uint32_t get_bcd_mode_max();
     bool bcd_is_valid(uint32_t bcd_mode);
+    uint32_t normalize_bcd(uint32_t bcd_mode);
 
     float get_voa_by_target(float x_dbm);
     float get_voa_by_att(float voa_att);

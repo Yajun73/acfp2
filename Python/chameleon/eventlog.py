@@ -396,7 +396,7 @@ class EventLog:
         if not (os.path.exists(log_dir)):
             os.makedirs(log_dir)
         run_ver = Version(self._b)
-        log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.xlsx".format(self._b.get_module_sn(),
+        log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
                                                                                  hex(run_ver.val['A_image']),
                                                                                  time.strftime("%Y%m%d-%H-%M-%S"))), 'w')
         log_file.write('index, level, bootcount, timestamp, type, id, info\n')
