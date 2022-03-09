@@ -978,7 +978,7 @@ bool DDM::is_Canopus_400G_4X100GE() {
 bool DDM::is_canopus() {
     return DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type;
 }
-
+#if 0
 bool DDM::has_otn_flexo_signal() {
     for(uint8_t i = 0; i<4; i++) {
         if( sys_ddm.ddm_other_inram.signal_type[i] ==CANOPUS_IPHI_SIGNAL_TYPE_ST_OTL
@@ -988,7 +988,7 @@ bool DDM::has_otn_flexo_signal() {
     }
     return false;
 }
-
+#endif
 uint32_t DDM::get_bcd_mode_max() {
     uint32_t bcd_mode_max = 50000; //init default  /unit: ps/nm
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
@@ -1514,8 +1514,10 @@ void DDM::get_dsp_ism_status() {
         sys_msa.internal_write(0x9007, rsp->value);
         if (rsp->value == 0xff) {
             sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0b11 << 4); // set bit 5-4 DSP lock status
+            sys_msa.rxLolStaus = false;
         } else {
             sys_msa.internal_bits_write(0x9009, 0b11 << 4, 0 << 4); // clear bit 5-4 DSP lock status
+            sys_msa.rxLolStaus = true;
         }
 
 #if HAS_ODCC

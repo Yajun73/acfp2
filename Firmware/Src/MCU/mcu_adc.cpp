@@ -338,6 +338,9 @@ void ADC_Sequencer::handle_rx_los() {
         sys_ddm.has_rx_lof_los = (sys_ddm.has_rx_los || sys_ddm.has_rx_lof)? 1: 0;
     }
     //refresh pin.state
+    app::vio::DIO rx_los_pin(app::vio::DIO::ID::RX_LOS);
+    rx_los_pin.state(sys_ddm.has_rx_lof_los? app::vio::DIO::State::HIGH: app::vio::DIO::State::LOW);
+    #if 0
     if (sys_ddm.has_rx_lof_los_last != sys_ddm.has_rx_lof_los) {
         app::vio::DIO rx_los_pin(app::vio::DIO::ID::RX_LOS);
         if(sys_ddm.has_rx_lof_los) {
@@ -347,7 +350,9 @@ void ADC_Sequencer::handle_rx_los() {
         }
     }
     sys_ddm.has_rx_lof_los_last = sys_ddm.has_rx_lof_los; //rx_los_pin.state() == app::vio::DIO::State::HIGH? 1: 0;
+    #endif
 
+    #if 0 //move to polling
     //refresh rx_los register
     if(sys_ddm.has_rx_los_last != sys_ddm.has_rx_los) {
         if (sys_ddm.has_rx_los) {
@@ -361,6 +366,7 @@ void ADC_Sequencer::handle_rx_los() {
         sys_msa.internal_bits_write(0xb023, 1 << 5, 1 << 5); // Assert RX_LOS latch if 0->1 or 1->0
     }
     sys_ddm.has_rx_los_last = sys_ddm.has_rx_los;
+    #endif
 }
 
 void ADC_Sequencer::siop_rxLosCheck(){

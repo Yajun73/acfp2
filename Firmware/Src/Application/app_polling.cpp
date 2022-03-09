@@ -301,15 +301,41 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
     static uint64_t lastTime1 = 0;
     float outputDBM;
     float outputMW;
-    // Module rx_power
-    check_alarm_module_rx_power_b(); 
     // vcc
     sys_msa.internal_write(0xB030, (uint16_t)(sys_ddm.getDDMVcc() * 1000.0f)); 
-    // Module Temperature
-    if (sys_msa.msm_cur_state >= utils::cfpmsa::fsm::module_state::ms_LowPower) {
+    if (task_fsm.is_faws_type_A_state()) {
+        // Module Temperature
         static uint64_t last_time_check_alarm_module_temperature_a = 0;
         app::msa::call_every(&last_time_check_alarm_module_temperature_a, 0.01f, check_alarm_module_temperature_a); 
     }
+
+    if(task_fsm.is_faws_type_B_state() && !task_fsm.is_Fault()) {   
+        // Module rx_power
+        check_alarm_module_rx_power_b(); 
+        // Laser RX POWER
+        check_alarm_laser_rx_power_b();
+        // BIAS Voltage 
+        check_alarm_modulator_bias_b(); 
+        // Laser TX/RX Temperature
+        if (!itla.read_is_untrusted()) {
+            uint32_t uInt32Value = itla.read(oc::itla::ITLA::CMD_CTEMP_R);
+            if (itla.check_resp_valid(uInt32Value)) {
+                uint16_t uInt16Value = uInt32Value & 0xffff;
+                check_alarm_laser_tx_temperature_b(uInt16Value);
+                check_alarm_laser_rx_temperature_b(uInt16Value);
+            }
+        }
+        // Laser TEC DIODE CURRENT
+        check_alarm_laser_rx_bias_current_b();
+        // Laser Temperature
+        itla.getCaseTemperatures();
+        // sys_ddm.checkLaserTemperature(((int16_t)sys_msa.internal_read(0x904A)) / 256.0f); // monitor laser case temperature instead of laser TEC temperature B340
+    
+    }
+    if (task_fsm.is_faws_type_C_state()) {
+        check_alarm_laser_tx_power_c();
+    }
+
     //SIOP
     if (task_fsm.is_txOffOrAbove()) {
         // sys_msa.internal_write(0xB5CF, (int16_t)(sys_ddm.siopCal() * 100.0f));
@@ -322,35 +348,35 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
         sys_msa.internal_write(0xB5CF, -40 * 100);
     }
     // Module TX/RX POWER
-    if (task_fsm.is_txOffOrAbove()) {
-        check_alarm_laser_tx_power_c(); //
-        check_alarm_laser_rx_power_b();
-    }
+    // if (task_fsm.is_txOffOrAbove()) {
+    //     // check_alarm_laser_tx_power_c(); //
+        
+    // }
     // BIAS Voltage by imc
-    if (task_fsm.is_TxOff() || task_fsm.is_Ready()) {
-        check_alarm_modulator_bias_b();
-    }
+    // if (task_fsm.is_TxOff() || task_fsm.is_Ready()) {
+    //     check_alarm_modulator_bias_b();
+    // }
     // ITLA 
-    if (task_fsm.is_txOffOrAbove()) {
-        // TX/RX Temperature
-        if (!itla.read_is_untrusted()) {
-            uint32_t uInt32Value = itla.read(oc::itla::ITLA::CMD_CTEMP_R);
-            if (uInt32Value == ITLA_RETURN_ERROR) {
-#ifdef DEBUG
-                utils::debug::printf("CMD_CTEMP_R error \n");
-#endif
-            } else {
-                uint16_t uInt16Value = uInt32Value & 0xffff;
-                check_alarm_laser_tx_temperature_b(uInt16Value);
-                check_alarm_laser_rx_temperature_b(uInt16Value);
-            }
-        }
-        // TEC DIODE CURRENT
-        check_alarm_laser_rx_bias_current_b();
-        // Laser Temperature
-        itla.getCaseTemperatures();
-        sys_ddm.checkLaserTemperature(((int16_t)sys_msa.internal_read(0x904A)) / 256.0f); // monitor laser case temperature instead of laser TEC temperature B340
-    }
+//     if (task_fsm.is_txOffOrAbove()) {
+//         // TX/RX Temperature
+//         if (!itla.read_is_untrusted()) {
+//             uint32_t uInt32Value = itla.read(oc::itla::ITLA::CMD_CTEMP_R);
+//             if (uInt32Value == ITLA_RETURN_ERROR) {
+// #ifdef DEBUG
+//                 utils::debug::printf("CMD_CTEMP_R error \n");
+// #endif
+//             } else {
+//                 uint16_t uInt16Value = uInt32Value & 0xffff;
+//                 check_alarm_laser_tx_temperature_b(uInt16Value);
+//                 check_alarm_laser_rx_temperature_b(uInt16Value);
+//             }
+//         }
+//         // TEC DIODE CURRENT
+//         check_alarm_laser_rx_bias_current_b();
+//         // Laser Temperature
+//         itla.getCaseTemperatures();
+//         sys_ddm.checkLaserTemperature(((int16_t)sys_msa.internal_read(0x904A)) / 256.0f); // monitor laser case temperature instead of laser TEC temperature B340
+//     }
 }
 
 void handle_alarm_warning_int(int16_t current_value, int16_t high_alarm, int16_t high_warn, int16_t low_warn, int16_t low_alarm,
@@ -899,12 +925,17 @@ void fill_b600() {
 }
 
 void faws_type_b_scan() {
-    MSA::set_status_latch_bit(0xB1A0, 3, 0xB1D0, 3, sys_msa.rxLosStaus ? 1 : 0, false); // Lane RX_LOL
 
     if (itla.check_resp_valid(sys_msa.itlaStatusF)) {
         MSA::set_status_latch_bit(0xB1A0, 15, 0xB1D0, 15, sys_msa.itlaStatusF >> 9 & 1, false); // Lane TEC Fault
         MSA::set_status_latch_bit(0xB1A0, 1, 0xB1D0, 1, sys_msa.itlaStatusF >> 9 & 1, false);   // Lane RX TEC Fault
     }
+    MSA::set_status_latch_bit(0xB1A0, 4, 0xB1D0, 4, sys_msa.rxLosStaus ? 1 : 0, false); // Lane RX_LOS
+    MSA::set_status_latch_bit(0xB1A0, 3, 0xB1D0, 3, sys_msa.rxLolStaus ? 1 : 0, false); // Lane RX_LOL
+    
+    MSA::set_status_latch_bit(0xB01D, 5, 0xB023, 5, sys_msa.rxLosStaus ? 1 : 0, true); // Lane RX_LOS
+    MSA::set_status_latch_bit(0xB01D, 4, 0xB023, 4, sys_msa.rxLolStaus ? 1 : 0, true); // Lane RX_LOL
+    #if 0
     // MODULE_GENERAL_STATUS
     B01DVAL moduleGeneralStatus;
     B023VAL moduleGeneralStatusLatch;
@@ -949,7 +980,7 @@ void faws_type_b_scan() {
 
     sys_msa.internal_write(0xB01D, moduleGeneralStatus.word);      //update local msa table value
     sys_msa.internal_write(0xB023, moduleGeneralStatusLatch.word); //update local msa table value, lacth reg
-                                                                   //end of MODULE_GENERAL_STATUS
+    #endif                                                               //end of MODULE_GENERAL_STATUS
     sys_msa.internal_write_latch(0x97DE, (sys_msa.rxLosStaus << 1) | sys_msa.rxLolStaus);
 }
 

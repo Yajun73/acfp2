@@ -287,6 +287,29 @@ class FSM : public utils::ActiveObject, public IFSM {
         return is_TxTurnOn_MSA() || is_TxTurnOff_MSA() || is_Ready_MSA();
     }
 
+    inline bool is_faws_type_A_state(void) {
+      return (is_LowPwr() ||
+              is_HighPowerUp() ||
+              is_TxOff() ||
+              is_TxTurnOn() ||
+              is_Ready() ||
+              is_TxTurnOff()||
+              is_HighPowerDown()||
+              is_Fault());
+    }
+
+    inline bool is_faws_type_B_state(void) {
+      return (is_TxOff() ||
+              is_TxTurnOn() ||
+              is_Ready() ||
+              is_TxTurnOff()||
+              is_Fault());
+    }
+
+    inline bool is_faws_type_C_state(void) {
+      return (is_Ready()||
+              is_Fault());
+    }
     // bool is_LowPwrFromInitialize(void) {
     //   return is_LowPwr() && (nullptr != last_state_ && (IState *)&state_Initialize == last_state_);
     // }

@@ -1084,13 +1084,6 @@ void ODCC::getOtnAlarms() {
             for (uint8_t frame = 0; frame < 5; frame++) {
                 if (0 != sys_ddm.otn_alm_frm_dir[frame][direction]) {
                     rsp[frame] = dsp_canopus.GetOtnAlarms(frame, direction + 1, &_buf[frame]);
-                    if(rsp[frame] != NULL) {
-                        if( sys_ddm.ddm_other_inram.signal_type[frame] == CANOPUS_IPHI_SIGNAL_TYPE_ST_OTL
-                            && direction == 0) {
-                            sys_msa.rxLolStaus |= rsp[frame]->otu_dlol;
-                        }
-                    }
-
                     utils::rtos::delay(DSP_DELAY_MS);
                 }
             }
@@ -1104,12 +1097,6 @@ void ODCC::getOtnAlarms() {
             for (uint8_t frame = 0; frame < 5; frame++) {
                 if (0 != sys_ddm.flexo_alm_frm_dir[frame][direction]) {
                     rsp1[frame] = dsp_canopus.GetFlexOAlarms(frame, &_buf1[frame]);
-                    if(rsp1[frame] != NULL) {
-                        if( sys_ddm.ddm_other_inram.signal_type[frame] == CANOPUS_IPHI_SIGNAL_TYPE_ST_FLEXO
-                            && direction == 0) {
-                            sys_msa.rxLolStaus |= rsp1[frame]->flexo_dlol;
-                        }
-                    }
                     utils::rtos::delay(DSP_DELAY_MS);
                 }
             }
@@ -1123,9 +1110,6 @@ void ODCC::getOtnAlarms() {
             sys_msa.internal_write_bit_latch(0x9467 + direction, 0, has_dlom ? 1 : 0);
         }
 
-        if(!sys_ddm.has_otn_flexo_signal()) {
-            sys_msa.rxLolStaus = sys_ddm.has_rx_lof;
-        }
         // dPRE-FEC-HIGH
         mcu::gpio::Pin dsp_gpio0_line(mcu::gpio::ID::DSP_GPIO0);
         mcu::gpio::Pin dsp_gpio1_host(mcu::gpio::ID::DSP_GPIO1);

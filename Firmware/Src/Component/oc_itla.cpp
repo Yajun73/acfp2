@@ -244,6 +244,9 @@ bool ITLA::bip4(uint8_t *command, bool insert) {
 }
 
 bool ITLA::check_resp_valid(uint32_t ret) {
+    if (ret == ITLA_RETURN_ERROR) {
+        return false;
+    }
     if (!((ret >> 24) & 0x03)) { // status filed is 0, OK
         return true;
     } else {
@@ -411,14 +414,18 @@ void ITLA::getCaseTemperatures() {
     uint8_t data_len = read(oc::itla::ITLA::CMD_Module_Temperatures_R);
     uint16_t temp_diode = read(0xB) & 0xffff; // read one data, unit: 100c
     uint32_t uInt32Value = read(0xB);
-    if (uInt32Value == ITLA_RETURN_ERROR) {
-#ifdef DEBUG
-        utils::debug::printf("CMD_Module_Temperatures_R error \n");
-#endif
+//     if (uInt32Value == ITLA_RETURN_ERROR) {
+// #ifdef DEBUG
+//         utils::debug::printf("CMD_Module_Temperatures_R error \n");
+// #endif
+//         return;
+//     }
+    if(!check_resp_valid(uInt32Value)) {
         return;
     }
     uint16_t temp_case = uInt32Value & 0xffff; // read another data
     sys_msa.internal_write(0x904A, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f)); //ctypes.c_int8((int)(b.mdio_read(0x904a)/256)), ctypes.c_int16(b.mdio_read(0x904a)).value/256
+    sys_ddm.checkLaserTemperature((float)temp_case / 100.0f);
 }
 
 #if HAS_ITLA_DOWNLOAD 
