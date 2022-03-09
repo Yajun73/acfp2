@@ -3429,6 +3429,10 @@ float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *itla_grid_100mhz) {
         grid_100mhz = 1; // for our ITLA has no 6.25 Ghz grid, use 0.1 Ghz insteadly, so grid is 6.2GHz in reality
         msa_grid_ghz = 6.25f;
         break;
+    default:
+        grid_100mhz = 1; // for our ITLA has no 6.25 Ghz grid, use 0.1 Ghz insteadly, so grid is 6.2GHz in reality
+        msa_grid_ghz = 6.25f;
+        break;  
     }
     *itla_grid_100mhz = grid_100mhz;
     return msa_grid_ghz;
@@ -3442,6 +3446,12 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     NETWORK_TX_RX_CH_CTRL b400Val, b400LocalVal;
     b400Val.word = regval;
     uint16_t val = 0;
+    if(b400Val.bit.gridSpacing > 5) {   //un-supported grid
+        app::msa::MSA::write_command_error(0xB400, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0xB400, oldVal);
+        sys_msa.internal_write(0xB420, oldVal);
+        return false;    
+    }
     float grid = get_itla_grid(b400Val.bit.gridSpacing, &val);
 
     // check channelNo_RW first

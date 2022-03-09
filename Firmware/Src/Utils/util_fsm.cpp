@@ -108,11 +108,11 @@ void State_Fault::enter(void) {
     itla.power_down();
     #endif
     imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
-    #if HAS_LOGGER
-    logger.log_FSM(utils::log::FSM_ID::state_Fault, utils::log::FSM_INFO::ENTER);
-    logger.enable(false);
-    sys_msa.internal_write(0xd816,((!logger.enable()) << 8) | logger.level());
-    #endif  
+    // #if HAS_LOGGER
+    // logger.log_FSM(utils::log::FSM_ID::state_Fault, utils::log::FSM_INFO::ENTER);
+    // logger.enable(false);
+    // sys_msa.internal_write(0xd816,((!logger.enable()) << 8) | logger.level());
+    // #endif  
     imc_abc.service(0);
     apc.active(false);
     soa_dac.aval(0);
@@ -823,7 +823,11 @@ void FSM::goto_fault(uint16_t err_code) {
         sys_msa.internal_write(app::msa::FAULT_OTHER_CODE_ADDR, err_code);
     }
     logStop = true;
-  
+    #if HAS_LOGGER
+    logger.log_FSM(utils::log::FSM_ID::state_Fault, utils::log::FSM_INFO::ENTER);
+    logger.enable(false);
+    sys_msa.internal_write(0xd816,((!logger.enable()) << 8) | logger.level());
+    #endif 
     if (is_Transient()) {
         // restart();
         // to_state(&utils::cfpmsa::fsm::state_Fault, true);
