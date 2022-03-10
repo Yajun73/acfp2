@@ -457,6 +457,7 @@ void Ext_Int9_Handler(void) {
         for (i = 0; i < 2000; i++); //delay
         // #endif
         // dsp_canopus.reset_state();
+        task_fsm.fast_lowpwr_flag = true;    
         if (task_fsm.is_HighPowerDown()||task_fsm.is_HighPowerUp()||task_fsm.is_TxOff()) {
             pin_dip.lowpwr_int_ToHiPwrDown(); //goto highPowerDown
         } else if (task_fsm.is_TxTurnOff()||task_fsm.is_TxTurnOn()||task_fsm.is_Ready()) {     

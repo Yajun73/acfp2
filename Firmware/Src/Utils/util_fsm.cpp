@@ -215,7 +215,7 @@ void State_LowPower::enter(void) {
     logger.log_FSM(utils::log::FSM_ID::state_LowPower, utils::log::FSM_INFO::ENTER);
     #endif
     utils::rtos::delay(10);    
-
+    task_fsm.fast_lowpwr_flag = false;
     sys_msa.internal_write(0xb016, 1 << 1);
     sys_msa.internal_write_bit(0xb022, 1, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
@@ -707,7 +707,7 @@ void State_TxTurnOff::enter(void) {
     sys_msa.internal_write(0xb4a0, -4000);
     sys_msa.internal_write(0xb330, -4000);
 
-    if (sys_msa.is_MOD_LOPWRs()) {
+    if (sys_msa.is_MOD_LOPWRs()||task_fsm.fast_lowpwr_flag) {
         fsmp_->to_state(&state_HighPowerDown);
         return;
     }
@@ -851,6 +851,7 @@ FSM::FSM()
       //_mq{1, 4, nullptr} {
       _mq{4, 4, nullptr} {
 
+    fast_lowpwr_flag = false;
 #if HAS_MODULE_HITLESS
 
     if (a_cfp2::hitless_flag) {

@@ -3062,6 +3062,7 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
 
     if (b010Val.bit.softLpwr_RW != b010OldVal.bit.softLpwr_RW) {
         if (b010Val.bit.softLpwr_RW) {
+            task_fsm.fast_lowpwr_flag = true;
             if (task_fsm.is_HighPowerDown()||task_fsm.is_HighPowerUp()||task_fsm.is_TxOff()) {
                 // task_dip.lowpwr_int_inHiPwrUp();
                 pin_dip.lowpwr_int_ToHiPwrDown(); //goto highPowerDown

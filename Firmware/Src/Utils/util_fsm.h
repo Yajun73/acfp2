@@ -323,6 +323,7 @@ class FSM : public utils::ActiveObject, public IFSM {
     }
 
  	void goto_fault(uint16_t err_code = 0);
+  bool fast_lowpwr_flag;
 
   private:
     void process_events(uint32_t events);
