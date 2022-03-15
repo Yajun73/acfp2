@@ -1931,6 +1931,10 @@ void DDM::GetOtnAlarms(){
 
     } else /*DENEB DSP*/{ 
     }
+    // sys_msa.set_status_latch_bit(0xb580,13,0xb590,13,alm_otu_dlom,true);
+    // sys_msa.set_status_latch_bit(0xb580,15,0xb590,15,alm_otu_dlof,true);
+    // sys_msa.internal_write_bit(0xb5B0,13,alm_otu_dlom);
+    // sys_msa.internal_write_bit(0xb5B0,15,alm_otu_dlof);
     sys_msa.val_97e0.bit.lof |= alm_otu_dlof;
     sys_msa.val_97e0.bit.lom |= alm_otu_dlom;
 }
@@ -2413,6 +2417,8 @@ void DDM::GetErrorCorrectionStatistics(){
         sys_msa.internal_write_uint64(0x9056, accum_uncorrect_ingress_allframer_accum, pdBIG_ENDIAN);  
         sys_msa.internal_write_uint64(0x909E, pm_count_all[1].accum_uncorrected_codeword_count, pdBIG_ENDIAN);
         sys_msa.internal_write_uint64(0x90A2, accum_uncorrect_egress_allframer_accum, pdBIG_ENDIAN);                        
+        sys_msa.internal_write_uint48(0xb5c0, pm_count_all[0].accum_corrected_error_count & 0xffffffffffff, pdBIG_ENDIAN);
+        sys_msa.internal_write_uint32(0xb5c3, pm_count_all[0].accum_uncorrected_codeword_count & 0xffffffff, pdBIG_ENDIAN);
         #if HAS_ODCC
         if(line_ingress_count > 0) {
             //PRE-FEC BER ALL-FRAMER AVERAGE

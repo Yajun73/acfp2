@@ -241,7 +241,7 @@ void DDB::cmdDecode(uint16_t val) {
         case DDB_CMD_CODE::I2C2:
             ret = i2c2();
             break;
-    case DDB_CMD_CODE::UART:
+        case DDB_CMD_CODE::UART:
             ret = uart();
             break;
         case DDB_CMD_CODE::SPI:

@@ -62,7 +62,7 @@ typedef struct
     int16_t 	ssLoCosineTab[ABC_LCM_LEN];     //reference data for demod calc
     uint32_t 	uDitherSineTab[2][ABC_LCM_LEN]; //data buff for dac output(beating:Dual, fundamental:single), 0:ISineTab +OFFSET, 1:QSineTab +OFFSET 
     uint32_t    uAdcDataTab[ABC_DATA_LEN];      //data buff for sampling demod adc from ucDmaAdcChan
-    uint16_t    usDemodTab[ABC_LCM_LEN];        //data buff for Dma_Demod_Table
+    uint16_t    usDemodTab[ABC_LCM_LEN];        //data buff for Dma_Demod_Table, part of uAdcDataTab
     float       fAdcCalcTab[ABC_DATA_LEN];      //data buff for demod signal filter result based on uAdcDataTab
      
 }ABC_DATA_BUF_t;
