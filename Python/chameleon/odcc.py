@@ -173,8 +173,8 @@ class ODCC:
         stats_dict["mac_ethertype"] = self._b.mdio_read(0xAC0A)
         data = []
         for i in range(data_len // 2):
-            data.append(self._b.mdio_read(0xAC0A + i) & 0xff)
-            data.append((self._b.mdio_read(0xAC0A + i) >> 8) & 0xff)
+            data.append(self._b.mdio_read(0xAC0B + i) & 0xff)
+            data.append((self._b.mdio_read(0xAC0B + i) >> 8) & 0xff)
         stats_dict["data"] = data
         key = "{}_{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx])
         print("{}:{}".format(key, stats_dict))

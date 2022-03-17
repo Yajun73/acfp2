@@ -657,8 +657,8 @@ loop:
         goto loop;
     }
 }
-
-void IMC_ABC::polarity(uint16_t ph, uint16_t pol) { //set 1 means 1, set 0 means -1
+//set 1 means 1, set 0 means -1
+void IMC_ABC::polarity(uint16_t ph, uint16_t pol) { 
     imc_master.mutex_acquire();
     #if REDEFINE_9008
     sys_msa.flag_AbcLock = false;

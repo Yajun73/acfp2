@@ -721,8 +721,18 @@ void init_900C_900D() {
 // loadRegisterFromConfig()
 void init_9012() {
     uint16_t val = 0;
-    val |= ((sys_ddm.ddm_other_inram.host_engress_lane_polarity & 0xff) << 0);
-    val |= ((sys_ddm.ddm_other_inram.host_ingress_lane_polarity & 0xff) << 8);
+    #if REDEFINE_9012
+
+    uint8_t egress_polarity = sys_ddm.ddm_other_inram.host_engress_lane_polarity ^ sys_ddm.host_egress_lane_polarity_default;
+    uint8_t ingress_polarity = sys_ddm.ddm_other_inram.host_ingress_lane_polarity ^ sys_ddm.host_ingress_lane_polarity_default;
+    
+    for(uint8_t i=0; i<8; i++) {
+        val |= ((egress_polarity>>i)&0b1) << sys_ddm.host_egress_dsp2con[i];        //dsp line i 
+        val |= ((ingress_polarity>>i)&0b1) << (sys_ddm.host_ingress_dsp2con[i]+8);
+    }
+    #else
+    val = (sys_ddm.ddm_other_inram.host_ingress_lane_polarity & 0xff) << 8 | (sys_ddm.ddm_other_inram.host_engress_lane_polarity & 0xff);
+    #endif
     MSA::internal_write(0x9012, val);
 }
 //regs_init()
@@ -1233,8 +1243,20 @@ bool cb_9011(uint16_t val, uint16_t oldVal) {//Line loopback
 
 bool cb_9012(uint16_t val, uint16_t oldVal) {
     if(task_fsm.is_LowPwr()){   //BringUp_DSP(LowPwr)
+        #if REDEFINE_9012
+        uint8_t egress_polarity = 0;
+        uint8_t ingress_polarity = 0;
+    
+        for(uint8_t i=0; i<8; i++) {
+            egress_polarity |= ((val>>i)&0b1) << sys_ddm.host_egress_con2dsp[i];    //connector line i 
+            ingress_polarity |= ((val>>(i+8))&0b1) << sys_ddm.host_ingress_con2dsp[i];
+        }
+        sys_ddm.ddm_other_inram.host_engress_lane_polarity = egress_polarity ^ sys_ddm.host_egress_lane_polarity_default;
+        sys_ddm.ddm_other_inram.host_ingress_lane_polarity = ingress_polarity ^ sys_ddm.host_ingress_lane_polarity_default;   
+        #else
         sys_ddm.ddm_other_inram.host_engress_lane_polarity = ((val >> 0) & 0xff);
         sys_ddm.ddm_other_inram.host_ingress_lane_polarity = ((val >> 8) & 0xff);
+        #endif
         sys_msa.internal_write(0x9012, val);
         return true;
     }
@@ -1244,8 +1266,20 @@ bool cb_9012(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9012, oldVal);
         return false;
     }
+    #if REDEFINE_9012
+    uint8_t egress_polarity = 0;
+    uint8_t ingress_polarity = 0;
+
+    for(uint8_t i=0; i<8; i++) {
+        egress_polarity |= ((val>>i)&0b1) << sys_ddm.host_egress_con2dsp[i];        //connector line i 
+        ingress_polarity |= ((val>>(i+8))&0b1) << sys_ddm.host_ingress_con2dsp[i];
+    }
+    sys_ddm.ddm_other_inram.host_engress_lane_polarity = egress_polarity ^ sys_ddm.host_egress_lane_polarity_default;
+    sys_ddm.ddm_other_inram.host_ingress_lane_polarity = ingress_polarity ^ sys_ddm.host_ingress_lane_polarity_default;   
+    #else
     sys_ddm.ddm_other_inram.host_engress_lane_polarity = ((val >> 0) & 0xff);
     sys_ddm.ddm_other_inram.host_ingress_lane_polarity = ((val >> 8) & 0xff);
+    #endif
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         if(((val >> 0) & 0xff) != ((oldVal >> 0) & 0xff)) {
             dsp_canopus.SetHostEgressLanePolarity(sys_ddm.ddm_other_inram.host_engress_lane_polarity);
@@ -2817,11 +2851,16 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
         task_fsm.goto_fault();
     }
 
-    if ((val >> 4 & 1) == 1) { // bit 4            
+    if ((val >> 4 & 1) == 1) { // bit 4  hitless reset          
         imc_flash.reset();  // reset slave
         NVIC_SystemReset(); // reset main
     }
 
+    if ((val >> 5 & 1) == 1) { // bit 5  un-hitless(only main) reset          
+        imc_flash.reset();  // reset slave
+        a_cfp2::hitless_state.magic_word = 1;
+        NVIC_SystemReset(); // reset main
+    }
 #if 0
 
     if ((val >> 5 & 1) != (oldVal >> 5 & 1)) {

@@ -290,6 +290,13 @@ const uint16_t BCD_C_400G_16QAMps_67Gbd[] ={//unit:10ps/nm
 const uint16_t BCD_C_400G_16QAM_ZR_400GE[] = { //unit:10ps/nm 
     240, 480,
 };
+//for alpha,beta001,beta002
+const uint8_t HOST_EG_POLARITY_V1 = 251; //decided by hardware -version 0b11111011
+const uint8_t HOST_ING_POLARITY_V1 = 153;//decided by hardware -version 0b10011001
+const uint8_t HOST_EG_DSP2CON_V1[8] = {0,1,2,3,5,4,7,6}; //idx: dsp_TXDATA_PIN_NUM, val: con_TX_PIN_NUM
+const uint8_t HOST_EG_CON2DSP_V1[8] = {0,1,2,3,5,4,7,6}; //idx: con_TX_PIN_NUM, val: dsp_TXDATA_PIN_NUM
+const uint8_t HOST_ING_DSP2CON_V1[8] = {1,0,2,3,4,5,7,6}; //idx: dsp_RXDATA_PIN_NUM, val: con_RX_PIN_NUM
+const uint8_t HOST_ING_CON2DSP_V1[8] = {1,0,2,3,4,5,7,6}; //idx: con_RX_PIN_NUM, val: dsp_RXDATA_PIN_NUM
 
 DDM::DDM() {
 
@@ -449,6 +456,14 @@ void DDM::initializeGlobal() {
     host_rx_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
     // GetHostPulseResponse
     host_pulse_resp_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    #if REDEFINE_9012
+    host_egress_lane_polarity_default = HOST_EG_POLARITY_V1; //decided by hardware -version 0b11111011
+    host_ingress_lane_polarity_default = HOST_ING_POLARITY_V1;//decided by hardware -version 0b10011001
+    memcpy(host_egress_dsp2con, HOST_EG_DSP2CON_V1, sizeof(HOST_EG_DSP2CON_V1));
+    memcpy(host_ingress_dsp2con, HOST_ING_DSP2CON_V1, sizeof(HOST_ING_DSP2CON_V1));
+    memcpy(host_egress_con2dsp, HOST_EG_CON2DSP_V1, sizeof(HOST_EG_CON2DSP_V1));
+    memcpy(host_ingress_con2dsp, HOST_ING_CON2DSP_V1, sizeof(HOST_ING_CON2DSP_V1));
+    #endif
 }
 
 void DDM::initializeCommon() {
@@ -583,7 +598,6 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
         app::msa::init_9012();
         app::msa::init_9015();
         app::msa::init_9017_901A(); //init 0x9017-0x901A, CD_RANGE
-        sys_msa.internal_write(0x9012, (sys_ddm.ddm_other_inram.host_ingress_lane_polarity <<8) |sys_ddm.ddm_other_inram.host_engress_lane_polarity);
         app::msa::init_960B_960F();
         app::msa::init_9024();
     }

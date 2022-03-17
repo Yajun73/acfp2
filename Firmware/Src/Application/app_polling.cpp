@@ -935,6 +935,7 @@ void faws_type_b_scan() {
     
     MSA::set_status_latch_bit(0xB01D, 5, 0xB023, 5, sys_msa.rxLosStaus ? 1 : 0, true); // Lane RX_LOS
     MSA::set_status_latch_bit(0xB01D, 4, 0xB023, 4, sys_msa.rxLolStaus ? 1 : 0, true); // Lane RX_LOL
+    sys_msa.internal_bits_write(0x9009, 0b11 << 2, sys_msa.rxLosStaus ? 0: 0b11 << 2); // set bit 3-2, has no RXLOS
     #if 0
     // MODULE_GENERAL_STATUS
     B01DVAL moduleGeneralStatus;

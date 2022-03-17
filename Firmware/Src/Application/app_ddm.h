@@ -267,6 +267,12 @@ extern const uint16_t BCD_C_200G_16QAM_PS[];
 extern const uint16_t BCD_C_400G_16QAM_SDFEC[];
 extern const uint16_t BCD_C_400G_16QAMps_67Gbd[];
 extern const uint16_t BCD_C_400G_16QAM_ZR_400GE[];
+extern const uint8_t HOST_EG_POLARITY_V1; //decided by hardware -version 0b11111011
+extern const uint8_t HOST_ING_POLARITY_V1;//decided by hardware -version 0b10011001
+extern const uint8_t HOST_EG_DSP2CON_V1[8]; //idx: dsp_TXDATA_PIN_NUM, val: con_TX_PIN_NUM
+extern const uint8_t HOST_EG_CON2DSP_V1[8]; //idx: con_TX_PIN_NUM, val: dsp_TXDATA_PIN_NUM
+extern const uint8_t HOST_ING_DSP2CON_V1[8]; //idx: dsp_RXDATA_PIN_NUM, val: con_RX_PIN_NUM
+extern const uint8_t HOST_ING_CON2DSP_V1[8]; //idx: con_RX_PIN_NUM, val: dsp_RXDATA_PIN_NUM
 
 class DDM {
   public:
@@ -304,8 +310,15 @@ class DDM {
     
     uint16_t icr_pi_target_dval[4];
 
+    uint16_t host_egress_lane_polarity_default;
+    uint16_t host_ingress_lane_polarity_default;
+    uint8_t host_egress_dsp2con[8]; //idx: dsp_TXDATA_PIN_NUM, val: con_TX_PIN_NUM
+    uint8_t host_ingress_dsp2con[8]; //idx: dsp_RXDATA_PIN_NUM, val: con_RX_PIN_NUM
+
+    uint8_t host_egress_con2dsp[8]; //idx: con_TX_PIN_NUM, val: dsp_TXDATA_PIN_NUM
+    uint8_t host_ingress_con2dsp[8]; //idx: con_RX_PIN_NUM, val: dsp_RXDATA_PIN_NUM
     /*global params*/
-    uint8_t hw_version;
+    uint8_t hw_version; //not used
     uint8_t avs_step; // 5mv, avs_ratio in other_params
     float avs_cycle;
     uint32_t avs_boost_pesis_time;
