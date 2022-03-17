@@ -6,35 +6,35 @@ class ABC:
     def __init__(self, broker):
         self._b = broker
 
-    @property
-    def setting(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x01)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
-        freq_idx = self._b.mdio_read(0x9c02)
-        ampl = self._b.mdio_read(0x9c03)
-        theta = self._b.mdio_read(0x9c04)
-        iter = self._b.mdio_read(0x9c05)
-        return (freq_idx, ampl, theta, iter)
+    # @property
+    # def setting(self):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x01)
+    #     self._b.mdio_write(0x9c01, 1)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
+    #     freq_idx = self._b.mdio_read(0x9c02)
+    #     ampl = self._b.mdio_read(0x9c03)
+    #     theta = self._b.mdio_read(0x9c04)
+    #     iter = self._b.mdio_read(0x9c05)
+    #     return (freq_idx, ampl, theta, iter)
 
-    @setting.setter
-    def setting(self, vals):
-        freq_idx, ampl, theta, iter = vals
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x01)
-        self._b.mdio_write(0x9c03, freq_idx)
-        self._b.mdio_write(0x9c04, ampl)
-        self._b.mdio_write(0x9c05, theta)
-        self._b.mdio_write(0x9c06, iter)
-        self._b.mdio_write(0x9c01, 5)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+    # @setting.setter
+    # def setting(self, vals):
+    #     freq_idx, ampl, theta, iter = vals
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x01)
+    #     self._b.mdio_write(0x9c03, freq_idx)
+    #     self._b.mdio_write(0x9c04, ampl)
+    #     self._b.mdio_write(0x9c05, theta)
+    #     self._b.mdio_write(0x9c06, iter)
+    #     self._b.mdio_write(0x9c01, 5)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
 
     def pid_get(self, ph):
         while not self._b.ddb_idle():
@@ -191,27 +191,27 @@ class ABC:
         while self._b.ddb_cip():
             pass
 
-    def method_get(self, ph):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0c)
-        self._b.mdio_write(0x9c03, ph)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
-        return self._b.mdio_read(0x9c02)
+    # def method_get(self, ph):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x0c)
+    #     self._b.mdio_write(0x9c03, ph)
+    #     self._b.mdio_write(0x9c01, 2)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
+    #     return self._b.mdio_read(0x9c02)
 
-    def method_set(self, ph, val):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0c)
-        self._b.mdio_write(0x9c03, ph)
-        self._b.mdio_write(0x9c04, val)
-        self._b.mdio_write(0x9c01, 3)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+    # def method_set(self, ph, val):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x0c)
+    #     self._b.mdio_write(0x9c03, ph)
+    #     self._b.mdio_write(0x9c04, val)
+    #     self._b.mdio_write(0x9c01, 3)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
 
     def theta_get(self, ph):
         while not self._b.ddb_idle():
@@ -385,29 +385,29 @@ class ABC:
     #     while self._b.ddb_cip():
     #         pass
 
-    def dither_set(self, ch, ph, freq, ampl):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x08)
-        self._b.mdio_write(0x9c03, ch)
-        self._b.mdio_write(0x9c04, ph)
-        self._b.mdio_write(0x9c05, freq)
-        self._b.mdio_write(0x9c06, ampl)
-        self._b.mdio_write(0x9c01, 5)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+    # def dither_set(self, ch, ph, freq, ampl):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x08)
+    #     self._b.mdio_write(0x9c03, ch)
+    #     self._b.mdio_write(0x9c04, ph)
+    #     self._b.mdio_write(0x9c05, freq)
+    #     self._b.mdio_write(0x9c06, ampl)
+    #     self._b.mdio_write(0x9c01, 5)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
     
-    def dither_get(self, ch):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x08)
-        self._b.mdio_write(0x9c03, ch)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
-        return self._b.mdio_read(0x9c02)
+    # def dither_get(self, ch):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x08)
+    #     self._b.mdio_write(0x9c03, ch)
+    #     self._b.mdio_write(0x9c01, 2)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
+    #     return self._b.mdio_read(0x9c02)
 
     @property
     def dither(self):
@@ -431,59 +431,59 @@ class ABC:
         while self._b.ddb_cip():
             pass
 
-    def demod(self, m):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0a)
-        self._b.mdio_write(0x9c03, m)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+    # def demod(self, m):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x0a)
+    #     self._b.mdio_write(0x9c03, m)
+    #     self._b.mdio_write(0x9c01, 2)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
 
-        val1 = self._b.mdio_read(0x9c02)
-        val2 = self._b.mdio_read(0x9c03)
-        b = bytearray()
-        b.append(val1 & 0xff)
-        b.append(val1 >> 8)
-        b.append(val2 & 0xff)
-        b.append(val2 >> 8)
-        sin = struct.unpack('<1f', b)[0] 
+    #     val1 = self._b.mdio_read(0x9c02)
+    #     val2 = self._b.mdio_read(0x9c03)
+    #     b = bytearray()
+    #     b.append(val1 & 0xff)
+    #     b.append(val1 >> 8)
+    #     b.append(val2 & 0xff)
+    #     b.append(val2 >> 8)
+    #     sin = struct.unpack('<1f', b)[0] 
 
-        val1 = self._b.mdio_read(0x9c04)
-        val2 = self._b.mdio_read(0x9c05)
-        b = bytearray()
-        b.append(val1 & 0xff)
-        b.append(val1 >> 8)
-        b.append(val2 & 0xff)
-        b.append(val2 >> 8)
-        cos = struct.unpack('<1f', b)[0]  
+    #     val1 = self._b.mdio_read(0x9c04)
+    #     val2 = self._b.mdio_read(0x9c05)
+    #     b = bytearray()
+    #     b.append(val1 & 0xff)
+    #     b.append(val1 >> 8)
+    #     b.append(val2 & 0xff)
+    #     b.append(val2 >> 8)
+    #     cos = struct.unpack('<1f', b)[0]  
 
-        root = math.sqrt(sin**2 + cos**2)
-        return sin, cos, root
+    #     root = math.sqrt(sin**2 + cos**2)
+    #     return sin, cos, root
 
-    def demod_table(self, m):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0f)
-        self._b.mdio_write(0x9c03, m)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+    # def demod_table(self, m):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x0f)
+    #     self._b.mdio_write(0x9c03, m)
+    #     self._b.mdio_write(0x9c01, 2)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
 
-        data = []
-        length = self._b.mdio_read(0x9c01)
-        for i in range(int(length/2)):
-            val1 = self._b.mdio_read(0x9c02 + i*2)
-            val2 = self._b.mdio_read(0x9c03 + i*2)
-            b = bytearray()
-            b.append(val1 & 0xff)
-            b.append(val1 >> 8)
-            b.append(val2 & 0xff)
-            b.append(val2 >> 8)
-            data.append(struct.unpack('<1f', b)[0]) 
-        return data
+    #     data = []
+    #     length = self._b.mdio_read(0x9c01)
+    #     for i in range(int(length/2)):
+    #         val1 = self._b.mdio_read(0x9c02 + i*2)
+    #         val2 = self._b.mdio_read(0x9c03 + i*2)
+    #         b = bytearray()
+    #         b.append(val1 & 0xff)
+    #         b.append(val1 >> 8)
+    #         b.append(val2 & 0xff)
+    #         b.append(val2 >> 8)
+    #         data.append(struct.unpack('<1f', b)[0]) 
+    #     return data
 
     def curr_demod(self, ph):
         while not self._b.ddb_idle():

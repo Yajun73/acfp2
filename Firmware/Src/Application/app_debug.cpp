@@ -1119,6 +1119,7 @@ int DDB::abc(uint16_t _9c00) {
 int DDB::abc(uint16_t _9c00) {
     // utils::debug::printf("ABC.\n");
     switch (_regs[2]) {
+    #if 0
     case 0x01: /* setting */ {
         if (_regs[1] == 5) {
             int freq_idx = _regs[3];
@@ -1137,6 +1138,7 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 4;
         }
     } break;
+    #endif
     case 0x02: /* pid */ {
         if (_regs[1] == 12) {
             int ph = _regs[3];
@@ -1294,6 +1296,7 @@ int DDB::abc(uint16_t _9c00) {
     //         _regs[1] = 1;
     //     }
     // } break;
+    #if 0
     case 0x08: /* Dither Phases */ {
         if (_regs[1] == 5) {    //set
             int ch = _regs[3];
@@ -1314,6 +1317,7 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
+    #endif
     case 0x09: /* Dither Enable */ {
         if (_regs[1] == 2) {
             int ena = _regs[3];
@@ -1324,6 +1328,7 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
+    #if 0
     case 0x0a: /* Demod */ {
         float i, q;
         abc_servo.demod_now(_regs[3], i, q);
@@ -1337,6 +1342,7 @@ int DDB::abc(uint16_t _9c00) {
         _regs[1] = 4;
 
     } break;
+    #endif
     case 0x0b: /* current demod per phase */ {
         int ph = _regs[3];
         float curr_demod;
@@ -1351,6 +1357,7 @@ int DDB::abc(uint16_t _9c00) {
         _regs[3] = b[1];
         _regs[1] = 2;
     } break;
+    #if 0
     case 0x0c: /* Method */ {
         if (_regs[1] == 3) {
             int ph = _regs[3];
@@ -1363,6 +1370,7 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
+    #endif
     case 0x0d: /* Target */ {
         if (_regs[1] == 4) {
             int ph = _regs[3];
@@ -1395,6 +1403,7 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
+    #if 0
     case 0x0f: /* Demodulation Table */ {
         float *data;
         int length;
@@ -1407,6 +1416,7 @@ int DDB::abc(uint16_t _9c00) {
         }
         _regs[1] = length * 2;
     } break;
+    #endif
     case 0x10: /* stage */ {
         if (_regs[1] == 3) {
             int ph = _regs[3];

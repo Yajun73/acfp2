@@ -92,7 +92,7 @@ class Servo {
     void enDacSet(bool ena){_en_dac_set = ena; }
     bool enable_dither(void) { return _dither_enable; }
     void enable_dither(bool ena);
-
+    #if 0
     /*Method_GPT IIR*/
     static constexpr uint16_t DITHER_BASE = 2048;
     void setting(int, int, int, int);
@@ -124,7 +124,7 @@ class Servo {
 
     void mod(void);
     void demod_iir(void);
-
+    #endif
     /*Method_DMA*/
     void DmaStart(void);
     void change_DitherAmp_aval(uint8_t ucChan, uint16_t Amp_aval) {AbcDma_DitherAmpSet(ucChan,Amp_aval);}
@@ -133,15 +133,23 @@ class Servo {
     void dmaInProcess(bool flag){dma_inprocess = flag;}
     bool dmaInProcess(){return dma_inprocess;}
     void dmaPhase(uint8_t ph) {_dma_phase = ph;}
-
+    uint8_t dmaPhase() {return _dma_phase;}
 
   private:
     uint8_t _servo_method;
+    bool _dither_enable;
+    int _theta;
+    uint8_t dither_en_now = 0;
+    /*Method_DMA*/
     bool _en_dac_set;
+    bool dma_done;
+    uint8_t _dma_phase;
+    bool dma_inprocess =false;
+    #if 1
+     /*Method_GPT IIR*/
     uint16_t _dithers[2][MAXLENGTH];
     int _d1_phase, _d1_idx, _d1_freq;
     int _d2_phase, _d2_idx, _d2_freq;
-    bool _dither_enable,_iir_enable;
     float _demod_sine[MAXLENGTH];
     float _demod_cosine[MAXLENGTH];
     float _demods[MAXLENGTH];
@@ -154,15 +162,12 @@ class Servo {
     int _demod_iter;
     int _demod_state;
     uint8_t _freq_idx;
-    int _theta;
     uint16_t _amplitude;
     uint16_t IIRLENGTH,IIRLENGTH_First,IIRLENGTH_End,IIRLENGTH_DELAY;
     uint16_t usChildAmp;
     uint16_t usParentAmp;
-    uint8_t dither_en_now = 0;
-    bool dma_done;
-    uint8_t _dma_phase;
-    bool dma_inprocess =false;
+    #endif
+
 };
 
 static constexpr int PH2DCCH_5668[6] = {2, 0, 1, 5, 3, 4};
@@ -172,14 +177,17 @@ class MZ_Controller_PID : public utils::PID {
   public:
     MZ_Controller_PID(int ph) {
         _ph = ph;
+        
+        _ch = PH2DCCH_5668[_ph];
         #if HAS_MODULE_HITLESS
         if (a_cfp2::hitless_flag) return;
         #endif
         _polarity = 1;
+        _target = 0;
         _out_min = 0.5f;
         _out_max = 4.0f;
         _method = 0;
-        _ch = PH2DCCH_5668[_ph];
+        
         _stage = COARSE_STAGE;
         _stage_cnt = 0;
         last_hrc_tick = 0;
@@ -194,7 +202,7 @@ class MZ_Controller_PID : public utils::PID {
     int polarity() { return _polarity; }
     void polarity(int p) { _polarity = p; }
 
-    int theta() { return _theta; }
+    int theta() { return gAbcCtrlPara.usDemodTheta[_ph]; }
     void theta(int t) { _theta = t; gAbcCtrlPara.usDemodTheta[_ph] = _theta; }
 
     int DitherAmp() { return gAbcCtrlPara.usDitherAmp_aval[_ph];}

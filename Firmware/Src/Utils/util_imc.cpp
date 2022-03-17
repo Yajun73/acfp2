@@ -465,7 +465,7 @@ loop:
         goto loop;
     }
 }
-
+#if 0
 void IMC_ABC::setting(int freq, int amp, int theta, int iter) {
     imc_master.mutex_acquire();
 loop:
@@ -513,6 +513,7 @@ loop:
         goto loop;
     }
 }
+#endif
 
 void IMC_ABC::pid(int ph, float p, float i, float d, float i_min, float i_max) {
     imc_master.mutex_acquire();
@@ -708,7 +709,7 @@ loop:
     }
 }
 
-
+#if 0
 void IMC_ABC::method(uint16_t ph, int m) {
     imc_master.mutex_acquire();
 loop:
@@ -752,6 +753,7 @@ loop:
         goto loop;
     }
 }
+#endif
 
 void IMC_ABC::theta(uint16_t ph, int t) {
     imc_master.mutex_acquire();

@@ -108,18 +108,22 @@ Timer::Timer() {
     // }
 }
 
-void Timer::isr0(void)
+void Timer::isr0(void) //Gpt0 for DMA_PLA CLOCK Source
 {
 }
 
-void Timer::isr1(void)
+void Timer::isr1(void) //GPT1 for DMA Dither trigger(dither mod/demod)
 {
     if(Servo::METHOD_DMA == abc_servo.ServoMethod()){ /*Method_DMA*/
         abc_servo.DmaStart();
-    } else {    /*Method_GPT*/
+    
+    } 
+    #if 0
+    else {    /*Method_GPT*/
         abc_servo.mod();
         abc_servo.demod_iir();
     }
+    #endif
 
 }
 
@@ -136,12 +140,14 @@ Servo::Servo() {
 #if HAS_MODULE_HITLESS
     if (a_cfp2::hitless_flag) return;
 #endif
+    _servo_method = METHOD_DMA;
+    _en_dac_set = true;
+    #if 0
     _freq_idx = 0;
     _demod_iter =1;
     _d1_phase = -1;
     _d2_phase = -1;
-    _servo_method = METHOD_DMA;
-    _en_dac_set = true;
+
     IIRLENGTH = IIRMAXLENGTH;
     IIRLENGTH_First = 4 * FREQ_IIR_DIVISORS[2];
     IIRLENGTH_End = FREQ_IIR_DIVISORS[2];
@@ -154,7 +160,9 @@ Servo::Servo() {
     iir_coeff_Den1_c = 0.98613394f;
     usChildAmp = 250;
     usParentAmp = 400;
+    #endif
 }
+#if 0
 void Servo::dither1(int i, int freq, int amp) {
     _d1_phase = i, _d1_idx = 0, _d1_freq = freq;
     for (int i = 0; i < freq; i++) {
@@ -199,8 +207,10 @@ void Servo::change_theta_iir(int t, int _ph) {
         _demod_cosine[i] = arm_cos_f32(angel);
     }
 }
+#endif
 
 void Servo::enable_dither(bool ena) {
+    #if 0
     if (!ena) { // disable
         _d1_phase = -1;
         _d2_phase = -1;
@@ -212,8 +222,17 @@ void Servo::enable_dither(bool ena) {
     }
 
     _dither_enable = ena;
-}
+    #endif
 
+    if( (!_dither_enable) && (ena) ){ // from disable to enable        
+        mcu_adc.ADC_sequence = false;
+        while(!mcu_adc.ADC_single);
+        // wait ADC handling finished in sequence ISR          
+    }
+
+    _dither_enable = ena;
+}
+#if 0
 void Servo::iir_setting(int len, int first, int end) {
     //assert(len <= IIRMAXLENGTH);
     //assert(len > first + end);
@@ -299,6 +318,7 @@ static ADI_DACx_TypeDef *PHASE_VDACs[6] = { //dither
     pADI_DAC7,  // PH_YI_AC_DAC,   //DAC7/P4.2
     pADI_DAC8   // PH_YQ_AC_DAC,   //DAC8/P5.0
 };
+#endif
 
 void Servo::DmaStart(void)
 {
@@ -321,7 +341,7 @@ void Servo::DmaStart(void)
         }
     }
 }
-
+#if 0
 void Servo::mod(void) {
     if (_dither_enable) {
         if(0 == dither_en_now){ //switch mode to single and set enable flag first-cycle
@@ -487,6 +507,8 @@ float *Servo::demod_table(int method, int &length) {
     return _iir_raw;
 
 }
+#endif
+
 uint16_t *MZ_Controller_PID::Dma_Demod_Table(uint16_t &Length) {
     Length = ABC_LCM_LEN;
     return gAbcDataBuf.usDemodTab;
@@ -525,8 +547,10 @@ F32 MZ_Controller_PID::x(void) {
         abc_servo.dmaInProcess(false);
 
         AbcDma_DemodCalc(_ph,fDemod);
-
-    } else {    /*Method_GPT*/
+    
+    } 
+    #if 0
+    else {    /*Method_GPT*/
         int fidx, amp, theta, iter;
         abc_servo.setting(&fidx, &amp, &theta, &iter);
 
@@ -630,9 +654,9 @@ F32 MZ_Controller_PID::x(void) {
         float i, q;
         abc_servo.change_theta_iir(_theta, _ph);
         abc_servo.demod_calc_iir(_ph, fDemod[0], fDemod[1]);
-       
     }
-    
+    #endif 
+
     auto ret_amp = sqrt(fDemod[0] * fDemod[0] + fDemod[1] * fDemod[1]);
     _curr_demod = ret_amp * _polarity * (fDemod[0] > 0 ? 1 : -1);
      
@@ -655,7 +679,8 @@ void MZ_Controller_PID::y(F32 out) {
             fFineStepThreshold = 0.001;
             fCoarStepThreshold = 0.0018;
         }    
-    } 
+    }
+    #if 0 
     else    /*Method_GPT*/
     {
         if (0 == _ph || 3 == _ph) 
@@ -671,6 +696,7 @@ void MZ_Controller_PID::y(F32 out) {
             fCoarStepThreshold = 0.0012;
         }
     }
+    #endif
     if (FINE_STAGE == _stage)  /*FINE_STAGE*/
     {
         if (fabs(_curr_demod) > fFineStageThresh) {
