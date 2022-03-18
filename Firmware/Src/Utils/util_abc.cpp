@@ -329,7 +329,7 @@ void Servo::DmaStart(void)
             mcu_adc.adc_mode_switch(ADC_SINGLE_MODE);                     //switching ADCmode, and x() will wait ADC sequence ISR to finish last sequence sample and disable sequence
             dither_en_now = 1;
         }
-        if(!dma_inprocess){
+        if((!dma_inprocess) && mcu_adc.ADC_single){
             AbcDma_Trigger(_dma_phase); //start 
             dma_inprocess = true;
         }

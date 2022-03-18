@@ -162,10 +162,10 @@ void AbcDma_Trigger(uint8_t ucAbcChan)
     AbcDma_AdcInit(gAbcDmaCtrlPara.ucDmaAdcChan,gAbcDataBuf.uAdcDataTab,ABC_DATA_LEN);  
     gAbcDmaCtrlPara.ucDmaAdcDone = 0;  
     // AbcDma_Start(gAbcDmaCtrlPara.ucDmaAdcChan); 
-    AdcSetup(&gDmaAdcSetup);    //sequence -> dma
+    AdcSetup(&gDmaAdcSetup);    //single -> dma
     // AdcPinSingleExt(gAbcDmaCtrlPara.ucDmaAdcChan);	// already config in AbcDma_AdcInit()
-    AdcGo(ENUM_ADC_ADCCON_CONVTYPE_PLA);                //source of DMA-DAC/ADC
-    GptGo(pADI_GPT0);                                   //source of pla
+    AdcGo(ENUM_ADC_ADCCON_CONVTYPE_PLA);                //pla as source of DMA-ADC
+    GptGo(pADI_GPT0);                                   //gpto as source of pla
       
     dmadone_set(false);
 }
