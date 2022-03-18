@@ -787,10 +787,10 @@ uint8_t Canopus_DSP::step_config_dsp() {
     // app::msa::cb_B011_func(sys_msa.internal_read(0xB011), sys_msa.theB011ValOld);
     // app::msa::cb_B012_func(sys_msa.internal_read(0xB012), sys_msa.theB012ValOld);
     // app::msa::cb_B014_func(sys_msa.internal_read(0xB014), sys_msa.theB014ValOld);
-    app::msa::cb_9013_func(sys_msa.internal_read(0x9013), sys_msa.the9013ValOld);   //SetFlexoGroupConfig
-    app::msa::cb_9014_func(sys_msa.internal_read(0x9014), sys_msa.the9014ValOld);   //MaintenanceSignalConfig
-    app::msa::cb_9015_func(sys_msa.internal_read(0x9015), sys_msa.the9015ValOld);   //SetPcsMode
-    app::msa::cb_9016_func(sys_msa.internal_read(0x9016), sys_msa.the9016ValOld);   //SetPcsMlgAlignmentMarkers
+    app::msa::cb_9013_func(sys_msa.the9013ValOld, sys_msa.the9013ValOld);   //SetFlexoGroupConfig
+    app::msa::cb_9014_func(sys_msa.the9014ValOld, sys_msa.the9014ValOld);   //MaintenanceSignalConfig
+    app::msa::cb_9015_func(sys_msa.the9015ValOld, sys_msa.the9015ValOld);   //SetPcsMode
+    app::msa::cb_9016_func(sys_msa.the9016ValOld, sys_msa.the9016ValOld);   //SetPcsMlgAlignmentMarkers
 
     app::msa::init_9015_via_dsp();
     state(8);

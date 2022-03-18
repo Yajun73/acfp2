@@ -3576,6 +3576,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     sys_msa.internal_write(0x9007, 0);
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
 
+    sys_msa.theB400ValOld = regval;
     sys_msa.internal_write(0xB420, regval); // RX control register = TX
     sys_msa.dis_abc_polling = false;
     return true;
@@ -3661,6 +3662,7 @@ bool cb_B430(uint16_t regval, uint16_t oldVal) { // set Tx Fine Tune Frequency
         sys_msa.internal_write(0xB430, oldVal);
         return false;
     }
+    sys_msa.theB430ValOld = regval;
     sys_msa.internal_write(0xB440, regval); //tx=rx
     if(task_fsm.is_Ready()) {
         itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
@@ -3741,7 +3743,8 @@ uint8_t MSA::prgAlarm3Src __attribute__((section(".state_hitless")));      // in
 uint16_t MSA::theB011ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::theB012ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::theB014ValOld __attribute__((section(".state_hitless")));
-// uint16_t MSA::defaultVal_9015 __attribute__((section(".state_hitless"))); // pcs_mode
+uint16_t MSA::theB400ValOld __attribute__((section(".state_hitless")));
+uint16_t MSA::theB430ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::the9013ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::the9014ValOld __attribute__((section(".state_hitless")));
 uint16_t MSA::the9015ValOld __attribute__((section(".state_hitless")));
@@ -3832,6 +3835,8 @@ void MSA::msa_init_variable() {
     theB011ValOld = 0;
     theB012ValOld = 0;
     theB014ValOld = 0;
+    theB400ValOld = 0;
+    theB430ValOld = 0;
     // defaultVal_9015 = 0; // pcs_mode
     the9013ValOld = 0;
     the9014ValOld = 0;
@@ -3903,6 +3908,7 @@ void MSA::regs_init() {
     val = MSA::get_grid_by_nvr() << 13 | 1; // 0xA001
     for (i = 0; i < 16; i++) {
         internal_write(0xb400 + i, val); // TX Channel Control, default A001, 6.25G CH=1 190.7125THz
+        sys_msa.theB400ValOld = val;
         internal_write(0xb420 + i, val); // RX Channel Control, same as TX
     }
     for (i = 0; i < 16; i++) {

@@ -1078,6 +1078,8 @@ class MSA {
     static uint16_t theB011ValOld;
     static uint16_t theB012ValOld;
     static uint16_t theB014ValOld;
+    static uint16_t theB400ValOld;
+    static uint16_t theB430ValOld;
     // static uint16_t defaultVal_9015; // pcs_mode
     static uint16_t the9013ValOld;
     static uint16_t the9014ValOld;

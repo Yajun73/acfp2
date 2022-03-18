@@ -346,9 +346,9 @@ void ITLA::Initialize() {
     write(oc::itla::ITLA::CMD_FCF1_R, minTHz);
     write(oc::itla::ITLA::CMD_FCF2_R, min100MHz);
     write(oc::itla::ITLA::CMD_FCF3_R, minMHz_67);
-    write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, sys_msa.internal_read(0xb430));
+    write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, sys_msa.theB430ValOld);
     task_fsm.point(152);
-    app::msa::cb_B400_sub(sys_msa.internal_read(0xb400), sys_msa.internal_read(0xb400)); // refreshRegister()
+    app::msa::cb_B400_sub(sys_msa.theB400ValOld, sys_msa.theB400ValOld); // refreshRegister()
     sys_ddm.itla_default_power =  read(oc::itla::ITLA::CMD_OPSH);
     write(oc::itla::ITLA::CMD_PWR, sys_ddm.itla_default_power);
     utils::rtos::delay(100);
@@ -397,6 +397,7 @@ void ITLA::refreshRegister() {
     uint16_t freq_fine_tune_MHz = read(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY) & 0xffff; // Unit:MHz
 
     sys_msa.internal_write(0xB430, freq_fine_tune_MHz); //tx
+    sys_msa.theB430ValOld = freq_fine_tune_MHz;
     sys_msa.internal_write(0xB440, freq_fine_tune_MHz); //rx
 
     sys_msa.internal_write(0xB450, freq_THz);
