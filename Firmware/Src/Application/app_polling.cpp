@@ -935,6 +935,17 @@ void faws_type_b_scan() {
     
     MSA::set_status_latch_bit(0xB01D, 5, 0xB023, 5, sys_msa.rxLosStaus ? 1 : 0, true); // Lane RX_LOS
     MSA::set_status_latch_bit(0xB01D, 4, 0xB023, 4, sys_msa.rxLolStaus ? 1 : 0, true); // Lane RX_LOL
+    
+    if((sys_msa.rxLosStaus ? 1 : 0) != sys_msa.val_b01d.bit.rxLOS_RO) { // 0->1 or 1->0
+        sys_msa.val_b023.bit.rxLOSLatch_RO = 1;
+    }
+    sys_msa.val_b01d.bit.rxLOS_RO = sys_msa.rxLosStaus ? 1 : 0;
+    
+    if((sys_msa.rxLolStaus ? 1 : 0) != sys_msa.val_b01d.bit.rxNetworkLOL_RO) { // 0->1 or 1->0
+        sys_msa.val_b023.bit.rxNetworkLOLLatch_RO = 1;
+    }
+    sys_msa.val_b01d.bit.rxNetworkLOL_RO = sys_msa.rxLolStaus ? 1 : 0;    
+
     sys_msa.internal_bits_write(0x9009, 0b11 << 2, sys_msa.rxLosStaus ? 0: 0b11 << 2); // set bit 3-2, has no RXLOS
     #if 0
     // MODULE_GENERAL_STATUS
@@ -1179,7 +1190,8 @@ uint16_t glb_alrm_summary() {
         b018val.bit.moduleAlrmWarning1Sum_RO = 1;
     }
 
-    uint16_t moduleGeneralStatusLatch = sys_msa.internal_read(0xB023);
+    // uint16_t moduleGeneralStatusLatch = sys_msa.internal_read(0xB023);
+    uint16_t moduleGeneralStatusLatch = sys_msa.val_b023.word;
     uint16_t moduleGeneralStatusEnable = sys_msa.internal_read(0xB029);
     if (moduleGeneralStatusLatch & moduleGeneralStatusEnable) {
         b018val.bit.moduleGeneralStaSum_RO = 1;

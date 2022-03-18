@@ -1100,6 +1100,9 @@ class MSA {
     
     VAL97DD val_97dd; //ethernet alarm
     VAL97E0 val_97e0; //OTUCn/OTU4 Alarm
+    B01DVAL val_b01d;   //Module General Status
+    B023VAL val_b023;   //Module General Status Latch
+
   private:
     void external_write_sub(uint16_t addr, uint16_t val);
     static void internal_word_write(uint16_t addr, uint16_t val);

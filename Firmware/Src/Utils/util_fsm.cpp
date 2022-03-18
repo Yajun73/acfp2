@@ -82,6 +82,7 @@ void State_Fault::enter(void) {
     sys_msa.internal_write(0xB016, 1 << 6); // b016, set fault state
     sys_msa.internal_write_bit(0xb022, 6, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
+    sys_msa.val_b01d.bit.hiPwrOn_RO = 0;
     app::msa::glb_alrm_summary();
     sys_msa.prgAlrm_process();
 
@@ -190,7 +191,13 @@ void State_Initialize::enter(void) {
     // sys_msa.HW_interlock = false;//  for debug
     // utils::debug::printf("hostCoolingCapability=%d, powerClass=%d\n", hostCoolingCapability, r807e.bit.extendedPowerClass);
     app::msa::MSA::set_status_latch_bit(0xB01D, 13, 0xB023, 13, sys_msa.HW_interlock ? 1 : 0, false);
+    if(sys_msa.val_b01d.bit.hwInterlock_RO ==0 && sys_msa.HW_interlock) { // 0 -> 1
+        sys_msa.val_b023.bit.hwInterlockLatch_RO = 1;
+    }
+    sys_msa.val_b01d.bit.hwInterlock_RO = sys_msa.HW_interlock ? 1 : 0;
+
     sys_msa.internal_write_bit(0xb01d, 1, 0); // not HIPWR_ON
+    sys_msa.val_b01d.bit.hiPwrOn_RO = 0;
     fsmp_->to_state(&state_LowPower);
 }
 
@@ -219,6 +226,7 @@ void State_LowPower::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 1);
     sys_msa.internal_write_bit(0xb022, 1, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
+    sys_msa.val_b01d.bit.hiPwrOn_RO = 0;
     sys_msa.internal_write(app::msa::COM_FLAG_ADDR, 0);        //clear COM_FLAG_ADDR flag
     task_fsm.point(90);
     sys_ddm.clear_all_pm_regs();
@@ -514,6 +522,7 @@ void State_TxOff::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 3); // B016, module state, txoff state
     sys_msa.internal_write_bit(0xb022, 3, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 1); // HIPWR_ON
+    sys_msa.val_b01d.bit.hiPwrOn_RO = 1;
     #if HAS_LOGGER
     logger.log_FSM(utils::log::FSM_ID::state_TxOff, utils::log::FSM_INFO::ENTER);
     #endif
@@ -573,6 +582,7 @@ void State_TxTurnOn::enter(void) {
     apc.active(true); // start apc
     
     sys_msa.internal_write_bit(0xb01d, 1, 1); // HIPWR_ON
+    sys_msa.val_b01d.bit.hiPwrOn_RO = 1;
 
     if (sys_msa.is_TX_DISs()) {
         fsmp_->to_state(&state_TxTurnOff);
@@ -618,6 +628,7 @@ void State_Ready::enter(void) {
     utils::rtos::delay(10); 
 
     sys_msa.internal_write_bit(0xb01d, 1, 1); // HIPWR_ON
+    sys_msa.val_b01d.bit.hiPwrOn_RO = 1;
     #if HAS_LOGGER
     logger.log_FSM(utils::log::FSM_ID::state_Ready, utils::log::FSM_INFO::ENTER);
     #endif
@@ -694,6 +705,7 @@ void State_TxTurnOff::enter(void) {
     sys_msa.internal_write(0xb016, 1 << 7); // B016, module state, tx turn off state
     sys_msa.internal_write_bit(0xb022, 7, 1);
     sys_msa.internal_write_bit(0xb01d, 1, 1); // HIPWR_ON
+    sys_msa.val_b01d.bit.hiPwrOn_RO = 1;
     #if HAS_LOGGER
     logger.log_FSM(utils::log::FSM_ID::state_TxTurnOff, utils::log::FSM_INFO::ENTER);
     #endif
@@ -764,6 +776,7 @@ void State_HighPowerDown::enter(void) {
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_AbcLock, 0);
     #endif
     sys_msa.internal_write_bit(0xb01d, 1, 0); // HIPWR_ON
+    sys_msa.val_b01d.bit.hiPwrOn_RO = 0;
     sys_msa.prgAlrm_process();
 
     oc_cdm.tec.active(false);

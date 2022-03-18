@@ -5536,6 +5536,11 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         break;
     case REG_TYPE::MODULE_VR1 /* value */:
         ret = (addr >= 0xB000 && addr <= 0xB003) ? 0xffff : _module_vr1[addr - MODULE_VR1_BASEADDR];
+        if(addr == 0xb01d){
+            ret = sys_msa.val_b01d.word;
+        } else if(addr == 0xb023){
+            ret = sys_msa.val_b023.word;
+        }
         break;
     case REG_TYPE::NETWORK_VR1 /* value */:
         ret = _network_vr1[addr - NETWORK_VR1_BASEADDR];
@@ -5698,6 +5703,9 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
     case REG_TYPE::MODULE_VR1 /* value */:
         if (((addr >= 0xB022) && (addr <= 0xB027)) || (0xB054 == addr)) {
             _module_vr1[addr - MODULE_VR1_BASEADDR] = 0;
+            if(addr == 0xb023) {
+                memset(&sys_msa.val_b023.word, 0, sizeof(sys_msa.val_b023.word)); 
+            }
         } else if (addr == 0xB004) {
             _module_vr1[addr - MODULE_VR1_BASEADDR] &=
                 ~(1 << 2 | 1 << 3); // set idle flag after read
@@ -5766,15 +5774,13 @@ void MSA::prgAlrm_process() {
 }
 
 void MSA::prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, uint8_t *last_state, bool *initialized) {
-    B01DVAL b01dval;
-    b01dval.word = internal_read(0xB01D);
     uint8_t state;
     switch (prgAlrmSrc) {
     case PRGALRM_NOT_ACTIVE:
         state = 0;
         break;
     case PRGALRM_HIPWRON:
-        state = b01dval.bit.hiPwrOn_RO || task_fsm.is_txOffOrAbove() ? 1 : 0;
+        state = val_b01d.bit.hiPwrOn_RO || task_fsm.is_txOffOrAbove() ? 1 : 0;
         break;
     case PRGALRM_READY:
         state = task_fsm.is_Ready() ? 1 : 0;
@@ -5783,19 +5789,19 @@ void MSA::prgAlrm_process_one(app::vio::DIO *prgAlarmPin, uint8_t prgAlrmSrc, ui
         state = task_fsm.is_Fault() ? 1 : 0;
         break;
     case PRGALRM_RX_ALRM: // RX_LOS + RX_NETWORK_LOL
-        state = b01dval.bit.rxLOS_RO || b01dval.bit.rxNetworkLOL_RO;
+        state = val_b01d.bit.rxLOS_RO || val_b01d.bit.rxNetworkLOL_RO;
         break;
     case PRGALRM_TX_ALRM: // TX_LOSF + TX_HOST_LOL + TX_CMU_LOL
-        state = b01dval.bit.txLOSF_RO || b01dval.bit.txHostLOL_RO || b01dval.bit.txCmuLOL_RO;
+        state = val_b01d.bit.txLOSF_RO || val_b01d.bit.txHostLOL_RO || val_b01d.bit.txCmuLOL_RO;
         break;
     case PRGALRM_RX_NETWORK_LOL:
-        state = b01dval.bit.rxNetworkLOL_RO;
+        state = val_b01d.bit.rxNetworkLOL_RO;
         break;
     case PRGALRM_TX_LOSF:
-        state = b01dval.bit.txLOSF_RO;
+        state = val_b01d.bit.txLOSF_RO;
         break;
     case PRGALRM_TX_HOST_LOL:
-        state = b01dval.bit.txHostLOL_RO;
+        state = val_b01d.bit.txHostLOL_RO;
         break;
     case PRGALRM_OOA:
         break;

@@ -129,6 +129,7 @@ void PM::spin() {
                     #endif
 
                     MSA::internal_write_bit(0xB01D, 2, 0); // clear complete status
+                    sys_msa.val_b01d.bit.pmIntervalComplete_RO = 0;
                     #ifdef DEBUG
                         p.start();
                     #endif
@@ -140,6 +141,9 @@ void PM::spin() {
                     #endif
 
                     MSA::set_status_latch_bit(0xB01D, 2, 0xB023, 2, 1, false);
+
+                    sys_msa.val_b01d.bit.pmIntervalComplete_RO = 1;
+                    sys_msa.val_b023.bit.pmIntervalCompleteLatch_RO = 1; 
 
                     #ifdef DEBUG
                     static uint64_t pm_last_time = 0;
