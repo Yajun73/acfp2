@@ -112,6 +112,7 @@ class Canopus_DSP : public DSP {
     // 3.0 Host Ingress Interface
     bool SetHostIngressLanePolarity(uint8_t polarity);
     bool SetHostIngressLaneMute(uint8_t dual, uint8_t mute);
+    canopus::IPHI_GetHostIngressLaneMute_rsp_t *GetHostIngressLaneMute(uint8_t dual, canopus::IPHI_GetHostIngressLaneMute_rsp_t *data);
     bool SetHostIngressFilterCoefficients(uint8_t lane, int16_t *coefficients, uint16_t low_eye, uint16_t high_eye);
     canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *GetHostIngressFilterCoefficients(uint8_t lane, canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *data);
 

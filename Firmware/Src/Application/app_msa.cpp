@@ -183,8 +183,8 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFF03, // 903F //0b1111 1111 0000 0011
         0x0000, // 9040
         0x0000, // 9041
-        0xFFFF,
-        0xFFFF,
+        0x0000, // 9042
+        0xFFF0, // 9043
         0xFFFF,
         0xFFFF,
         0xFFFF,
@@ -479,6 +479,7 @@ REG_CALLBACK reg_cb[] = {
     {0x903D, cb_903D},
     {0x903E, cb_903E},
     {0x903F, cb_903F},
+    {0x9043, cb_9043},
 
     {0x904F, cb_904F},
 
@@ -603,6 +604,7 @@ void reinit_all_dspAPI_regs() {
     MSA::internal_write(0x9037, 0x0); // default 0
     MSA::internal_write(0x9039, 0x0); // default 0
     MSA::internal_write(0x903B, 0x0); // default 0
+    MSA::internal_write(0x9043, 0x0); // default 0
     MSA::internal_write(0x9601, 0x7);
     MSA::internal_write(0x9602, 0x1);
     MSA::internal_write(0x9603, 0x0);
@@ -2253,6 +2255,32 @@ err:
 success:
     sys_msa.internal_write_bitx(0x903F, 1, 0, 1); //cmd success
     sys_msa.internal_write_bitx(0x903F, 4, 2, 0); //clear action
+    return true;
+}
+
+
+bool cb_9043(uint16_t val, uint16_t oldVal) {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+        app::msa::MSA::write_command_error(0x9043, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9043, oldVal);
+        return false;
+    }
+    
+    for (uint8_t dual = 0; dual < 4; dual++) {
+        dsp_canopus.SetHostIngressLaneMute(dual, (val >> dual & 1) ? 1 : 0);
+        utils::rtos::delay(DSP_DELAY_MS);
+    }
+    ec::dsp::canopus::IPHI_GetHostIngressLaneMute_rsp_t *rsp;
+    ec::dsp::canopus::IPHI_GetHostIngressLaneMute_rsp_t rsp_buf;
+    uint16_t val_final = 0;
+    for (uint8_t dual = 0; dual < 4; dual++) {
+        rsp = dsp_canopus.GetHostIngressLaneMute(dual, &rsp_buf);
+        utils::rtos::delay(DSP_DELAY_MS);
+        if(rsp) {
+            val_final |= ((rsp->mute) << dual);
+        }
+    }
+    MSA::internal_write(0x9043, val_final);
     return true;
 }
 
