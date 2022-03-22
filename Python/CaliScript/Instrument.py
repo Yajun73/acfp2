@@ -77,7 +77,7 @@ class M_AQ6370D:
         self.gpib_inst.write(write_value)
 
     def osa_analysis(self,operation):
-        self.osa_sweep()
+        # self.osa_sweep()
         write_value = ':CALCULATE:CATEGORY %s' %(operation)
         #operation: SWTHresh|SWENvelope|SWRMs|SWPKrms|NOTCh|DFBLd|FPLD|LED|SMSR|POWer|PMD|OSNR|WDM|NF|FILPk|FILBtm|WFPeak|WFBTm|COLor
         self.gpib_inst.write(write_value)
@@ -89,6 +89,45 @@ class M_AQ6370D:
         data=self.osa_analysis('WDM')
         data=data.split(',')
         return float(data[6])
+    
+    def osa_span_range(self,start,stop,uinit):
+        write_value = ':SENS:WAV:STAR %f%s;:SENS:WAV:STOP %f%s' % (start,uinit, stop,uinit)
+        # write_value = ':SENS:WAV:STAR %fTHZ;:SENS:WAV:STOP %fTHZ' % (start, stop)
+        self.gpib_inst.write(write_value)
+    
+    def set_trace_attribute(self, trace_name, attr):
+        if trace_name not in ['TRA', 'TRB', 'TRC', 'TRD', 'TRE', 'TRF', 'TRG']:
+            raise ValueError('Invalid trace_name: %r' % trace_name)
+        if attr not in ['WRIT', 'FIX', 'MAX', 'MIN', 'RAVG', 'CALC']:
+            raise ValueError('Invalid attr: %r' % attr)
+        return self.gpib_inst.write(':TRAC:ATTR:%s %s' % (trace_name, attr))
+    
+    def set_trace_display(self, trace_name, state):
+        if trace_name not in ['TRA', 'TRB', 'TRC', 'TRD', 'TRE', 'TRF', 'TRG']:
+            raise ValueError('Invalid trace_name: %r' % trace_name)
+        if not isinstance(state, bool):
+            raise TypeError('Parameter state should be bool')
+        state_str = 'ON' if state else 'OFF'
+        return self.gpib_inst.write(':TRAC:STAT:%s %s' % (trace_name, state_str))
+    
+    def set_active_trace(self, trace_name):
+        if trace_name not in ['TRA', 'TRB', 'TRC', 'TRD', 'TRE', 'TRF', 'TRG']:
+            raise ValueError('Invalid trace_name: %r' % trace_name)
+        return self.gpib_inst.write(':TRAC:ACT %s' % trace_name)
+    
+    def get_trace_data_x(self, trace_name):
+        if trace_name not in ['TRA', 'TRB', 'TRC', 'TRD', 'TRE', 'TRF', 'TRG']:
+            raise ValueError('Invalid trace_name: %r' % trace_name)
+        result_str = self.gpib_inst.query(':TRACE:X? %s' % trace_name)
+        result_list = [float(i) for i in result_str.split(',')]
+        return result_list
+
+    def get_trace_data_y(self, trace_name):
+        if trace_name not in ['TRA', 'TRB', 'TRC', 'TRD', 'TRE', 'TRF', 'TRG']:
+            raise ValueError('Invalid trace_name: %r' % trace_name)
+        result_str = self.gpib_inst.query(':TRACE:Y? %s' % trace_name)
+        result_list = [float(i) for i in result_str.split(',')]
+        return result_list
 
     def Close(self):
         self.gpib_inst.close()
@@ -304,6 +343,17 @@ class OTF:
         BW_nm = LIGHT_SPEED/FreqPre - LIGHT_SPEED/FreqPost
         self.gpib_inst.write(":BAND %snm" % (BW_nm))
         time.sleep(0.5)
+    
+    def WaveOffset(self, Value = None):
+        if Value == None:
+            data = self.gpib_inst.query(':OFFS?')
+            offset = float(data)*10**9
+            return offset
+        else:
+            min_wl_offs = float(self.gpib_inst.query(':OFFS? MIN'))*10**9
+            max_wl_offs = float(self.gpib_inst.query(':OFFS? MAX'))*10**9
+            if min_wl_offs <= Value <= max_wl_offs:
+                self.gpib_inst.write(':OFFS '+str(Value)+'nm')
 
     def Close(self):
         self.gpib_inst.close()

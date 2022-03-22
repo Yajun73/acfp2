@@ -12,7 +12,6 @@ import xlrd
 import ctypes
 
 from chameleon.configuration import Configuration
-# from chameleon.configuration import Configuration
 from chameleon.config import Config
 from chameleon.broker import Broker
 from chameleon.canopus import Canopus
@@ -32,6 +31,7 @@ from chameleon.crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE, CRC32_file, CRC32_o
 from chameleon.upgrade import Upgrade
 from chameleon.version import Version
 from chameleon.flash import Flash
+from chameleon.common import downloadConfigFile 
 
 
 from CaliCase import CALICASE

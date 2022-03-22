@@ -16,20 +16,43 @@ from chameleon.ain import Ain
 from chameleon.abc import ABC
 from chameleon.cdm import DriverSPI
 from chameleon.apc import APC
+from chameleon.ddm import DDM
 
 from Common import COMMON
 from CaliCondition import CALICONDITION
+from TestCase import TESTCASE
 
 
 class CALICASE:
     def __init__(self, broker):
         self.b = broker
+        self.apc = APC(self.b)
+        self.abc = ABC(self.b)
+        self.cdm = DriverSPI(self.b)
+
         self.Common = COMMON(self.b)
         self.CaliCondition = CALICONDITION()
+        self.TestCase = TESTCASE(self.b)
 
     def curvefit(self,x,y,order):
         coeff = np.polyfit(x,y,order)
         return coeff
+    
+    def Polynomial_2ord_DataProcessing(self, DataX, DataY, X_SearchPoint, SearchRange):
+        DataXNew = []
+        DataYNew = []
+
+        MaxIndex = max([len(DataX), len(DataY)])
+        for i in range(len(DataX)):
+            if X_SearchPoint == DataX[i]:
+                X_SearchPointIndex = i
+        
+        for i in range(-SearchRange, SearchRange + 1, 1):
+            if X_SearchPointIndex + i < 0 or (X_SearchPointIndex + i) >= MaxIndex:
+                continue
+            DataXNew.append(DataX[X_SearchPointIndex + i])
+            DataYNew.append(DataY[X_SearchPointIndex + i])
+        return [np.array(DataXNew), np.array(DataYNew)]
 
     def Threshold(self,In,Max,Min):
         out = 0
@@ -39,8 +62,7 @@ class CALICASE:
             out = Min
         else:
             out = In
-        return out
-    
+        return out    
 
     def BerDeleteVal(self,BerList,SetList):
         BerNew = []
@@ -52,19 +74,6 @@ class CALICASE:
         BerNew = np.array(BerNew)
         SetListNew = np.array(SetListNew)
         return [BerNew,SetListNew]
-
-    def Tx_VOA_Sweep(self):
-        apc = APC(self.b)
-        VOADAC = Aout(self.b,'TX_VOA_DAC')
-        apc.service = 0
-        for i in range(36):
-            VOASet = i * 0.2
-            VOADAC.aval = VOASet
-            time.sleep(1)
-            TxPowerMon = self.CaliCondition.ReadTxPower()
-            print(round(VOASet,3),round(TxPowerMon,3),sep = '\t')
-
-        apc.service = 1
 
     
     def Tx_PowerFit(self,Path,VOASetList):
@@ -89,7 +98,7 @@ class CALICASE:
         i = 0
         for VOASet in VOASetList:
             VOADAC.aval = VOASet
-            time.sleep(1)
+            time.sleep(3)
             PowerPD = PDADC.dval
             TxPowerMon = self.CaliCondition.ReadTxPower()
             PowerADC.append(PowerPD)
@@ -112,7 +121,7 @@ class CALICASE:
             PowerFit = k * PowerADC[i] + b
             if i == 0 :
                 PowerFitMax = PowerFit
-            VOAAttList.append(PowerFit - PowerFitMax)
+            VOAAttList.append(round(PowerFitMax - PowerFit,3))
 
         if Path != None:
             DataFile.write("CaliData:,")            
@@ -121,13 +130,13 @@ class CALICASE:
             DataFile.flush()
             DataFile.close()
         
-        return [[k,b],[VOAAttList]]
+        return [[k,b], VOAAttList]
     
     def Rx_PowerFit(self, Path):
         print('PowerInputCali')
         PDADC = Ain(self.b,'RX_MPD_ADC')
-        self.CaliCondition.SetASEVOASwitch(0)
-        self.ModuleRxPowerSet(1,0.5)
+        self.CaliCondition.SetASEVOA(0)   ##close noise
+        self.Common.ModuleRxPowerSet(1,0.5)
         VOA_Init = self.CaliCondition.GetRxVOA()
         if Path != None:
             DataFile = open(Path+"SweepData.csv",'a')
@@ -138,7 +147,7 @@ class CALICASE:
         PowerMon = []
         PowerADC = []
 
-        for i in range(6):
+        for i in range(5):
             VOA_set = VOA_Init + 6 * i
             self.CaliCondition.SetRxVOA(VOA_set)
             PowerADC.append(PDADC.dval)
@@ -155,8 +164,7 @@ class CALICASE:
             DataFile.write("\n")
             DataFile.flush()
             DataFile.close() 
-        
-        self.CaliCondition.SetASEVOASwitch(1)
+
         return [k,b]
 
     def PowerSignalCali(self,Path = None,GcLimit = [0.4,2.2]):   
@@ -164,39 +172,38 @@ class CALICASE:
         
         GAList = [Ain(self.b,'GA_XI'), Ain(self.b,'GA_XQ'), Ain(self.b,'GA_YI'), Ain(self.b,'GA_YQ')]
 
-        self.CaliCondition.SetASEVOASwitch(0)
+        self.CaliCondition.SetASEVOA(0)   ##close noise
         print('PowerSignalCali')
         if Path != None:
             DataFile = open(Path+"SweepData.csv",'a')
             DataFile.write("PowerSignalCali\n")
             DataFile.write("{},{}\n".format('PowerADC','PowerMon'))
 
-        self.ModuleRxPowerSet(1,0.5)
+        self.Common.ModuleRxPowerSet(1,0.5)
         VOAInit = self.CaliCondition.GetRxVOA()
         PowerMon = []
         PowerADC = []
         for i in range(45):
-            print('Times:',i)
+            
             VOASet = VOAInit + i * 1
             self.CaliCondition.SetRxVOA(VOASet)
+            time.sleep(0.5)
             RxPower = self.CaliCondition.ReadRxPower()
             Adc = 0
             for lane in range(4):
                 Adc = Adc + GAList[lane].aval
-                time.sleep(0.5)
             Adc = Adc / 4
 
-            if Adc > GcLimit[1] or RxPower < -33:
+            if Adc > GcLimit[1] or RxPower < -30:
                 break  
             
             if Adc > GcLimit[0] and Adc < GcLimit[1]:
                 PowerADC.append(Adc)                
                 PowerMon.append(RxPower)
+                print('%1.5f\t %2.5f'%(Adc, RxPower))
                 if Path != None:
                     DataFile.write("{},{}\n".format(Adc,RxPower))
-                    DataFile.flush()
-            
-             
+                    DataFile.flush()           
             
             if  i == 11:
                 PIRecord = self.Rx_PIRecord(2)
@@ -211,7 +218,7 @@ class CALICASE:
             DataFile.write("\n")
             DataFile.flush()
             DataFile.close() 
-        self.CaliCondition.SetASEVOASwitch(1)
+        
         return [list(coeff),PIRecord]
 
     def Rx_VOAInit(self):
@@ -231,7 +238,7 @@ class CALICASE:
                 PowerMaxIndex = i
         print('VOAMin',RxVOAVolList[PowerMaxIndex])
         VOADAC.aval = RxVOAVolList[PowerMaxIndex]
-
+        return RxVOAVolList[PowerMaxIndex]
 
     def Rx_VOASweep(self, Path = None, SiopCoeff = None):
         print('RxVOALoopSweep')
@@ -243,8 +250,8 @@ class CALICASE:
             DataFile.write("RxVOALoopSweep\n")
             DataFile.write("{},{}\n".format('RxVOADac','SiopDDM'))
         
-        self.CaliCondition.SetASEVOASwitch(0)
-        self.ModuleRxPowerSet(-8,0.5)
+        self.CaliCondition.SetASEVOA(0)   ##close noise
+        self.Common.ModuleRxPowerSet(-10,0.5)
 
         PowerMax = -40    
         RxVOAVolList = np.arange(4.0,0.5,-0.1)
@@ -286,9 +293,7 @@ class CALICASE:
 
             CaliAttList[6 - i] = PowerMax - SiopList[Index]
             CaliVolList[6 - i] = RxVOAVolList[Index]
-        
-        self.CaliCondition.SetASEVOASwitch(1)
-        
+                
         if Path != None:
             DataFile.write("CaliData:,")        
             for i in range(len(CaliAttList)):
@@ -304,124 +309,7 @@ class CALICASE:
             DataFile.flush()
             DataFile.close()
         return [CaliAttList,CaliVolList]
-
-
-    def ModulePowerOutputSet(self,Tar,offset):
-        Flag = 0
-        TxPowerRead = self.CaliCondition.ReadTxPower()
-        if abs(Tar - TxPowerRead) < offset:
-            Flag = 1
-        else:
-            i = 0
-            PowerSetRegVal = int(Tar*100) & 0xFFFF
-            self.b.mdio_write(0xb410,PowerSetRegVal)
-            time.sleep(4)
-            TxPowerRead = self.CaliCondition.ReadTxPower()
-            if abs(Tar - TxPowerRead) < offset:
-                Flag = 1
-            else:
-                TarInit = Tar
-                while(i < 20):
-                    if TxPowerRead > Tar:
-                        Step = -offset
-                    else:
-                        Step = offset
-                    NewTar = TarInit + Step
-                    PowerSetRegVal = int(NewTar * 100) & 0xFFFF
-                    self.b.mdio_write(0xb410,PowerSetRegVal)
-                    time.sleep(4)
-                    TxPowerRead = self.CaliCondition.ReadTxPower()
-                    # print(TxPowerRead,Tar)
-                    if abs(TxPowerRead - Tar) < offset:
-                        Flag = 1
-                        break
-                    else:
-                        i = i + 1
-                        TarInit = NewTar
-        if Flag == 0:
-            print('Output Power Set Fail!')
-        else:
-            print('Output Power Set Success!') 
-        return TxPowerRead
-
-    def ModuleRxPowerSet(self,Tar,offset):
-        self.CaliCondition.SetRxVOASwitch(1)
-        
-        RxPowerRead = self.CaliCondition.ReadRxPower()
-        if abs(Tar - RxPowerRead) < offset:
-            SetFlag = 1
-        else:
-            self.CaliCondition.SetRxVOA(20)
-            RxVOAInit = self.CaliCondition.GetRxVOA()
-            RxPowerInit = self.CaliCondition.ReadRxPower()
-            VOASetTheta = Tar - RxPowerInit
-            VOASet = RxVOAInit - VOASetTheta
-            self.CaliCondition.SetRxVOA(VOASet)
-            RxPowerRead = self.CaliCondition.ReadRxPower()
-            k = -(RxPowerRead - RxPowerInit)/ VOASetTheta
-            b = RxPowerRead - k * VOASet
-            i = 0
-            while(i < 20):
-                ATTSet_1 = round((Tar - b)/k ,3)
-                self.CaliCondition.SetRxVOA(ATTSet_1)
-                RxPowerRead_1 = self.CaliCondition.ReadRxPower()
-
-                if abs(Tar - RxPowerRead_1) < offset:
-                    SetFlag = 1
-                    break
-                else:
-                    k = (RxPowerRead_1 - RxPowerRead)/(ATTSet_1 - VOASet)
-                    b = RxPowerRead_1 - k * ATTSet_1
-                    i = i + i
-                    SetFlag = 0
-                    RxPowerRead = RxPowerRead_1
-                    VOASet = ATTSet_1
-                    
-        return self.CaliCondition.ReadRxPower()
-
-    def ModuleOSNRSet(self,Tar,offset):
-        SetFlag = 0
-        self.CaliCondition.SetASEVOASwitch(1)
-        OSNRRead = self.CaliCondition.ReadOSNR()
-        if abs(Tar - OSNRRead) < offset:
-            SetFlag = 1
-        else:
-            if self.CaliCondition.GetASEVOA() > 30:
-                self.CaliCondition.SetASEVOA(20)
-
-            ASEVOAInit = self.CaliCondition.GetASEVOA()
-            OSNRInit = self.CaliCondition.ReadOSNR()
-            VOAAttTheta = Tar - OSNRInit
-            ASEVOASet = ASEVOAInit + VOAAttTheta
-            self.CaliCondition.SetASEVOA(ASEVOASet)
-            OSNRRead = self.CaliCondition.ReadOSNR()
-            
-            k = (OSNRRead - OSNRInit)/ VOAAttTheta
-            b = OSNRRead - k * ASEVOASet
-            i = 0
-            while(i < 20):
-                ATTSet_1 = round((Tar - b)/k ,3)
-                self.CaliCondition.SetASEVOA(ATTSet_1)
-                OSNRRead_1 = self.CaliCondition.ReadOSNR()
-##                print(ATTSet_1,OSNRRead_1)
-                if abs(Tar - OSNRRead_1) < offset:
-                    SetFlag = 1
-                    break
-                else:
-                    k = (OSNRRead_1 - OSNRRead)/(ATTSet_1 - ASEVOASet)
-                    b = OSNRRead_1 - k * ATTSet_1
-                    i = i + i
-                    SetFlag = 0
-                    OSNRRead = OSNRRead_1
-                    ASEVOASet = ATTSet_1
-                    
-        if SetFlag == 0:
-            print('OSNR Set Fail!')
-        else:
-            print('OSNR Set Success!')
-        return self.CaliCondition.ReadOSNR()
-
-
+    
     def VGAInit(self):
         b = self.b
         apc = APC(b)
@@ -430,14 +318,17 @@ class CALICASE:
         PDADC = Ain(b,'MZ_MPD_DC_ADC')
         
         apc.service = 0
+        time.sleep(1)
         VOADAC.aval = 0
         time.sleep(2)
         CDMPower = self.CaliCondition.ReadTxPower()
         CDMPowerADC = PDADC.aval
-        PD_RES = CDMPowerADC/12/(10**(CDMPower/10))*1e3
-        VGASet = round(50/PD_RES)
-        b.mdio_write(0xd44b, round(392.157 * VGASet))
+        PD_RES = CDMPowerADC/20/(10**(CDMPower/10))*1e3
+        VGASet = round(50 / PD_RES)
+        # b.mdio_write(0xd44b, round(392.157 * VGASet))
+        self.Common.SetVga(round(392.157 * VGASet))
         apc.service = 1
+        print('VGAInit:',round(392.157 * VGASet))
     
     def VGA_GetParentDemod(self,Cycle):
         b = self.b
@@ -462,48 +353,76 @@ class CALICASE:
                 time.sleep(0.2)     
             HeaterDac[lane].aval = DacInit[lane]
 
-        return sum(DemodValList)/20
+        return sum(DemodValList)/(Cycle * 4)
 
     def VGAOptimize(self, Path, DemodTar, DemodOffset):
         b = self.b
         abc = ABC(b)
 
         abc.enDacSet = 0
-        
-        VgaVal = b.mdio_read(0xd44b)
+        VgaBase = 392.157   
+        StepLst = 6 * 392.157  
+        VgaValLst = self.Common.GetVga()
+        DemodLst = self.VGA_GetParentDemod(4)
+        CaliVGA = VgaValLst 
+
+        if VgaValLst >= 19000:
+            StepLst = - StepLst
 
         if Path != None:
             DataFile = open(Path+"SweepData.csv",'a')
+            DataFile.write("VGAOptimize\n") 
 
-        for i in range(50):            
-            CurrDemod = self.VGA_GetParentDemod(4)
-            print('VGASet:%d\t Demod:%f'%(VgaVal,CurrDemod))
-
-            if abs(DemodTar - CurrDemod) < DemodOffset:
-                break
-            else:
-                if CurrDemod > DemodTar:
-                    Step = -392.157
-                else:
-                    Step = 392.157
-
-                VgaVal = round(Step + VgaVal + 10)
-                if VgaVal < 0:
-                    VgaVal = 0
-                    i = 50
-                if VgaVal > 19000:
-                    VgaVal = 19000
-                    i = 50
-
-                b.mdio_write(0xd44b, VgaVal)
-                time.sleep(1)
+        print('VGASet:%d\t Demod:%f'%(VgaValLst, DemodLst))
+        if abs(DemodTar - DemodLst) < DemodOffset:
+            CaliVGA = VgaValLst            
+        else:
+            for i in range(50):                               
+                VgaValCur = round(VgaValLst + StepLst)
                 
-                if Path != None:
-                    DataFile.write("{},{}\n".format(VgaVal,CurrDemod))
-                    DataFile.flush()                    
+                self.Common.SetVga(VgaValCur)
+                time.sleep(1)
+                DemodCur = self.VGA_GetParentDemod(4)
+                print('VGASet:%d\t Demod:%f'%(VgaValCur, DemodCur))
 
+                if Path != None:
+                    DataFile.write("{},{}\n".format(VgaValCur, DemodCur))
+                    DataFile.flush()  
+
+                if (VgaValCur <= 0 and DemodCur > DemodTar) or (VgaValCur >= 19000 and DemodCur < DemodTar):
+                    CaliVGA = VgaValCur
+                    break
+                if abs(DemodTar - DemodCur) < DemodOffset:
+                    CaliVGA = VgaValCur
+                    break
+                else:
+                    k = (DemodCur - DemodLst) / (VgaValCur - VgaValLst)
+                    b = DemodCur - k * VgaValCur
+                    try:
+                        VgaValCalc = (DemodTar - b) / k
+                        if (VgaValCalc - VgaValCur) < 393 and VgaValCalc > VgaValCur:
+                            VgaValCalc = VgaValCur + 393
+                        elif VgaValCur - VgaValCalc < 393 and VgaValCalc < VgaValCur:                            
+                            VgaValCalc =  VgaValCur - 393                  
+                    except:
+                        if VgaValCalc > VgaValCur:
+                            VgaValCalc = VgaValCur + 393
+                        else:
+                            VgaValCalc = VgaValCur - 393
+
+                    if VgaValCalc < 0:
+                        VgaValCalc = 0
+                                        
+                    if VgaValCalc > 19000:
+                        VgaValCalc = 19000 
+
+                    StepLst = VgaValCalc - VgaValCur
+                    VgaValLst = VgaValCur
+
+                
+                
         abc.enDacSet = 1
-        return VgaVal       
+        return CaliVGA       
     
     def TX_HighSrPreEmphasis(self,PreEmp):
         b = self.b
@@ -531,28 +450,7 @@ class CALICASE:
         ca.SetLineEgressLowSrFilterCoefficients(3,coeff)
         return coeffInit
 
-    def Tx_Mute(self,MuteList):
-        b = self.b
-        dsp = Canopus(b)
-        ca = CanopusApi(dsp)
-        
-        if (b.mdio_read(0x900b)>>10 & 0x3) == 1:
-            MuteDspAmpSet = 0
-            unMuteDspAmpSet = 0xffff
-            DspApi = ca.SetLineEgressHighSrLaneAmplitude
-        else:
-            MuteDspAmpSet = 0xffff
-            unMuteDspAmpSet = 0
-            DspApi = ca.SetLineEgressLowSrLaneAttenuation
-            
-        for lane in range(4):
-            if MuteList[3 - lane] == 0:
-                DspApi(lane,unMuteDspAmpSet)
-            else:
-                DspApi(lane,MuteDspAmpSet)        
-            
-
-    def Tx_DriverPKDTarSet(self,Tar,DacSetInit,offset,StepInit):
+    def Tx_DriverPKDTarSet(self, Tar, DacSetInit, offset, StepInit):
         b = self.b
         DriverSpi = DriverSPI(b)
         print("Tx DriverPKD TargetSet")
@@ -568,8 +466,8 @@ class CALICASE:
             else:
                 DacSet = DacSetInit
                 DriverSpi.gain_set(lane,DacSet)
-                time.sleep(2)
-                pkd_0 = DriverSpi.peak_detector(lane)
+                time.sleep(1)
+                pkd_0 = self.Tx_DriverPeakingRecord([lane])[0]
                 print(DacSet,pkd_0)
                 if pkd_0 > Tar:
                     Step = -StepInit
@@ -582,12 +480,13 @@ class CALICASE:
                     if DacSet > 400:
                         Sta[lane] = 0
                         break
-                    if DacSet < 25:
-                        DacSet = 25
+                    if DacSet < 15:
+                        DacSet = 15
+                        break
                     
                     DriverSpi.gain_set(lane,DacSet)                
                     time.sleep(1)
-                    pkd_1 = DriverSpi.peak_detector(lane)
+                    pkd_1 = self.Tx_DriverPeakingRecord([lane])[0]
                     print(DacSet,pkd_1)
                     if abs(pkd_1 - Tar) <= offset:
                         CaliData.append(DacSet)
@@ -598,11 +497,95 @@ class CALICASE:
                         b = pkd_1 - k * DacSet
                         try:
                             DacCalc = (Tar - b)/k
+                            Step = int(DacCalc - DacSet)
                         except:
-                            DacCalc = StepInit
-                        Step = int(DacCalc - DacSet)
+                            Step = StepInit                            
+                        
                     pkd_0 = pkd_1
         return Sta
+
+    def Tx_DriverBalance(self, Path = None, Step = 4, TarOffset = 0.2):
+        cdm = DriverSPI(self.b)
+        abc = ABC(self.b)
+        apc = APC(self.b)
+        VOADAC = Aout(self.b,'TX_VOA_DAC')
+
+        print("Tx Driver Balance Cali")
+        print('Driver:',cdm.vendor)
+        if Path != None:
+            DataFile = open(Path+"SweepData.csv",'a')
+            DataFile.write("DriverType:"+cdm.vendor+"\n")
+            DataFile.write("Tx_DriverBalanceSweepData\n") 
+            DataFile.write("{},{},{},{}\n".format('PowerAdjust', 'lane', 'Gain', 'Power'))
+            DataFile.flush() 
+        
+        # apc.service = 0
+        # abc.service = 0
+        time.sleep(1)
+        CaliData = []
+        for lane in range(4):
+            print("chan:",lane)
+            MuteList = [1, 1, 1, 1]
+            MuteList[lane] = 0
+            self.Common.Tx_MuteApi(MuteList)
+
+            # MuteList = [0xE, 0xD, 0xB, 0x7]            
+            # self.b.mdio_write(0x901b, int(MuteList[lane]))
+            time.sleep(2)
+            if lane == 0: 
+                PowerChildInit = self.CaliCondition.ReadTxPower()
+                CaliData.append(cdm.gain_get(lane))
+                if Path != None:                    
+                    DataFile.write("{},{},{},{}\n".format('PowerAdjust', lane, CaliData[0], PowerChildInit))
+                    DataFile.flush()
+            
+            else:
+                PowerChildLst = self.CaliCondition.ReadTxPower()
+                # print(PowerChildLst)
+                if abs(PowerChildLst - PowerChildInit) < TarOffset:
+                    continue
+                else:
+                    if PowerChildLst > PowerChildInit:
+                        DrvStep = -5
+                    else:
+                        DrvStep = 5
+
+                    GainSet = cdm.gain_get(lane)
+                    for i in range(30):
+                        GainSet = GainSet + DrvStep
+                        cdm.gain_set(lane, GainSet)
+                        time.sleep(2)
+                        PowerChildCur = self.CaliCondition.ReadTxPower()
+                        # print(GainSet, PowerChildCur, PowerChildInit, sep = '\t')
+                        if Path != None:
+                            DataFile.write("{},{},{},{}\n".format('PowerAdjust', lane, GainSet, PowerChildCur))
+                            DataFile.flush()
+                        if abs(PowerChildCur - PowerChildInit) < TarOffset:
+                            CaliData.append(GainSet)                        
+                            break
+                        else:
+                            k = (PowerChildCur - PowerChildLst) / DrvStep
+                            b = PowerChildCur - k * GainSet
+                            try:
+                                DacCalc = (PowerChildInit - b)/k
+                            except:
+                                DacCalc = Step
+                            DrvStep = round(DacCalc - GainSet)
+                            # print(k,b,DrvStep)
+                        PowerChildLst = PowerChildCur
+        
+        self.Common.Tx_MuteApi([0, 0, 1, 1])
+        time.sleep(2)
+        PowerX = self.CaliCondition.ReadTxPower()
+        self.Common.Tx_MuteApi([1, 1, 0, 0])
+        time.sleep(2)
+        PowerY = self.CaliCondition.ReadTxPower()
+        self.Common.Tx_MuteApi([0, 0, 0, 0])
+        time.sleep(5)
+        print('PowerX:%1.3f\t PowerY:%1.3f'%(PowerX, PowerY))
+        # apc.service = 1
+        # abc.service = 63
+
 
     def Tx_DriverGainSweep(self,Path = None,scope = 20, Step = 4):
         b = self.b
@@ -662,89 +645,371 @@ class CALICASE:
             DataFile.close()    
         return CaliData
     
-    def Tx_CdmPowerAdjust(self,Path,DrvGainStep,CdmPowerTar):
+    def Tx_CdmPowerAdjust(self,Path, DrvGainStep, CdmPowerTar, IL_Deta):
         b = self.b
         cdm = DriverSPI(b)
         apc = APC(b)
         VOADAC = Aout(b,'TX_VOA_DAC')
         SOADAC = Aout(b,'SOA_DAC')
         
-        apc.service = 0
+        # apc.service = 0        
         VOADAC.aval = 0
+        
         print('Tx_CDMPowerAdjust')
         if Path != None:
             DataFile = open(Path+"SweepData.csv",'a')
             DataFile.write("{}".format('Tx_CDMPowerAdjust'))
 
         DrvGainInit = self.Tx_DriverGainRecord(1)
-        SOASet = round(SOADAC.aval,3)
-        SOAStep = 0.02
+        SOASet = 0.25
+        SOAStep = 0.025
         SOAFlag = 0
-        TarPowerOffset = 0.5
-        for Cycle in range(10): 
-            TxPower = self.CaliCondition.ReadTxPower()
-            if CdmPowerTar < TxPower < TarPowerOffset + CdmPowerTar:
+        TarPowerOffset = 0.25
+        AdjustTarget = CdmPowerTar + IL_Deta
+        
+        for Cycle in range(30): 
+            TxPowerCur = self.CaliCondition.ReadTxPower()
+            print(SOASet, TxPowerCur)
+            if AdjustTarget < TxPowerCur < TarPowerOffset + AdjustTarget:
                 SOAFlag = 0
                 break
             else:
-                if TxPower > CdmPowerTar: 
+                if TxPowerCur > AdjustTarget: 
                     SOAFlag = -1
                 else:
                     SOAFlag = 1
             
             SOASet = SOASet + SOAStep * SOAFlag            
             
-            if SOASet < 0.2:
-                SOASet = 0.2
+            if SOASet <= 0.1:
+                SOASet = 0.1
                 SOADAC.aval = SOASet
-                break            
-            elif SOASet > 0.38:
-                SOASet = 0.4
+                SOAFlag = 0    
+
+            if SOASet >= 0.5:
+                SOASet = 0.5
                 SOADAC.aval = SOASet
-                for i in range(12):
-                    DrvGainSet = [(x + i * DrvGainStep + DrvGainStep) for x in DrvGainInit]
-                    for lane in range(4):
-                        cdm.gain_set(lane, DrvGainSet[lane])
+                DrvGainStepCur = DrvGainStep
+                DrvGainIncreaseCnt = 0
+                for i in range(int(50/DrvGainStep)):
+                    DrvGainIncreaseCnt = DrvGainIncreaseCnt + DrvGainStepCur         
+                    DrvGainSet = [int(x + DrvGainIncreaseCnt) for x in DrvGainInit]
+                    self.Common.SetDrvGain(DrvGainSet)        
                     time.sleep(2)
-                    TxPower = self.CaliCondition.ReadTxPower()
+                    TxPowerCur = self.CaliCondition.ReadTxPower()
+                    if i == 0:
+                        TxPowerLst = TxPowerCur
+                    else:
+                        try:
+                            DrvGainStepCur = int(round((AdjustTarget - TxPowerCur) / (TxPowerCur - TxPowerLst) * DrvGainStep))
+                            if DrvGainStepCur == 0:
+                                DrvGainStepCur = 1
+                        except:
+                            DrvGainStepCur = DrvGainStep                    
+                        TxPowerLst = TxPowerCur
+
                     if Path != None:
-                        DataFile.write("{},{},{}".format(SOASet, i, TxPower))
-                    print(SOASet,i,TxPower)
-                    if CdmPowerTar < TxPower < TarPowerOffset + CdmPowerTar:
+                        DataFile.write("{},{},{},{}\n".format(SOASet, i, DrvGainIncreaseCnt, TxPowerCur))
+                    print('DrvGain adjust:(i,DrvGainIncreaseCnt,SOASet,Txpower)\t', i, DrvGainIncreaseCnt, SOASet, TxPowerCur)
+                    # print(CdmPowerTar,TarPowerOffset + CdmPowerTar)
+                    if AdjustTarget < TxPowerCur < TarPowerOffset + AdjustTarget:
                         SOAFlag = 0
                         break 
-                    else:
+                    if i == (int(50/DrvGainStep) - 1):
                         print('Tx Power Target Error, Please check!!!')
-                        break
+                        SOAFlag = 0
             else:
                 SOADAC.aval = SOASet
+            time.sleep(1)
+            
+            if SOAFlag == 0:
+                break
 
-            print(SOASet,TxPower)
+        print('SOA Cali search...')
+        VOADAC.aval = 1.25
+        TarOffset = 0.1
+        SOAStepInit = -0.05
+        SOAStepCalc = SOAStepInit
+        TxPowerInit = self.CaliCondition.ReadTxPower()
+        TxPowerCur = TxPowerInit
+        TxPowerlst = TxPowerCur
 
-        apc.service = 1
-        return [self.Tx_DriverGainRecord(1),self.Tx_DriverPeakingRecord(1), round(SOASet*1000)]
-    
-    def Tx_HeaterDacRecord(self):
-        b = self.b
+        for i in range(20):
+            SOASet = SOASet + SOAStepCalc
+            SOADAC.aval = SOASet
+            time.sleep(1)
+            TxPowerCur = self.CaliCondition.ReadTxPower()
+            try:
+                k = (TxPowerCur - TxPowerlst) / (SOAStepCalc)
+                b = TxPowerCur - k * SOASet
+                SOACalc = round((TxPowerInit - IL_Deta - TarOffset/2 - b)/k, 3)
+                if SOACalc > 0.5:
+                    SOACalc = 0.5
+                if SOACalc < 0.1:
+                    SOACalc = 0.1
+                SOAStepCalc = SOACalc - SOASet                 
+            except:
+                SOAStepCalc = SOAStepInit
+
+            TxPowerlst = TxPowerCur
+
+            print('SOA:%.3f\tTxPower:%2.3f'%(SOASet, TxPowerCur))
+            if  0 < (TxPowerInit - IL_Deta - TxPowerCur) <  TarOffset:
+                break
+
+        DriverGain = self.Tx_DriverGainRecord(1)
+        DrvPkd = self.Tx_DriverPeakingRecord([0,1,2,3])
+        SOA = round(SOASet*1000)
+        # apc.service = 1
+        if Path != None:
+            DataFile.write("{},{},{},{},{}\n".format('DriverGain', DriverGain[0],  DriverGain[1], DriverGain[2], DriverGain[3]))
+            DataFile.write("{},{},{},{},{}\n".format('DrvPkd', DrvPkd[0],  DrvPkd[1], DrvPkd[2], DrvPkd[3]))
+            DataFile.write("{},{}\n".format('SOA', SOA))
+            DataFile.flush()
+            DataFile.close() 
+        return [DriverGain, DrvPkd, SOA]
+
+
+    def Tx_Max_Max_MAX(self, Path, min_min_quad, HeaterDacRecordList, SOASet, Child_Vpi, Parent_Vpi):        
+        if Path != None:
+            DataFile = open(Path+"SweepData.csv",'a')
+            DataFile.write("{}\n".format('Tx_Max_Max_MAX'))
+
+        VGADefault = self.b.mdio_read(0xd44b)
+        if VGADefault / 5 < 392: 
+            self.b.mdio_write(0xd44b, 400)
+        else:
+            self.b.mdio_write(0xd44b, int(VGADefault/5))
+
+        VOADAC = Aout(self.b,'TX_VOA_DAC')
+        SOADAC = Aout(self.b,'SOA_DAC')
+        
+        ParentLaneList = [2, 5]
+        ChildLaneList = [[0, 1], [3, 4]]
+        CheckChildLaneList = [[1, 2], [4, 5], [1, 2, 4, 5]]  ##X, Y, XY
+        MuteList = [[1,1,0,0], [0,0,1,1], [1,1,1,1]]
+ 
+        # self.apc.service = 0
+        self.abc.service = 0b110110
+
+        VOADAC.aval = 0
+        SOADAC.aval = SOASet
+        time.sleep(0.5)
+        MinMinQuadTxPower = self.CaliCondition.ReadTxPower()
+        MaxMaxMaxTxPowerList = [0, 0, 0]
+        PolarizationNameList = ['max_X', 'max_Y', 'max_max_max']
+
+        for Polarization in range(2, -1, -1):  ## the order: max_max_max: ALL, Y, X
+            print('Find:',PolarizationNameList[Polarization])
+            self.Common.Tx_MuteApi(MuteList[Polarization])            
+            
+            for k in CheckChildLaneList[2]:
+                if k in CheckChildLaneList[Polarization]:
+                    self.abc.polarity_set(k, 0)
+                else:
+                    self.abc.polarity_set(k, 1)
+     
+            if HeaterDacRecordList[Polarization] == None:                
+                if Polarization == 2:
+                    MaxMaxMaxGuess = self.Common.GetMaxMaxMaxPointFromMinMinQuad(min_min_quad, Child_Vpi)
+                    self.Common.HeaterDacSet(MaxMaxMaxGuess)
+                SweepFlag = 1                
+            else:
+                SweepFlag = 0                
+                self.Common.HeaterDacSet(HeaterDacRecordList[Polarization]) 
+            time.sleep(5)
+            
+            i = 0
+            while(i < 60):
+                print('check cycle:',i)
+                if self.abc.stage_get_all() & 0b110110 == 0b110110:
+                    HeaterDacRecord = self.Common.HeaterDacGet()
+                    break
+                else:
+                    if Polarization == 0:
+                        CheckFlagTarget = 0b11
+                    elif Polarization == 1:
+                        CheckFlagTarget = 0b11000
+                    else:
+                        CheckFlagTarget = 0b11011
+                    i = i + 1
+                    time.sleep(1)
+                    if i == 60:
+                        flag = 0
+                        HeaterDacRecord = self.Common.HeaterDacGet()
+                        for lane in ChildLaneList[Polarization]:
+                            for n in range(-1,2,1):                            
+                                if abs(HeaterDacRecord[lane] - min_min_quad[lane] - (2 * n + 1 ) * Child_Vpi) < 0.1:
+                                    flag = flag + (1 << lane)
+                                    break
+                        if flag != CheckFlagTarget:
+                            print('Search Max point fail...')
+                            return 0
+
+            if 0 != self.Common.HeaterDacCheck(HeaterDacRecord, Child_Vpi, Parent_Vpi, 'Child'):
+                HeaterDacRecord = self.Common.HeaterDacGet()                                
+
+            if Polarization == 2:
+                for ParentLane in ParentLaneList:
+                    if SweepFlag == 1:
+                        ParentScope = Parent_Vpi
+                        ParentDacInit = min_min_quad[ParentLane]       
+                    else:
+                        ParentScope = 0.1
+                        ParentDacInit = HeaterDacRecordList[2][ParentLane]
+
+                    [DacSearch, MaxTxPower] = self.HeaterDacSweep(Path, ParentLane, ParentDacInit, ParentScope, 0.02, 'max')
+
+                MaxMaxMaxTxPowerList[2] = MaxTxPower
+                HeaterDacRecordList[2] = self.Common.HeaterDacGet()
+                if SweepFlag == 1:
+                    HeaterDacRecordList[0] = HeaterDacRecordList[2][0:3] + min_min_quad[3:6]
+                    HeaterDacRecordList[1] = min_min_quad[0:3] + HeaterDacRecordList[2][3:6]
+            else:
+                if SweepFlag == 1:
+                    ParentScope = Parent_Vpi / 2
+                else:
+                    ParentScope = 0.1
+
+                ParentLane = ParentLaneList[Polarization]
+                [DacSearch, MaxTxPower] = self.HeaterDacSweep(Path, ParentLane, HeaterDacRecordList[2][ParentLane], ParentScope, 0.02, 'max')
+                MaxMaxMaxTxPowerList[Polarization] = MaxTxPower
+                HeaterDacRecordList[Polarization] = self.Common.HeaterDacGet()
+                
+            if 0 != self.Common.HeaterDacCheck(HeaterDacRecord, Child_Vpi, Parent_Vpi, 'Child'):
+                HeaterDacRecord = self.Common.HeaterDacGet()  
+            # print(HeaterDacRecordList)
+
+        self.Common.Tx_MuteApi([0,0,0,0])   
+        self.cdm.squelch_all = 0  
+        self.abc.service = 0
+        self.b.mdio_write(0xd44b, VGADefault)
+        self.abc.polarity_set(1,1)
+        self.abc.polarity_set(2,1)
+        self.abc.polarity_set(4,1)
+        self.abc.polarity_set(5,1)        
+        self.Common.HeaterDacSet(min_min_quad)
+        self.abc.service = 0b111111
+        time.sleep(5)
+        i = 0
+        while(i < 60):
+            print('check cycle:',i)
+            if self.abc.stage_get_all() == 0x3f:
+                # self.apc.service = 1
+                break
+            else:
+                i = i + 1
+                time.sleep(1)
+                if i == 30:
+                    print('ABC Lock fail...')
+                    return 0
+
+        if Path != None:
+            LockPointName = ['max_X', 'max_Y', 'max_max_max']
+            for i in range(3):
+                DataFile.write("{}\n".format(LockPointName[i]))
+                k = 0
+                for lane in ['PH_XI_DAC','PH_XQ_DAC', 'PH_XP_DAC', 'PH_YI_DAC', 'PH_YQ_DAC', 'PH_YP_DAC']:
+                    DataFile.write("{},{}\n".format(lane, HeaterDacRecordList[i][k]))
+                    k = k + 1
+                k = 0
+            for i in ['max_X', 'max_Y', 'MAXMAXMAX']:
+                DataFile.write("{},{},{}\n".format('MaxMaxMaxTxPower', i, MaxMaxMaxTxPowerList[k]))
+                k = k + 1
+            DataFile.write("{},{}\n".format('MinMinQuadTxPower', MinMinQuadTxPower))
+        return [MaxMaxMaxTxPowerList, MinMinQuadTxPower, HeaterDacRecordList]
+
+
+    def HeaterDacSweep(self, Path, lane, DacInit, Scope, Step, SearchIndex):
+        print('Tx_HeaterDacSweep')
+        if Path != None:
+            DataFile = open(Path+"SweepData.csv",'a')
+            DataFile.write("{},{}\n".format('Tx_HeaterDacSweep',lane))
+
+        b = self.b     
         HeaterDacList = [Aout(b,'PH_XI_DAC'),Aout(b,'PH_XQ_DAC'),Aout(b,'PH_XP_DAC'),
-                        Aout(b,'PH_YI_DAC'),Aout(b,'PH_YQ_DAC'),Aout(b,'PH_YP_DAC')]
-        HeaterList = []
-        for lane in range(6):
-            HeaterList.append(round(HeaterDacList[lane].aval,3))
+                         Aout(b,'PH_YI_DAC'),Aout(b,'PH_YQ_DAC'),Aout(b,'PH_YP_DAC')]
         
-        return HeaterList
-        
-    def Tx_DriverPeakingRecord(self, cycle = 1):
+        TxPowerList = []
+        DacSearchCount = 0
+        DacSearch = None       
+
+        DacRangeList = np.arange(DacInit - Scope, DacInit + Scope + Step, Step)
+        HeaterDacList[lane].aval = DacRangeList[0]
+        time.sleep(3)
+        TxPower = self.CaliCondition.ReadTxPower()
+        TxPowerSearch = [TxPower, TxPower]
+
+        i = 0
+        for DacSet in DacRangeList:               
+            HeaterDacList[lane].aval = DacSet
+            time.sleep(2)
+            TxPower = self.CaliCondition.ReadTxPower()
+            print(round(DacSet,3), round(TxPower,3),sep = '\t')
+            if Path != None:
+                DataFile.write("{},{}\n".format(DacSet, TxPower))
+
+            TxPowerList.append(TxPower)
+            
+            if SearchIndex == 'max':
+                if TxPower > TxPowerSearch[1]:  #max
+                    i = i + 1
+                    TxPowerSearch[1] = TxPower
+                    DacSearch = DacSet
+                    DacSearchCount = 0
+                else:
+                    DacSearchCount = DacSearchCount + 1                
+            elif SearchIndex == 'min':
+                if TxPower < TxPowerSearch[0]:  #min
+                    i = i + 1
+                    TxPowerSearch[0] = TxPower
+                    DacSearch = DacSet
+                    DacSearchCount = 0
+                else:
+                    DacSearchCount = DacSearchCount + 1
+            if DacSearchCount >= 2 and i >= 2:
+                break
+
+        [x, y] = self.Polynomial_2ord_DataProcessing(DacRangeList, TxPowerList, DacSearch, 2)
+        coeff = np.polyfit(x,y,2)
+        DacSearch = round(-coeff[1]/2/coeff[0],3)
+        MaxTxPower = coeff[0] * DacSearch**2 + coeff[1] * DacSearch + coeff[2]
+        HeaterDacList[lane].aval = DacSearch
+
+        if Path != None:
+            DataFile.write("{},{}\n".format('SweepResult', MaxTxPower))
+            DataFile.flush()
+            DataFile.close() 
+        return [DacSearch, MaxTxPower]
+
+    
+    def Tx_HeaterDacRecord(self, Path, HeaterList):        
+        if Path != None:
+            DataFile = open(Path+"SweepData.csv",'a')
+            DataFile.write("HeaterDacRecord:,",Index)            
+            for i in range(len(HeaterList)):
+                DataFile.write("{},".format(HeaterList[i]))
+                DataFile.flush()
+            DataFile.write("\n")
+            DataFile.flush()
+            DataFile.close() 
+        return HeaterList        
+
+    def Tx_DriverPeakingRecord(self, LaneList):
         b = self.b
         cdm = DriverSPI(b)
         
         PeakingList = []
-        for lane in range(4):
-            Peaking = 0
-            for i in range(cycle):
-                Peaking = Peaking + cdm.peak_detector(lane)
-            Peaking = round(Peaking / cycle)
-            PeakingList.append(Peaking)
+        for lane in LaneList:
+            Peaking  = []
+            for i in range(5):
+                Peaking.append(cdm.peak_detector(lane))
+                time.sleep(0.5)
+            MaxVal = max(Peaking)
+            MinVal = min(Peaking)
+            Peaking.remove(MaxVal)
+            Peaking.remove(MinVal)
+            PeakingList.append(int(round(sum(Peaking)/3)))
         return PeakingList
     
     def Tx_DriverGainRecord(self,cycle = 1):
@@ -756,7 +1021,7 @@ class CALICASE:
             Peaking = 0
             for i in range(cycle):
                 Peaking = Peaking + cdm.gain_get(lane)
-            Peaking = round(Peaking / cycle)
+            Peaking = int(round(Peaking / cycle))
             PeakingList.append(Peaking)
         return PeakingList
     
@@ -774,9 +1039,145 @@ class CALICASE:
             PeakingList.append(Peaking)
         return PeakingList
 
+    def OSNRMonSweep(self, Path, OSNRInit, BerTH, RxPower, SiopCoeff):
+        b = self.b        
+        ddm = DDM(b)
+
+        RxPowerOffset = 0.1
+        SweepPoint = 12 
+
+        print("OSNR Sweep")
+        if Path != None:
+            DataFile = open(Path+"SweepData.csv",'a')
+            DataFile.write("OSNR Sweep Data\n")        
+
+        # [OSNRInit, BerTH] = self.TestCase.OSNRToleranceTest(OSNRInit, BerTH, RxPower)
+        
+        for i in range(10):
+            self.Common.ModuleOSNRSet(OSNRInit + i * 0.5, 0.1)
+            self.Common.ModuleRxPowerSet(RxPower, RxPowerOffset) 
+            if self.Common.GetMSEAvg(1) != 0:
+                break
+                
+        ASEVOAInit = self.CaliCondition.GetASEVOA()
+        VOAStep = round((30 - OSNRInit)/SweepPoint, 1)
+        if VOAStep < 1:
+            VOAStep = 1
+
+        MSEList = []
+        OSNRMonList = []
+        SiopList = []
+
+        for i in range(SweepPoint + 1):            
+            if i != 0:
+                ASEVOASet = ASEVOAInit - i * VOAStep
+                self.CaliCondition.SetASEVOA(ASEVOASet)
+            self.Common.ModuleRxPowerSet(RxPower, RxPowerOffset) 
+            time.sleep(1)
+            OSNRMon = self.CaliCondition.ReadOSNR()
+
+            if OSNRMon > 35:
+                break
+
+            # MSE = self.Common.GetMSEAvg(1)
+            MSE = self.Common.GetMSEAvg_RegValue(2)
+            Siop = self.Common.GetSiopDDM(SiopCoeff)
+            print('Siop:%2.8f\tMSE:%2.8f\tOSNR:%2.8f'%(Siop, MSE, OSNRMon))
+            if Path != None:                    
+                DataFile.write("{},{},{}\n".format(Siop, MSE, OSNRMon))
+                DataFile.flush()
+            
+            MSEList.append(MSE)
+            OSNRMonList.append(OSNRMon)
+            SiopList.append(Siop)
+        
+        if Path != None:                    
+            DataFile.flush()
+            DataFile.close()
+        SiopAvg = sum(SiopList)/len(SiopList)
+        coeff = self.curvefit(MSEList, OSNRMonList,4)
+
+        return [SiopAvg] + list(coeff)
+    
+    def Tx_SkewSet(self, SkewInit = [0,0,0,0], XY_Offset = 0):
+
+        dsp = Canopus(self.b)
+        ca = CanopusApi(dsp)
+
+        TransceiverModeRegVal = self.b.mdio_read(0x900b)
+        if (TransceiverModeRegVal>>10)&3 == 1:
+            ca.SetLineEgressHighSrLaneSkew(0, SkewInit[0])
+            ca.SetLineEgressHighSrLaneSkew(1, SkewInit[1])
+            ca.SetLineEgressHighSrLaneSkew(2, SkewInit[2] + int(XY_Offset * 192))
+            ca.SetLineEgressHighSrLaneSkew(3, SkewInit[3] + int(XY_Offset * 192))
+        else:
+            ca.SetLineEgressLowSrLaneSkew(0, SkewInit[0], 0)
+            ca.SetLineEgressLowSrLaneSkew(1, SkewInit[1], 0)
+            ca.SetLineEgressLowSrLaneSkew(2, SkewInit[2] + int(XY_Offset * 512), 0)
+            ca.SetLineEgressLowSrLaneSkew(3, SkewInit[3] + int(XY_Offset * 512), 0)
+    
+    def Tx_SkewGet(self): 
+        dsp = Canopus(self.b)
+        ca = CanopusApi(dsp)
+
+        Skew = []
+        TransceiverModeRegVal = self.b.mdio_read(0x900b)
+        if (TransceiverModeRegVal>>10)&3 == 1:
+            for i in range(4):
+                Skew.append(ctypes.c_int16(ca.GetLineEgressHighSrLaneSkew(i)['skew']).value)
+        else:
+            for i in range(4):
+                Skew.append(ctypes.c_int16(ca.GetLineEgressLowSrLaneSkew(i)['skew']).value)
+        return Skew
+
+    def Tx_SkewSweepTmp(self, SkewInit = [0,0,0,0], scope = 0.1, step = 0.02):
+
+        dsp = Canopus(self.b)
+        ca = CanopusApi(dsp)
+
+        TransceiverModeRegVal = self.b.mdio_read(0x900b)
+        if (TransceiverModeRegVal>>10)&3 == 1:
+            ApiSetName = ca.SetLineEgressHighSrLaneSkew
+            Index = 192
+        else:
+            ApiSetName = ca.SetLineEgressLowSrLaneSkew
+            Index = 512
+
+        skewlist = np.arange(- 0, scope + step,step)
+        if Index == 192:
+            ApiSetName(2, SkewInit[2] + int(skewlist[0]*Index))
+            ApiSetName(3, SkewInit[3] + int(skewlist[0]*Index))
+        else:
+            ApiSetName(2, SkewInit[2] + int(skewlist[0]*Index), 0)
+            ApiSetName(3, SkewInit[3] + int(skewlist[0]*Index), 0)
+        time.sleep(5)        
+            
+        ber = np.zeros(len(skewlist))
+        for i in range(len(skewlist)):
+            if Index == 192:
+                ApiSetName(2, SkewInit[2] + int(skewlist[i]*Index))
+                ApiSetName(3, SkewInit[3] + int(skewlist[i]*Index))
+            else:
+                ApiSetName(2, SkewInit[2] + int(skewlist[i]*Index),0)
+                ApiSetName(3, SkewInit[3] + int(skewlist[i]*Index),0)
+            time.sleep(2)
+            ber[i] = self.Common.GetFecBer()
+            print("%.2f\t%.5f"%(skewlist[i],ber[i]))
+            
+
+        [ber,skewlist] = self.BerDeleteVal(ber,skewlist)
+                
+        coeff = self.curvefit(skewlist,np.log10(ber),2)
+        
+        skew_cali = round(-coeff[1]/2/coeff[0],3)
+        skew_cali = self.Threshold(skew_cali,max(skewlist),min(skewlist))
+        
+        print(int(skew_cali*Index))
+
+
+
     def Tx_SkewSweep(self,Path = None, SkewInit = [0,0,0,0], scope = 0.1, step = 0.02):
-        b = self.b
-        dsp = Canopus(b)
+        dsp = Canopus(self.b)
         ca = CanopusApi(dsp)
 
         print("Tx Skew Sweep")
@@ -784,19 +1185,19 @@ class CALICASE:
             DataFile = open(Path+"SweepData.csv",'a')
             DataFile.write("Tx_SkewSweepData\n")
         
-        SkewCaliData = [0]
+        SkewCaliData = SkewInit
         Index = 0
 
-        TransceiverModeRegVal = b.mdio_read(0x900b)
+        TransceiverModeRegVal = self.b.mdio_read(0x900b)
         
         if (TransceiverModeRegVal>>10)&3 == 1:
             ApiSetName = ca.SetLineEgressHighSrLaneSkew
             Index = 192
         else:
             ApiSetName = ca.SetLineEgressLowSrLaneSkew
-            Index = 512
-            
-        for lane in range(1,4):
+            Index = 512        
+
+        for lane in [1, 3]:
             print("lane:",lane)
             skew_mid = SkewInit[lane]/Index
             skewlist = np.arange(skew_mid - scope,skew_mid + scope + step,step)
@@ -818,23 +1219,25 @@ class CALICASE:
                     ApiSetName(lane,int(skewlist[i]*Index),0)
                 time.sleep(2)
                 ber[i] = self.Common.GetFecBer()
-                print("%.2f\t%.5f"%(skewlist[i],ber[i]))
+                print("%.4f\t%.5f"%(skewlist[i],ber[i]))
                 
                 if Path != None:
                     DataFile.write("{},{}\n".format(skewlist[i],ber[i]))
                     DataFile.flush()
 
             [ber,skewlist] = self.BerDeleteVal(ber,skewlist)
-                    
-            coeff = self.curvefit(skewlist,np.log10(ber),2)
+            [x, y] = self.Polynomial_2ord_DataProcessing(skewlist, ber, skewlist[list(ber).index(min(ber))], 2)
+            # print(x,y)
+            coeff = self.curvefit(x, np.log10(y),2)
             
             skew_cali = round(-coeff[1]/2/coeff[0],3)
             skew_cali = self.Threshold(skew_cali,max(skewlist),min(skewlist))
+            SkewCaliData[lane] = int(round(skew_cali*Index))
             if Index == 192:
-                ApiSetName(lane,int(skew_cali*Index))
+                ApiSetName(lane, SkewCaliData[lane])
             else:
-                ApiSetName(lane,int(skew_cali*Index),0)
-            SkewCaliData.append(round(skew_cali*Index))
+                ApiSetName(lane, SkewCaliData[lane],0)
+            
 
         if Path != None:
             DataFile.write("CaliData:,")            
@@ -844,11 +1247,7 @@ class CALICASE:
             DataFile.write("\n")
             DataFile.flush()
             DataFile.close()           
-        return SkewCaliData
-
-    
-        
-            
+        return SkewCaliData       
 
     def RX_AgcConfig(self,ref,Enable):
         b = self.b
@@ -883,10 +1282,10 @@ class CALICASE:
             time.sleep(2)
             for lane in range(4):
                 print("lane:",lane)
-                OADacInit = OADacList[lane].aval
+                OADacInit = OADacList[lane].aval                
                 DspAmpInit = ca.GetLineIngressAgcStatus()[DspAmpList[lane]]/2**15
 
-                if abs(DspAmpTar - DspAmpInit) < 0.002:
+                if abs(DspAmpTar - DspAmpInit) < 0.004:
                     Dac_cali = OADacInit
                 else:
                     if DspAmpInit > DspAmpTar:
@@ -897,10 +1296,10 @@ class CALICASE:
                     while(i < 20):
                         OADacSet = OADacInit + Step
                         OADacList[lane].aval = OADacSet
-                        time.sleep(3)
+                        time.sleep(2)
                         DspAmpRead = ca.GetLineIngressAgcStatus()[DspAmpList[lane]]/2**15
-                        # print(OADacSet,DspAmpRead)
-                        if abs(DspAmpTar - DspAmpRead) < 0.002:
+                        print(OADacSet,DspAmpRead)
+                        if abs(DspAmpTar - DspAmpRead) < 0.004:
                             Dac_cali = OADacSet
                             break
                         else:
@@ -923,6 +1322,7 @@ class CALICASE:
         print("Rx TIAOA Sweep")
         CaliData = []
         OADacList = [Aout(b,'OA_XI'), Aout(b,'OA_XQ'), Aout(b,'OA_YI'), Aout(b, 'OA_YQ')]
+        GAList = [Ain(self.b,'GA_XI'), Ain(self.b,'GA_XQ'), Ain(self.b,'GA_YI'), Ain(self.b,'GA_YQ')]
 
         if Path != None:
             DataFile = open(Path+"SweepData.csv",'a')
@@ -939,23 +1339,31 @@ class CALICASE:
             Daclist = np.arange(skew_mid - scope,skew_mid + scope + Step, Step)
             OADacList[lane].aval = Daclist[0]
             time.sleep(5)        
-                
-            ber = np.zeros(len(Daclist))
+
+            DacSetList = []  
+            ber = []
             for i in range(len(Daclist)):
                 OADacList[lane].aval = Daclist[i]
                 time.sleep(2)
-                ber[i] = self.Common.GetFecBer()                
-                print("%1.3f\t%.5f"%(Daclist[i],ber[i]))
-                
+                BerTmp = self.Common.GetFecBer()    
+                if GAList[lane].aval < 0.1 or GAList[lane].aval > 2.2 or BerTmp == 1.0:
+                    continue
+                DacSetList.append(Daclist[i])
+                BerTmp = self.Common.GetFecBer()    
+                ber.append(BerTmp)
+               
+                print("%1.3f\t%.8f"%(Daclist[i], BerTmp))
+
                 if Path != None:
-                    DataFile.write("{},{},{}\n".format(lane,Daclist[i],ber[i]))
+                    DataFile.write("{},{},{}\n".format(lane, Daclist[i], BerTmp))
                     DataFile.flush()
 
-            [ber,Daclist] = self.BerDeleteVal(ber,Daclist)            
-                
-            coeff = self.curvefit(Daclist,np.log10(ber),2)
+            [ber, DacSetList] = self.BerDeleteVal(ber,DacSetList)
+            [x, y] = self.Polynomial_2ord_DataProcessing(DacSetList, ber, DacSetList[list(ber).index(min(ber))], 2)
+            # print([ber, DacSetList]) 
+            coeff = self.curvefit(x,np.log10(y),2)
             Dac_cali = round(-coeff[1]/2/coeff[0],4)
-            Dac_cali = self.Threshold(Dac_cali,max(Daclist),min(Daclist))
+            Dac_cali = self.Threshold(Dac_cali,max(DacSetList),min(DacSetList))
             OADacList[lane].aval = Dac_cali
             CaliData.append(round(Dac_cali,3))
 
@@ -991,7 +1399,7 @@ class CALICASE:
                 DataFile.write(str(lane)+"_skew,Ber\n")
             ber = np.zeros(len(skewlist))
             for i in range(len(skewlist)):
-                dsp.SetLineIngressSkew(lane,skewlist[i])
+                ca.SetLineIngressSkew(lane,skewlist[i])
                 time.sleep(2)
                 ber[i] = self.Common.GetFecBer()
                 print("%d\t%.5f"%(skewlist[i],ber[i]))
@@ -1000,7 +1408,8 @@ class CALICASE:
                     DataFile.flush()
                 
             [ber,skewlist] = self.BerDeleteVal(ber,skewlist)
-            coeff = self.curvefit(skewlist,np.log10(ber),2)
+            [x, y] = self.Polynomial_2ord_DataProcessing(skewlist, ber, skewlist[list(ber).index(min(ber))], 2)
+            coeff = self.curvefit(x,np.log10(y),2)
             skew_cali = round(-coeff[1]/2/coeff[0])
             skew_cali = self.Threshold(skew_cali,max(skewlist),min(skewlist))
             ca.SetLineIngressSkew(lane,int(skew_cali))
@@ -1015,7 +1424,15 @@ class CALICASE:
             DataFile.flush()
             DataFile.close() 
         return CaliData
-    
+
+    def Rx_SkewSet(self, RxSkewList):
+        b = self.b
+        dsp = Canopus(b)
+        ca = CanopusApi(dsp)
+
+        for lane in range(2):
+            ca.SetLineIngressSkew(lane, RxSkewList[lane])
+
 
 
 

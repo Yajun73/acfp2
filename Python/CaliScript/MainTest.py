@@ -32,147 +32,146 @@ class TEST:
         self.flash = Flash(self.b)
         self.Common = COMMON(self.b)
         self.Params = PARAMETER()
-        
-        [self.ModeList,self.CaliDataDict,self.CaliItemName] = self.ConfigTab.CaliDataDemoGet('aCFP2_Demo_ConfigTab_Inphi.xlsx')
-        self.ModuleData = [self.ModeList,self.CaliDataDict,self.CaliItemName]
-        self.CaliModeIndex = None
-        self.CaliMode = None
-        self.DefaultSignalType = None
-        self.DefaultLineMapping = None
-        self.DrvVendor = None
-        self.GcLimit = self.Params.RxGcLimit()
-
-    def DataRecordName(self, Path, DataName):
-        NameTemp = ['TimeRecord'] + DataName
-        Name = '''
-        0Cycle
-        1caseTemp
-        2TxPower    
-        3RxPower
-        4TxPower_X
-        5TxPower_Y
-        '''.split()
-        Name = NameTemp + Name 
-        DataFile = open(Path + ".csv",'a')
-        for i in range(len(Name)):
-            DataFile.write("{},".format(Name[i]))
-            DataFile.flush()
-
-        DataFile.write("\n")
-        DataFile.flush()
-        DataFile.close()
-        return DataName
-
-    def DataRecord(self, Path,Cycle,DataName,Data):
-        ddm = DDM(self.b)
-        TimeRecord = time.time()
-        DataFile = open(Path + ".csv",'a')
-        RecordData = {}
-
-        RecordData['TimeNow'] = time.strftime('%Y-%m-%d %H:%M:%S',time.localtime(time.time()))
-        for i in range(len(DataName)):
-            RecordData[DataName[i]] = Data[i]
-
-        RecordData['0'] = Cycle
-        RecordData['1'] = ddm.case_temp
-        RecordData['2'] = ddm.tx_power
-        RecordData['3'] = ddm.rx_power
-        self.CaliCase.Tx_Mute([1,1,0,0])
-        time.sleep(1)
-        RecordData['4'] = ddm.tx_power
-        self.CaliCase.Tx_Mute([0,0,1,1])
-        time.sleep(1)
-        RecordData['5'] = ddm.tx_power
-        self.CaliCase.Tx_Mute([0,0,0,0])
-        time.sleep(1)
-
-        
-            
-        for i in range(len(RecordData)):
-            if i == 0 :
-                DataFile.write("{},".format(RecordData['TimeNow']))
-                DataFile.flush()
-            elif i < (len(DataName) + 1) and i > 0:
-                DataFile.write("{},".format(RecordData[DataName[i-1]]))
-                DataFile.flush()
-            else:
-                DataFile.write("{},".format(RecordData[str(i - len(DataName) - 1)]))
-                DataFile.flush()
-                
-        DataFile.write("\n")
-        DataFile.flush()
-        DataFile.close()
-
-        
-        while True:
-            if time.time() - TimeRecord > 0.8 :
-                break
-            else:
-                time.sleep(0.25)
-        # HighTempPro(RecordData['4'])
-        return RecordData               
-
-    def CdmPower_FreqSweep(self, Path):
-        b = self.b
-        DataName = ['Freq','ABCTime','APCTime','DspLockedTime']
-        self.DataRecordName(Path, DataName)
-
-        FreqList = np.arange(190.675,196.68,0.075)
-
-        for FreqSet in FreqList:
-            b.mdio_write(0xb410,-1000)
-            self.Common.SetModuleFreq(FreqSet)
-            time.sleep(2)
-            ABCTime = self.Common.CheckABCReady(100) + 2
-            APCTime = self.Common.CheckAPCReady(100)
-            LockedTime = self.Common.ModuleCheckReg(0x9007, 0xFF, 0.1, 60)
-            if LockedTime != 0:
-                print('Change Freq %3.5f Success! time: %2.2f'%(FreqSet,ABCTime)) 
-            else:
-                print('Change Freq %3.5f Fail!'%(FreqSet))
-                return 0
-                break
-
-            Data = [FreqSet,ABCTime,APCTime,LockedTime]
-            TimeStart = time.time()
-            b.mdio_write(0xb410,1000)
-            time.sleep(5)
-            for j in range(1):
-                if (time.time() - TimeStart) > 10:
-                    break
-                RecordData = self.DataRecord(Path,j,DataName,Data)
-        return 1
-
-    def ModeChangeTest(self):
+        self.ModeList = self.Params.CaliModeList()
+    
+    def TestCase_ModeChange(self):
         Port = input("inpurt port:")
         self.b.port = 'COM' + Port
         b = self.b
+        ModuleSN = self.Common.ModuleSNGet()    
+        
+        # C_200G_QPSK_HP
+        # C_200G_16QAM_PS
+        # C_400G_16QAM_SDFEC
+        # C_400G_16QAMps_67G
+        # C_400G_16QAMps_69G
+        # C_400G_16QAM_ZR_400GE 
 
-        ModuleSN = self.Common.ModuleSNGet()
 
-        CaliModeIndex = [1,2,3,4,6]
+        self.CaliFreq = 193.6  
 
+        b.pin_set('MRST',0)
+        time.sleep(0.5)
+        b.pin_set('MRST',1)
+        time.sleep(0.5)              
         b.pin_set('LPW',1)
-        time.sleep(1)
-        for ModeIndex in CaliModeIndex:
+
+        RxPowerList = [ [],
+                        [0, -3, -6, -10, -12, -14, -16, -18, -20, -22, -24],
+                        [0, -3, -6, -10, -12, -14, -16, -18, -20, -22, -24],
+                        [0, -3, -6, -10, -12, -14, -16, -18, -20],
+                        [0, -3, -6, -10, -12, -14, -16, -18, -20],
+                        [0, -3, -6, -10, -12, -14, -16, -18, -20],
+                        [0, -3, -6, -10, -12, -14, -16, -18, -20] ]
+
+        TestTempList = [0,45,70]
+        TestModeIndex = [1,2,3,4,5,6]
+
+        TestModeIndex = [1,2,3,4,6]
+        TestTempList = [0, 70, 45]
+
+        for TempSet in TestTempList:
+            
+            self.Common.SetModuleFreq(self.CaliFreq)
+            time.sleep(1)
+            
+            for ModeIndex in TestModeIndex:
                 SetModeStatus = self.Common.SetTransceiverMode(ModeIndex,self.ModeList[ModeIndex])
                 if SetModeStatus == 0:
-                    break
-                
+                    break                
                 b.pin_set('LPW',0)
                 b.pin_set('TXD',0)
+                self.CaliCondition.InstrumentInit(self.CaliFreq, ModeIndex)
                 if self.Common.ModuleCheckReg(0xb016,0x20,1,180):
                     print('Module is Ready!')
                 else:
                     print('Module is not Ready! Please Check...')
                     break
 
-                TestCase = "FreqSwitch"
-                Path = "logs/" + TestCase + '_' + self.ModeList[ModeIndex] + '_' + ModuleSN + time.strftime('_%Y-%m-%d_%H%M%S',time.localtime(time.time()))
-                if (self.CdmPower_FreqSweep(Path) == 0):
-                    break
+                [TarPower, RxAgcRef, OSNRInit, BerTH, VGAParms] = self.Params.CaliParamInit(self.ModeList[ModeIndex])
+                
+                self.Common.ModuleOSNRSet(OSNRInit + 3,0.5)
+                self.Common.ModuleRxPowerSet(-10,1)
+                time.sleep(10)
+                
+                Path = "TestData/" + str(TempSet) + '_' + self.ModeList[ModeIndex] + '_' + \
+                    ModuleSN + time.strftime('_%Y-%m-%d_%H%M%S',time.localtime(time.time()))
+
+                
+                self.TestCase.RxPower_VS_Ber_Curve(Path, BerTH, TempSet)                
+                self.TestCase.OSNR_VS_Ber_VS_RxPower_Curve(Path, OSNRInit, BerTH, RxPowerList[ModeIndex], TempSet)              
+                self.TestCase.PowerBalance_VS_Freq(Path, 0.3, ModeIndex, TempSet)
                 b.pin_set('LPW',1)
                 time.sleep(1)
-      
+                self.Common.SetModuleFreq(self.CaliFreq)
+                time.sleep(1)
+
+    def aCDM_EvaluationTest(self):
+        Port = input("inpurt port:")
+        self.b.port = 'COM' + Port
+        b = self.b
+        ModuleSN = self.Common.ModuleSNGet()
+
+        FreqList = [190.675,191.0, 191.5, 192.0, 192.5, 193.0, 193.5,
+                    194.0, 194.5, 195.0, 195.5, 196.0, 196.4, 196.675]
+        OSNRFreqList = [191.0, 193.5,196.4]
+        TestTempList = [70, 45, 0]
+        SOACurrentList = [200, 300, 400, 500]
+
+        DriverGainInitList = [list(range(-2,5)), 10]    ##GainIndex, Step
+        OSNRInitList = [25, 2.35e-2,-10]                 ##OSNRInit, BerTH, RxPower
+        
+        for TempSet in TestTempList:
+            Path = "TestData/" + str(TempSet) + '_' + 'aCDM_EvaluationTest'+ '_' + \
+                    ModuleSN + time.strftime('_%Y-%m-%d_%H%M%S',time.localtime(time.time()))
+            self.TestCase.aCDMSOACurrent_OSNR_Sweep(Path, FreqList, OSNRFreqList, SOACurrentList, DriverGainInitList, OSNRInitList, TempSet)
+            
+             
+
+    def Test(self):  
+        Port = input("inpurt port:")
+        self.b.port = 'COM' + Port
+        b = self.b    
+
+        # self.CaliCondition.InstrumentInit(191.0, 1)  
+        RxPowerList = [0, -3, -6, -10, -12, -14, -16, -18, -20]
+        # self.TestCase.OSNR_VS_Ber_VS_RxPower_Curve(None, 30, 1e-2, RxPowerList)
+        # self.Common.ModuleVCCSet(3.3,0.01)
+        # self.CaliCondition.OTFSetFreq(193.6)
+        # self.Common.ModuleCaseTempSet(40,2)
+        # self.CaliCondition.SetATSTemp(45)
+        # print(self.CaliCondition.GetATSTemp())        
+        # print(self.TestCase.OSNRToleranceTest(21.5,2.45e-2,-10))
+        # print(self.TestCase.OSNRToleranceTest(20.5 + 3,2.45e-2,-10, '1'))
+        # print(self.TestCase.TxDriverGainSweep([[-1,0,1],5],[20.5 + 0.5, 2.45e-2,-10]))
+
+        self.TestCase.RxPower_VS_Ber_Curve('80Path', 2.45e-2, None)
+        self.TestCase.OSNR_VS_Ber_VS_RxPower_Curve('80Path', 20.8, 2.45e-2, RxPowerList, None)
+
+    def HeaterSweep(self):
+        Port = input("inpurt port:")
+        self.b.port = 'COM' + Port
+        b = self.b   
+        from chameleon.aout import Aout
+        HeaterDacList = [Aout(b,'PH_XI_DAC'),Aout(b,'PH_XQ_DAC'),Aout(b,'PH_XP_DAC'),
+                         Aout(b,'PH_YI_DAC'),Aout(b,'PH_YQ_DAC'),Aout(b,'PH_YP_DAC')]
+
+        lane = 5
+        DacList = [2.08, 2.82, 2.45, 3.30, 2.62, 2.15]
+        for i in range(50):
+            DacInit = DacList[lane] + i * 0.008 - 0.1
+            HeaterDacList[lane].aval = DacInit
+            if i == 0:
+                time.sleep(5)
+            time.sleep(3)
+            print(round(DacInit,3), round(self.CaliCondition.ReadTxPower(),3),sep = '\t')
+            
+
+
+        
 Test = TEST()
-Test.ModeChangeTest()
+
+Test.HeaterSweep()
+# Test.TestCase_ModeChange()
+# Test.Test()
+# Test.aCDM_EvaluationTest()

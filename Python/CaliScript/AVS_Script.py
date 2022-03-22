@@ -13,7 +13,6 @@ from chameleon.apc import APC
 from chameleon.abc import ABC
 from chameleon.itla import ITLA
 from chameleon.configuration import Configuration
-# from chameleon.configuration import Configuration
 from chameleon.cdm import CDM
 from chameleon.canopus import Canopus
 from chameleon.ltc import LTC
@@ -35,14 +34,13 @@ b.parity='N'
 b.stopbits=1
 b.timeout=1
 
-# b.mdio_write_set_ready()
+b.mdio_write_set_ready()
 flash = Flash(b)
 imc = IMC(b)
 abc = ABC(b)
 apc = APC(b)
 itla = ITLA(b)
 cfg = Configuration(b)
-# oldcfg = Configuration(b)
 cdm = CDM(b)
 dsp = Canopus(b)
 log = Log(b)
@@ -86,7 +84,7 @@ Date = time.strftime('_%Y-%m-%d',time.localtime(time.time()))
 dsp.TriggerMonitors()
 b.disable_polling(1)
 b.disable_pm(1)
-b.mdio_write_bit(0xd801,11,1)
+b.mdio_write_bit(0x9016,11,1)
 
 for i in range(4):
     ca.SetPcsMode(0,3)

@@ -6,6 +6,7 @@ from Instrument import AQ2200
 from Instrument import M8163B
 from Instrument import OTF
 import time
+import csv
 
 OTF = OTF()
 M8163B = M8163B()
@@ -30,7 +31,7 @@ class CALICONDITION:
         value = round(LIGHT_SPEED/Freq, 4)
         osa.osa_center_wavelengh(value,'NM')
         osa.osa_span_wavelengh(8,'NM')
-        osa.osa_scan_mode(1)
+        osa.osa_scan_mode(2)
         osa.osa_AutoOffset('OFF')
         osa.osa_sweep_speed('2x')
         print('OSA init Success!')
@@ -46,7 +47,7 @@ class CALICONDITION:
 
     def VOAInit(self,Freq):
         AQ2200.Connect(VOA_ADDR)
-        AQ2200.SetOpmFreq(Freq)
+        AQ2200.SetOpmFreq(Freq)        
         AQ2200.SetASEVOAFreq(Freq)
         AQ2200.SetTxVOAFreq(Freq)
         print('AQ2200 init Success!')
@@ -59,16 +60,22 @@ class CALICONDITION:
             BW = 75            
         OTF.Connect(OTF_ADDR)
         OTF.SetFreq(Freq)
-        time.sleep(4)
+        time.sleep(1)
         OTF.SetBW(BW)
         print('OTF init Success!')
         OTF.Close()
 
+    def OTFSetFreq(self, Freq):
+        OTF.Connect(OTF_ADDR)
+        OTF.SetFreq(Freq)
+        time.sleep(1)
+        OTF.Close()
+
     def OTFGet(self):
         OTF.Connect(OTF_ADDR)
-        OTF.SetBW(75)
         print(OTF.GetBW())
         print(OTF.GetFreq())
+        print(OTF.WaveOffset())
         OTF.Close()       
 
 
@@ -77,7 +84,9 @@ class CALICONDITION:
         self.OpmInit(Freq)
         self.VOAInit(Freq)
         self.OTFInit(Freq,DspModeIndex)
-        self.SetTxVOA(25)
+        # self.SetTxVOA(25)
+        self.SetASEVOASwitch(1)
+        self.SetRxVOASwitch(1)
 
     def InstrumentClose(self):
         OTF.Close()
@@ -148,6 +157,45 @@ class CALICONDITION:
         Att = AQ2200.ASEVOA_Get()
         AQ2200.Close()
         return Att
+
+    def OSAOutbandOSNRNoise(self,Freq,Step):
+        osa.Connect(OSA_ADDR)
+        TestWavelength = round(LIGHT_SPEED/Freq, 4)    
+        osa.set_trace_attribute('TRB','WRIT')
+        osa.set_trace_display('TRB',True)
+        # osa.osa_bandwidth(0.1,'NM')
+        osa.osa_span_range(round(LIGHT_SPEED/196.675, 4),round(LIGHT_SPEED/190.675, 4),'NM')       
+        osa.osa_sweep()
+        # time.sleep(3)
+        osa.set_trace_attribute('TRB','FIX')
+        osa.set_active_trace('TRB')
+        Data_X = osa.get_trace_data_x('TRB')
+        Data_Y = osa.get_trace_data_y('TRB')
+        
+        DataFile = open('test-01.csv','a')
+        DataFile.write("{},{},{}\n".format('Wavelength', 'Freq', 'Power'))
+        for i in range(len(Data_X)):
+            DataFile.write("{},{},{}\n".format(Data_X[i], LIGHT_SPEED/Data_X[i], Data_Y[i]))
+            DataFile.flush()
+        DataFile.close()
+        # OutbandNoise = -100
+        # for i in range(len(Data_X)):
+        #     wl = Data_X[i]*10**9
+        #     if not(TestWavelength - Step < wl < TestWavelength + Step):
+        #         if OutbandNoise < Data_Y[i]:
+        #             OutbandNoise = Data_Y[i]
+        #             WaveGet = wl
+        #         # OutbandNoise = max([OutbandNoise,Data_Y[i]])
+        # OutbandNoise = osa.PowerAnalysis(WaveGet,0.1)
+        # osa.set_trace_display('TRB',False)
+        # osa.set_active_trace('TRA')
+        # osa.clear_all_traces()
+        
+        # osa.osa_span_wavelengh(8,'NM')
+        # osa.osa_scan_mode(1)
+        # # osa.osa_bandwidth(1,'NM')
+        
+        return OutbandNoise
     
     
     

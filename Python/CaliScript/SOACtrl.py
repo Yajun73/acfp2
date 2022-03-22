@@ -21,7 +21,7 @@ from chameleon.itla import ITLA
 
 b = Broker()
 ##Port = input("inpurt port:")
-Port = '42'
+Port = '49'
 b.port = 'COM' + Port
 
 dsp = Canopus(b)
@@ -31,21 +31,9 @@ abc = ABC(b)
 ddm = DDM(b)
 apc = APC(b)
 
-def TxVOASweep():
-    apc.service = 0
-    VOADAC = Aout(b, 'TX_VOA_DAC')
-    for i in range(71):
-        VOASet = i * 0.1
-        VOADAC.aval = VOASet
-        time.sleep(1)
-        Power = ddm.tx_power
-        print(round(VOASet,3),round(Power,3),sep = '\t')
-
-    apc.service = 1
-
 def VOA_ATT(VOAVOL):
     TX_VOA_VOL_List = [0, 1, 1.5, 2, 3, 4, 7]
-    TX_VOA_ATT_List = [0, 0.23, 0.82, 2.08, 7.5, 16.83, 51.07]
+    TX_VOA_ATT_List = [0,0.225,0.88,2.358,8.569,18.921,51.562]
 
     if VOAVOL == TX_VOA_VOL_List[6]:
         FitIndex = 6
@@ -54,43 +42,20 @@ def VOA_ATT(VOAVOL):
             if TX_VOA_VOL_List[i] <= VOAVOL < TX_VOA_VOL_List[i + 1]:
                 FitIndex = i
                 
-    k = (TX_VOA_ATT_List[FitIndex + 1] - TX_VOA_ATT_List[FitIndex]) / \
-        (TX_VOA_VOL_List[FitIndex + 1] - TX_VOA_VOL_List[FitIndex])
+    k = (TX_VOA_ATT_List[FitIndex + 1] - TX_VOA_ATT_List[FitIndex])/ (TX_VOA_VOL_List[FitIndex + 1] - TX_VOA_VOL_List[FitIndex])
     VOA_Att = k * (VOAVOL - TX_VOA_VOL_List[FitIndex]) + TX_VOA_ATT_List[FitIndex]
 
     return VOA_Att
-        
 
-def ConfigTab(Mode, FreqTHz):
-    
-    if Mode == 'QPSK':
-        SOA_default = 150
-    elif Mode == '200G_16QAMps':
-        SOA_default = 325
-    elif Mode == '400G_16QAM':
-        SOA_default = 275
-    elif Mode == '400G_16QAMps':
-        SOA_default = 325
-    elif Mode == '400G_ZR':
-        SOA_default = 325
 
-        
-    SOA_Coeff_A2 = 4.3648
-    SOA_Coeff_A1 = -1685.7
-    SOA_Coeff_A0 = SOA_default + SOA_Coeff_A1**2/(4 * SOA_Coeff_A2)
+def SOA_Loop(TxPowerTar):
+    DefaultTxPower = -4
+    SOA_Init = 0.3
+    VOAInit = 4 
 
-    SOA_Freq = SOA_Coeff_A2 * FreqTHz**2 + SOA_Coeff_A1 * FreqTHz + SOA_Coeff_A0
-    
-    return SOA_Freq
-
-def SOA_Loop(Mode, TxPowerTar):
     SOADAC = Aout(b, 'SOA_DAC')
     VOADAC = Aout(b, 'TX_VOA_DAC')
-    
-    b.mdio_write(0xb410, TxPowerTar * 100)
-    FreqTHz = b.mdio_read(0xb450) + b.mdio_read(0xb460) /20000
-    SOA_Init = ConfigTab(Mode, FreqTHz)/1000
-    
+        
     SOADAC.aval = SOA_Init
     
     while(1):
@@ -104,11 +69,18 @@ def SOA_Loop(Mode, TxPowerTar):
         else:
             SOAAdjust_Flag = -1
 
-        # SOADAC.aval = SOA_Init + SOAAdjust_Flag *
+        SOASet = SOA_Init + SOAAdjust_Flag * 0.01
+        if SOASet > 500:
+            SOASet = 500
+        if SOASet < 0:
+            SOASet = 0
+        SOADAC.aval = SOASet
+        
 
 
-Mode = '400G_ZR'
-##SOA_Loop(Mode, -2)
+
+
+
 
 
 
