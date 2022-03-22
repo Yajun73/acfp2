@@ -800,7 +800,7 @@ void check_alarm_module_temperature_a() {
     int16Value = (int16_t)(sys_ddm.getDDMCaseTemperature() * 256.0f);
     sys_msa.internal_write(0xB02F, int16Value);
 
-    if (task_fsm.is_Ready()) {
+    if (!task_fsm.is_Fault()) {
         sys_ddm.checkCaseTemperature((float)(int16Value / 256.0f));
     }
 
@@ -844,7 +844,7 @@ void faws_type_a_scan() {
         if (uInt16Value > 36000) {
 
             count ++;
-            if(count > 2) {
+            if(count > 2 && !task_fsm.is_Fault()) {
                 count = 0;
                 #if HAS_LOGGER
                 logger.log_AIN((uint8_t)app::vio::AIN::ID::MCU1INTERNAL_IOVDD0, ((float)uInt16Value)/10000.0f);

@@ -1,5 +1,21 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-03-22
+    Release 01010800(v0.1.1.8.0), customer version (1.1.8), hitless_magic_version = 0x20220318
+    1.Fixed bug in switching laser frequency(added grid limit in 0xb400)
+    2.Fixed bug that relations between some FAWS regs(0xB180,0xB01F,0xB01D) and state-machine did not meet MSA.
+    3.Fixed bug in RxNetworkLOL(0xb01d)
+    4.Fixed potential bug in fast Lowpower interrupt
+    5.Fixed bug in 0x9042 for Flexo Overhead insertion(PHY ID, GROUP ID)
+    6.Fixed potential bug in  0xb400/0xb430 about MDIO WIRTE flow control
+    7.Redefined 0x9005(BCD setting will be normalized to a series of discrete values, details in MIS)
+    8.Redefined 0x9012 for SERDES TX/RX pin Polarity, details in MIS
+    9.Optimized the implementation of 0xb01d/0xb023(Module General Status), to solve potential muti-task synchronization problem.
+    10.Added 0xb5c0(Corrected Bits count),0xb5c3(Uncorrectable Codeword count over PM interval)
+    11.Added 0x9043 for SetHostIngressLaneMute, details in MIS
+   
+
+
 ### 2022-03-04
     Release 01010700(v0.1.1.7.0), customer version (1.1.7), hitless_magic_version = 0x20220225
     1. Fixed bug about RxNetworkLOL(0xb01d)

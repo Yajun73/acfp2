@@ -120,7 +120,7 @@ void State_Fault::enter(void) {
     dsp_canopus.reset_state();
     dsp_canopus.dsp_power_down();
     oc_cdm.power(false);
-
+    oc_cdm.tec.active(false);
 #endif
     sys_msa.DISABLE_POLLING(false);
     sys_msa.DISABLE_PM(false);
