@@ -3516,8 +3516,8 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     uint16_t val = 0;
     if(b400Val.bit.gridSpacing > 5) {   //un-supported grid
         app::msa::MSA::write_command_error(0xB400, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0xB400, oldVal);
-        sys_msa.internal_write(0xB420, oldVal);
+        sys_msa.internal_write(0xB400, sys_msa.theB400ValOld);
+        sys_msa.internal_write(0xB420, sys_msa.theB400ValOld);
         return false;    
     }
     float grid = get_itla_grid(b400Val.bit.gridSpacing, &val);
@@ -3528,8 +3528,8 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     auto itla_MHz = (int)(grid * 1000) * (b400Val.bit.channelNo_RW - 1) + minMHz;
     if (itla_MHz < minMHz || itla_MHz > maxMHz) {
         app::msa::MSA::write_command_error(0xB400, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
-        sys_msa.internal_write(0xB400, oldVal);
-        sys_msa.internal_write(0xB420, oldVal);
+        sys_msa.internal_write(0xB400, sys_msa.theB400ValOld);
+        sys_msa.internal_write(0xB420, sys_msa.theB400ValOld);
 #ifdef DEBUG
         utils::debug::printf("invalid grid or channel, itla_MHz=%x, minMHz=%x, maxMHz=%x \n", itla_MHz, minMHz, maxMHz);
 #endif
@@ -3538,8 +3538,8 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
 
     if (task_fsm.is_Transient()) {
         app::msa::MSA::write_command_error(0xB400, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0xB400, oldVal);
-        sys_msa.internal_write(0xB420, oldVal);
+        sys_msa.internal_write(0xB400, sys_msa.theB400ValOld);
+        sys_msa.internal_write(0xB420, sys_msa.theB400ValOld);
         return false;
     }
 
@@ -3687,7 +3687,7 @@ bool cb_B430(uint16_t regval, uint16_t oldVal) { // set Tx Fine Tune Frequency
     uint16_t max_tx_fine_tune_in_nvr = MSA::read_nvr_word(0x8194);
     if (abs((int16_t)regval) > max_tx_fine_tune_in_nvr) {
         app::msa::MSA::write_command_error(0xB430, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
-        sys_msa.internal_write(0xB430, oldVal);
+        sys_msa.internal_write(0xB430, sys_msa.theB430ValOld);
         return false;
     }
     sys_msa.theB430ValOld = regval;
