@@ -1169,6 +1169,7 @@ uint16_t IMC_CDM_DRV::temperature() {
         uint16_t regv = regr(0x041F);
         return regv >> 6;
     }
+    return 0;
 }
 
 bool IMC_CDM_DRV::squelch_all(void) {

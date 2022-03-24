@@ -363,7 +363,12 @@ void CDM::power(bool state) {
         ph_yp_dac.aval(sys_ddm.ddm_other_inram.default_ph_yp_dac);
 
         utils::imc::IMC_CDM_DRV imc_cmd_drv;
-        drvType = imc_cmd_drv.regr(0x0401);
+        uint8_t retry = 0;
+        do {
+            drvType = imc_cmd_drv.regr(0x0401);
+            utils::rtos::delay(2);
+        }while( MACOM_DRV != drvType && INPHI_DRV != drvType && NEOSEMI_DRV != drvType && retry++<2);
+        
         if (MACOM_DRV == drvType) { // MACOM-6408
             imc_cmd_drv.regw(0x05260001);           //Enable SPI mode (default Analog)
             imc_cmd_drv.regw(0x04263fff);           //Enable autoupdate ADC (default no autoupdate)
@@ -383,6 +388,12 @@ void CDM::power(bool state) {
         } else if (NEOSEMI_DRV == drvType) {        // NeoSemi Mercury
             imc_cmd_drv.regw_noread(0x040a0001);    // Step 1: Reset
             imc_cmd_drv.regw_noread(0x040e0001);    // Step 2: SPI
+        } else { //invalid drvType
+            #if HAS_LOGGER
+            logger.log_FAULT(utils::log::FAULT_OTHER, utils::log::FAULT_INFO::FAULT_OTHER_CDM_REGW);
+            #endif
+            app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
+            task_fsm.goto_fault(app::msa::FAULT_OTHER_CDM_REGW);
         }
     } else /* Power Down */ {
         ph_xi_dac.aval(0);

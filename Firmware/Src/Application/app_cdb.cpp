@@ -423,6 +423,7 @@ int CDB::oh_cnt() {
         return 0;
     } else /*DENEB DSP*/{ 
     }
+    return -1;
 }
 
 int CDB::lldp() {
