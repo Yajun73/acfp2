@@ -869,7 +869,7 @@ void faws_type_a_scan() {
 
     if (uInt16Value < lowAlarmTh) {
         // the vcc may be less than normal voltage during highpwrup
-        if (task_fsm.is_txOffOrAbove()) {
+        if (task_fsm.is_txOffOrAbove()||task_fsm.is_LowPwr()) {
             MSA::set_status_latch_bit(0xB01F, 4, 0xB025, 4, 1, false);
             // MSA::set_status_latch_bit(0xB01E, 5, 0xB024, 5, 1, false); // Power Supply Fault
         }
