@@ -284,7 +284,7 @@ const uint16_t BCD_C_400G_16QAM_SDFEC[] = { //unit:10ps/nm
 
 const uint16_t BCD_C_400G_16QAMps_67Gbd[] ={//unit:10ps/nm 
     240, 300, 400, 600, 720, 800, 1080, 1300, 1400, 1600, 1800, 
-    2000, 2200, 2400, 2600, 2900, 3200, 3600,
+    2000, 2400, 2600, 2900, 3200, 3600,
 };
 
 const uint16_t BCD_C_400G_16QAM_ZR_400GE[] = { //unit:10ps/nm 
