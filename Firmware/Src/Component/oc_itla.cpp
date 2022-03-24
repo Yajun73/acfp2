@@ -397,8 +397,8 @@ void ITLA::refreshRegister() {
     uint16_t freq_fine_tune_MHz = read(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY) & 0xffff; // Unit:MHz
 
     sys_msa.internal_write(0xB430, freq_fine_tune_MHz); //tx
-    sys_msa.theB430ValOld = freq_fine_tune_MHz;
     sys_msa.internal_write(0xB440, freq_fine_tune_MHz); //rx
+    sys_msa.theB430ValOld = freq_fine_tune_MHz;
 
     sys_msa.internal_write(0xB450, freq_THz);
     sys_msa.internal_write(0xB460, (uint16_t)(freq_100MHz * 2 + freq_MHz / 50)); // (freq_100MHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz

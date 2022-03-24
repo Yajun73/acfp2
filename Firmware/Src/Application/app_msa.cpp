@@ -3732,6 +3732,7 @@ bool cb_B440(uint16_t regval, uint16_t oldVal) { // set Rx Fine Tune Frequency
         return false;
     }
     sys_msa.internal_write(0xB430, regval); //tx=rx
+    sys_msa.theB430ValOld = regval;
     if(task_fsm.is_Ready()) {
         itla.write(oc::itla::ITLA::CMD_FINE_TUNE_FREQUENCY, regval);
         sys_msa.check_itla_isReady_en = true;
