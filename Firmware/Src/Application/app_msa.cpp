@@ -3567,6 +3567,8 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     }
 
     if (task_fsm.is_LowPwr()) {
+        sys_msa.theB400ValOld = regval;
+        sys_msa.internal_write(0xB420, regval); // RX control register = TX
         return true;
     }
 
