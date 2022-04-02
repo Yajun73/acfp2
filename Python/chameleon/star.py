@@ -87,6 +87,7 @@ dac_client_format = DacClientFormat(dac_in_i_format=SymbolsSequenceFormat(name="
 
 def get_formatted_du_data(du_data_cycle, client_format, last_word_n_data_bits=NB_BIT_PER_RF_REG):
     str_bin_du_data_cycle = ""
+    # extract data except last_word
     for el in du_data_cycle[:(len(du_data_cycle) - 1)]:
         str_bin_du_data_cycle += format(int(el), "0{0}b".format(NB_BIT_PER_RF_REG))
     str_bin_du_data_cycle += format(int(du_data_cycle[-1]), "0{0}b".format(last_word_n_data_bits))

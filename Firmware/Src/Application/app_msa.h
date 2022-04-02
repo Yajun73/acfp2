@@ -162,6 +162,7 @@ bool cb_B012(uint16_t val, uint16_t oldVal);
 bool cb_B013(uint16_t val, uint16_t oldVal);
 bool cb_B014(uint16_t val, uint16_t oldVal);
 bool cb_B04A(uint16_t val, uint16_t oldVal);
+bool cb_B04B(uint16_t val, uint16_t oldVal);
 bool cb_B04C(uint16_t val, uint16_t oldVal);
 bool cb_B04D(uint16_t val, uint16_t oldVal);
 /*0xB400 - 0xB500*/
@@ -283,7 +284,7 @@ uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);
 
 float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value);
 
-
+void clear_update_status();
 void upload_send_block();
 void upload_GetDiagnosticUnitCaptureData();
 void cb_B011_func(uint16_t regval, uint16_t oldVal);

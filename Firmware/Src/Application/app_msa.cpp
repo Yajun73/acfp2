@@ -185,8 +185,8 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0x0000, // 9041
         0x0000, // 9042
         0xFFF0, // 9043
-        0xFFFF,
-        0xFFFF,
+        0xFF00, // 9044
+        0xFFFF, // 9045
         0xFFFF,
         0xFFFF,
         0xFFFF,
@@ -569,6 +569,7 @@ REG_CALLBACK reg_cb[] = {
 // #if((HAS_UPLOAD == 1) && !defined(DEBUG)) // debug version has no upload for limited flash size
 #if (HAS_UPLOAD == 1)
     {0xB04A, cb_B04A},
+    {0xB04B, cb_B04B},
 #endif
 /*0xB400 - 0xB500*/
     {0xB400, cb_B400},
@@ -3353,19 +3354,34 @@ bool cb_B014(uint16_t regval, uint16_t oldVal) { // Host Lane Control // on-dema
 
 static uint8_t upload_type;
 static uint16_t upload_block_size;
-static uint16_t upload_rest_len;
-static uint16_t upload_offset;
-static uint16_t last_upload_rest_len;
-static uint16_t last_upload_offset;
+static uint16_t upload_rest_len;        //16bit data len
+static uint16_t upload_offset;          //8bit data offset
+static uint16_t last_upload_rest_len;   //16bit data len
+static uint16_t last_upload_offset;     //8bit data offset
 static uint8_t upload_n_cycles;
 static canopus::IPHI_GetDiagnosticUnitCaptureData_rsp_t *capture_data;
 static uint8_t *capture_data_buff;
 static bool upload_is_started = false;
-static uint8_t valid_data_elements;
+static uint8_t valid_data_elements; //len of 32bits data, <=96
 static uint8_t remaining_pages;
 static uint16_t remaining_cycles;
 
-#define UPLOAD_TYPE_CONSTELLATION 7
+#define UPLOAD_TYPE_DSP_DU 7
+
+void clear_update_status() {
+    upload_type = 0;
+    upload_block_size = 0;
+    upload_rest_len = 0;
+    upload_offset = 0;
+    last_upload_rest_len = 0;
+    last_upload_offset = 0;
+    upload_n_cycles = 0;
+    upload_is_started = false;
+    valid_data_elements = 0;
+    remaining_pages = 0;
+    remaining_cycles = 0;
+}
+
 void upload_send_block() {
     static uint8_t try_count = 0;
 
@@ -3375,20 +3391,20 @@ void upload_send_block() {
         try_count++;
         if (try_count > 3) {
             sys_msa.internal_write(0xB04A, 1 << 13);                   // send abort
-            sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b01 << 7); // not Avaiable + Completed
+            sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b01 << 7); // not Available + Completed
             sys_msa.internal_write_bit(0xB04B, 15, 1);                 // set BLOCK READY, notice host to read
             return;
         }
     } else {
         try_count = 0;
     }
-
+    //1.update max to upload_block_size of current page api.data to reg buff
     int len = upload_rest_len >= upload_block_size ? upload_block_size : upload_rest_len;
     sys_msa.internal_write(0xBE00, len);
     int idx;
     for (int i = 0; i < len; i++) {
         idx = upload_offset + 2 * i;
-        sys_msa.internal_write(0xBE01 + i, (capture_data_buff[idx] << 8) | capture_data_buff[idx + 1]);
+        sys_msa.internal_write(0xBE01 + i, (capture_data_buff[idx] << 8) | capture_data_buff[idx + 1]);//big-endian
     }
     uint32_t crc_accum = Crc32(DEFAULT_CRC32_INIT_VALUE, &(capture_data_buff[upload_offset]), len * 2);
     MSA::internal_write_uint32(0xBE01 + len, crc_accum, pdBIG_ENDIAN); 
@@ -3398,20 +3414,26 @@ void upload_send_block() {
     upload_rest_len -= len;
     upload_offset += len * 2;
 
-    if (upload_rest_len > 0) {
-        sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b10 << 7); // Avaiable + NOT Completed
-    } else {
-        if (remaining_pages == 0) {
+    //2.prepare next update block data
+    if (upload_rest_len > 0) { //no need execute api, just move rest API-data to buff(0xBExx)
+        sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b10 << 7); // Available + NOT Completed
+    } else { //upload last api-data complete, check if there are remaining page or cycle
+        if (remaining_pages == 0) { // current cycle done
             upload_n_cycles -= 1;
-            if (upload_n_cycles == 0) {
-                upload_is_started = false;                                 // upload is over
-                sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b11 << 7); // Avaiable + Completed
-            } else {
-                sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b10 << 7); // Avaiable + NOT Completed
+            sys_msa.internal_write_bitx(0x9044, 15, 8, upload_n_cycles);
+            if (upload_n_cycles == 0) { // no new cycle, all completed
+                //auto abort
+                if(upload_is_started) {
+                    dsp_canopus.ReleaseDiagnosticUnit();
+                }
+                clear_update_status();
+                sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b11 << 7); // Available + Completed
+            } else { //new cycle, first page
+                sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b10 << 7); // Available + NOT Completed
                 upload_GetDiagnosticUnitCaptureData();                     // get next page of current cycle
             }
-        } else {
-            sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b10 << 7); // Avaiable + NOT Completed
+        } else {// get next page of current cycle
+            sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b10 << 7); // Available + NOT Completed
             upload_GetDiagnosticUnitCaptureData();                     // get next page of current cycle
         }
     }
@@ -3425,46 +3447,46 @@ bool cb_B04A(uint16_t regval, uint16_t oldVal) {
         return false;
     }
 
-    sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b00 << 7); // NOT Avaiable + NOT Completed
+    sys_msa.internal_bits_write(0xB050, 0b11 << 7, 0b00 << 7); // NOT Available + NOT Completed
     sys_msa.internal_write_bit(0xB04B, 15, 0);                 // clear BLOCK READY
 
     if (regval & (1 << 13)) { // abort
-        upload_is_started = false;
+        sys_msa.internal_write_bit(0xB04A, 13, 0); // self clear
+        if(upload_is_started) {
+            dsp_canopus.ReleaseDiagnosticUnit();
+        }
+        clear_update_status();
     } else if (regval & (1 << 15)) { // start
         sys_msa.internal_write_bit(0xB04A, 15, 0); // self clear
-        upload_is_started = true;
+        clear_update_status();
         upload_block_size = sys_msa.internal_read(0xB04B) & 0x7fff;
-        if (upload_block_size > 0x80 || upload_block_size == 0) {
+        if (upload_block_size > 0x80 || upload_block_size == 0) { // max size: 0x80
             upload_block_size = 0x80;
         }
         upload_type = regval & 0xf;
-        if (upload_type == UPLOAD_TYPE_CONSTELLATION) { // if upload constellation
-            upload_n_cycles = sys_msa.internal_read(0x90EF) + 1;        
-            uint8_t signal_source = regval >> 4 & 0xf;
-            if (signal_source < 1 || signal_source > 6) {
-                upload_is_started = false;
-                app::msa::MSA::write_command_error(0xB04A, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR | mcu::mdio::VENDOR_ERROR_UPLOAD_INVALID_SIGNAL_SOURCE, true);
-                sys_msa.internal_write(0xB04A, oldVal);
-                return false;
+        if (upload_type == UPLOAD_TYPE_DSP_DU) { // if upload DSP Diagnostic Unit Data
+            upload_n_cycles = (uint8_t)(sys_msa.internal_read(0x9044)&0xff);
+            // uint8_t signal_source = v_9044 >> 8;        
+            uint8_t signal_source = regval >> 4 & 0xf; //0x17:ADC, 0X27: FCR
+            if (signal_source < 1 || signal_source > 2|| upload_n_cycles < 1) {
+                goto err;
             }
-            if (signal_source == 6) { // 0x17:ADC, 0x67: FCR, 0x37: HDAC, 0x47:VDAC, 0x57: H-CFCR, 0x27: V-CFCR
-                signal_source = CANOPUS_IPHI_DU_SIGNAL_SOURCE_DU_SIGNAL_SOURCE__FCR_OUTPUT; 
-            }
-            else if (signal_source == 2) {
-                signal_source = CANOPUS_IPHI_DU_SIGNAL_SOURCE_DU_SIGNAL_SOURCE__V_CFCR_OUTPUT;
-            }
-            dsp_canopus.RunDiagnosticUnitCapture(signal_source);
-
-            upload_GetDiagnosticUnitCaptureData();
+            // if (signal_source == 6) { // 0x17:ADC, 0x67: FCR, 0x37: HDAC, 0x47:VDAC, 0x57: H-CFCR, 0x27: V-CFCR
+            //     signal_source = CANOPUS_IPHI_DU_SIGNAL_SOURCE_DU_SIGNAL_SOURCE__FCR_OUTPUT; 
+            // }
+            // else if (signal_source == 2) {
+            //     signal_source = CANOPUS_IPHI_DU_SIGNAL_SOURCE_DU_SIGNAL_SOURCE__V_CFCR_OUTPUT;
+            // }
+            dsp_canopus.RunDiagnosticUnitCapture(signal_source); // 0x17:ADC, 0x27: FCR
+            upload_is_started = true;
+            sys_msa.internal_write_bitx(0x9044, 15, 8, upload_n_cycles);
+            upload_GetDiagnosticUnitCaptureData(); // get first page of first cycle
             if (remaining_cycles < upload_n_cycles) {
                 upload_n_cycles = remaining_cycles;
             }
             upload_send_block(); // first block
         } else { // unsupported upload_type
-            upload_is_started = false;
-            app::msa::MSA::write_command_error(0xB04A, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR | mcu::mdio::VENDOR_ERROR_UPLOAD_INVALID_UPLOAD_TYPE, true);
-            sys_msa.internal_write(0xB04A, oldVal);
-            return false;
+            goto err;
         }
 
     } else if (regval & (1 << 14)) { // read BLOCK DONE
@@ -3475,19 +3497,36 @@ bool cb_B04A(uint16_t regval, uint16_t oldVal) {
 
     sys_msa.internal_write_bit(0xB04A, 14, 0); // clear BLOCK Processed
     return true;
+err:
+    if(upload_is_started) {
+        dsp_canopus.ReleaseDiagnosticUnit();
+    }
+    clear_update_status();
+    app::msa::MSA::write_command_error(0xB04A, regval, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR | mcu::mdio::VENDOR_ERROR_UPLOAD_INVALID_SIGNAL_SOURCE, true);
+    // sys_msa.internal_write(0xB04A, oldVal);
+    sys_msa.internal_write_bitx(0xB04A, 12, 11, 2);
+    return false;
 }
 
 void upload_GetDiagnosticUnitCaptureData() {
     capture_data = dsp_canopus.GetDiagnosticUnitCaptureData();
-    capture_data_buff = (uint8_t *)(&capture_data->data[0]);
-    valid_data_elements = capture_data->valid_data_elements;
+    capture_data_buff = (uint8_t *)(&capture_data->data[0]);    //data buff of current page
+    valid_data_elements = capture_data->valid_data_elements;    //32bits data len of current page
     remaining_cycles = capture_data->remaining_cycles;
     remaining_pages = capture_data->remaining_pages;
     app::ddm::DDM::changeDoubleWordOrder((uint8_t *)capture_data_buff, 4 * valid_data_elements);
-    upload_rest_len = valid_data_elements * 2;
-    upload_offset = 0;
-    last_upload_offset = upload_offset;
-    last_upload_rest_len = upload_rest_len;
+    upload_rest_len = valid_data_elements * 2;      // rest 16bits data len tobe uploaded
+    upload_offset = 0;                              // upload address offset in capture_data_buff
+    last_upload_offset = upload_offset;             // saved for retry
+    last_upload_rest_len = upload_rest_len;         // saved for retry
+}
+
+bool cb_B04B(uint16_t regval, uint16_t oldVal) {
+    if(regval > 0x80 || regval == 0) {
+        regval = 0x80;
+    }
+    sys_msa.internal_write(0xB04B, regval);
+    return true;
 }
 #endif
 
@@ -3947,6 +3986,8 @@ void MSA::regs_init() {
     internal_write(0xb02a, 0x0062);
     internal_write(0xb02b, 0x0fff);
     internal_write(0xb02c, 0x00ff);
+    internal_write(0xB04A, 0x27);    // UPLOAD_TYPE_CONSTELLATION
+    internal_write(0xB04B, 0x80);   // Maximum Upload Data Block Size
     internal_write(0xb04d, 2 << 8); // MDIO upgrade ready time = 2 * 5 seconds
 
     for (i = 0; i < 16; i++) {
@@ -3993,6 +4034,7 @@ void MSA::regs_init() {
     // internal_write(0x901b, 0x0); // default 0
     // internal_write(0x901c, 0x0); // default 0
     //0x901d-0x9023   default 0
+    internal_write(0x9044, 1);      //upload_n_cycles = 1
     internal_write(0x903E, 0x7D7D);
 
     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);

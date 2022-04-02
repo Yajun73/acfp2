@@ -131,6 +131,11 @@ class Broker(serial.Serial):
         self.close()
         return hex(int(str(rx).split('>')[1].split('\\')[0], 16))
 
+    def mdio_read_bitx(self,addr, bit_end, bit_start):
+        val = self.mdio_read(addr)
+        mask = self.get_mask(bit_end, bit_start)
+        return val & mask
+
     def mdio_read_bin(self, addr):
         self.open()
         tx = ("*MDIO -g %s\r\n" % hex(addr)).encode()
@@ -843,7 +848,7 @@ class Broker(serial.Serial):
         print('wait register OK, addr=', hex(addr), 'value=', reg_value, 'time=', time.time() - epoch)
         return time.time() - epoch
 
-    def wait_register_bits(self, addr, bit_index_end, bit_index_start, value, timeout, sleep_time=1):
+    def wait_register_bits(self, addr, bit_index_end, bit_index_start, value, timeout, sleep_time=1,print_en=True):
         mask = self.get_mask(bit_index_end, bit_index_start)
         epoch = time.time()
         if type(value) == int:
@@ -857,12 +862,13 @@ class Broker(serial.Serial):
             if time.time() - epoch > timeout:
                 return self.WAIT_REGISTER_TIMEOUT
             time.sleep(sleep_time)
-        print('wait register bits OK, addr=', hex(addr), 'bit_index_end=', bit_index_end, 'bit_index_start=',
-              bit_index_start, 'value=', hex(value), 'time=', time.time() - epoch)
+        if print_en:
+            print('wait register bits OK, addr=', hex(addr), 'bit_index_end=', bit_index_end, 'bit_index_start=',
+                  bit_index_start, 'value=', hex(value), 'time=', time.time() - epoch)
         return time.time() - epoch
 
-    def wait_register_bit(self, addr, bit_index, value, timeout, sleep_time=1):
-        return self.wait_register_bits(addr, bit_index, bit_index, value, timeout, sleep_time)
+    def wait_register_bit(self, addr, bit_index, value, timeout, sleep_time=1,print_en=True):
+        return self.wait_register_bits(addr, bit_index, bit_index, value, timeout, sleep_time, print_en)
 
     def get_mask(self, bit_end, bit_start):
         mask = ((0xffffffff >> (31 - bit_end)) & ~(0xffffffff >> (31 - bit_start + 1)))
