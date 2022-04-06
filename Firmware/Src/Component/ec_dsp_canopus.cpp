@@ -1941,7 +1941,7 @@ bool Canopus_DSP::SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET
 
-canopus::IPHI_ReadEthernetPacketTrap_rsp_t *Canopus_DSP::ReadEthernetPacketTrap(uint8_t channel, uint8_t direction, uint8_t clean_memory, canopus::IPHI_ReadEthernetPacketTrap_rsp_t *data) {
+canopus::IPHI_ReadEthernetPacketTrap_rsp_t *Canopus_DSP::ReadEthernetPacketTrap(uint8_t channel, uint8_t direction, uint8_t clean_memory) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
     canopus::IPHI_ReadEthernetPacketTrap_arg_t *arg = (canopus::IPHI_ReadEthernetPacketTrap_arg_t *)&arg_;
@@ -1953,10 +1953,11 @@ canopus::IPHI_ReadEthernetPacketTrap_rsp_t *Canopus_DSP::ReadEthernetPacketTrap(
     arg->channel = channel;
     arg->direction = direction;
     arg->clean_memory = clean_memory;
-    api(arg->header.Length, (uint8_t *)arg);
-    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100])); //0x108 bytes data buff needed 
     res_release();
-    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+    return status == DSP_API_COMMAND_SUCCESS ? (canopus::IPHI_ReadEthernetPacketTrap_rsp_t *)(&sys_ddbg._regs[app::debug::DDB::DDB_SIZE - 0x100]): NULL;
+
 }        
 
 bool Canopus_DSP::SetEthernetPacketTrapConfig(uint8_t channel, uint8_t direction, uint64_t mac_source_address, uint64_t mac_source_address_mask, 

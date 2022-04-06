@@ -500,15 +500,19 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
                 sys_msa.internal_write_uint48(0xAC04, rsp->mac_source_address, pdBIG_ENDIAN);
                 sys_msa.internal_write_uint48(0xAC07, rsp->mac_destination_address, pdBIG_ENDIAN);
                 sys_msa.internal_write(0xAC0A, rsp->mac_ethertype & 0xffff);
+            } else {
+                goto err;
             }
         } else if (action == ODCC_ACTION_SET) {
             mac_source_address = sys_msa.internal_read_uint48(0xAC04, pdBIG_ENDIAN);
             mac_destination_address = sys_msa.internal_read_uint48(0xAC07, pdBIG_ENDIAN);
             mac_ethertype = sys_msa.internal_read(0xAC0A);
-            dsp_canopus.SetEthernetPacketTrapConfig(channel, direction, mac_source_address, 0xffffffffffff,
+            if(!dsp_canopus.SetEthernetPacketTrapConfig(channel, direction, mac_source_address, 0xffffffffffff,
                                                     mac_destination_address, 0xffffffffffff, mac_ethertype,
-                                                    0xffff);
-        } else if (action == 3) {
+                                                    0xffff)) {
+                goto err;
+            }
+        } else if (action == 3) { //READ packet
             #if 0
             ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t _buf, *rsp; 
             rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory, &_buf);
@@ -524,17 +528,30 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
             uint8_t direct_idx = direction ==1? 0: 1; //0:ingress(1), 1:egress(2)
             uint8_t framer_idx = channel;
             app::odcc::LLDP_ReadEthernetPacketTrap_rsp_t *rsp, _buf;
-            uint16_t frame_size = sys_odcc.ReadEthernetPacketTrapWrapper(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], clean_memory, &_buf);
-            rsp = &_buf;
-            sys_cdb.internal_write(0xAC02, rsp->frame_size);
-            sys_cdb.internal_write(0xAC03, rsp->remaining_bytes);
-            memcpy(&sys_cdb._regs[11], rsp->data, sizeof(rsp->data));  //little-endian, ADDR: 0XAC0B ~ 0XAFFD
-            uint8_t bit_status = direct_idx==0? /*ingress*/(4 - framer_idx) + 8: /*egress*/(4 - framer_idx);
-            sys_msa.internal_write_bit(0x9446, bit_status, frame_size == 0? 0:1); //data-captured flag  
+            memset(&_buf, 0, sizeof(_buf));
+            if(sys_odcc.ReadEthernetPacketTrapWrapper(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], clean_memory, &_buf)) {
+                rsp = &_buf;
+                sys_cdb.internal_write(0xAC01, rsp->data_size/2 + 9);
+                sys_cdb.internal_write(0xAC02, rsp->frame_size);
+                sys_cdb.internal_write(0xAC03, rsp->remaining_bytes);
+                // memcpy(&sys_cdb._regs[11], rsp->data, sizeof(rsp->data));  //little-endian, ADDR: 0XAC0B ~ 0XAFFD
+                uint8_t status_bit = direct_idx==0? /*ingress*/(4 - framer_idx) + 8: /*egress*/(4 - framer_idx);
+                // sys_msa.internal_write_bit(0x9446, status_bit, rsp->frame_size == 0? 0:1); //data-captured flag 
+                sys_msa.internal_write(0x9446, (rsp->frame_size == 0? 0:1)<< status_bit);  
+                if(rsp->frame_size !=0) {
+                    sys_msa.internal_write_bitx(0x9445, 3, 0, 3);   // Captured Packed is available and placed in 0xAC00 address locations
+                    sys_msa.internal_write_bitx(0x9445, 7, 4, 0);   // clear action
+                    return true;
+                } 
+            } else {
+                goto err;
+            }
+
         } else {
             goto err; // unsupport disable/enable LLDP at present
         }
     }
+
     sys_msa.internal_write_bitx(0x9445, 3, 0, ODCC_CMD_SUCCESS);
     sys_msa.internal_write_bitx(0x9445, 7, 4, 0); // clear action
     return true;
@@ -1308,29 +1325,33 @@ void ODCC::GetOtnOhpPmCounters() {
     }    
 }
 #endif
-uint16_t ODCC::ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum) {
+bool ODCC::ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum) {
     uint16_t buf_addr_offset = 0;
-    int16_t buf_left = LLDP_DATA_LEN; //BYTES
-    uint16_t block_size =256;
-    ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t buf;   
+    int16_t buf_left = LLDP_DATA_LEN; //BYTES 0xAC0B~0XAFF3
+    uint16_t block_size =256;   //BYTES
     ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t *rsp;
+    bool size_get_flag = false;
     while(1) {
-        rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory, &buf);
+        rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory);
         if (rsp == NULL) {
-            return 0;
+            return false;
         }
-        buf_sum->frame_size = rsp->frame_size;
+        if(!size_get_flag) { // only once
+            buf_sum->frame_size = rsp->frame_size;
+            size_get_flag = true;
+        }
         buf_sum->remaining_bytes = rsp->remaining_bytes;
 
-        memcpy(buf_sum->data + buf_addr_offset, rsp->data, block_size);
+        // memcpy(buf_sum->data + buf_addr_offset, rsp->data, block_size);
+        memcpy(&sys_cdb._regs[11] + buf_addr_offset, rsp->data, block_size);
         buf_addr_offset +=block_size;
         buf_left -=block_size;
         buf_sum->data_size = buf_addr_offset;
         if(0 == rsp->remaining_bytes){ //no remaining data
-            return buf_sum->frame_size;
+            return true;
         }
         if(buf_left <=0) {  //no remaining buff
-            return buf_sum->frame_size;
+            return true;
         } else if (buf_left <= 256) {
             block_size = buf_left;
         }

@@ -446,21 +446,39 @@ int CDB::lldp() {
             sys_cdb.internal_write_uint48(0xAC07, rsp1->mac_destination_address, pdBIG_ENDIAN);
             sys_cdb.internal_write(0xAC0A, rsp1->mac_ethertype & 0xffff);
         }
-        // app::odcc::LLDP_ReadEthernetPacketTrap_rsp_t *rsp;
-        // rsp = &sys_odcc.LLDPEthernetPacket_buf[framer_idx][direct_idx];
+
+        // app::odcc::LLDP_ReadEthernetPacketTrap_rsp_t *rsp, _buf;
+        // uint8_t clean_memory = 0;
+        // uint16_t frame_size = sys_odcc.ReadEthernetPacketTrapWrapper(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], clean_memory, &_buf);
+        // rsp = &_buf;
         // sys_cdb.internal_write(0xAC02, rsp->frame_size);
         // sys_cdb.internal_write(0xAC03, rsp->remaining_bytes);
-        // memcpy(&_regs[11], rsp->data, sizeof(rsp->data));  //little-endian, ADDR: 0XAC0B ~ 0XAFFD
+        // memcpy(&sys_cdb._regs[11], rsp->data, sizeof(rsp->data));  //little-endian, ADDR: 0XAC0B ~ 0XAFFD
+        // uint8_t bit_status = direct_idx==0? /*ingress*/(4 - framer_idx) + 8: /*egress*/(4 - framer_idx);
+        // sys_msa.internal_write_bit(0x9446, bit_status, frame_size == 0? 0:1); //data-captured flag  
+        // _regs[1] = rsp->data_size + 9;
+
         app::odcc::LLDP_ReadEthernetPacketTrap_rsp_t *rsp, _buf;
+        memset(&_buf, 0, sizeof(_buf));
         uint8_t clean_memory = 0;
-        uint16_t frame_size = sys_odcc.ReadEthernetPacketTrapWrapper(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], clean_memory, &_buf);
-        rsp = &_buf;
-        sys_cdb.internal_write(0xAC02, rsp->frame_size);
-        sys_cdb.internal_write(0xAC03, rsp->remaining_bytes);
-        memcpy(&sys_cdb._regs[11], rsp->data, sizeof(rsp->data));  //little-endian, ADDR: 0XAC0B ~ 0XAFFD
-        uint8_t bit_status = direct_idx==0? /*ingress*/(4 - framer_idx) + 8: /*egress*/(4 - framer_idx);
-        sys_msa.internal_write_bit(0x9446, bit_status, frame_size == 0? 0:1); //data-captured flag  
-        _regs[1] = rsp->data_size + 9;
+        if(sys_odcc.ReadEthernetPacketTrapWrapper(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], clean_memory, &_buf)) {
+            rsp = &_buf;
+            // sys_cdb.internal_write(0xAC01, rsp->data_size/2 + 9);
+            // sys_cdb.internal_write(0xAC02, rsp->frame_size);
+            // sys_cdb.internal_write(0xAC03, rsp->remaining_bytes);
+            _regs[1] = (uint16_t)(rsp->data_size/2) + 9;
+            _regs[2] = rsp->frame_size;
+            _regs[3] = rsp->remaining_bytes;
+            uint8_t status_bit = direct_idx==0? /*ingress*/(4 - framer_idx) + 8: /*egress*/(4 - framer_idx);
+            // sys_msa.internal_write_bit(0x9446, status_bit, rsp->frame_size == 0? 0:1); //data-captured flag
+            sys_msa.internal_write(0x9446, (rsp->frame_size == 0? 0:1)<< status_bit); 
+            // if(rsp->frame_size !=0) {
+            //     sys_msa.internal_write_bitx(0x9445, 3, 0, 3);   //Captured Packed is available and the first block has been placed in 0xAC00 address locations
+            //     sys_msa.internal_write_bitx(0x9445, 7, 4, 0);   // clear action
+            //     // return true;
+            // } 
+
+        }
         return 0;
     } else /*DENEB DSP*/{ 
     }

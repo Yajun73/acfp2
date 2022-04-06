@@ -152,34 +152,209 @@ class ODCC:
                         ret[key] = stats_dict
             # return ret
 
-    def get_lldp_frame(self, chan):
-        framer_idx = chan // 2
-        direct_idx = chan % 2
+    def lldp_SetEthernetPacketTrapConfig(self,channel,direction,mac_source_address,mac_destination_address,mac_ethertype):
+        '''
+        :param channel: 0:A, 1:B, 2:C ,3:D
+        :param direction: 1:Ingress  2:Egress
+        :param mac_source_address: 48bits address(6bytes)
+        :param mac_destination_address: 48bits address(6bytes)
+        :param mac_ethertype: 16bits(2bytes)
+        :return:
+        '''
+        self._b.mdio_write_uint48(0xAC04,mac_source_address, Broker.BIG_ENDIAN)
+        self._b.mdio_write_uint48(0xAC07, mac_destination_address, Broker.BIG_ENDIAN)
+        self._b.mdio_write(0xAC0A, mac_ethertype)
+        while 2 == self._b.mdio_read_bitx(0x9445, 3, 0):
+            time.sleep(1)
+        self._b.mdio_write(0x9445, (channel<<12)|(direction<<8)|(1<<4)) # action:set(1)
+        while 2 == self._b.mdio_read_bitx(0x9445, 3, 0):
+            time.sleep(1)
+        status = self._b.mdio_read_bitx(0x9445,3,0)
+        if 1 == status:
+            return "Success"
+        elif 0xf == status:
+            return "Fail"
+        else:
+            return "Other fault,code = {}".format(status)
+
+    def lldp_GetEthernetPacketTrapConfig(self, channel, direction):
+        '''
+        :param channel: 0:A, 1:B, 2:C ,3:D
+        :param direction: 1:Ingress  2:Egress
+        :return:
+        '''
+
+        while 2 == self._b.mdio_read_bitx(0x9445, 3, 0):
+            time.sleep(1)
+        self._b.mdio_write(0x9445, (channel << 12) | (direction << 8) | (2 << 4))  # action:Get(2)
+        while 2 == self._b.mdio_read_bitx(0x9445, 3, 0):
+            time.sleep(1)
+        status = self._b.mdio_read_bitx(0x9445, 3, 0)
+        if 1 == status:
+            result = {}
+            result["channel"] = self.FRAMER_LIST[channel]
+            result["direction"] = self.DIRECTION_LIST[direction-1]
+            result["mac_source_address"] = self._b.mdio_read_uint48(0xAC04, Broker.BIG_ENDIAN)
+            result["mac_destination_address"] = self._b.mdio_read_uint48(0xAC07, Broker.BIG_ENDIAN)
+            result["mac_ethertype"] = self._b.mdio_read(0xAC0A)
+            print("Success")
+            return result
+        elif 0xf == status:
+            return "Fail"
+        else:
+            return "Other fault,code = {}".format(status)
+
+    def lldp_get_frame_9445(self, channel,direction):
+        '''
+        :param channel: 0:A, 1:B, 2:C ,3:D
+        :param direction: 1:Ingress  2:Egress
+        :return:
+        '''
+        framer_idx = channel
+        direct_idx = direction-1
+        print("{}:{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx]))
+        while 2 == self._b.mdio_read_bitx(0x9445, 3, 0):
+            time.sleep(1)
+        self._b.mdio_write(0x9445, (channel << 12) | (direction << 8) | (3 << 4))  # action:Read(3)
+        while 2 == self._b.mdio_read_bitx(0x9445, 3, 0):
+            time.sleep(1)
+        status = self._b.mdio_read_bitx(0x9445, 3, 0)
+        if 1 == status:
+            print("No packet")
+            return "Success"
+        if 3 == status:
+            print("Packet captured")
+            ret = {}
+            stats_dict = {}
+            data_len = self._b.mdio_read(0xac01) - 9
+            frame_size = self._b.mdio_read(0xAC02)
+            stats_dict["frame_size"] = frame_size
+            stats_dict["remaining_bytes"] = self._b.mdio_read(0xAC03)
+            stats_dict["mac_source_address"] = self._b.mdio_read_uint48(0xAC04, 1)
+            stats_dict["mac_destination_address"] = self._b.mdio_read_uint48(0xAC07, 1)
+            stats_dict["mac_ethertype"] = self._b.mdio_read(0xAC0A)
+            data = []
+            for i in range(data_len):  # Little Endian
+                reg_val = self._b.mdio_read(0xAC0B + i)
+                data.append(reg_val & 0xff)
+                data.append((reg_val >> 8) & 0xff)
+            stats_dict["data"] = data
+            data_info = {}
+            if frame_size > 0:
+                preamble = 0
+                sfd = 0
+                da = 0
+                sa = 0
+                eth_type = 0
+                payload = 0
+                fcs = 0
+                for i in range(7):
+                    preamble += hex(int(data[i]))[2:].zfill(2)
+                sfd = hex(int(data[7]))[2:].zfill(2)
+                for i in range(6):
+                    da += hex(int(data[i+8]))[2:].zfill(2)
+                for i in range(6):
+                    sa += hex(int(data[i+14]))[2:].zfill(2)
+                for i in range(2):
+                    eth_type += hex(int(data[i+20]))[2:].zfill(2)
+                for i in range(frame_size - 26):
+                    payload += hex(int(data[i+22]))[2:].zfill(2)
+                for i in range(4):
+                    fcs += hex(int(data[i + frame_size -4]))[2:].zfill(2)
+                data_info["Preamble"] = preamble
+                data_info["SFD"] = sfd
+                data_info["DA"] = da
+                data_info["SA"] = sa
+                data_info["Eth_type"] = eth_type
+                data_info["Payload"] = payload
+                data_info["FCS"] = fcs
+
+            stats_dict["data_info"] = data_info
+            key = "{}_{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx])
+            # print("{}:{}".format(key, stats_dict))
+            ret[key] = stats_dict
+            return ret
+        elif 0xf == status:
+            return "Fail"
+        else:
+            return "Other fault,code = {}".format(status)
+
+    def lldp_get_frame_cdb(self, channel, direction):
+        '''
+        :param channel: 0:A, 1:B, 2:C ,3:D
+        :param direction: 1:Ingress  2:Egress
+        :return:
+        '''
+        framer_idx = channel
+        direct_idx = direction-1
         print("{}:{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx]))
         while not self._b.cdb_idle():
             pass
-        self._b.mdio_write(0xac02, chan)
+        self._b.mdio_write(0xac02, framer_idx + direct_idx*4)
         self._b.mdio_write(0xac01, 1)
         self._b.mdio_write(0xac00, 0x0f04)
         while self._b.cdb_cip():
             pass
         ret = {}
         stats_dict = {}
-        data_len = self._b.mdio_read(0xac01) - 9
-        stats_dict["frame_size"] = self._b.mdio_read(0xAC02)
-        stats_dict["remaining_bytes"] = self._b.mdio_read(0xAC03)
-        stats_dict["mac_source_address"] = self._b.mdio_read_uint48(0xAC04, 1)
-        stats_dict["mac_destination_address"] = self._b.mdio_read_uint48(0xAC07, 1)
-        stats_dict["mac_ethertype"] = self._b.mdio_read(0xAC0A)
         data = []
-        for i in range(data_len // 2):
-            data.append(self._b.mdio_read(0xAC0B + i) & 0xff)
-            data.append((self._b.mdio_read(0xAC0B + i) >> 8) & 0xff)
-        stats_dict["data"] = data
-        key = "{}_{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx])
-        print("{}:{}".format(key, stats_dict))
-        ret[key] = stats_dict
-        # return ret
+        status_bit = (4 - framer_idx) + 8 if direct_idx == 0 else (4 - framer_idx)
+        status = self._b.mdio_read_bit(0x9446,status_bit) == 1
+        if not status:
+            print("No packet")
+            stats_dict["data"] = data
+            key = "{}_{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx])
+            # print("{}:{}".format(key, stats_dict))
+            ret[key] = stats_dict
+        else:
+            data_len = self._b.mdio_read(0xac01) - 9
+            frame_size = self._b.mdio_read(0xAC02)
+            stats_dict["frame_size"] = frame_size
+            stats_dict["remaining_bytes"] = self._b.mdio_read(0xAC03)
+            stats_dict["mac_source_address"] = self._b.mdio_read_uint48(0xAC04, 1)
+            stats_dict["mac_destination_address"] = self._b.mdio_read_uint48(0xAC07, 1)
+            stats_dict["mac_ethertype"] = self._b.mdio_read(0xAC0A)
+
+            for i in range(data_len):  # Little Endian
+                reg_val = self._b.mdio_read(0xAC0B + i)
+                data.append(reg_val & 0xff)
+                data.append((reg_val >> 8) & 0xff)
+            stats_dict["data"] = data
+            data_info = {}
+            if frame_size > 0:
+                preamble = 0
+                sfd = 0
+                da = 0
+                sa = 0
+                eth_type = 0
+                payload = 0
+                fcs = 0
+                for i in range(7):
+                    preamble += hex(int(data[i]))[2:].zfill(2)
+                sfd = hex(int(data[7]))[2:].zfill(2)
+                for i in range(6):
+                    da += hex(int(data[i + 8]))[2:].zfill(2)
+                for i in range(6):
+                    sa += hex(int(data[i + 14]))[2:].zfill(2)
+                for i in range(2):
+                    eth_type += hex(int(data[i + 20]))[2:].zfill(2)
+                for i in range(frame_size - 26):
+                    payload += hex(int(data[i + 22]))[2:].zfill(2)
+                for i in range(4):
+                    fcs += hex(int(data[i + frame_size - 4]))[2:].zfill(2)
+                data_info["Preamble"] = preamble
+                data_info["SFD"] = sfd
+                data_info["DA"] = da
+                data_info["SA"] = sa
+                data_info["Eth_type"] = eth_type
+                data_info["Payload"] = payload
+                data_info["FCS"] = fcs
+
+            stats_dict["data_info"] = data_info
+            key = "{}_{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx])
+            # print("{}:{}".format(key, stats_dict))
+            ret[key] = stats_dict
+        return ret
 
     def get_prbs_performance_monitor(self):
         while not self._b.cdb_idle():

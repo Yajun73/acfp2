@@ -802,16 +802,16 @@ class Broker(serial.Serial):
     def disp_fw_running_ver(self):
         # print(hex(self.mdio_read_uint32(0x9001, 0)))
         # print(hex(~self.mdio_read_uint32(0x9001, 0) & 0xffffffff))
-        print(hex(~self.mdio_read_uint32(0x90FE, 1) & 0xffffffff))
+        # print(hex(~self.mdio_read_uint32(0x90FE, 1) & 0xffffffff))
         running_image = self.mdio_read(0xb051) >> 12 & 1
         if running_image == 0:  # image A
             big = self.mdio_read(0x806c) << 8 | self.mdio_read(0x806d)
-            small = self.mdio_read(0x905e) & 0xff
+            small = self.mdio_read(0x900e) >> 8
         else:
             big = self.mdio_read(0x807b) << 8 | self.mdio_read(0x807c)
-            small = self.mdio_read(0x905e) >> 8
+            small = self.mdio_read(0x900e) & 0xff
         ver = big << 8 | small
-        print(hex(ver))
+        print("module version = {:#08x}({}.{}.{})".format(ver, big>>8, big&0xff, small))
         if self.mdio_read(0xB016) == 0x20:
             print('dsp version=', hex(self.mdio_read_uint32(0x900C, 1)))
 

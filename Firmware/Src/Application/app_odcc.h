@@ -12,13 +12,13 @@
 
 namespace app {
 namespace odcc {
-#define LLDP_DATA_LEN   2000    //max: 2022(no enough memory)
+#define LLDP_DATA_LEN   2000    //canopus dsp supports packet lenght up to 2000 bytes
 typedef struct __attribute__ ((__packed__))
 {
-	uint16_t	frame_size;
-	uint16_t    remaining_bytes;
-	uint8_t	    data[LLDP_DATA_LEN]; //max: 2022, AC0B ~ AFFD,  AFFE/AFFF reserved for CRC32
-    uint16_t    data_size;
+	uint16_t	frame_size;         // len in byte
+	uint16_t    remaining_bytes;    // len in byte
+	// uint8_t	    data[LLDP_DATA_LEN]; //max: 2000, AC0B ~ AFF2,  AFF3/AFF4 for CRC32, use 0x9c00 for temp buff
+    uint16_t    data_size;          //len in byte
 } LLDP_ReadEthernetPacketTrap_rsp_t;
 
 void init_945F();
@@ -126,7 +126,7 @@ class ODCC {
     void GetErrorCorrectionStatistics();
     void GetOtnOhpPmCounters();
     void ReadEthernetPacketTrap();
-    uint16_t ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum);
+    bool ReadEthernetPacketTrapWrapper(uint8_t channel, uint8_t direction, uint8_t clean_memory, LLDP_ReadEthernetPacketTrap_rsp_t *buf_sum);
     void GetPcsTestPatternCheckerStatistics();
     void GetOtuTestPatternCheckerStatistics();
 
