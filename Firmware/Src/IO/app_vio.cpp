@@ -365,7 +365,7 @@ float AIN::aval(void) {
         return 1.0f / (log(r / 10000.0f) / 3892.0f + 1.0f / (25.0f + 273.15f)) - 273.15f; // change 3900 into 3892
     }
     if (_id == CASE_THM_ADC) {
-        if (1 == mcu_flash.hardware_version_id()) { //beta
+        if (1 <= mcu_flash.hardware_version_id()) { //beta 001 + beta 002
             return -191.3f * aval + 209.59f;
         }
         //default alpha
@@ -374,7 +374,7 @@ float AIN::aval(void) {
 
     }
     if (_id == PCB_TEMP_ADC) {
-        if (1 == mcu_flash.hardware_version_id()) { //beta
+        if (1 <= mcu_flash.hardware_version_id()) { //beta 001  + beta 002
             return -191.3f * aval + 209.59f;
         }
         //default alpha

@@ -205,7 +205,7 @@ void GPIO_Initialize() {
             
             if (gpio_cfgs[i].init == State::HIGH) {
             #if ITLA_RST_LOWPWR && defined(MCU_MAIN)
-                if (    1 == mcu_flash.hardware_version_id() &&
+                if (    1 <= mcu_flash.hardware_version_id() &&         //beta 001 + beta 002
                         gpio_cfgs[i].p_port == pADI_GPIO5 && 
                         gpio_cfgs[i].i_pin == PIN3 ) {   //ITLA_OIF_RST_N  in beta
                     DioClrPin(gpio_cfgs[i].p_port, gpio_cfgs[i].i_pin);
