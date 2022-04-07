@@ -1128,7 +1128,7 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
     
     return true;
 }
-
+#if 0
 bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
     if (!ec::dsp::dsp_is_ready()) {
         app::msa::MSA::write_command_error(addr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -1259,6 +1259,98 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write(addr, val_final);
     return true;
 }
+#endif
+bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
+    if (!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
+        app::msa::MSA::write_command_error(addr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(addr, oldVal);
+        return false;
+    }
+    uint8_t lpbk_mode = val & 0xf;
+    uint8_t framer = (val >>4) &0b111;
+    uint8_t enable = (val >>7) &0b1;
+    uint8_t action = (val >>8) &0b11;
+    uint16_t loop_status = 0;
+    ec::dsp::canopus::IPHI_GetLoopbackMode_rsp_t *rsp;
+    ec::dsp::canopus::IPHI_GetLoopbackMode_rsp_t rsp_buf;
+    uint16_t val_final = 0;
+    uint8_t err_flag = 0;
+    if(action == 0) { /* Action: idle */ 
+        sys_msa.internal_write(addr, val & ~(1<<15)); // clear err flag
+        return true;
+    }
+    if(   (addr ==0x9010 && (lpbk_mode >4 || lpbk_mode==3))
+        ||(addr ==0x9011 && (lpbk_mode <6 || lpbk_mode >8)
+        || action > 2 || framer > 4) ){
+        app::msa::MSA::write_command_error(addr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_OUT_OF_RANGE, true);
+        // uint16_t mask = app::msa::get_mask(9,8) & 0xffff;
+        // sys_msa.internal_write(addr, (oldVal & (~mask)) | (1<<15));  // clear action
+        sys_msa.internal_write(addr, (1<<15));
+        return false;
+    }
+    if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
+        
+        if(2 == action)  /* Action: Get Config of all Framer */ {
+            for (uint8_t frame = 0; frame < 5; frame++) {
+                rsp = dsp_canopus.GetLoopbackMode(lpbk_mode, frame, &rsp_buf);
+                if(rsp) {
+                    loop_status |= ((rsp->enable) << frame);
+                }
+            }
+            val_final = (loop_status<<10)|lpbk_mode;
+            // sys_msa.internal_write(addr, val_final);
+            // return true;
+        }else if (1 == action)  /* Action: Set Config */ {
+            #if 0
+            //framer available in api:SetLoopbackMode 
+            uint8_t framer_avail[5] = {0}; 
+            for(uint8_t i = 0; i<4; i ++) {
+                if(sys_ddm.ddm_other_inram.signal_type[i]== 6) { //IPHI_SIGNAL_TYPE_ST_400GE
+                    memset(framer_avail,0,sizeof(framer_avail));
+                    framer_avail[4] = 1;
+                    break;
+                } else {
+                    framer_avail[i] = sys_ddm.ddm_other_inram.signal_type[i]== 0? 0: 1;
+                }
+            }
+            #endif
+            uint8_t line_lpbk_dis_flag = 0;
+            if(dsp_canopus.SetLoopbackMode(lpbk_mode, framer, enable)) {
+                if( (0 == enable) &&
+                    ((CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_CORE == lpbk_mode) ||
+                    (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_FAR == lpbk_mode) ||
+                    (CANOPUS_IPHI_LPBK_MODE_LPBK_LINE_VERY_FAR == lpbk_mode))){
+                    line_lpbk_dis_flag = 1;
+                }
+                //workround from qdd
+                if  (line_lpbk_dis_flag) {
+                    dsp_canopus.ResetTransceiver(CANOPUS_IPHI_PATH_BOTH);              
+                }
+            } else {
+                // val_final = (1 << 15) | (oldVal << 10) | (enable << 7) | (framer << 4) | lpbk_mode; // clear action
+                // sys_msa.internal_write(addr, val_final);
+                sys_msa.internal_write(addr, (1<<15));
+                return false;
+            }
+
+            //refresh status    
+            for (uint8_t frame = 0; frame < 5; frame++) {
+                rsp = dsp_canopus.GetLoopbackMode(lpbk_mode, frame, &rsp_buf);
+                if(rsp) {
+                    loop_status |= ((rsp->enable) << frame);
+                }
+            }
+            val_final = (loop_status << 10) | (enable << 7) | (framer << 4) | lpbk_mode; // clear action
+
+        }
+    
+    } else /*DENEB DSP*/{ 
+        //TODO
+    }
+    sys_msa.internal_write(addr, val_final);
+    return true;
+}
+
 bool cb_9010(uint16_t val, uint16_t oldVal) { //host loopback 
     return set_4frames_loopback_func(0x9010, val, oldVal);
 }
