@@ -137,7 +137,7 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFFFF,
         0xFFFF,
         0xFFFF,
-        0xFFFF, //todo 0x9014
+        0xF003, // 0x9014, 0b1111000000000011
         0xFFFF,
         0xFFFF, // 9016
         0x0000, // 9017
@@ -744,10 +744,12 @@ void init_9013() {
     MSA::internal_write(0x9013, sys_msa.the9013ValOld);
 }
 //regs_init()
+#if 0
 void init_9014() {
     sys_msa.the9014ValOld = 2;
     MSA::internal_write(0x9014, sys_msa.the9014ValOld);
 }
+#endif
 // loadRegisterFromConfig()
 void init_9015() {
     sys_msa.the9015ValOld = (7<<12)|(7<<9)|(7<<6)|(7<<3)|(7<<0);
@@ -1452,7 +1454,7 @@ bool cb_9013(uint16_t val, uint16_t oldVal) {
     }
     return cb_9013_func(val, oldVal);
 }
-
+#if 0
 bool cb_9014_func(uint16_t val, uint16_t oldVal) {
     if(sys_ddm.is_ZR_Mode()){  //Not support 400ZR Mode
         return false;
@@ -1497,6 +1499,90 @@ bool cb_9014(uint16_t val, uint16_t oldVal) {
         return false;
     }
     return cb_9014_func(val, oldVal);
+}
+#endif
+
+bool cb_9014(uint16_t val, uint16_t oldVal) {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() || sys_ddm.is_ZR_Mode()) { //Not support 400ZR Mode
+        app::msa::MSA::write_command_error(0x9014, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9014, oldVal);
+        return false;
+    }
+
+    uint8_t action = BITS(val, 4, 2);
+    uint8_t eth_ing_signal_mode = (val>> 5)&0b1;
+    uint8_t eth_eg_signal_mode = (val>> 6)&0b1;
+    uint8_t otn_signal_mode = (val>> 7)&0b1;
+    uint8_t flexo_signal_mode = (val>> 8)&0b1;
+    uint8_t channel = BITS(val, 11, 9);
+
+    canopus::IPHI_GetEthernetMaintenanceSignalConfig_rsp_t* eth_ms_rsp, eth_ms_buf;
+    canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t * otn_ms_rsp, otn_ms_buf;
+    canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t * flexo_ms_rsp, flexo_ms_buf;
+    if(channel >4 || action > 6) {
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x9014, 1, 0, 2); //cip
+    if(action == 1) { //SetEthernetMaintenanceSignalConfig
+        
+        if(dsp_canopus.SetEthernetMaintenanceSignalConfig(channel,eth_eg_signal_mode,eth_ing_signal_mode)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetEthernetMaintenanceSignalConfig
+        eth_ms_rsp = dsp_canopus.GetEthernetMaintenanceSignalConfig(channel, &eth_ms_buf);
+        if(eth_ms_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bit(0x9014, 5, eth_ms_rsp->egress_maintenance_signal);
+            sys_msa.internal_write_bit(0x9014, 6, eth_ms_rsp->ingress_maintenance_signal);
+            goto success;
+        }
+    }else if(action == 3) { //SetOtnMaintenanceSignalConfig
+        
+        if(dsp_canopus.SetOtnMaintenanceSignalConfig(channel,otn_signal_mode)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 4) {  //GetOtnMaintenanceSignalConfig
+        otn_ms_rsp = dsp_canopus.GetOtnMaintenanceSignalConfig(channel, &otn_ms_buf);
+        if(otn_ms_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bit(0x9014, 7, otn_ms_rsp->maintenance_signal);
+            goto success;
+        }
+    } else if(action == 5) { //SetFlexOMaintenanceSignalConfig
+        
+        if(dsp_canopus.SetFlexOMaintenanceSignalConfig(channel,flexo_signal_mode)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 6) {  //GetFlexOMaintenanceSignalConfig
+        flexo_ms_rsp = dsp_canopus.GetFlexOMaintenanceSignalConfig(channel, &flexo_ms_buf);
+        if(flexo_ms_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bit(0x9014, 8, flexo_ms_rsp->maintenance_signal);
+            goto success;
+        }
+    } else {
+        goto err;
+    }
+err:
+    sys_msa.internal_write_bitx(0x9014, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x9014, 4, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x9014, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x9014, 4, 2, 0); //clear action
+    return true;
 }
 
 bool cb_9015_func(uint16_t val, uint16_t oldVal) {
@@ -4118,7 +4204,7 @@ void MSA::regs_init() {
     internal_write(0x9011, 0x7);
     //0x9012 -->ddm
     init_9013();
-    init_9014();
+    // init_9014();
     init_9016();
     internal_word_write_sub(0x9026, 0x1, REG_TYPE::VENDOR_PRIVATE);
     init_9027_902A();

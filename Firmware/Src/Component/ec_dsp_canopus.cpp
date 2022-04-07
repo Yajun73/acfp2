@@ -788,7 +788,7 @@ uint8_t Canopus_DSP::step_config_dsp() {
     // app::msa::cb_B012_func(sys_msa.internal_read(0xB012), sys_msa.theB012ValOld);
     // app::msa::cb_B014_func(sys_msa.internal_read(0xB014), sys_msa.theB014ValOld);
     app::msa::cb_9013_func(sys_msa.the9013ValOld, sys_msa.the9013ValOld);   //SetFlexoGroupConfig
-    app::msa::cb_9014_func(sys_msa.the9014ValOld, sys_msa.the9014ValOld);   //MaintenanceSignalConfig
+    // app::msa::cb_9014_func(sys_msa.the9014ValOld, sys_msa.the9014ValOld);   //MaintenanceSignalConfig
     app::msa::cb_9015_func(sys_msa.the9015ValOld, sys_msa.the9015ValOld);   //SetPcsMode
     app::msa::cb_9016_func(sys_msa.the9016ValOld, sys_msa.the9016ValOld);   //SetPcsMlgAlignmentMarkers
 
@@ -1561,6 +1561,17 @@ bool Canopus_DSP::SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t eg
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
+canopus::IPHI_GetEthernetMaintenanceSignalConfig_rsp_t *Canopus_DSP::GetEthernetMaintenanceSignalConfig(uint8_t channel, canopus::IPHI_GetEthernetMaintenanceSignalConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetEthernetMaintenanceSignalConfig_arg_t *arg = (canopus::IPHI_GetEthernetMaintenanceSignalConfig_arg_t *)&arg_;
+    canopus::IPHI_GetEthernetMaintenanceSignalConfig(arg);
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 bool Canopus_DSP::SetPcsMode(uint8_t channel, uint8_t mode) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
@@ -1664,6 +1675,18 @@ bool Canopus_DSP::SetFlexOMaintenanceSignalConfig(uint8_t channel, uint8_t maint
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
+
+canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t *Canopus_DSP::GetFlexOMaintenanceSignalConfig(uint8_t channel, canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetFlexOMaintenanceSignalConfig_arg_t *arg = (canopus::IPHI_GetFlexOMaintenanceSignalConfig_arg_t *)&arg_;
+    canopus::IPHI_GetFlexOMaintenanceSignalConfig(arg);
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 
     // 6.2 Framer - Overhead Processor
 canopus::IPHI_GetOtnOhpDmMode_rsp_t *Canopus_DSP::GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data) {

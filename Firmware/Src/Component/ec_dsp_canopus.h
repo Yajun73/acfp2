@@ -173,7 +173,8 @@ class Canopus_DSP : public DSP {
     bool SetEnableConsequentActions(uint8_t channel, uint8_t direction, uint8_t ca_enable);
     
     bool SetEthernetMaintenanceSignalConfig(uint8_t channel, uint8_t egress_maintenance_signal, uint8_t ingress_maintenance_signal);
-    
+    canopus::IPHI_GetEthernetMaintenanceSignalConfig_rsp_t *GetEthernetMaintenanceSignalConfig(uint8_t channel, canopus::IPHI_GetEthernetMaintenanceSignalConfig_rsp_t *data);
+
     bool SetPcsMode(uint8_t channel, uint8_t mode);
     canopus::IPHI_GetPcsMode_rsp_t* GetPcsMode(uint8_t channel, canopus::IPHI_GetPcsMode_rsp_t* data);
 
@@ -182,6 +183,7 @@ class Canopus_DSP : public DSP {
     bool SetOtnMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal);
     canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t *GetOtnMaintenanceSignalConfig(uint8_t channel, canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t *data);
     bool SetFlexOMaintenanceSignalConfig(uint8_t channel, uint8_t maintenance_signal);
+    canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t *GetFlexOMaintenanceSignalConfig(uint8_t channel, canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t *data);
 
     // 6.2 Framer - Overhead Processor
     canopus::IPHI_GetOtnOhpDmMode_rsp_t *GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data);
