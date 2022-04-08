@@ -3,7 +3,8 @@ from .dpin import DPin
 import ctypes
 import time
 from .crc32 import CRC32, DEFAULT_CRC32_INIT_VALUE
-
+from .canopus import Canopus
+from .canopus_api import CanopusApi
 
 def odcc_exponent(reg_val):
     mantissa = (reg_val & 0x3ff) / 10
@@ -19,11 +20,26 @@ class CBREG:
     FRAMER_LIST = ["FramerA", "FramerB", "FramerC", "FramerD", "FramerX00GE"]
     DIRECTION_LIST = ["Ingress", "Egress"]
     DUAL_LIST = ["Host_Dual_0","Host_Dual_1","Host_Dual_2","Host_Dual_3"]
+
+    prbs_sync_egress_regs = [0x84801284, 0x85001284, 0x85801284, 0x86001284]
+    prbs_sync_ingress_regs = [0x84805058, 0x85005058, 0x85805058, 0x86005058]
     # MAP_LIST = ["Host", "Line", "Map1", "Map2", "Map3", "Map4"]
     # LAYER_LIST = ["TCM1", "TCM2", "TCM3", "TCM4", "TCM5", "TCM6", "PM", "SM", ]
 
     def __init__(self, broker):
         self._b = broker
+        self._dsp = Canopus(self._b)
+        self._ca = CanopusApi(self._dsp)
+
+    def api_prbs_sync(self):
+        print("PRBS SYNC EGRESS")
+        for reg in self.prbs_sync_egress_regs:
+            print(self._ca.ReadRegister(reg))
+        print("PRBS SYNC INGRESS")
+        for reg in self.prbs_sync_ingress_regs:
+            print(self._ca.ReadRegister(reg))
+        print("val_90a6:{:#018b}".format(self._b.mdio_read(0x90a6)))
+
 
     def cb_action_t1(self, addr, action, config_val):
         '''

@@ -1,5 +1,20 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-04-08
+    Release 01010900(v0.1.1.9.0), customer version (1.1.9), hitless_magic_version = 0x20220408
+    1.fixed bug in 0x9445(LLDP)
+    2.fixed bug in 0x9005, removed invalid optional val in bcd list
+    3.fixed bug in 0xB440(unable to config rx finetune in Lowpwr/TXDIS)
+    4.fixed bug in 0xb400/0xb420 in v1.1.8.0(unable to switch laser frequency in Lowpwr-state)
+    5.redefined regs 0x9010/0x9011 for Loopback config, supported readback
+    6.redefined 0x9014(MaintenanceSignalConfig), supported readback
+    7.added 0x9044,0xb04a,0xb04b for constellation upload.
+    8.added 0x9612,0x9613,0x9614, supported PRBS/PCS/HostUnframer testpattern config readback
+    9.added 0x90A9 for PRBS sync status
+    10.Changed default value of 0xB00A(PRG_ALRM1 Source Select) == 11(LOF), PIN_20(PRG_ALRM1) will be equal to LOF state, RX_LOS(PIN-25) will be equal to RX_LOS state
+    11.supported PCBA beta-002 hardware
+
+
 ### 2022-03-22
     Release 01010800(v0.1.1.8.0), customer version (1.1.8), hitless_magic_version = 0x20220318
     1.Fixed bug in switching laser frequency(added grid limit in 0xb400)

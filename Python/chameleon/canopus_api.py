@@ -29,6 +29,41 @@ class CanopusApi:
         self.add_api_exec_cb = lambda:None
         self.api_hash = [0x6b,0xda,0x14,0x13,0xd1,0x8f,0x51,0x53,0xfa,0xb2,0xe8,0xf3]    # 6bda1413d18f5153fab2e8f373093c94d7d44918
 
+    def CheckHostPowerSupply(self, ):
+        # Default header
+        header = ArgHeader()
+        header.Length = 8
+        header.Command = 0xfd
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        # Command stream
+        command_array = [0] * 8
+        command_array[0] = header.Length >> 0
+        command_array[1] = header.Length >> 8
+        command_array[2] = header.Command >> 0
+        command_array[3] = header.Command >> 8
+        command_array[4] = header.MaxResponse >> 0
+        command_array[5] = header.MaxResponse >> 8
+        command_array[6] = header.Tag >> 0
+        command_array[7] = header.Reserved >> 0
+
+        # Do the call
+        response = self.com.send_command(command_array)
+
+        # Response stream
+        apiResponse = {
+            'Length': (response[0] & 0xFF) | ((response[1] << 8) & (0xFF << 8)),
+            'Status': (response[2] & 0xFF),
+            'Info': (response[3] & 0xFF),
+            'supply_is_ok': (response[4] & 0xFF),
+            'bad_lane': (response[5] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.CheckHostPowerSupply)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def enable_fw_support(self, support):
         self.check_response = support.check_response
 
