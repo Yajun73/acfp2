@@ -3002,6 +3002,17 @@ bool Canopus_DSP::SetPcsTestPatternGeneratorConfig(
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
+canopus::IPHI_GetPcsTestPatternGeneratorConfig_rsp_t *Canopus_DSP::GetPcsTestPatternGeneratorConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetPcsTestPatternGeneratorConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetPcsTestPatternGeneratorConfig_arg_t *arg = (canopus::IPHI_GetPcsTestPatternGeneratorConfig_arg_t *)&arg_;
+    canopus::IPHI_GetPcsTestPatternGeneratorConfig(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
 
 bool Canopus_DSP::SetPcsTestPatternCheckerConfig(
     uint8_t channel, uint8_t direction, uint8_t pcs_signal_type, uint8_t enable) {
@@ -3022,6 +3033,17 @@ bool Canopus_DSP::SetPcsTestPatternCheckerConfig(
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
+canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t *Canopus_DSP::GetPcsTestPatternCheckerConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t *data){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetPcsTestPatternCheckerConfig_arg_t *arg = (canopus::IPHI_GetPcsTestPatternCheckerConfig_arg_t *)&arg_;
+    canopus::IPHI_GetPcsTestPatternCheckerConfig(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
 bool Canopus_DSP::SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint8_t signal_type, uint8_t enable) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
@@ -3122,6 +3144,18 @@ bool Canopus_DSP::SetOtuClientTestPatternGeneratorConfig(
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
+canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_rsp_t *Canopus_DSP::GetOtuClientTestPatternGeneratorConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_rsp_t *data) { 
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_arg_t *arg = (canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_arg_t *)&arg_;
+    canopus::IPHI_GetOtuClientTestPatternGeneratorConfig(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 bool Canopus_DSP::SetOtuClientTestPatternCheckerConfig(
     uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t enable) {
     res_acquire(WAIT);
@@ -3139,6 +3173,18 @@ bool Canopus_DSP::SetOtuClientTestPatternCheckerConfig(
     uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetOtuClientTestPatternCheckerConfig_rsp_t *Canopus_DSP::GetOtuClientTestPatternCheckerConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetOtuClientTestPatternCheckerConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtuClientTestPatternCheckerConfig_arg_t *arg = (canopus::IPHI_GetOtuClientTestPatternCheckerConfig_arg_t *)&arg_;
+    canopus::IPHI_GetOtuClientTestPatternCheckerConfig(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
 }
 
 bool Canopus_DSP::SetHostUnframedTestPatternGeneratorConfig(
@@ -3161,6 +3207,17 @@ bool Canopus_DSP::SetHostUnframedTestPatternGeneratorConfig(
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
+canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_rsp_t *Canopus_DSP::GetHostUnframedTestPatternGeneratorConfig(uint8_t dual, canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_arg_t *arg = (canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_arg_t *)&arg_;
+    canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig(arg);
+    arg->dual = dual;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 bool Canopus_DSP::SetHostUnframedTestPatternCheckerConfig(
     uint8_t dual, uint8_t prbs_type_1, uint8_t prbs_type_2, uint8_t enable) {
     res_acquire(WAIT);
@@ -3178,6 +3235,17 @@ bool Canopus_DSP::SetHostUnframedTestPatternCheckerConfig(
     uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_rsp_t *Canopus_DSP::GetHostUnframedTestPatternCheckerConfig(uint8_t dual, canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_arg_t *arg = (canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_arg_t *)&arg_;
+    canopus::IPHI_GetHostUnframedTestPatternCheckerConfig(arg);
+    arg->dual = dual;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;    
 }
 
 canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *Canopus_DSP::GetHostUnframedTestPatternCheckerStatistics(

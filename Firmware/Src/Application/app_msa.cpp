@@ -544,6 +544,9 @@ REG_CALLBACK reg_cb[] = {
     {0x960A, cb_960A},
     {0x9610, cb_9610},
     {0x9611, cb_9611},
+    {0x9612, cb_9612},
+    {0x9613, cb_9613},
+    {0x9614, cb_9614},
 
 /*0x9700 - 0x9800 */
 
@@ -1503,7 +1506,7 @@ bool cb_9014(uint16_t val, uint16_t oldVal) {
 #endif
 
 bool cb_9014(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() || sys_ddm.is_ZR_Mode()) { //Not support 400ZR Mode
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) { 
         app::msa::MSA::write_command_error(0x9014, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9014, oldVal);
         return false;
@@ -1519,7 +1522,7 @@ bool cb_9014(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetEthernetMaintenanceSignalConfig_rsp_t* eth_ms_rsp, eth_ms_buf;
     canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t * otn_ms_rsp, otn_ms_buf;
     canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t * flexo_ms_rsp, flexo_ms_buf;
-    if(channel >4 || action > 6) {
+    if(channel >4 || action > 6 || sys_ddm.is_ZR_Mode()) { //Not support 400ZR Mode
         goto err;
     }
     if (action == 0) {//idle
@@ -2958,7 +2961,209 @@ bool cb_9611(uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write(0x9611, 0); // self clear
     return true;
 }
- 
+
+bool cb_9612(uint16_t val, uint16_t oldVal) {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
+        app::msa::MSA::write_command_error(0x9612, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9612, oldVal);
+        return false;
+    }
+
+    uint8_t action = BITS(val, 4, 2);
+    uint8_t channel = BITS(val, 7, 5);
+    uint8_t dir_idx = (val>> 8)&0b1;
+    uint8_t enable = (val>> 9)&0b1;
+    uint8_t signal_type = BITS(val, 15, 12);
+   
+    canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_rsp_t* otu_gen_rsp, otu_gen_buf;
+    canopus::IPHI_GetOtuClientTestPatternCheckerConfig_rsp_t * otu_chk_rsp, otu_chk_buf;
+
+    if(channel >4 || action > 5) {
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x9612, 1, 0, 2); //cip
+    if(action == 1) { //SetOtuClientTestPatternGeneratorConfig
+        
+        if(dsp_canopus.SetOtuClientTestPatternGeneratorConfig(channel, app::ddm::C_Idx2Dir[dir_idx], signal_type, 0, enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetOtuClientTestPatternGeneratorConfig
+        otu_gen_rsp = dsp_canopus.GetOtuClientTestPatternGeneratorConfig(channel, app::ddm::C_Idx2Dir[dir_idx], &otu_gen_buf);
+        if(otu_gen_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x9612, 15, 12, otu_gen_rsp->signal_type);
+            sys_msa.internal_write_bit(0x9612, 9, otu_gen_rsp->enable);
+            goto success;
+        }
+    }else if(action == 3) { //SetOtuClientTestPatternCheckerConfig
+        
+        if(dsp_canopus.SetOtuClientTestPatternCheckerConfig(channel, app::ddm::C_Idx2Dir[dir_idx], signal_type, enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 4) {  //GetOtuClientTestPatternCheckerConfig
+        otu_chk_rsp = dsp_canopus.GetOtuClientTestPatternCheckerConfig(channel, app::ddm::C_Idx2Dir[dir_idx], &otu_chk_buf);
+        if(otu_chk_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x9612, 15, 12, otu_chk_rsp->signal_type);
+            sys_msa.internal_write_bit(0x9612, 9, otu_chk_rsp->enable);
+            goto success;
+        }
+    } else {
+        goto err;
+    }
+err:
+    sys_msa.internal_write_bitx(0x9612, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x9612, 4, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x9612, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x9612, 4, 2, 0); //clear action
+    return true;
+}
+
+bool cb_9613(uint16_t val, uint16_t oldVal) {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
+        app::msa::MSA::write_command_error(0x9613, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9613, oldVal);
+        return false;
+    }
+
+    uint8_t action = BITS(val, 4, 2);
+    uint8_t channel = BITS(val, 7, 5);
+    uint8_t dir_idx = (val>> 8)&0b1;
+    uint8_t enable = (val>> 9)&0b1;
+    uint8_t signal_type = BITS(val, 15, 12);
+   
+    canopus::IPHI_GetPcsTestPatternGeneratorConfig_rsp_t* pcs_gen_rsp, pcs_gen_buf;
+    canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t * pcs_chk_rsp, pcs_chk_buf;
+
+    if(channel >4 || action > 5) {
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x9613, 1, 0, 2); //cip
+    if(action == 1) { //SetPcsTestPatternGeneratorConfig
+        
+        if(dsp_canopus.SetPcsTestPatternGeneratorConfig(channel, app::ddm::C_Idx2Dir[dir_idx], signal_type, enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetPcsTestPatternGeneratorConfig
+        pcs_gen_rsp = dsp_canopus.GetPcsTestPatternGeneratorConfig(channel, app::ddm::C_Idx2Dir[dir_idx], &pcs_gen_buf);
+        if(pcs_gen_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x9613, 15, 12, pcs_gen_rsp->pcs_signal_type);
+            sys_msa.internal_write_bit(0x9613, 9, pcs_gen_rsp->enable);
+            goto success;
+        }
+    }else if(action == 3) { //SetPcsTestPatternCheckerConfig
+        
+        if(dsp_canopus.SetPcsTestPatternCheckerConfig(channel, app::ddm::C_Idx2Dir[dir_idx], signal_type, enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 4) {  //GetPcsTestPatternCheckerConfig
+        pcs_chk_rsp = dsp_canopus.GetPcsTestPatternCheckerConfig(channel, app::ddm::C_Idx2Dir[dir_idx], &pcs_chk_buf);
+        if(pcs_chk_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x9613, 15, 12, pcs_chk_rsp->pcs_signal_type);
+            sys_msa.internal_write_bit(0x9613, 9, pcs_chk_rsp->enable);
+            goto success;
+        }
+    } else {
+        goto err;
+    }
+err:
+    sys_msa.internal_write_bitx(0x9613, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x9613, 4, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x9613, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x9613, 4, 2, 0); //clear action
+    return true;
+}
+
+bool cb_9614(uint16_t val, uint16_t oldVal) {
+    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
+        app::msa::MSA::write_command_error(0x9614, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x9614, oldVal);
+        return false;
+    }
+
+    uint8_t action = BITS(val, 4, 2);
+    uint8_t dual = BITS(val, 7, 5);
+    uint8_t enable = (val>> 9)&0b1;
+    uint8_t signal_type = BITS(val, 15, 12);
+   
+    canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_rsp_t* unframer_gen_rsp, unframer_gen_buf;
+    canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_rsp_t * unframer_chk_rsp, unframer_chk_buf;
+
+    if(dual >3 || action > 5) {
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x9614, 1, 0, 2); //cip
+    if(action == 1) { //SetHostUnframedTestPatternGeneratorConfig
+        
+        if(dsp_canopus.SetHostUnframedTestPatternGeneratorConfig(dual, signal_type, signal_type, enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetHostUnframedTestPatternGeneratorConfig
+        unframer_gen_rsp = dsp_canopus.GetHostUnframedTestPatternGeneratorConfig(dual, &unframer_gen_buf);
+        if(unframer_gen_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x9614, 15, 12, unframer_gen_rsp->prbs_type_1); //type1 == type2
+            sys_msa.internal_write_bit(0x9614, 9, unframer_gen_rsp->enable);
+            goto success;
+        }
+    }else if(action == 3) { //SetHostUnframedTestPatternCheckerConfig
+        
+        if(dsp_canopus.SetHostUnframedTestPatternCheckerConfig(dual, signal_type, signal_type, enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 4) {  //GetHostUnframedTestPatternCheckerConfig
+        unframer_chk_rsp = dsp_canopus.GetHostUnframedTestPatternCheckerConfig(dual, &unframer_chk_buf);
+        if(unframer_chk_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x9614, 15, 12, unframer_chk_rsp->prbs_type_1);
+            sys_msa.internal_write_bit(0x9614, 9, unframer_chk_rsp->enable);
+            goto success;
+        }
+    } else {
+        goto err;
+    }
+err:
+    sys_msa.internal_write_bitx(0x9614, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x9614, 4, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x9614, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x9614, 4, 2, 0); //clear action
+    return true;
+}
 
 /*0x9700 - 0x9800 */
 /*0x9800 - 0x9C00 */
@@ -5520,6 +5725,10 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         // regMask = addr<VENDOR_0x9600_BUFF_ADDR? 0x0000: 0xffff; 
         if((addr >= 0x960B && addr <=0x960F) || (addr >= 0x9605 && addr <=0x9606)) {
             regMask = 0x0000;
+        } else if(addr == 0x9612 || addr == 0x9613) {
+            regMask = 0x0C03;  //0b110000000011
+        } else if(addr == 0x9614) {
+            regMask = 0x0D03;  //0b110100000011
         } else {
             regMask = 0xffff;
         }

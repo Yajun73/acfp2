@@ -302,7 +302,10 @@ class Canopus_DSP : public DSP {
 
     // 8.1 Test Features - Test Patterns
     bool SetPcsTestPatternGeneratorConfig(uint8_t channel, uint8_t direction, uint8_t pcs_signal_type, uint8_t enable);
+    canopus::IPHI_GetPcsTestPatternGeneratorConfig_rsp_t *GetPcsTestPatternGeneratorConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetPcsTestPatternGeneratorConfig_rsp_t *data);
+
     bool SetPcsTestPatternCheckerConfig(uint8_t channel, uint8_t direction, uint8_t pcs_signal_type, uint8_t enable);
+    canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t *GetPcsTestPatternCheckerConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t *data);
 
     bool SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint8_t signal_type, uint8_t enable);
     bool SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint8_t signal_type, uint8_t enable);
@@ -312,10 +315,17 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetCoreCfecTestPatternCheckerStatistics_rsp_t *GetCoreCfecTestPatternCheckerStatistics(canopus::IPHI_GetCoreCfecTestPatternCheckerStatistics_rsp_t *data);
 
     bool SetOtuClientTestPatternGeneratorConfig( uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t keep_incoming_fs, uint8_t enable);
+    canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_rsp_t *GetOtuClientTestPatternGeneratorConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_rsp_t *data);
+
     bool SetOtuClientTestPatternCheckerConfig(uint8_t channel, uint8_t direction, uint8_t signal_type, uint8_t enable);
+    canopus::IPHI_GetOtuClientTestPatternCheckerConfig_rsp_t *GetOtuClientTestPatternCheckerConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetOtuClientTestPatternCheckerConfig_rsp_t *data);
 
     bool SetHostUnframedTestPatternGeneratorConfig(uint8_t dual, uint8_t prbs_type_1, uint8_t prbs_type_2, uint8_t enable);
+    canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_rsp_t *GetHostUnframedTestPatternGeneratorConfig(uint8_t dual, canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_rsp_t *data);
+
     bool SetHostUnframedTestPatternCheckerConfig(uint8_t dual, uint8_t prbs_type_1, uint8_t prbs_type_2, uint8_t enable);
+    canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_rsp_t *GetHostUnframedTestPatternCheckerConfig(uint8_t dual, canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_rsp_t *data);
+
     canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *GetHostUnframedTestPatternCheckerStatistics(uint8_t lane, canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *data);
 
     canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *GetPcsTestPatternCheckerStatistics(uint8_t channel, uint8_t direction, canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *data);

@@ -29,7 +29,7 @@ from chameleon.common import dumpDict, dumpHex
 from chameleon.eventlog import EventLog
 from chameleon.odcc import ODCC
 from chameleon.oha import OHA
-
+from chameleon.cbreg import CBREG
 import configparser
 
 cf = configparser.ConfigParser()
@@ -68,4 +68,5 @@ nvr = NVR(b)
 elog = EventLog(b)
 odcc = ODCC(b)
 oha = OHA(b)
+cb = CBREG(b)
 # b.enter_vendor_password()
