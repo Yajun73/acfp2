@@ -2627,6 +2627,31 @@ void DDM::GetOtnOhpPmCounters(){
 
 }
 
+void DDM::GetPrbsSyncStatus() {
+    if(is_ZR_Mode()) { //unsupported in ZR MODE
+        return;
+    }
+    uint32_t host_egress_PRBS_sync_addr[] = {0x84801284, 0x85001284, 0x85801284, 0x86001284}; //A/B/C/D
+    uint32_t network_ingress_PRBS_sync_addr[] = {0x84805058, 0x85005058, 0x85805058, 0x86005058};//A/B/C/D
+    ec::dsp::canopus::IPHI_ReadRegister_rsp_t *rsp, buf;
+    for (uint8_t framer = 0; framer<4; framer ++) {
+        rsp = dsp_canopus.ReadRegister(host_egress_PRBS_sync_addr[framer], &buf);
+        if(rsp){
+            sys_msa.internal_write_bit(0x90A6, framer, rsp->value &0b1);
+        } else {
+            sys_msa.internal_write_bit(0x90A6, framer, 0);
+        }
+        utils::rtos::delay(10);  // DSP_DELAY
+        rsp = dsp_canopus.ReadRegister(network_ingress_PRBS_sync_addr[framer], &buf);
+        if(rsp){
+            sys_msa.internal_write_bit(0x90A6, framer+8, rsp->value &0b1);
+        } else {
+            sys_msa.internal_write_bit(0x90A6, framer+8, 0);
+        }
+        utils::rtos::delay(10);  // DSP_DELAY
+    }    
+}
+
     /*Test Function*/
 app::msa::PM_PRBS total_network_rx_prbs;
 
@@ -2903,6 +2928,8 @@ void DDM::PerformanceMonitor() {
     #else 
         sys_ddm.GetEthernetCounters();
     #endif
+
+    sys_ddm.GetPrbsSyncStatus();
 
 }
 

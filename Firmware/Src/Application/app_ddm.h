@@ -516,7 +516,8 @@ class DDM {
     void GetFawErrorStatistics();   //pm, after triggerMonitor
     void GetEthernetCounters(); //pm, after triggerMonitor
     void GetOtnOhpPmCounters(); //pm, after triggerMonitor
-    
+    void GetPrbsSyncStatus();  
+
     /*Test Function*/
     void network_rx_prbs_clear();
     void GetOtuTestPatternCheckerStatistics();  //pm, after triggerMonitor
