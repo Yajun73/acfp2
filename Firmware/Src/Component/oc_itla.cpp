@@ -407,6 +407,20 @@ void ITLA::refreshRegister() {
     sys_msa.internal_write(0xB480, (uint16_t)(freq_100MHz * 2 + freq_MHz / 50)); // (freq_100MHz/10 + freq_MHz/1000) * 20, Unit: 0.05GHz
 }
 
+#if 0
+void PrintFloat(float value)
+{
+    int tmp,tmp1,tmp2,tmp3,tmp4,tmp5,tmp6;
+    tmp = (int)value;
+    tmp1=abs((int)((value-tmp)*10)%10);
+    tmp2=abs((int)((value-tmp)*100)%10);
+    tmp3=abs((int)((value-tmp)*1000)%10);
+    tmp4=abs((int)((value-tmp)*10000)%10);
+    tmp5=abs((int)((value-tmp)*100000)%10);
+    tmp6=abs((int)((value-tmp)*1000000)%10);
+    printf("f-value=%d.%d%d%d%d%d%d\r\n",tmp,tmp1,tmp2,tmp3,tmp4,tmp5,tmp6);
+}
+#endif
 void ITLA::getCaseTemperatures() {
     if (read_is_untrusted()) {
         return;
@@ -424,9 +438,14 @@ void ITLA::getCaseTemperatures() {
     if(!check_resp_valid(uInt32Value)) {
         return;
     }
-    uint16_t temp_case = uInt32Value & 0xffff; // read another data
-    sys_msa.internal_write(0x904A, (int16_t)(((int16_t)temp_case) * 256.0f / 100.0f)); //ctypes.c_int8((int)(b.mdio_read(0x904a)/256)), ctypes.c_int16(b.mdio_read(0x904a)).value/256
-    sys_ddm.checkLaserTemperature((float)temp_case / 100.0f);
+    int16_t temp_case = (int16_t)(uInt32Value & 0xffff); // read another data, signed value
+    sys_msa.internal_write(0x904A, (int16_t)(temp_case * 256.0f / 100.0f)); //ctypes.c_int8((int)(b.mdio_read(0x904a)/256)), ctypes.c_int16(b.mdio_read(0x904a)).value/256
+    sys_ddm.checkLaserTemperature(temp_case / 100.0f); //signed value
+    // int16_t test_val = 0xfb10;
+    // uint16_t test_val2 = 0xfb10;
+    // PrintFloat((float)test_val / 100.0f);
+    // PrintFloat((float)test_val2 / 100.0f);
+    // printf("%d %d, %d, \n", (int16_t)(test_val * 256.0f / 100.0f), (int16_t)((int16_t)(0xfb10) / 100.0f), (int16_t)((uint16_t)(0xfb10) / 100.0f));
 }
 
 #if HAS_ITLA_DOWNLOAD 
