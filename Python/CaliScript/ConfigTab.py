@@ -39,6 +39,9 @@ class CONFIGTAB:
         return CaliItemName        
 
     def CaliDataDemoGet(self, FileName):
+        '''
+        read FileName(demo) to get CaliDataDict{}
+        '''
         from Parameter import PARAMETER
         Params = PARAMETER()
         ModeList = Params.CaliModeList()        
@@ -48,7 +51,7 @@ class CONFIGTAB:
 
         CaliItemName = self.CaliNameList()
         CaliDataDict = {}
-        DatasheetName = 0
+        # DatasheetName = 0
         for DatasheetName in ModeList:
             CaliDataDict[DatasheetName] = {}
             Ws = Wb[DatasheetName]
@@ -175,6 +178,9 @@ class CONFIGTAB:
         return [ModeList, CaliDataDict, CaliItemName]
 
     def CaliDataInit(self, ConfPath, ModeList, DrvVendor):
+        '''
+        copy demo data to new ConfPath about all ModeList
+        '''
         if DrvVendor == 'MACOM':
             FileName = 'aCFP2_Demo_ConfigTab_Macom.xlsx'
         elif DrvVendor == 'Inphi':
@@ -189,7 +195,7 @@ class CONFIGTAB:
             DemoWs = DemoWb[Mode]
             ConfWs = ConfWb[Mode]            
             for i in range(ConfWs.max_row):
-                if 64 <= i <= 69:
+                if 64 <= i <= 69: # copy from demo to confwb except ph_bias_vol
                     continue
                 ConfWs.cell(i + 1,4,DemoWs.cell(i + 1,4).value)
                 
@@ -198,6 +204,9 @@ class CONFIGTAB:
     
 
     def CaliDataSave(self,Path,DatasheetName,Data):
+        '''
+        save Data to SHEET(DatasheetName:"Common",MODENAME) in Path.xlsx
+        '''
         [ModeList,CaliDataDict,CaliItemName] = Data
         FileName = Path + ".xlsx"        
         
@@ -364,6 +373,7 @@ class CONFIGTAB:
 
             VB_FreqList = [196.200,195.450,194.850,194.300,193.750,193.200,192.650,192.100,191.550,191.100]
             VBList = []
+            VB = []
             for i in range(len(VB_FreqList)):
                 ValueTmp = ws.cell(75 + i, RankIndex).value
                 if ValueTmp == None:
@@ -391,7 +401,7 @@ class CONFIGTAB:
 
             if (X_IL_RT != []) and (Y_IL_RT != []):
                 IL_RT = (np.array(X_IL_RT) + np.array(Y_IL_RT)) / 2
-                IL_cali_RT = (X_IL_RT[5] + Y_IL_RT[5]) / 2
+                IL_cali_RT = (X_IL_RT[5] + Y_IL_RT[5]) / 2 #193200Hz
                 Max_RT = max(list(IL_RT))
                 IL_MAX_Cali_Deta_RT = Max_RT - IL_cali_RT                
             else:

@@ -21,7 +21,7 @@ OTF_ADDR = 'GPIB0::27::INSTR'
 
 class CALICONDITION:
     def OSAInit(self,Freq,DspModeIndex):
-        if DspModeIndex == 2:
+        if DspModeIndex == 2:   #C_200G_16QAM_PS
             OSARes = 0.5
         else:
             OSARes = 1
@@ -54,7 +54,7 @@ class CALICONDITION:
         AQ2200.Close()
 
     def OTFInit(self,Freq,DspModeIndex):
-        if DspModeIndex == 2:
+        if DspModeIndex == 2:  # C_200G_16QAM_PS
             BW = 50
         else:
             BW = 75            

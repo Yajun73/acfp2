@@ -101,7 +101,7 @@ class Calibration:
                     self.CaliDataDict[Mode][self.CaliItemName[22]][0][i] = self.DefaultSignalType 
                     self.CaliDataDict[Mode][self.CaliItemName[22]][1][i] = self.DefaultLineMapping
 
-        downloadNewConfigFile(self.flash, ConfFile)
+        downloadConfigFile(self.flash, ConfFile)
         
         b.pin_set('MRST',0)
         time.sleep(0.5)

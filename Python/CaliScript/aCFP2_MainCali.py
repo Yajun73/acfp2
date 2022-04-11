@@ -24,7 +24,7 @@ TEST_RX_POWER = -10
 class Calibration:
     def __init__(self, CaliFreq):
         self.b = Broker()
-        self.b.port = 'COM' + input("inpurt port:")
+        self.b.port = 'COM' + input("input port:")
         self.CaliFreq = CaliFreq
         self.ConfigTab = CONFIGTAB()
         self.CaliCondition = CALICONDITION()
@@ -36,7 +36,7 @@ class Calibration:
         self.flash = Flash(self.b)
         self.Common = COMMON(self.b)
         self.Params = PARAMETER()
-        
+
         self.LineSymbolRate = self.Params.LineSymbolRate()
         self.lrx_osr = self.Params.LineRx_osr()
         self.aCDMDataFile = 'ConfigDemo/EDT_Files_for_aCDM_new.xlsx'
@@ -47,11 +47,11 @@ class Calibration:
 
         self.Tx_Rx_PowerCaliFlag = 1
         self.Rx_TIA_OACaliFlag = 1
-        self.TxSkewCaliFlag = [1, 1] ##400G 16QAMps/200G QPSK/400G 16QAM/400ZR share, 200G 16QAMps 
+        self.TxSkewCaliFlag = [1, 1] ##400G 16QAMps/200G QPSK/400G 16QAM/400ZR share, 200G 16QAMps
         self.TxSkewCali = [[], [], [], [], [], []]
         self.RxSkewCaliFlag = 1
         self.RxSkewCali = [[], [], [], [], [], []]
-             
+
         [self.ModeList, self.CaliDataDict, self.CaliItemName] = self.ConfigTab.CaliDataDemoGet('aCFP2_Demo_ConfigTab_Inphi.xlsx')
         self.ModuleData = [self.ModeList, self.CaliDataDict, self.CaliItemName]
         self.CaliModeIndexList = None
@@ -64,19 +64,23 @@ class Calibration:
         self.DefaultTxPower = None
 
 
-    def CaliAllModeInit(self):   
+    def CaliAllModeInit(self):
+        '''
+        Init all self.CaliMode in ModeList, cali index sequence(CaliModeIndexList)
+        '''
         [ModeList,CaliDataDict,CaliItemName] = [self.ModeList,self.CaliDataDict,self.CaliItemName]
-        
+
         CaliMode = []
         for Index in range(len(ModeList)):
             if 0 == Index:
-                continue            
-            CaliMode.append(ModeList[Index])                   
+                continue
+            CaliMode.append(ModeList[Index])
 
         SignalTypeNameList = ["100GE","400GE","OTL","FlexO"]
         SignalTypList = [5,6,1,2]
         print("SignalTypeList:\n0:100GE\n1:400GE\n2:OTL\n3:FlexO")
         j = 0
+        DefaultSignalType = 0
         while(j < 50):
             IndexTmp = int(input("Default signal type index: \t"))
             if 0 <= IndexTmp <= 3:
@@ -86,16 +90,19 @@ class Calibration:
                 print("please input 0 to 3 \t")
                 j = j + 1
 
-        self.CaliModeIndexList = [4, 1, 3, 2, 6]
-        self.CaliMode = CaliMode
+        self.CaliModeIndexList = [4, 1, 3, 2, 6] # index sequence in ModeList of PARAMETER
+        self.CaliMode = CaliMode #ModeList[Index]
         self.DefaultSignalType = DefaultSignalType
         self.DefaultLineMapping = self.Params.ModeSignalTypeAndLineMaping(DefaultSignalType)
 
-    def CaliSingleModeInit(self):   
+    def CaliSingleModeInit(self):
+        '''
+        Init selected self.CaliMode in ModeList, cali index sequence(CaliModeIndexList)
+        '''
         [ModeList,CaliDataDict,CaliItemName] = [self.ModeList,self.CaliDataDict,self.CaliItemName]
-        
+
         CaliModeIndex = []
-        CaliMode = []    
+        CaliMode = []
 
         for i in range(len(self.ModeList)):
             if i == 0:
@@ -113,11 +120,12 @@ class Calibration:
                     print("please input 'y' or 'n'")
                     j = j + 1
 
-        
+
         SignalTypeNameList = ["100GE","400GE","OTL","FlexO"]
-        SignalTypList = [5,6,1,2]
+        SignalTypList = [5,6,1,2] #Signal_Type in canopus_enum.py
         print("SignalTypeList:\n0:100GE\n1:400GE\n2:OTL\n3:FlexO")
         j = 0
+        DefaultSignalType = 0
         while(j < 50):
             IndexTmp = int(input("Default signal type index: \t"))
             if 0 <= IndexTmp <= 3:
@@ -127,12 +135,15 @@ class Calibration:
                 print("please input 0 to 3 \t")
                 j = j + 1
 
-        self.CaliModeIndexList = CaliModeIndex
-        self.CaliMode = CaliMode
+        self.CaliModeIndexList = CaliModeIndex # selected CaliModeIndex List from ModeList of PARAMETER
+        self.CaliMode = CaliMode        # selected CaliMode List from ModeList of PARAMETER
         self.DefaultSignalType = DefaultSignalType
         self.DefaultLineMapping = self.Params.ModeSignalTypeAndLineMaping(DefaultSignalType)
-        
+
     def CaliConfigTabUpdate(self,ConfPath):
+        '''
+        export ConfPath, copy demo data to ConfPath,then read and modify(VB_KB,DefaultSignalType) data in ConfPath and save to module-flash
+        '''
         b = self.b
         ConfFile = ConfPath + ".xlsx"
         b.pin_set('MRST',0)
@@ -141,16 +152,16 @@ class Calibration:
         time.sleep(0.5)
         b.pin_set('LPW',1)
         time.sleep(1)
-        
+
         self.cfg.export(ConfFile)
         self.ConfigTab.CaliDataInit(ConfPath, self.CaliMode, self.DrvVendor)
 
-        [self.ModeList,self.CaliDataDict,self.CaliItemName] = self.ConfigTab.CaliDataDemoGet(ConfFile) 
+        [self.ModeList,self.CaliDataDict,self.CaliItemName] = self.ConfigTab.CaliDataDemoGet(ConfFile)
 
         self.CaliDataDict[self.ModeList[0]][self.CaliItemName[0]] = self.Params.DefaultDSPMode() ##Default DSP mode
         self.CaliDataDict[self.ModeList[0]][self.CaliItemName[5]] = self.VB_KB
-        
-        for Mode in self.CaliMode:                  
+
+        for Mode in self.CaliMode:
             self.CaliDataDict[Mode][self.CaliItemName[14]] = self.DefaultTxPower
             self.CaliDataDict[Mode][self.CaliItemName[15]] = self.DefaultDacList
             self.ModuleData = [self.ModeList,self.CaliDataDict,self.CaliItemName]
@@ -160,19 +171,22 @@ class Calibration:
                 continue
             for i in range(4):
                 if self.CaliDataDict[Mode][self.CaliItemName[22]][0][i] != 0:
-                    self.CaliDataDict[Mode][self.CaliItemName[22]][0][i] = self.DefaultSignalType 
-                    self.CaliDataDict[Mode][self.CaliItemName[22]][1][i] = self.DefaultLineMapping           
+                    self.CaliDataDict[Mode][self.CaliItemName[22]][0][i] = self.DefaultSignalType
+                    self.CaliDataDict[Mode][self.CaliItemName[22]][1][i] = self.DefaultLineMapping
 
         downloadConfigFile(self.flash, ConfFile)
-        
+
         b.pin_set('MRST',0)
         time.sleep(0.5)
         b.pin_set('MRST',1)
         time.sleep(0.5)
         b.pin_set('LPW',1)
         time.sleep(1)
-    
+
     def ModuleInit(self):
+        '''
+        init params about cdm(VB_KB, Child_Vpi, Parent_Vpi, DefaultTxPower, IL_MAX_Cali_Deta, DefaultDacList)
+        '''
         CDM_SN = input('Please in put aCDM LOT_ID such as 50MSxx or 60MSxx :')
         aCDMData = self.ConfigTab.aCDM_Data(self.aCDMDataFile, CDM_SN)
         [self.VB_KB, self.DefaultDacList, self.Child_Vpi, self.Parent_Vpi, IL_max, IL_cali_RT] = aCDMData
@@ -187,20 +201,20 @@ class Calibration:
                     if IL[i] > 0:
                         break
                     else:
-                        print('IL_deta must larger than 0')  
-        
+                        print('IL_deta must larger than 0')
+
             IL_max = IL[0]
             IL_cali_RT = IL[1]
             self.IL_MAX_Cali_Deta = IL_max - IL_cali_RT
-        
+
         if self.VB_KB == None:
             VB = [0, 0]
             InputStr = ['please input VB_K:',
                         'please input VB_B:']
-            for i in range(2):                
+            for i in range(2):
                 VB[i] = float(input(InputStr[i]))
             self.VB_KB = VB
-                    
+
 
         if 7.5 < IL_max <= 8.5:
             self.DefaultTxPower = -4
@@ -218,72 +232,72 @@ class Calibration:
             self.Child_Vpi = 0.7
         if self.Parent_Vpi == None:
             self.Parent_Vpi = 0.7
-        
+
         print(self.VB_KB, self.Child_Vpi, self.Parent_Vpi, self.DefaultTxPower, self.IL_MAX_Cali_Deta, self.DefaultDacList)
 
-
-    def PowerCali(self, DataPath): ##Only for one mode        
+    def PowerCali(self, DataPath): ##Only for one mode
         VOASetList = self.CaliDataDict[self.ModeList[0]][self.CaliItemName[4]][0]
         TxPowerCoeff = self.CaliCase.Tx_PowerFit(DataPath, VOASetList)
         RxPowerCoeff = self.CaliCase.Rx_PowerFit(DataPath)
-        
+
         self.CaliDataDict[self.ModeList[0]][self.CaliItemName[2]] = TxPowerCoeff[0]     ##TxPD [k,b]
         self.CaliDataDict[self.ModeList[0]][self.CaliItemName[4]][1] = TxPowerCoeff[1]  ##[VOA_ATT_list]
         self.CaliDataDict[self.ModeList[0]][self.CaliItemName[3]] = RxPowerCoeff        ##RxPD [k,b]
-    
+
     def TxSkewCalibration(self, FilePath, TxSkewInit):
-        if (self.TxSkewCaliFlag[0] == 1 and self.CaliModeIndex != 2) or (self.TxSkewCaliFlag[1] == 1 and self.CaliModeIndex == 2):                
+        if (self.TxSkewCaliFlag[0] == 1 and self.CaliModeIndex != 2) or (self.TxSkewCaliFlag[1] == 1 and self.CaliModeIndex == 2):
+            DSPValue =[]
             if self.ModeList[self.CaliModeIndex] != 'C_400G_16QAM_ZR_400GE':
                 DSPValue = self.Common.Disable_DSPTxSkewCompensation()
             CaliTxSkew = self.CaliCase.Tx_SkewSweep(Path = FilePath, SkewInit = TxSkewInit, scope = 0.2, step = 0.04)
             if self.ModeList[self.CaliModeIndex] != 'C_400G_16QAM_ZR_400GE':
                 self.Common.Enable_DSPTxSkewCompensation(DSPValue)
-            
+
             if self.CaliModeIndex == 1 or self.CaliModeIndex == 3:
                 self.TxSkewCaliFlag[0] = 0
                 self.TxSkewCali[0] = [int(round(x*192/192)) for x in CaliTxSkew]       #200G QPSK
                 self.TxSkewCali[2] = [int(round(x*192/192)) for x in CaliTxSkew]       #400G 16QAM
                 self.TxSkewCali[3] = [int(round(x*512/192)) for x in CaliTxSkew]       #400G 16QAMps
-                self.TxSkewCali[5] = [int(round(x*512/192)) for x in CaliTxSkew]       #400ZR 
+                self.TxSkewCali[5] = [int(round(x*512/192)) for x in CaliTxSkew]       #400ZR
             elif self.CaliModeIndex == 4 or self.CaliModeIndex == 6:
                 self.TxSkewCaliFlag[0] = 0
                 self.TxSkewCali[0] = [int(round(x*192/512)) for x in CaliTxSkew]       #200G QPSK
                 self.TxSkewCali[2] = [int(round(x*192/512)) for x in CaliTxSkew]       #400G 16QAM
                 self.TxSkewCali[3] = [int(round(x*512/512)) for x in CaliTxSkew]       #400G 16QAMps
-                self.TxSkewCali[5] = [int(round(x*512/512)) for x in CaliTxSkew]       #400ZR  
+                self.TxSkewCali[5] = [int(round(x*512/512)) for x in CaliTxSkew]       #400ZR
             elif self.CaliModeIndex == 2:
                 self.TxSkewCaliFlag[1] = 0
                 self.TxSkewCali[1] = CaliTxSkew
         else:
             self.CaliCase.Tx_SkewSet(self.TxSkewCali[self.CaliModeIndex - 1],0)
-    
+
     def RxSkewCalibration(self, FilePath, RxSkewInit):
         if self.RxSkewCaliFlag == 1:
             self.RxSkewCaliFlag = 0
             CaliRxSkew = self.CaliCase.Rx_SkewSweep(Path = FilePath, SkewInit = RxSkewInit,scope = 6)
 
-            for i in range(6):                
-                self.RxSkewCali[i] = [int(round(x / self.LineSymbolRate[self.CaliModeIndex] * self.LineSymbolRate[i] * 
-                    self.lrx_osr[i]/self.lrx_osr[self.CaliModeIndex])) for x in CaliRxSkew] 
+            for i in range(6):
+                self.RxSkewCali[i] = [int(round(x / self.LineSymbolRate[self.CaliModeIndex] * self.LineSymbolRate[i] *
+                    self.lrx_osr[i]/self.lrx_osr[self.CaliModeIndex])) for x in CaliRxSkew]
         else:
             self.CaliCase.Rx_SkewSet(self.RxSkewCali[self.CaliModeIndex - 1])
-        
-    
+
+
     def OSNRCali(self, DataPath, OSNRInit, BerTH, CaliSiopCoeff): ##for all mode independent
         RxPowerList = [-9, -13, -17]
         OSNRDeta = 0
         Coeff = []
-        for RxPowerSet in RxPowerList:            
+        for RxPowerSet in RxPowerList:
             Coeff.append(self.CaliCase.OSNRMonSweep(DataPath, OSNRInit + OSNRDeta, BerTH, RxPowerSet, CaliSiopCoeff))
         return [Coeff, RxPowerList]
 
     def CaliRun(self):
         TimePoint1 = time.time()
-        b = self.b  
-        
+        b = self.b
+        CaliRxOA = []
         ModuleSN = self.Common.ModuleSNGet()
         self.DrvVendor = self.Common.ModuleDriverVendorGet()
-        print('DriverVendor:', self.DrvVendor)        
+        print('DriverVendor:', self.DrvVendor)
         ConfPath = "ConfTab/"+ ModuleSN + "_ConfigTab" + time.strftime('_%Y-%m-%d_%H%M%S',time.localtime(time.time()))
 
         CaliModeType = int(input('Cali Mode Type: 0(all Mode) or 1(single mode) :'))
@@ -295,9 +309,9 @@ class Calibration:
         self.ModuleInit()
         self.CaliConfigTabUpdate(ConfPath)
 
-        TestItemName = ['SN', 
+        TestItemName = ['SN',
                         'Mode',
-                        'CaliCostTime/s', 
+                        'CaliCostTime/s',
                         'SOASet/mA',
                         'Power_MAX_X',
                         'Power_MAX_Y',
@@ -315,14 +329,15 @@ class Calibration:
                         'OSNRTolerance@Pin=-10dBm',
                         'berTH@Pin=-10dBm']
 
-        HeaterDacRecordListTmp = [None, None, None]  ##max_X, max_Y, max_max_max
+        # HeaterDacRecordListTmp = [None, None, None]  ##max_X, max_Y, max_max_max
         SiopFlagTmp = 1                     ##for 200G 16QAMps
 
         self.CaliCondition.InstrumentInit(self.CaliFreq, self.CaliModeIndexList[0])
 
         for ModeIndex in self.CaliModeIndexList:
             TimeStart = time.time()
-            self.CaliModeIndex = ModeIndex  
+            self.CaliModeIndex = ModeIndex
+
             SetModeStatus = self.Common.SetTransceiverMode(ModeIndex, self.ModeList[ModeIndex])
             if SetModeStatus == 0:
                 return 0
@@ -339,10 +354,10 @@ class Calibration:
             self.Common.Disable_RxVOALoop()
             self.Common.Enable_DrvGainCtrl(0)
             self.CaliCondition.OTFInit(self.CaliFreq, ModeIndex)
-            
+
             DataPath = "CaliData/" + ModuleSN + '_' + self.ModeList[ModeIndex] + \
-                   time.strftime('_%Y-%m-%d_%H%M%S',time.localtime(time.time()))  
-            
+                   time.strftime('_%Y-%m-%d_%H%M%S',time.localtime(time.time()))
+
             [DrvPkdTar, DrvGainInit, DrvPkdOffset, DrvStep] = self.Params.DrvParamModeInit(self.DrvVendor,self.ModeList[ModeIndex])
             [TarPower, RxAgcRef, OSNRInit, BerTH, VGAParms] = self.Params.CaliParamInit(self.ModeList[ModeIndex])
 
@@ -352,16 +367,16 @@ class Calibration:
 
             if self.DefaultDacList != None:
                 self.Common.HeaterDacSet(self.DefaultDacList)
-            
-            if self.RxVOAMinAttVol == None:          
+
+            if self.RxVOAMinAttVol == None:
                 self.RxVOAMinAttVol = self.CaliCase.Rx_VOAInit()
             else:
-                self.Common.SetRxVOA(self.RxVOAMinAttVol) 
-            
+                self.Common.SetRxVOA(self.RxVOAMinAttVol)
+
             if self.Rx_TIA_OACaliFlag == 1:
-                self.CaliCase.Rx_TIAOAInit(RxAgcRef[0], RxAgcRef[1]) 
+                self.CaliCase.Rx_TIAOAInit(RxAgcRef[0], RxAgcRef[1])
             else:
-                self.Common.TiaOADacSet(CaliRxOA)            
+                self.Common.TiaOADacSet(CaliRxOA)
 
             self.CaliCase.Tx_DriverPKDTarSet(DrvPkdTar, DrvGainInit, DrvPkdOffset, DrvStep * 5)
             self.CaliCase.VGAInit()
@@ -378,19 +393,19 @@ class Calibration:
             TxSkewInit_Conf = self.CaliDataDict[self.ModeList[ModeIndex]][self.CaliItemName[8]]
             RxSkewInit_Conf = self.CaliDataDict[self.ModeList[ModeIndex]][self.CaliItemName[9]]
             SOA_Coeff = self.CaliDataDict[self.ModeList[ModeIndex]][self.CaliItemName[21]]
-            
+
             self.apc.service = 0
             self.CaliCase.Tx_DriverBalance(DataPath, DrvStep * 2, 0.2)
             [CaliDrvGain, CaliDrvPeaking, CaliSOA] = self.CaliCase.Tx_CdmPowerAdjust(DataPath, DrvStep, self.DefaultTxPower + 0.5, self.IL_MAX_Cali_Deta)
             CaliVga = self.CaliCase.VGAOptimize(DataPath, VGAParms[0], VGAParms[1])
 
             if self.DefaultDacList == None:
-                self.DefaultDacList = self.Common.HeaterDacGet() 
+                self.DefaultDacList = self.Common.HeaterDacGet()
                 self.Common.HeaterDacCheck(self.DefaultDacList, self.Child_Vpi, self.Parent_Vpi, 'Child')
-            self.DefaultDacList = self.Common.HeaterDacGet() 
+            self.DefaultDacList = self.Common.HeaterDacGet()
 
             [MaxMaxMaxTxPowerList, MinMinQuadTxPower, HeaterDacRecordListTmp] = self.CaliCase.Tx_Max_Max_MAX(DataPath, self.DefaultDacList, self.HeaterDacRecordList, CaliSOA/1000, self.Child_Vpi, self.Parent_Vpi)
-            
+
             if self.HeaterDacRecordList[2] == None:
                 self.HeaterDacRecordList = HeaterDacRecordListTmp
 
@@ -401,17 +416,25 @@ class Calibration:
                 self.Tx_Rx_PowerCaliFlag = 0
             self.Common.ModuleOSNRSet(OSNRInit + 3,0.5)
             self.Common.ModuleRxPowerSet(TEST_RX_POWER, 1)
-            
+
             self.apc.service = 1
             time.sleep(2)
             self.TxSkewCalibration(DataPath, TxSkewInit_Conf)
             self.RxSkewCalibration(DataPath, RxSkewInit_Conf)
+            SiopCoeffTmp = 0
+            CaliSiopCoeff = 0
+            CaliSiopCoeffTmp = 0
+            PIRecord = 0
+            PIRecordTmp = 0
+            CaliAttList= 0
+            CaliVolList = 0
 
-            if self.Rx_TIA_OACaliFlag == 1:                
+
+            if self.Rx_TIA_OACaliFlag == 1:
                 CaliRxOA = self.CaliCase.Rx_TIAOASweep(Path = DataPath, Mid = 0.75,scope = 0.25,Step = 0.04)
                 [CaliSiopCoeff, PIRecord] = self.CaliCase.PowerSignalCali(DataPath, self.Params.RxGcLimit())
-                [CaliAttList, CaliVolList] = self.CaliCase.Rx_VOASweep(DataPath, CaliSiopCoeff)  
-                self.Rx_TIA_OACaliFlag = 0 
+                [CaliAttList, CaliVolList] = self.CaliCase.Rx_VOASweep(DataPath, CaliSiopCoeff)
+                self.Rx_TIA_OACaliFlag = 0
                 if self.ModeList[ModeIndex] == 'C_200G_16QAM_PS':
                     SiopFlagTmp = 0
 
@@ -422,7 +445,7 @@ class Calibration:
             else:
                 SiopCoeffTmp = CaliSiopCoeff
 
-            [OSNRMonCoeffs, RxPowerList] = self.OSNRCali(DataPath, OSNRInit, BerTH, SiopCoeffTmp)  
+            [OSNRMonCoeffs, RxPowerList] = self.OSNRCali(DataPath, OSNRInit, BerTH, SiopCoeffTmp)
 
             self.CaliDataDict[self.ModeList[ModeIndex]][self.CaliItemName[8]] = self.TxSkewCali[ModeIndex - 1]
             self.CaliDataDict[self.ModeList[ModeIndex]][self.CaliItemName[9]] = self.RxSkewCali[ModeIndex - 1]
@@ -445,7 +468,7 @@ class Calibration:
 
             self.CaliDataDict[self.ModeList[ModeIndex]][self.CaliItemName[20]][0][0] = len(OSNRMonCoeffs)
             SiopMon = []
-            for i in range(len(OSNRMonCoeffs)):                
+            for i in range(len(OSNRMonCoeffs)):
                 self.CaliDataDict[self.ModeList[ModeIndex]][self.CaliItemName[20]][i + 1] = OSNRMonCoeffs[i]
                 SiopMon.append(OSNRMonCoeffs[i][0])
 
@@ -459,7 +482,7 @@ class Calibration:
             TimeCost = round(time.time() - TimeStart)
             print('TimeCost:', TimeCost)
 
-            TestItemName = TestItemName + ['SiopMon@' + str(x) + 'dBm' for x in RxPowerList]            
+            TestItemName = TestItemName + ['SiopMon@' + str(x) + 'dBm' for x in RxPowerList]
             TestData = [ModuleSN, self.ModeList[ModeIndex], TimeCost, CaliSOA] + MaxMaxMaxTxPowerList + [MinMinQuadTxPower] + [MaxMaxMaxTxPowerList[2] - MinMinQuadTxPower] + \
                                     CaliDrvGain +  CaliDrvPeaking + [OSNRTolerance, Ber] + SiopMon
 
@@ -467,10 +490,10 @@ class Calibration:
 
             b.pin_set('LPW',1)
             time.sleep(1)
-            
+
         downloadConfigFile(self.flash, ConfPath + ".xlsx")
         print('All TimeCost:', time.time() - TimePoint1)
-            
+
     def test(self):
         b = self.b
         from chameleon.canopus import Canopus
@@ -478,7 +501,7 @@ class Calibration:
         from chameleon.apc import APC
         from chameleon.ddm import DDM
         from chameleon.abc import ABC
-        from chameleon.aout import Aout 
+        from chameleon.aout import Aout
         from chameleon.cdm import DriverSPI
 
         dsp = Canopus(b)
@@ -486,13 +509,13 @@ class Calibration:
         ddm = DDM(b)
         apc = APC(b)
         abc = ABC(b)
-        cdm = DriverSPI(b)     
-        
+        cdm = DriverSPI(b)
+
         # self.CaliModeIndex = 4
         # for i in range(6):                
         #     self.RxSkewCali[i] = [int(round(x / self.LineSymbolRate[self.CaliModeIndex] * self.LineSymbolRate[i] * 
         #         self.lrx_osr[i]/self.lrx_osr[self.CaliModeIndex])) for x in [-5,10]] 
-            
+
         # print(self.RxSkewCali)
 
         # MuteList = [[1,1,0,0], [0,0,1,1], [1,1,1,1]]
@@ -500,7 +523,7 @@ class Calibration:
         # for Polarization in [1]:  ## the order: max_max_max: ALL, Y, X
         #     print(Polarization)
         #     self.Common.Tx_MuteApi(MuteList[Polarization])            
-            
+
         #     for k in CheckChildLaneList[2]:
         #         if k in CheckChildLaneList[Polarization]:
         #             print(k,0)
@@ -516,9 +539,9 @@ class Calibration:
         # time.sleep(2)        
 
         if self.DefaultDacList == None:
-                self.DefaultDacList = self.Common.HeaterDacGet() 
+                self.DefaultDacList = self.Common.HeaterDacGet()
                 self.Common.HeaterDacCheck(self.DefaultDacList, self.Child_Vpi, self.Parent_Vpi, 'Child')
-        self.DefaultDacList = self.Common.HeaterDacGet() 
+        self.DefaultDacList = self.Common.HeaterDacGet()
         print(self.DefaultDacList)
 
         a = self.CaliCase.Tx_Max_Max_MAX(None, self.DefaultDacList, self.HeaterDacRecordList, 340/1000, 0.68, 0.35)
@@ -562,7 +585,7 @@ class Calibration:
         #     b.pin_set('LPW',1)
         #     time.sleep(1)
 
- 
+
 Calibration = Calibration(193.3)
 # Calibration.test()
-Calibration.CaliRun() 
+Calibration.CaliRun()

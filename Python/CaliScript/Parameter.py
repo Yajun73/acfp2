@@ -3,16 +3,16 @@ sys.path.append('..')
 
 class PARAMETER:
     def CaliModeList(self):
-        ModeList = '''
-                    Common
-                    C_200G_QPSK_HP
-                    C_200G_16QAM_PS
-                    C_400G_16QAM_SDFEC
-                    C_400G_16QAMps_67G
-                    C_400G_16QAMps_69G
-                    C_400G_16QAM_ZR_400GE
-                    C_400G_16QAM_ZR_4x100GE
-                    '''.split()
+        # ModeList = '''
+        #             Common
+        #             C_200G_QPSK_HP
+        #             C_200G_16QAM_PS
+        #             C_400G_16QAM_SDFEC
+        #             C_400G_16QAMps_67G
+        #             C_400G_16QAMps_69G
+        #             C_400G_16QAM_ZR_400GE
+        #             C_400G_16QAM_ZR_4x100GE
+        #             '''.split()
         ModeList = '''
                     Common
                     C_200G_QPSK_HP
@@ -48,6 +48,7 @@ class PARAMETER:
 
 
     def DrvParamModeInit(self, DrvVendor, DspMode):
+        PkdTar, GainInit, PkdOffset, Step0 = 0,0,0,0
         if DrvVendor == 'MACOM':
             PkdOffset,Step = 5,2
             if DspMode == 'C_200G_16QAM_PS': 
@@ -125,6 +126,7 @@ class PARAMETER:
 
     def DefaultDSPMode(self):
         DspMode = 'C_400G_16QAMps_67G'
+        Index = 3
         if DspMode == 'C_200G_16QAM_PS': 
             Index = 1
         elif DspMode == 'C_200G_QPSK_HP': 
@@ -143,6 +145,10 @@ class PARAMETER:
 
     def CaliParamInit(self,DspMode):
         TarPower = -2  ##配置表中的默认参数
+        RxAgcRef =[]
+        OSNRInit = 0.0
+        BerTH = 0.0
+        VGAParms = []
         if DspMode == 'C_200G_16QAM_PS': ##15.8
             RxAgcRef = [28,0.18]
             OSNRInit = 15.8

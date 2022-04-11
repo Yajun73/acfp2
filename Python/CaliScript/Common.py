@@ -162,7 +162,7 @@ class COMMON:
         WaveReg = Ser.mdio_read(0xb400)
         GridReg = WaveReg&0xA000
         ChanNow = WaveReg&0x3FF
-        
+        GridTHz = 0.1
         if GridReg == (0<<13):
             GridTHz = 0.1
         elif GridReg == (1<<13):
@@ -175,6 +175,8 @@ class COMMON:
             GridTHz = 0.0125
         elif GridReg == (5<<13):
             GridTHz = 0.00625
+        else:
+            raise ValueError("error grid")
 
         [FreqStart,MaxChan] = self.GetFreqMaxChan(GridTHz)
             
@@ -378,22 +380,22 @@ class COMMON:
             y = y + x **(Order - 1 - i) * Coeff[i]
         return y
 
-    def Tx_MuteApi(self, MuteList):  ##MuteList[XI,XQ,YI,YQ]
+    def Tx_MuteApi(self, MuteList):  ##MuteList[XI,XQ,YI,YQ], 0:unmute 1:mute
         b = self.b
         dsp = Canopus(b)
         ca = CanopusApi(dsp)    
 
-        if (b.mdio_read(0x900b)>>10 & 0x3) == 1:
+        if (b.mdio_read(0x900b)>>10 & 0x3) == 1: #high sr
             MuteDspAmpSet = 1
             unMuteDspAmpSet = 0
             DspApi = ca.SetLineEgressLaneMute
-        else:
+        else: #low sr
             MuteDspAmpSet = 0xffff
             unMuteDspAmpSet = 0
             DspApi = ca.SetLineEgressLowSrLaneAttenuation
             
         for lane in range(4):
-            if MuteList[3 - lane] == 0:
+            if MuteList[3 - lane] == 0: # [XI,XQ,YI,YQ] -> [VQ,VI,HQ,HI]
                 DspApi(lane,unMuteDspAmpSet)
             else:
                 DspApi(lane,MuteDspAmpSet)            
@@ -450,7 +452,7 @@ class COMMON:
             PeakingList.append(cdm.gain_get(lane))
         return PeakingList
 
-    def ModuleOSNRSet(self,Tar,offset):
+    def ModuleOSNRSet(self,Tar,offset):#set OSNR to target by AQ2200.VOA
         SetFlag = 0
         
         OSNRRead = self.CaliCondition.ReadOSNR()
@@ -492,7 +494,7 @@ class COMMON:
             print('OSNR Set Success!')
         return self.CaliCondition.ReadOSNR()
 
-    def ModulePowerOutputSet(self,Tar,offset):
+    def ModulePowerOutputSet(self,Tar,offset): #set txPower to target by 0xb410
         Flag = 0
         TxPowerRead = self.CaliCondition.ReadTxPower()
         if abs(Tar - TxPowerRead) < offset:
@@ -531,6 +533,9 @@ class COMMON:
         return TxPowerRead
 
     def ModuleRxPowerSet(self,Tar,offset):
+        '''
+        set RxPower to target by M8163B.RXVOA
+        '''
         
         RxPowerRead = self.CaliCondition.ReadRxPower()
         if abs(Tar - RxPowerRead) < offset:
