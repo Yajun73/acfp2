@@ -169,8 +169,10 @@ class Servo {
     #endif
 
 };
-
-static constexpr int PH2DCCH_5668[6] = {2, 0, 1, 5, 3, 4};
+//_ph: XP(0),XI(1), XQ(2), YP(3),YI(4), YQ(5)
+//_ch: XI(0),XQ(1), XP(2), YI(3),YQ(4), YP(5)
+static constexpr int DCCH2PH_5668[6] = {1, 2, 0, 4, 5, 3};
+static constexpr int PH2DCCH_5668[6] = {2, 0, 1, 5, 3, 4}; 
 static constexpr int BLACKOUT_TIME_IN_MS = 10;
 
 class MZ_Controller_PID : public utils::PID {
@@ -192,10 +194,19 @@ class MZ_Controller_PID : public utils::PID {
         _stage_cnt = 0;
         last_hrc_tick = 0;
         ucTestPh = 6;
-        fFineStepThreshold = 0.0;
-        fCoarStepThreshold = 0.0;
-        fFineTuneStep = 0.0;
-        fFineStageThresh = 0;
+        if (0 == _ph || 3 == _ph) {
+            fFineStageThresh = 100.0;   //50.0
+            fFineStepThreshold = 0.001;
+            fCoarStepThreshold = 0.0015;
+        } else {
+            fFineStageThresh = 1000.0;
+            fFineStepThreshold = 0.001;
+            fCoarStepThreshold = 0.0018;
+        }
+        // fFineStepThreshold = 0.0;
+        // fCoarStepThreshold = 0.0;
+        // fFineTuneStep = 0.0;
+        // fFineStageThresh = 0;
     }
     ~MZ_Controller_PID() = default;
 
@@ -221,6 +232,10 @@ class MZ_Controller_PID : public utils::PID {
     float curr_demod(void) { return _curr_demod; }
     uint16_t *Dma_Demod_Table(uint16_t &Length);
 
+
+    float last_y(void) { return last_out; }
+    void last_y(float out) { last_out = out; }
+
     virtual F32 x(void) override;
     virtual F32 y(void) override;
     virtual void y(F32) override;
@@ -238,6 +253,9 @@ class MZ_Controller_PID : public utils::PID {
     float fCoarStepThreshold;
     float fFineTuneStep;
 
+    float last_out;
+    float prev_out;
+    
   private:
     int _ph;
     int _ch;

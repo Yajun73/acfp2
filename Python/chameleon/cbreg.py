@@ -32,6 +32,9 @@ class CBREG:
         self._ca = CanopusApi(self._dsp)
 
     def api_prbs_sync(self):
+        if (self._b.mdio_read(0x900b) & 0xff) == 5:  # unsupport in ZR
+            print("Unsupported in ZR Mode")
+            return
         print("PRBS SYNC EGRESS")
         for reg in self.prbs_sync_egress_regs:
             print(self._ca.ReadRegister(reg))

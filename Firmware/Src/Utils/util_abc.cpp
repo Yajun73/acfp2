@@ -664,7 +664,7 @@ F32 MZ_Controller_PID::x(void) {
 }
 
 void MZ_Controller_PID::y(F32 out) {    
-
+    #if 0  //moved to constructor, only init once, overwritten by imc.pid_initialize()
     if(Servo::METHOD_DMA == abc_servo.ServoMethod())
     { /*Method_DMA*/
         if (0 == _ph || 3 == _ph) 
@@ -680,6 +680,7 @@ void MZ_Controller_PID::y(F32 out) {
             fCoarStepThreshold = 0.0018;
         }    
     }
+    #endif
     #if 0 
     else    /*Method_GPT*/
     {
@@ -733,7 +734,7 @@ void MZ_Controller_PID::y(F32 out) {
             _stage_cnt = 0;
         }        
     }
-
+    #if 0
     auto pre_out = 1.991f * ad5668.aval(_ch);
     auto cur_out = pre_out + out;
     // cur_out = cur_out > _out_max? _out_max : cur_out;
@@ -747,10 +748,20 @@ void MZ_Controller_PID::y(F32 out) {
     {
         ad5668.aval(_ch, cur_out / 1.991f); 
     }
-    
+    #endif
+    prev_out = 1.991f * ad5668.aval(_ch); // for debug
+    last_out = last_out + out;
+    if (last_out > _out_max || last_out < _out_min) {
+        last_out = 2.2;  //if out of range, recover to mid value
+    }
+    if(abc_servo.enDacSet())
+    {
+        ad5668.aval(_ch, last_out / 1.991f); 
+    }
+
     if(_ph == ucTestPh)
     {
-        debug_printf("%4.5f \t%1.5f\n",_curr_demod,cur_out);
+        debug_printf("%4.5f \t%1.5f\n",_curr_demod,last_out);
     }   
 }
 

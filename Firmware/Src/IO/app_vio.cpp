@@ -54,6 +54,7 @@
 #include "mcu_dac.h"
 #include "mcu_gpio.h"
 #include "util_imc.h"
+#include "util_abc.h"
 
 namespace app {
 namespace vio {
@@ -553,6 +554,10 @@ void AOUT::aval_raw(float aval_raw) {
         mcu_vdac.aval((int)_id, aval_raw);
     } else if (_id < ID::ABC_VGA_R) {
         ad5668.aval((int)_id - (int)ID::PH_XI_DAC,aval_raw);
+        if(_id < EQ_XP_DAC) {
+            abc_mzms[utils::abc::DCCH2PH_5668[(int)_id - (int)ID::PH_XI_DAC]].last_y(aval_raw *1.991f);
+        }
+
     } else {
         ad5274.aval(aval_raw);
     }
