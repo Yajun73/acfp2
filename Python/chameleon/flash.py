@@ -77,6 +77,9 @@ class Flash:
 
     DSP_FW_START_ADDR = 0x0  # 0x0 - 0x200000
     DSP_FW_START_ADDR_2ND = 0x200000  # OLD is 0x600000 - 0x800000
+    DSP_OHA_OFFSET = 0x183000
+    DSP_HEADER_LEN = 0x100
+    DSP_ENCRYPT_FLAG_VAL = 0xeeeeeeee
 
     MSA_UPGRADE_FLAGS_ADDR = 0x440000
 
@@ -612,16 +615,19 @@ class Flash:
         dsp_header_arr = self.rb(image_start_addr, 0x100)
         dsp_header = {}
         dsp_header['revision'] = struct.unpack('<I', dsp_header_arr[8:12])[0]
-        if dsp_header['revision'] == 0x0 or dsp_header['revision'] == 0x1:
-            # dsp_header['length'] = struct.unpack('>I', dsp_header_arr[0:4])[0]
-            # dsp_header['crc'] = struct.unpack('>I', dsp_header_arr[4:8])[0]  
-            dsp_header['length'] = struct.unpack('<I', dsp_header_arr[0:4])[0]
-            dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]
-            # dsp_header['is_new_format'] = 0                      
-        else:
-            dsp_header['length'] = struct.unpack('<I', dsp_header_arr[0:4])[0]
-            dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]
-            # dsp_header['is_new_format'] = 1                                  
+        dsp_header['length'] = struct.unpack('<I', dsp_header_arr[0:4])[0]
+        dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]
+        dsp_header['encrypt_flag'] = struct.unpack('<I', dsp_header_arr[12:16])[0]  #added in revision>=2
+        # if dsp_header['revision'] >= 0x0 or dsp_header['revision'] == 0x1:
+        #     # dsp_header['length'] = struct.unpack('>I', dsp_header_arr[0:4])[0]
+        #     # dsp_header['crc'] = struct.unpack('>I', dsp_header_arr[4:8])[0]
+        #     dsp_header['length'] = struct.unpack('<I', dsp_header_arr[0:4])[0]
+        #     dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]
+        #     # dsp_header['is_new_format'] = 0
+        # else:
+        #     dsp_header['length'] = struct.unpack('<I', dsp_header_arr[0:4])[0]
+        #     dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]
+        #     # dsp_header['is_new_format'] = 1
         return dsp_header
 
     def copy_x(self, src, dst, len):

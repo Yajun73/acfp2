@@ -115,7 +115,7 @@ static constexpr uint8_t FAULT_OTHER_UART_ITLA = 8;
 static constexpr uint8_t FAULT_OTHER_CDM_REGW = 9;
 static constexpr uint8_t FAULT_OTHER_RSVD10 = 10;
 static constexpr uint8_t FAULT_OTHER_IMC = 11;
-
+static constexpr uint8_t FAULT_OTHER_NO_VALID_DSP_FW = 12;
 //COM_FLAG_ADDR 0xD809
 static constexpr uint16_t COM_FLAG_ADDR = 0xD809; // communication flag reg addr, old is 0x9321
 static constexpr uint8_t COM_FLAG_I2C_TIMEOUT_RST = 0;
@@ -276,6 +276,7 @@ void init_902B();
 
 void init_960B_960F(void);
 void init_D814();
+void init_D817();
 void reinit_all_dspAPI_regs();
 
 uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);
@@ -686,6 +687,7 @@ enum npsbf_component {
                 IDX_CONFIG,
                 IDX_NVR, 
                 IDX_MAX,
+                IDX_ENCRYPT_FLAG = 15, //add bit15 for dspfw_encryption_flag
                 };
 
 typedef struct {

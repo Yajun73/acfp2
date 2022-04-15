@@ -271,14 +271,23 @@ if __name__ == '__main__':
             dsp_str = dsp_str + tail_padding
             print('Can not div 256 and adjust its len,', dsp_len, 256 - tail_len, len(dsp_str), '\n')            
         # dsp-bin Header: 256bytes, padding 0
+        dsp_bin_name = arguments.merge.lower()
+        encryption_flag = False
+        if "image_normal_v" in dsp_bin_name and ("_n.bin" in dsp_bin_name or "_s.bin" in dsp_bin_name):
+            encryption_flag = "_s.bin" in dsp_bin_name
+        else:
+            print(
+                "invalid dsp fw bin, format should be xxx_image_normal_vx_x_x_x_N.bin or xxx_image_normal_vx_x_x_x_S.bin")
+            sys.exit(1)
         crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, dsp_str, len(dsp_str))   
-        print('len=0x{:x}, crc32=0x{:x}'.format(len(dsp_str), crc32))     
+        print('len=0x{:x}, crc32=0x{:x}, encryption_flag:{}'.format(len(dsp_str), crc32, encryption_flag))
         stream = bytearray()
         
         stream.extend(struct.pack('<I', len(dsp_str)))  
         stream.extend(struct.pack('<I', crc32))
         stream.extend(struct.pack('<I', target_revision))
-        stream.extend(b'\x00' * (256 - 12))
+        stream.extend(struct.pack('<I', Flash.DSP_ENCRYPT_FLAG_VAL if encryption_flag else 0))
+        stream.extend(b'\x00' * (256 - 16))
         
         stream.extend(dsp_str)
         with open(MERGED_DSP_TMP_FILE, 'wb') as f:
@@ -462,8 +471,19 @@ if __name__ == '__main__':
         image_b_header = flash.get_dsp_header(Flash.DSP_FW_START_ADDR_2ND)     
         # print('DSP Image A', hex(image_a_header['length']), hex(image_a_header['crc']), hex(image_a_header['revision']), "is_new_format=", image_a_header['is_new_format'])    
         # print('DSP Image B', hex(image_b_header['length']), hex(image_b_header['crc']), hex(image_b_header['revision']), "is_new_format=", image_b_header['is_new_format'])    
-        print('DSP Image A', hex(image_a_header['length']), hex(image_a_header['crc']), hex(image_a_header['revision']))    
-        print('DSP Image B', hex(image_b_header['length']), hex(image_b_header['crc']), hex(image_b_header['revision']))    
+        # print('DSP Image A', hex(image_a_header['length']), hex(image_a_header['crc']), hex(image_a_header['revision']))
+        # print('DSP Image B', hex(image_b_header['length']), hex(image_b_header['crc']), hex(image_b_header['revision']))
+
+        print("DSP Img A, lengh:{:#x}, crc: {:#x}, revision:{:#x}, encrypt_flag:{:#x}".format(image_a_header['length'],
+                                                                                              image_a_header['crc'],
+                                                                                              image_a_header['revision'],
+                                                                                              image_a_header['encrypt_flag'],
+                                                                                              ))
+        print("DSP Img B, lengh:{:#x}, crc: {:#x}, revision:{:#x}, encrypt_flag:{:#x}".format(image_b_header['length'],
+                                                                                              image_b_header['crc'],
+                                                                                              image_b_header['revision'],
+                                                                                              image_b_header['encrypt_flag'],
+                                                                                              ))
         sys.exit(0)
             
     if arguments.erase:

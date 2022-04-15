@@ -177,6 +177,10 @@ XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
 
+def get_all_demod():
+    for i in range(6):
+        print(abc.curr_demod(i))
+
 def boot():
     slave_resetn = DPin(b,'INNER_RST2')
     slave_resetn.state=0
@@ -779,8 +783,8 @@ def check_module_ready(timeout=180):
     if b.mdio_read(0xb010) != 0:
         b.mdio_write(0xb010, 0)
     b.wait_register(0xb016, 0x20, timeout, 0.01)
-    b.wait_register(0x9008, 0x3f, 180)
-    b.wait_register(0x9007, 0xff, 120, 1)
+    # b.wait_register(0x9008, 0x3f, 180)
+    # b.wait_register(0x9007, 0xff, 120, 1)
 
 def APC_SOA_Tuning(p_set=0.005, i_set=0.005, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
                jpg_dir='./'):
@@ -929,7 +933,7 @@ def ABC_Tuning(p_set=3e-6, i_set=5e-6, para_cfg=True, port='COM3', plot_num=100,
             b.mdio_write(0xb400, chan_dest)  # switch channel, auto disable polling
             sys.stdout.write("PreChannel={}\tDestChannel={}\n".format(hex(chan_src), hex(chan_dest)))
             sys.stdout.flush()
-        if chan_dest == chan_dest:  # 可在此处选择一种情形进行记录，或全记录
+        if True:  # 可在此处选择一种情形进行记录，或全记录
             # b.wait_register(0x9309, 0, 20)  # wait abc.service = 0
             # b.wait_register(0x9309, 0x3f, 20)  # wait abc.service = 1
             time_start = time.time()
@@ -937,10 +941,11 @@ def ABC_Tuning(p_set=3e-6, i_set=5e-6, para_cfg=True, port='COM3', plot_num=100,
             for i in range(plot_num):
                 data_axis[0][i] = int(time.time() - time_start)
                 for j in range(6):
-                    data_axis[j + 1][i] = b.mdio_read_float(0x9310 + 2 * j, 0)  # demod reg，little endian
-                print('{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{}\t0x9008: {}\t0x9007: {}'.format(
+                    # data_axis[j + 1][i] = b.mdio_read_float(0x9223 + 2 * j, 0)  # demod reg，little endian
+                    data_axis[j + 1][i] = abc.curr_demod(j)  # demod reg，little endian
+                print('{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t{:.2f}\t0x9008: {}\t0x9007: {}'.format(
                     data_axis[0][i], data_axis[1][i], data_axis[2][i], data_axis[3][i], data_axis[4][i],
-                    data_axis[5][i], data_axis[6][i], bin(b.mdio_read(0x930A)), hex(b.mdio_read(0x9008)),
+                    data_axis[5][i], data_axis[6][i], hex(b.mdio_read(0x9008)),
                     hex(b.mdio_read(0x9007))))
                 time.sleep(1)  # abc pid
             plt.figure(1)
@@ -1019,13 +1024,13 @@ if __name__ == '__main__':
     # cdm_regRead_Test()
     # cdm_rw_test()
     # high_powerup_test()
-    eventlog_test()
+    # eventlog_test()
     # eq_balance_test()
     # test_adc()
     # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
     apc_tuning_enable = 0
-    abc_tuning_enable = 0
+    abc_tuning_enable = 1
 
     if apc_tuning_enable:
         # ######## APC ########
@@ -1057,7 +1062,7 @@ if __name__ == '__main__':
         p_i_list = [
             (3e-6, 5e-6),
             # (3e-6, 1.5e-5),
-            (3e-6, 2.0e-5),
+            # (3e-6, 2.0e-5),
             # (1.2e-5, 2.0e-5),
             # (1e-5, 0),
             # (5e-6, 0),

@@ -432,6 +432,18 @@ uint32_t S25FL064::get_dsp_fw_image_length(uint16_t id) {
     }
     return len;
 }
+
+//Image id 0: A, 1:B
+uint32_t S25FL064::get_dsp_fw_encrypt_type(uint16_t id) { 
+    uint32_t encrypt_type;
+    if(DSP_IMAGE_ID_A == id) {
+        hsread(DSP_FW_START_ADDR + 12, (uint8_t *)&encrypt_type, 4);
+    } else {
+        hsread(DSP_FW_START_ADDR_2ND + 12, (uint8_t *)&encrypt_type, 4);
+    }
+    return encrypt_type;
+}
+
 // erase to store new dsp fw
 bool S25FL064::erase_stored_fw_image(uint32_t siz) {
 #if !HAS_S25FL064

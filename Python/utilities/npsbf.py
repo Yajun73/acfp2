@@ -25,6 +25,7 @@ COMPONENT_IDX_ITLA = 5
 COMPONENT_IDX_CONFIG = 6
 COMPONENT_IDX_NVR = 7
 COMPONENT_IDX_MAX = 8
+COMPONENT_IDX_DSP_ENCRYPT_FLAG = 15
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='NeoPhotonics Standard Binary File Utility')
@@ -102,11 +103,12 @@ if __name__ == '__main__':
     bin_cfg = None
     bin_nvr = None
     oha_flag = False
+    encryption_flag = False
 
     npsbf_header = bytearray()
     npsbf_header.extend(b'\x00' * Flash.NPSBF_BLOCK_SIZE)
     npsbf_header[0:4] = struct.pack('<I', Flash.NPSBF_MAGIC_WORD)
-    npsbf_header[4:6] = struct.pack('<H', 0x0001)
+    npsbf_header[4:6] = struct.pack('<H', 0x0002)  # npsbf verison
     npsbf_valid_flags = 0
 
     if arguments.master:
@@ -174,8 +176,14 @@ if __name__ == '__main__':
             if not arguments.dsprevision:
                 print("please provide DSP firmware revision.")
                 sys.exit(0)
+            # check if it's encryption bin
+            dsp_bin_name = arguments.dsp.lower()
+
+            if "image_normal_v" in dsp_bin_name and ("_n.bin" in dsp_bin_name or "_s.bin" in dsp_bin_name):
+                encryption_flag = "_s.bin" in dsp_bin_name
             with open(arguments.dsp, 'rb') as fs:
                 npsbf_valid_flags |= 1 << COMPONENT_IDX_DSP
+                npsbf_valid_flags |= encryption_flag << COMPONENT_IDX_DSP_ENCRYPT_FLAG  # added in npsbf revision:0x0002
                 bin = fs.read()
                 bin_dsp = bin
                 npsbf_header[8 + 12 * COMPONENT_IDX_DSP:12 + 12 * COMPONENT_IDX_DSP] = struct.pack('<I', int(
@@ -294,7 +302,9 @@ if __name__ == '__main__':
                 prefix, extension = os.path.splitext(filename)
                 dsp_prefix = '-DSP_'
                 if oha_flag:
-                    dsp_prefix = '-DSP_wo_'
+                    dsp_prefix += 'wo_'
+                if encryption_flag:
+                    dsp_prefix += 'we_'
                 filename = prefix + dsp_prefix + "{:#010X}".format(int(arguments.dsprevision, 16))[2:] + extension
 
         if bin_itla:

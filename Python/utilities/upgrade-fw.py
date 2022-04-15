@@ -45,6 +45,7 @@ python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/canopus_image_normal_v1_16_2_0_N.bin -p COM3
 python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin --dspimg B -p COM3
+python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_S.bin --dspimg A -p COM3
 
 python upgrade-fw.py -exportelog ../../Release/EventLog --elognum 10 -p COM3
 python upgrade-fw.py -exportelog ../../Release/EventLog -p COM3
@@ -472,14 +473,17 @@ if __name__ == '__main__':
         shutil.copy(main_map, mainMap)
         shutil.copy(slave_bin, slaveBin)
         shutil.copy(slave_map, slaveMap)
-        dsp_bin2ver_dict = {'None': 'None',
+        dsp_bin2ver_dict = {'None': 'None',     # without dsp
                             # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin': '0x01050000',
                             # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin': '0x01060000',
                         # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_13_4_0_N.bin': '0x010D0400',
                         # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin': '0x010E0200',
-                        '../../Release/dsp_bin/canopus/canopus_image_normal_v1_16_2_0_N.bin': '0x01100200',
-                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_18_1_0_N.bin': '0x01120100',}
-        itla_bin2ver_dict = {'None': 'None',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin': '0x01100200',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_18_1_0_N.bin': '0x01120100',
+                        # '../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_S.bin': '0x01150200',
+                            }
+
+        itla_bin2ver_dict = {'None': 'None',    # without itla
                          # '../../Release/itla_fw/ECL_nITLA_V10.03-02.ray': '0x0A030200',
                          '../../Release/itla_fw/ECL_nITLA_V10.03-14.ray': '0x0A030E00',
                          '../../Release/itla_fw/ECL_nITLA_V10.03-21.ray': '0x0A031500',}
@@ -790,10 +794,10 @@ if __name__ == '__main__':
     if arguments.dsp:
         print('------- download DSP Firmware -------')
         if "0x1" == str(arguments.dsprevision):
-            if "image_normal_v" in arguments.dsp:
+            if "image_normal_v" in arguments.dsp.lower() and ("_n.bin" in arguments.dsp.lower() or "_s.bin" in arguments.dsp.lower()):
                 idx_start = arguments.dsp.lower().find("image_normal_v")
                 idx_start +=len("image_normal_v")
-                idx_end = arguments.dsp.lower().find("_n.bin")
+                idx_end = arguments.dsp.lower().find("_n.bin") if "_n.bin" in arguments.dsp.lower() else arguments.dsp.lower().find("_s.bin")
                 ver_str = arguments.dsp.lower()[idx_start:idx_end]
                 v = ver_str.split('_')
                 ver = ''
@@ -804,9 +808,10 @@ if __name__ == '__main__':
                 # print(dsp_version)
                 arguments.dsprevision = dsp_version
             else:
-                print("invalid dsp fw bin, format should be xxx_image_normal_vx_x_x_x_N.bin ")
+                print("invalid dsp fw bin, format should be xxx_image_normal_vx_x_x_x_N.bin or xxx_image_normal_vx_x_x_x_S.bin")
                 sys.exit(1)
         print("dsp:{}, version:{}, target:{}".format(arguments.dsp, arguments.dsprevision, arguments.dspimg))
+        # sys.exit(0)
         # Step1: merge dsp bin in local directory
         cmd = "python dsp_move.py --merge {} -dr {} -p {}".format(arguments.dsp, arguments.dsprevision, arguments.port)
         os.system(cmd)

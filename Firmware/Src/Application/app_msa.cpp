@@ -855,7 +855,6 @@ void init_9027_902A() {
     MSA::internal_write_uint32(0x9029, ver_dsp_b, pdBIG_ENDIAN);
 }
 
-//updated after upgrade/power-on 
 #if 0
 void init_902B() {
     int32_t ver_dsp_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
@@ -869,6 +868,7 @@ void init_902B() {
     MSA::internal_write(0x902B, new_dsp_fw_id);
 }
 #endif
+//updated after power-on 
 void init_902B() {
     uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
     uint16_t inactive_fw_image_id = active_fw_image_id ==0? 1: 0;
@@ -906,6 +906,13 @@ void init_D814() {
     MSA::internal_write(0xD814, (uint16_t)(10*sys_ddm.avs_cycle) | sys_ddm.avs_boost_pesis_time << 8);    
 }
 
+//regs_init(), after upgrade
+void init_D817() {
+    bool imgA_is_encrypt = bd::flash::S25FL064::DSP_ENCRYPT_FLAG_VAL == s25fl064.get_dsp_fw_encrypt_type(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+    bool imgB_is_encrypt = bd::flash::S25FL064::DSP_ENCRYPT_FLAG_VAL == s25fl064.get_dsp_fw_encrypt_type(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+
+    MSA::internal_write(0xD817, imgA_is_encrypt | imgB_is_encrypt << 8);    
+}
 /******* Call-Back Function *******/
 
 /*0x9000 - 0x9100*/
@@ -3181,6 +3188,8 @@ bool cb_D44B(uint16_t val, uint16_t oldVal) {
             imc_abc.vga_base(d_val);
         }   
     }
+    // uint16_t val_final = imc_abc.vga_base() *100000.0f / 255.0f + 1;
+    // sys_msa.internal_write(0xd44b, val_final);
     return true;
 }
 /*0xD800 - 0xDA00  */
@@ -4435,6 +4444,10 @@ void MSA::regs_init() {
 
 
     init_D814();
+    init_D817();
+    #if HAS_ODCC
+    internal_write_bit(0x9459,8,1);
+    #endif
     #if HAS_LOGGER
     internal_word_write_sub(0xD816, ((!logger.enable()) << 8) | logger.level(), REG_TYPE::VENDOR_0xD800); 
     #endif
@@ -4938,11 +4951,16 @@ uint8_t MSA::fw_download_complete() {
             uint32_t stored_addr = s25fl064.get_fw_stored_address();
             uint32_t checksum = s25fl064.crc32(stored_addr + bd::flash::S25FL064::DSP_HEADER_LEN, npsbf.components[npsbf_component::IDX_DSP].len);
             bool dspFwCrc = (npsbf.components[npsbf_component::IDX_DSP].crc32 == checksum || npsbf.components[npsbf_component::IDX_DSP].crc32 == ~checksum);
-            if (dspFwCrc) {
+            if (dspFwCrc) { //add header in dsp store addr 
                 s25fl064.program(stored_addr, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].len, sizeof(npsbf.components[npsbf_component::IDX_DSP].len));
                 s25fl064.program(stored_addr + 4, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].crc32, sizeof(npsbf.components[npsbf_component::IDX_DSP].crc32));
                 s25fl064.program(stored_addr + 8, (uint8_t *)&npsbf.components[npsbf_component::IDX_DSP].revision, sizeof(npsbf.components[npsbf_component::IDX_DSP].revision));
-                init_9027_902A();               
+                if((npsbf.header_component_valid_flags >>npsbf_component::IDX_ENCRYPT_FLAG) & 0x1) {
+                    uint32_t encrpyt_flag = bd::flash::S25FL064::DSP_ENCRYPT_FLAG_VAL;
+                    s25fl064.program(stored_addr + 12, (uint8_t *)&encrpyt_flag, sizeof(encrpyt_flag));
+                }
+                init_9027_902A();  //dsp fw version
+                init_D817();  //dsp encryption type             
             }
             CrcCheck &= dspFwCrc;
         }
