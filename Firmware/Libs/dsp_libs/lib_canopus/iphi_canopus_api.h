@@ -6,7 +6,7 @@
 #                Marvell Confidential                 #
 #######################################################
 */
-/*	V1.18.1.0 */
+/*	V1.21.2.0 */
 #pragma once
 
 #include <stdint.h>
@@ -3753,6 +3753,165 @@ typedef struct __attribute__ ((__packed__))
 	ArgHeader	header;
 	uint8_t	channel;
 	uint8_t	direction;
+	uint8_t	mode;
+	uint8_t	switch_mode;
+	uint64_t	key_lifetime;
+	uint8_t	consequent_actions_enable;
+} IPHI_SetEncryptionConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetEncryptionConfig_rsp_t;
+
+void IPHI_SetEncryptionConfig (IPHI_SetEncryptionConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	direction;
+} IPHI_GetEncryptionConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	mode;
+	uint8_t	switch_mode;
+	uint8_t	consequent_actions_enable;
+	uint8_t	reserved;
+	uint64_t	key_lifetime;
+} IPHI_GetEncryptionConfig_rsp_t;
+
+void IPHI_GetEncryptionConfig (IPHI_GetEncryptionConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	direction;
+	uint8_t	key[32];
+	uint32_t	iv_nonce;
+	uint64_t	iv_to_switch;
+} IPHI_SetEncryptionKeySwitch_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetEncryptionKeySwitch_rsp_t;
+
+void IPHI_SetEncryptionKeySwitch (IPHI_SetEncryptionKeySwitch_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	direction;
+} IPHI_GetEncryptionKeySwitch_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint32_t	iv_nonce;
+	uint64_t	iv_to_switch;
+} IPHI_GetEncryptionKeySwitch_rsp_t;
+
+void IPHI_GetEncryptionKeySwitch (IPHI_GetEncryptionKeySwitch_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+} IPHI_GetEncryptorStatus_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint64_t	current_iv_count;
+	uint8_t	key_swap_alarm;
+	uint8_t	key_lifetime_alarm;
+	uint64_t	key_swap_counter;
+	uint64_t	key_lifetime_counter;
+	uint64_t	good_frames_counter;
+	uint64_t	total_frames_counter;
+} IPHI_GetEncryptorStatus_rsp_t;
+
+void IPHI_GetEncryptorStatus (IPHI_GetEncryptorStatus_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+} IPHI_GetDecryptorStatus_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint64_t	current_iv_count;
+	uint8_t	key_swap_alarm;
+	uint8_t	key_lifetime_alarm;
+	uint8_t	sequence_failure_alarm;
+	uint8_t	spi_failure_alarm;
+	uint8_t	authentication_failure_alarm;
+	uint8_t	replay_attack_alarm;
+	uint64_t	key_swap_counter;
+	uint64_t	key_lifetime_counter;
+	uint64_t	sequence_failure_counter;
+	uint64_t	spi_failure_counter;
+	uint64_t	authentication_failure_counter;
+	uint64_t	good_frames_counter;
+	uint64_t	total_frames_counter;
+} IPHI_GetDecryptorStatus_rsp_t;
+
+void IPHI_GetDecryptorStatus (IPHI_GetDecryptorStatus_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	direction;
+	uint8_t	key[32];
+	uint8_t	aditional_authentication_data[64];
+	uint8_t	initialization_vector[12];
+	uint8_t	plaintext_data[320];
+	uint8_t	data_lenght;
+} IPHI_RunEncryptionSingleEntry_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	cipher_data[320];
+	uint8_t	tag[16];
+} IPHI_RunEncryptionSingleEntry_rsp_t;
+
+void IPHI_RunEncryptionSingleEntry (IPHI_RunEncryptionSingleEntry_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+} IPHI_ClearEncryptionReplayAttackAlarm_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_ClearEncryptionReplayAttackAlarm_rsp_t;
+
+void IPHI_ClearEncryptionReplayAttackAlarm (IPHI_ClearEncryptionReplayAttackAlarm_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel;
+	uint8_t	direction;
 	uint8_t	pcs_signal_type;
 	uint8_t	enable;
 } IPHI_SetPcsTestPatternGeneratorConfig_arg_t;
@@ -5107,6 +5266,163 @@ void IPHI_ReadLinePowerSupply (IPHI_ReadLinePowerSupply_arg_t *arg);
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+	uint8_t	lane;
+} IPHI_GetExtLrxCodes_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	Codes_0[16];
+	uint8_t	Codes_1[16];
+	uint8_t	Codes_2[16];
+	uint8_t	Codes_3[16];
+	uint8_t	Codes_4[16];
+} IPHI_GetExtLrxCodes_rsp_t;
+
+void IPHI_GetExtLrxCodes (IPHI_GetExtLrxCodes_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetExtLrxLatency_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint32_t	calibration_refresh_delay;
+} IPHI_GetExtLrxLatency_rsp_t;
+
+void IPHI_GetExtLrxLatency (IPHI_GetExtLrxLatency_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetExtLrxPrefs_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	int32_t	stored_DC_GLOBAL_OFFSET;
+	int32_t	Stored_Error_0[4];
+	int32_t	Stored_Error_1[4];
+	int32_t	Stored_Error_2[4];
+	int32_t	Stored_Error_3[4];
+	int32_t	Stored_Error_4[4];
+	int32_t	Stored_Error_5[4];
+	int32_t	Stored_Error_6[4];
+	uint8_t	Stored_Spreads_1[3];
+	uint8_t	Stored_Spreads_2[3];
+} IPHI_GetExtLrxPrefs_rsp_t;
+
+void IPHI_GetExtLrxPrefs (IPHI_GetExtLrxPrefs_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetExtLrxState_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint32_t	Lane_cal_state_pref_hi;
+	uint32_t	Lane_cal_state_pref_hq;
+	uint32_t	Lane_cal_state_pref_vi;
+	uint32_t	Lane_cal_state_pref_vq;
+	uint32_t	Lane_cal_state_hi;
+	uint32_t	Lane_cal_state_hq;
+	uint32_t	Lane_cal_state_vi;
+	uint32_t	Lane_cal_state_vq;
+} IPHI_GetExtLrxState_rsp_t;
+
+void IPHI_GetExtLrxState (IPHI_GetExtLrxState_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetExtLrxStatus_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	int32_t	DC_GLOBAL_OFFSET;
+	int32_t	Error_0[4];
+	int32_t	Error_1[4];
+	int32_t	Error_2[4];
+	int32_t	Error_3[4];
+	int32_t	Error_4[4];
+	int32_t	Error_5[4];
+	int32_t	Error_6[4];
+	uint8_t	cal_version;
+	int32_t	Range_0[2];
+	int32_t	Range_1[2];
+	int32_t	Range_2[2];
+	int32_t	Range_3[2];
+	int32_t	Range_4[2];
+	int32_t	Range_5[2];
+	uint8_t	ch_pk_lvl_high[4];
+	uint8_t	ch_pk_lvl_low[4];
+	uint8_t	ch_rms_lvl_high[4];
+	uint8_t	ch_rms_lvl_low[4];
+	uint32_t	ch_pk_hi[4];
+	uint32_t	ch_pk_lo[4];
+	uint8_t	Spreads_1[3];
+	uint8_t	Spreads_2[3];
+} IPHI_GetExtLrxStatus_rsp_t;
+
+void IPHI_GetExtLrxStatus (IPHI_GetExtLrxStatus_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint32_t	calibration_refresh_delay;
+} IPHI_SetExtLrxLatency_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetExtLrxLatency_rsp_t;
+
+void IPHI_SetExtLrxLatency (IPHI_SetExtLrxLatency_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint32_t	rest_delay;
+	uint32_t	refresh_delay;
+} IPHI_SetExtLrxCalDelays_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetExtLrxCalDelays_rsp_t;
+
+void IPHI_SetExtLrxCalDelays (IPHI_SetExtLrxCalDelays_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetExtLrxCalDelays_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint32_t	rest_delay;
+	uint32_t	refresh_delay;
+} IPHI_GetExtLrxCalDelays_rsp_t;
+
+void IPHI_GetExtLrxCalDelays (IPHI_GetExtLrxCalDelays_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 	uint8_t	signal_source;
 } IPHI_RunDiagnosticUnitCapture_arg_t;
 
@@ -5762,6 +6078,14 @@ typedef union
 	IPHI_GetOhaFwVersion_arg_t IPHI_GetOhaFwVersion_t;
 	IPHI_GetOhaSnr_arg_t IPHI_GetOhaSnr_t;
 	IPHI_RestartOha_arg_t IPHI_RestartOha_t;
+	IPHI_SetEncryptionConfig_arg_t IPHI_SetEncryptionConfig_t;
+	IPHI_GetEncryptionConfig_arg_t IPHI_GetEncryptionConfig_t;
+	IPHI_SetEncryptionKeySwitch_arg_t IPHI_SetEncryptionKeySwitch_t;
+	IPHI_GetEncryptionKeySwitch_arg_t IPHI_GetEncryptionKeySwitch_t;
+	IPHI_GetEncryptorStatus_arg_t IPHI_GetEncryptorStatus_t;
+	IPHI_GetDecryptorStatus_arg_t IPHI_GetDecryptorStatus_t;
+	IPHI_RunEncryptionSingleEntry_arg_t IPHI_RunEncryptionSingleEntry_t;
+	IPHI_ClearEncryptionReplayAttackAlarm_arg_t IPHI_ClearEncryptionReplayAttackAlarm_t;
 	IPHI_SetPcsTestPatternGeneratorConfig_arg_t IPHI_SetPcsTestPatternGeneratorConfig_t;
 	IPHI_GetPcsTestPatternGeneratorConfig_arg_t IPHI_GetPcsTestPatternGeneratorConfig_t;
 	IPHI_SetPcsTestPatternCheckerConfig_arg_t IPHI_SetPcsTestPatternCheckerConfig_t;
@@ -5831,6 +6155,14 @@ typedef union
 	IPHI_GetFlexEAlarms_arg_t IPHI_GetFlexEAlarms_t;
 	IPHI_GetTemperature_arg_t IPHI_GetTemperature_t;
 	IPHI_ReadLinePowerSupply_arg_t IPHI_ReadLinePowerSupply_t;
+	IPHI_GetExtLrxCodes_arg_t IPHI_GetExtLrxCodes_t;
+	IPHI_GetExtLrxLatency_arg_t IPHI_GetExtLrxLatency_t;
+	IPHI_GetExtLrxPrefs_arg_t IPHI_GetExtLrxPrefs_t;
+	IPHI_GetExtLrxState_arg_t IPHI_GetExtLrxState_t;
+	IPHI_GetExtLrxStatus_arg_t IPHI_GetExtLrxStatus_t;
+	IPHI_SetExtLrxLatency_arg_t IPHI_SetExtLrxLatency_t;
+	IPHI_SetExtLrxCalDelays_arg_t IPHI_SetExtLrxCalDelays_t;
+	IPHI_GetExtLrxCalDelays_arg_t IPHI_GetExtLrxCalDelays_t;
 	IPHI_RunDiagnosticUnitCapture_arg_t IPHI_RunDiagnosticUnitCapture_t;
 	IPHI_GetPllStatus_arg_t IPHI_GetPllStatus_t;
 	IPHI_GetDiagnosticUnitCaptureData_arg_t IPHI_GetDiagnosticUnitCaptureData_t;
@@ -6069,6 +6401,14 @@ typedef union
 	IPHI_GetOhaFwVersion_rsp_t IPHI_GetOhaFwVersion_t;
 	IPHI_GetOhaSnr_rsp_t IPHI_GetOhaSnr_t;
 	IPHI_RestartOha_rsp_t IPHI_RestartOha_t;
+	IPHI_SetEncryptionConfig_rsp_t IPHI_SetEncryptionConfig_t;
+	IPHI_GetEncryptionConfig_rsp_t IPHI_GetEncryptionConfig_t;
+	IPHI_SetEncryptionKeySwitch_rsp_t IPHI_SetEncryptionKeySwitch_t;
+	IPHI_GetEncryptionKeySwitch_rsp_t IPHI_GetEncryptionKeySwitch_t;
+	IPHI_GetEncryptorStatus_rsp_t IPHI_GetEncryptorStatus_t;
+	IPHI_GetDecryptorStatus_rsp_t IPHI_GetDecryptorStatus_t;
+	IPHI_RunEncryptionSingleEntry_rsp_t IPHI_RunEncryptionSingleEntry_t;
+	IPHI_ClearEncryptionReplayAttackAlarm_rsp_t IPHI_ClearEncryptionReplayAttackAlarm_t;
 	IPHI_SetPcsTestPatternGeneratorConfig_rsp_t IPHI_SetPcsTestPatternGeneratorConfig_t;
 	IPHI_GetPcsTestPatternGeneratorConfig_rsp_t IPHI_GetPcsTestPatternGeneratorConfig_t;
 	IPHI_SetPcsTestPatternCheckerConfig_rsp_t IPHI_SetPcsTestPatternCheckerConfig_t;
@@ -6138,6 +6478,14 @@ typedef union
 	IPHI_GetFlexEAlarms_rsp_t IPHI_GetFlexEAlarms_t;
 	IPHI_GetTemperature_rsp_t IPHI_GetTemperature_t;
 	IPHI_ReadLinePowerSupply_rsp_t IPHI_ReadLinePowerSupply_t;
+	IPHI_GetExtLrxCodes_rsp_t IPHI_GetExtLrxCodes_t;
+	IPHI_GetExtLrxLatency_rsp_t IPHI_GetExtLrxLatency_t;
+	IPHI_GetExtLrxPrefs_rsp_t IPHI_GetExtLrxPrefs_t;
+	IPHI_GetExtLrxState_rsp_t IPHI_GetExtLrxState_t;
+	IPHI_GetExtLrxStatus_rsp_t IPHI_GetExtLrxStatus_t;
+	IPHI_SetExtLrxLatency_rsp_t IPHI_SetExtLrxLatency_t;
+	IPHI_SetExtLrxCalDelays_rsp_t IPHI_SetExtLrxCalDelays_t;
+	IPHI_GetExtLrxCalDelays_rsp_t IPHI_GetExtLrxCalDelays_t;
 	IPHI_RunDiagnosticUnitCapture_rsp_t IPHI_RunDiagnosticUnitCapture_t;
 	IPHI_GetPllStatus_rsp_t IPHI_GetPllStatus_t;
 	IPHI_GetDiagnosticUnitCaptureData_rsp_t IPHI_GetDiagnosticUnitCaptureData_t;

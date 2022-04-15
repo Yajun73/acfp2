@@ -1977,6 +1977,78 @@ void IPHI_RestartOha (IPHI_RestartOha_arg_t *arg)
 	arg->header.Reserved = 0;
 }
 
+void IPHI_SetEncryptionConfig (IPHI_SetEncryptionConfig_arg_t *arg)
+{
+	arg->header.Length = 24;
+	arg->header.Command = 0x1E7;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetEncryptionConfig (IPHI_GetEncryptionConfig_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x1E8;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 16;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetEncryptionKeySwitch (IPHI_SetEncryptionKeySwitch_arg_t *arg)
+{
+	arg->header.Length = 56;
+	arg->header.Command = 0x1E9;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetEncryptionKeySwitch (IPHI_GetEncryptionKeySwitch_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x1EA;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 16;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetEncryptorStatus (IPHI_GetEncryptorStatus_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x1EB;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 48;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetDecryptorStatus (IPHI_GetDecryptorStatus_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2EB;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 76;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_RunEncryptionSingleEntry (IPHI_RunEncryptionSingleEntry_arg_t *arg)
+{
+	arg->header.Length = 440;
+	arg->header.Command = 0x1EC;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 340;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_ClearEncryptionReplayAttackAlarm (IPHI_ClearEncryptionReplayAttackAlarm_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x1ED;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
 void IPHI_SetPcsTestPatternGeneratorConfig (IPHI_SetPcsTestPatternGeneratorConfig_arg_t *arg)
 {
 	arg->header.Length = 12;
@@ -2595,6 +2667,78 @@ void IPHI_ReadLinePowerSupply (IPHI_ReadLinePowerSupply_arg_t *arg)
 	arg->header.Command = 0xF9;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 188;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetExtLrxCodes (IPHI_GetExtLrxCodes_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2C8;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 84;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetExtLrxLatency (IPHI_GetExtLrxLatency_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2C6;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetExtLrxPrefs (IPHI_GetExtLrxPrefs_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2C3;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 128;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetExtLrxState (IPHI_GetExtLrxState_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2C9;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 36;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetExtLrxStatus (IPHI_GetExtLrxStatus_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2C2;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 224;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetExtLrxLatency (IPHI_SetExtLrxLatency_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2C7;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetExtLrxCalDelays (IPHI_SetExtLrxCalDelays_arg_t *arg)
+{
+	arg->header.Length = 16;
+	arg->header.Command = 0x2CB;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetExtLrxCalDelays (IPHI_GetExtLrxCalDelays_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2CD;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 12;
 	arg->header.Reserved = 0;
 }
 
