@@ -1,5 +1,9 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-04-15
+    Release 01010901(v0.1.1.9.1), customer version (1.1.9), hitless_magic_version = 0x20220408
+    1.fixed bug that module entered Fault-State by mistake under low Laser temperature
+
 ### 2022-04-08
     Release 01010900(v0.1.1.9.0), customer version (1.1.9), hitless_magic_version = 0x20220408
     1.fixed bug in 0x9445(LLDP)
