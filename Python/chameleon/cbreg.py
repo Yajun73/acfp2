@@ -247,3 +247,105 @@ class CBREG:
             return ret
         else:
             return status
+
+    def cb90A7_SetEncryptionConfig(self, channel, direction, mode, switch_mode, key_lifetime, consequent_actions_enable):
+
+        framer_idx = channel
+        direct_idx = direction - 1
+        print("{}:{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx]))
+        self._b.mdio_write_uint64(0x90A8, key_lifetime, 1)
+        return self.cb_action_t1(0x90A7, 1, (channel << 4)|(direct_idx << 7)|(mode <<8)|(switch_mode <<11)|(consequent_actions_enable<<12))
+
+    def cb90A7_GetEncryptionConfig(self, channel, direction):
+
+        framer_idx = channel
+        direct_idx = direction - 1
+        print("{}:{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx]))
+        status = self.cb_action_t1(0x90A7, 2, (channel << 4)|(direct_idx << 7))
+        if status == "Success":
+            ret = {}
+            val_reg = self._b.mdio_read(0x90A7)
+            ret["mode"] = (val_reg >> 8) & 0b111
+            ret["switch_mode"] = (val_reg >> 11) & 0b1
+            ret["consequent_actions_enable"] = (val_reg >> 12) & 0b1
+            ret["key_lifetime"] = self._b.mdio_read_uint64(0x90A8, 1)
+            return ret
+        else:
+            return status
+
+    def cb90AC_SetEncryptionKeySwitch(self, channel, direction, key, iv_nonce, iv_to_switch):
+
+        framer_idx = channel
+        direct_idx = direction - 1
+        print("{}:{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx]))
+        self._b.mdio_write_string(0xbc00, key, Broker.LITTLE_ENDIAN)
+        self._b.mdio_write_uint32(0x90AD, iv_nonce,1)
+        self._b.mdio_write_uint64(0x90AF, iv_to_switch,1)
+        return self.cb_action_t1(0x90AC, 1, (channel << 4)|(direct_idx << 7))
+
+    def cb90AC_GetEncryptionKeySwitch(self, channel, direction):
+
+        framer_idx = channel
+        direct_idx = direction - 1
+        print("{}:{}".format(self.FRAMER_LIST[framer_idx], self.DIRECTION_LIST[direct_idx]))
+        status = self.cb_action_t1(0x90AC, 2, (channel << 4)|(direct_idx << 7))
+        if status == "Success":
+            ret = {}
+            ret["iv_nonce"] = self._b.mdio_read_uint32(0x90AD, 1)
+            ret["iv_to_switch"] = self._b.mdio_read_uint64(0x90AF, 1)
+            return ret
+        else:
+            return status
+
+    def cb90B3_GetEncryptorStatus(self, channel):
+
+        framer_idx = channel
+        print("{}".format(self.FRAMER_LIST[framer_idx]))
+        status = self.cb_action_t1(0x90B3, 1, (channel << 4))
+        if status == "Success":
+            ret = {}
+            val_reg = self._b.mdio_read(0x90B3)
+            ret["key_swap_alarm"] = (val_reg >> 7) & 0b1
+            ret["key_lifetime_alarm"] = (val_reg >> 8) & 0b1
+            buff_start_addr = 0x90B4
+            ret["current_iv_count"] = self._b.mdio_read_uint64(buff_start_addr, 1)
+            ret["key_swap_counter"] = self._b.mdio_read_uint64(buff_start_addr+4, 1)
+            ret["key_lifetime_counter"] = self._b.mdio_read_uint64(buff_start_addr+8, 1)
+            ret["good_frames_counter"] = self._b.mdio_read_uint64(buff_start_addr+12, 1)
+            ret["total_frames_counter"] = self._b.mdio_read_uint64(buff_start_addr+16, 1)
+            return ret
+        else:
+            return status
+
+    def cb90B3_GetDecryptorStatus(self, channel):
+
+        framer_idx = channel
+        print("{}".format(self.FRAMER_LIST[framer_idx]))
+        status = self.cb_action_t1(0x90B3, 2, (channel << 4))
+        if status == "Success":
+            ret = {}
+            val_reg = self._b.mdio_read(0x90B3)
+            ret["key_swap_alarm"] = (val_reg >> 7) & 0b1
+            ret["key_lifetime_alarm"] = (val_reg >> 8) & 0b1
+            ret["sequence_failure_alarm"] = (val_reg >> 9) & 0b1
+            ret["spi_failure_alarm"] = (val_reg >> 10) & 0b1
+            ret["authentication_failure_alarm"] = (val_reg >> 11) & 0b1
+            ret["replay_attack_alarm"] = (val_reg >> 12) & 0b1
+            buff_start_addr = 0x90B4
+            ret["current_iv_count"] = self._b.mdio_read_uint64(buff_start_addr, 1)
+            ret["key_swap_counter"] = self._b.mdio_read_uint64(buff_start_addr+4, 1)
+            ret["key_lifetime_counter"] = self._b.mdio_read_uint64(buff_start_addr+8, 1)
+            ret["good_frames_counter"] = self._b.mdio_read_uint64(buff_start_addr+12, 1)
+            ret["total_frames_counter"] = self._b.mdio_read_uint64(buff_start_addr+16, 1)
+            ret["sequence_failure_counter"] = self._b.mdio_read_uint64(buff_start_addr+20, 1)
+            ret["spi_failure_counter"] = self._b.mdio_read_uint64(buff_start_addr+24, 1)
+            ret["authentication_failure_counter"] = self._b.mdio_read_uint64(buff_start_addr+28, 1)
+            return ret
+        else:
+            return status
+
+    def cb90B3_ClearEncryptionReplayAttackAlarm(self, channel):
+
+        framer_idx = channel
+        print("{}".format(self.FRAMER_LIST[framer_idx]))
+        return self.cb_action_t1(0x90B3, 3, (channel << 4))

@@ -496,7 +496,7 @@ void Deneb_DSP::protection_switch_over_timeout_issue() {
 }
 
 //state 2-> 6 
-uint8_t Deneb_DSP::step_start_dsp() {
+bool Deneb_DSP::step_start_dsp() {
 #if !HAS_DSP
     return 0;
 #endif

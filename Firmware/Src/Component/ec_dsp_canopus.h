@@ -89,7 +89,7 @@ class Canopus_DSP : public DSP {
     void dsp_bring_up(); 
     // void dsp_power_up();
     // void dsp_power_down();
-    uint8_t step_start_dsp();
+    bool step_start_dsp();
     uint8_t step_config_dsp();
     bool echo_test();
     bool fw_hitless_upgrade(uint16_t image_id);
@@ -357,6 +357,16 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetDisruptionTime_rsp_t *GetDisruptionTime(canopus::IPHI_GetDisruptionTime_rsp_t *data);
 
     bool SetBerThresholdToGpio(uint8_t ber_threshold_base, uint8_t ber_threshold_exp, uint8_t host_ber_threshold_base,	uint8_t	host_ber_threshold_exp, uint8_t	line_gpio_id, uint8_t host_gpio_id);
+    // Encryption
+    bool SetEncryptionConfig(uint8_t channel, uint8_t direction, uint8_t mode, uint8_t switch_mode, uint64_t key_lifetime, uint8_t consequent_actions_enable);
+    canopus::IPHI_GetEncryptionConfig_rsp_t *GetEncryptionConfig(uint8_t channel, uint8_t direction, canopus::IPHI_GetEncryptionConfig_rsp_t *data);
+    bool SetEncryptionKeySwitch(uint8_t	channel, uint8_t direction, uint8_t	*key, uint32_t iv_nonce, uint64_t iv_to_switch);
+    canopus::IPHI_GetEncryptionKeySwitch_rsp_t *GetEncryptionKeySwitch(uint8_t	channel, uint8_t direction, canopus::IPHI_GetEncryptionKeySwitch_rsp_t *data);
+    canopus::IPHI_GetEncryptorStatus_rsp_t *GetEncryptorStatus(uint8_t	channel, canopus::IPHI_GetEncryptorStatus_rsp_t *data);
+    canopus::IPHI_GetDecryptorStatus_rsp_t *GetDecryptorStatus(uint8_t	channel, canopus::IPHI_GetDecryptorStatus_rsp_t *data);
+    bool RunEncryptionSingleEntry(uint8_t channel, uint8_t direction, uint8_t *key, uint8_t *aditional_authentication_data, uint8_t *initialization_vector, uint8_t *plaintext_data, uint8_t data_lenght);
+    bool ClearEncryptionReplayAttackAlarm(uint8_t channel);
+
 
     private:
     bool SetTransceiverMode_flag = false;

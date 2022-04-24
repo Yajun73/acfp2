@@ -444,6 +444,22 @@ uint32_t S25FL064::get_dsp_fw_encrypt_type(uint16_t id) {
     return encrypt_type;
 }
 
+bool S25FL064::dsp_fw_is_encrypt(uint16_t id) {
+    return DSP_ENCRYPT_FLAG_VAL == get_dsp_fw_encrypt_type(id);
+}
+
+bool S25FL064::dsp_fw_is_valid(uint16_t id) {
+    if(0xffffffff == get_dsp_fw_image_ver(id)) {
+        return false;
+    }
+    #if HAS_DSP_FW_TYPE_CHECK
+    uint8_t dsp_fw_type = dsp_fw_is_encrypt(id)? 1: 0;
+    if (mcu_flash.dsp_encryption_type() != dsp_fw_type) {
+        return false;
+    }
+    #endif
+    return true;
+}
 // erase to store new dsp fw
 bool S25FL064::erase_stored_fw_image(uint32_t siz) {
 #if !HAS_S25FL064

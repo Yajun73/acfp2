@@ -200,7 +200,7 @@ class DSP {
     // virtual void dsp_bring_up();
     void dsp_power_up();
     void dsp_power_down();
-    uint8_t fw_download_via_hostspi();
+    bool fw_download_via_hostspi();
     // uint8_t step_start_dsp();
     // virtual uint8_t step_config_dsp();
     // virtual bool echo_test();

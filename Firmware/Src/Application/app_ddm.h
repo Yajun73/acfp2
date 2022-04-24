@@ -529,7 +529,7 @@ class DDM {
     void host_unframe_tx_prbs_clear(void); 
     void GetHostUnframedTestPatternCheckerStatistics(); //pm, after triggerMonitor
 
-    void GetHostEgressLaneStatus(); //cb
+    void GetHostEgressLaneStatus(); //cb, polling
     void GetHostRxStatus(); //cb
     void GetHostPulseResponse(); //cb
 

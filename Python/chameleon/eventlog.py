@@ -100,6 +100,7 @@ class EventLog:
         FAULT_OTHER_CDM_REGW
         FAULT_OTHER_RSVD10
         FAULT_OTHER_IMC
+        FAULT_OTHER_INVALID_DSP_FW
         '''.split()
 
     FSM_ID = '''

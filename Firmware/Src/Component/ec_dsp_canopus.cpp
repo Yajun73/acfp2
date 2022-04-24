@@ -420,7 +420,10 @@ bool Canopus_DSP::echo_test() {
 
 bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
 
-    if(0xffffffff == s25fl064.get_dsp_fw_image_ver(image_id)) {
+    // if(0xffffffff == s25fl064.get_dsp_fw_image_ver(image_id)) {
+    //     return false;
+    // }
+    if(!s25fl064.dsp_fw_is_valid(image_id)) {
         return false;
     }
     uint32_t dspBaseAddr;
@@ -548,7 +551,9 @@ void Canopus_DSP::dsp_bring_up() {
     state(0);
     dsp_power_up();
     task_fsm.point(186);
-    step_start_dsp();
+    if (!step_start_dsp()) {
+        return;
+    }
     task_fsm.point(187);
     step_config_dsp();
     task_fsm.point(188);
@@ -641,7 +646,7 @@ void Canopus_DSP::protection_switch_over_timeout_issue() {
 }
 
 //state 2-> 6 
-uint8_t Canopus_DSP::step_start_dsp() {
+bool Canopus_DSP::step_start_dsp() {
 #if !HAS_DSP
     return 0;
 #endif
@@ -661,7 +666,9 @@ uint8_t Canopus_DSP::step_start_dsp() {
     utils::rtos::delay(50);  
     // from now on, register-level function is ready
 
-    fw_download_via_hostspi();
+    if(!fw_download_via_hostspi()) {
+        return false;
+    }
 
     // API Echo
     if (true == echo_test()) {
@@ -681,7 +688,7 @@ uint8_t Canopus_DSP::step_start_dsp() {
     #else
     app::msa::MSA::internal_write_bit(0x9008, app::msa::Bit_9008_DspFwLoad, 1);
     #endif
-    return 0;
+    return true;
 }
 
 //state 6 -> 8
@@ -3529,7 +3536,114 @@ bool Canopus_DSP::SetBerThresholdToGpio(uint8_t ber_threshold_base, uint8_t ber_
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
+// Encryption
+bool Canopus_DSP::SetEncryptionConfig(uint8_t channel, uint8_t direction, uint8_t mode, uint8_t switch_mode, uint64_t key_lifetime, uint8_t consequent_actions_enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetEncryptionConfig_arg_t *arg = (canopus::IPHI_SetEncryptionConfig_arg_t *)&arg_;
+    canopus::IPHI_SetEncryptionConfig(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    arg->mode = mode;
+    arg->switch_mode = switch_mode;
+    arg->key_lifetime = key_lifetime;
+    arg->consequent_actions_enable = consequent_actions_enable;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
 
+canopus::IPHI_GetEncryptionConfig_rsp_t *Canopus_DSP::GetEncryptionConfig(uint8_t channel, uint8_t direction, canopus::IPHI_GetEncryptionConfig_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetEncryptionConfig_arg_t *arg = (canopus::IPHI_GetEncryptionConfig_arg_t *)&arg_;
+    canopus::IPHI_GetEncryptionConfig(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+bool Canopus_DSP::SetEncryptionKeySwitch(uint8_t channel, uint8_t direction, uint8_t *key, uint32_t iv_nonce, uint64_t iv_to_switch){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetEncryptionKeySwitch_arg_t *arg = (canopus::IPHI_SetEncryptionKeySwitch_arg_t *)&arg_;
+    canopus::IPHI_SetEncryptionKeySwitch(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    // memset(arg->key, 0, sizeof(arg->key));
+    memcpy(arg->key, key, sizeof(arg->key));
+    arg->iv_nonce = iv_nonce;
+    arg->iv_to_switch = iv_to_switch;
+
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;     
+
+}
+
+canopus::IPHI_GetEncryptionKeySwitch_rsp_t *Canopus_DSP::GetEncryptionKeySwitch(uint8_t	channel, uint8_t direction, canopus::IPHI_GetEncryptionKeySwitch_rsp_t *data){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetEncryptionKeySwitch_arg_t *arg = (canopus::IPHI_GetEncryptionKeySwitch_arg_t *)&arg_;
+    canopus::IPHI_GetEncryptionKeySwitch(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+canopus::IPHI_GetEncryptorStatus_rsp_t *Canopus_DSP::GetEncryptorStatus(uint8_t	channel, canopus::IPHI_GetEncryptorStatus_rsp_t *data){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetEncryptorStatus_arg_t *arg = (canopus::IPHI_GetEncryptorStatus_arg_t *)&arg_;
+    canopus::IPHI_GetEncryptorStatus(arg);
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+canopus::IPHI_GetDecryptorStatus_rsp_t *Canopus_DSP::GetDecryptorStatus(uint8_t	channel, canopus::IPHI_GetDecryptorStatus_rsp_t *data){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetDecryptorStatus_arg_t *arg = (canopus::IPHI_GetDecryptorStatus_arg_t *)&arg_;
+    canopus::IPHI_GetDecryptorStatus(arg);
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;    
+}
+
+bool Canopus_DSP::RunEncryptionSingleEntry(uint8_t channel, uint8_t direction, uint8_t *key, uint8_t *aditional_authentication_data, uint8_t *initialization_vector, uint8_t *plaintext_data, uint8_t data_lenght) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_RunEncryptionSingleEntry_arg_t *arg = (canopus::IPHI_RunEncryptionSingleEntry_arg_t *)&arg_;
+    canopus::IPHI_RunEncryptionSingleEntry(arg);
+    arg->channel = channel;
+    arg->direction = direction;
+    memcpy(arg->key, key, sizeof(arg->key));
+    memcpy(arg->aditional_authentication_data, aditional_authentication_data, sizeof(arg->aditional_authentication_data));
+    memcpy(arg->initialization_vector, initialization_vector, sizeof(arg->initialization_vector));
+    memcpy(arg->plaintext_data, plaintext_data, sizeof(arg->plaintext_data));
+    arg->data_lenght = data_lenght;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
+
+bool Canopus_DSP::ClearEncryptionReplayAttackAlarm(uint8_t channel){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_ClearEncryptionReplayAttackAlarm_arg_t *arg = (canopus::IPHI_ClearEncryptionReplayAttackAlarm_arg_t *)&arg_;
+    canopus::IPHI_ClearEncryptionReplayAttackAlarm(arg);
+    arg->channel = channel;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
 ////**************** Canopus offical APIs ***************////
 
 

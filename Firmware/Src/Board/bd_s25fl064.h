@@ -219,6 +219,8 @@ class S25FL064 {
     uint32_t get_dsp_fw_image_ver(uint16_t id); //Image id 0: A, 1:B
     uint32_t get_dsp_fw_image_length(uint16_t id); //Image id 0: A, 1:B
     uint32_t get_dsp_fw_encrypt_type(uint16_t id); //Image id 0: A, 1:B
+    bool dsp_fw_is_encrypt(uint16_t id); //Image id 0: A, 1:B
+    bool dsp_fw_is_valid(uint16_t id);  //Image id 0: A, 1:B
     bool erase_stored_fw_image(uint32_t siz);
     bool check_nvr_crc();
     bool check_usernvr_crc(uint16_t data_len);

@@ -87,7 +87,7 @@ class Deneb_DSP : public DSP {
     void dsp_bring_up(); 
     // void dsp_power_up();
     // void dsp_power_down();
-    uint8_t step_start_dsp();
+    bool step_start_dsp();
     uint8_t step_config_dsp();
     bool echo_test();
 

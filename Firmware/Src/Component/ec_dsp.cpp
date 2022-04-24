@@ -417,7 +417,7 @@ void DSP::registerlevel_BurstRead(uint32_t addr, uint16_t byteNum, uint8_t *resu
 }
 
 //state 2-4
-uint8_t DSP::fw_download_via_hostspi() {
+bool DSP::fw_download_via_hostspi() {
 #if !HAS_DSP
     return 0;
 #endif
@@ -429,6 +429,14 @@ uint8_t DSP::fw_download_via_hostspi() {
     uint16_t times = 0;
 
     uint32_t temp = 0;
+    if(!s25fl064.dsp_fw_is_valid(sys_msa.CURRENT_DSP_IMAGE_ID())) {
+        #if HAS_LOGGER
+        logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_INVALID_DSP_FW);
+        #endif
+        app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
+        task_fsm.goto_fault(app::msa::FAULT_OTHER_INVALID_DSP_FW);
+        return false;
+    }
     uint32_t dspBaseAddr = s25fl064.get_fw_start_address();
     dspBaseAddr += 0x100;
 

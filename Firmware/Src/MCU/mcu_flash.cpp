@@ -652,11 +652,12 @@ void FLASH::hardware_version_id(uint8_t id) {
                             (uint64_t)id,
                             (uint8_t)(PAGE_L2nd_ID::ID_MAX));
 }
-
+//return: 1: encryption 0:no encryption
 uint8_t FLASH::dsp_encryption_type() {
     return *((uint8_t*)mcu::flash::FLASH::ACTIVE_DSP_E_TYPE_ADDRESS);
 }
 
+//type: 1: encryption 0:no encryption
 void FLASH::dsp_encryption_type(uint8_t type) {
     write_flash_page_item(  ACTIVE_LAST_2nd_PAGE_ADDRESS, 
                             (uint8_t)(PAGE_L2nd_ID::DSP_E_TYPE),

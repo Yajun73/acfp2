@@ -483,6 +483,9 @@ REG_CALLBACK reg_cb[] = {
 
     {0x904F, cb_904F},
 
+    {0x90A7, cb_90A7},
+    {0x90AC, cb_90AC},
+    {0x90B3, cb_90B3},
     // {0x9074, cb_9074},
 /*0x9200 - 0x9400*/
 #if HAS_ODCC
@@ -873,7 +876,8 @@ void init_902B() {
     uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
     uint16_t inactive_fw_image_id = active_fw_image_id ==0? 1: 0;
     uint16_t new_dsp_fw_id;
-    if(0xffffffff == s25fl064.get_dsp_fw_image_ver(active_fw_image_id) && 0xffffffff != s25fl064.get_dsp_fw_image_ver(inactive_fw_image_id)) {
+    // if(0xffffffff == s25fl064.get_dsp_fw_image_ver(active_fw_image_id) && 0xffffffff != s25fl064.get_dsp_fw_image_ver(inactive_fw_image_id)) {
+    if(!s25fl064.dsp_fw_is_valid(active_fw_image_id) && s25fl064.dsp_fw_is_valid(inactive_fw_image_id)) {   
         new_dsp_fw_id = inactive_fw_image_id;
     } else {
         new_dsp_fw_id = active_fw_image_id;
@@ -908,8 +912,8 @@ void init_D814() {
 
 //regs_init(), after upgrade
 void init_D817() {
-    bool imgA_is_encrypt = bd::flash::S25FL064::DSP_ENCRYPT_FLAG_VAL == s25fl064.get_dsp_fw_encrypt_type(bd::flash::S25FL064::DSP_IMAGE_ID_A);
-    bool imgB_is_encrypt = bd::flash::S25FL064::DSP_ENCRYPT_FLAG_VAL == s25fl064.get_dsp_fw_encrypt_type(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+    bool imgA_is_encrypt = s25fl064.dsp_fw_is_encrypt(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+    bool imgB_is_encrypt = s25fl064.dsp_fw_is_encrypt(bd::flash::S25FL064::DSP_IMAGE_ID_B);
 
     MSA::internal_write(0xD817, imgA_is_encrypt | imgB_is_encrypt << 8);    
 }
@@ -2009,7 +2013,8 @@ bool cb_902B(uint16_t val, uint16_t oldVal) {
     //     return true;
     // }
     if(task_fsm.is_LowPwr()) {
-        if(0xffffffff != s25fl064.get_dsp_fw_image_ver(val&0b1)) {
+        // if(0xffffffff != s25fl064.get_dsp_fw_image_ver(val&0b1)) {
+        if(s25fl064.dsp_fw_is_valid(val&0b1)) {
             sys_msa.internal_write(0x902B, val & 0b1); 
             return true;
         }        
@@ -2506,6 +2511,197 @@ bool cb_904F(uint16_t val, uint16_t oldVal) {
         sys_ddm.clear_ErrorCorrection_buf();
     }
     sys_msa.internal_write(0x904F, 0); //self clear
+    return true;
+}
+
+bool cb_90A7(uint16_t val, uint16_t oldVal) {
+
+    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        app::msa::MSA::write_command_error(0x90A7, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x90A7, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t direct_idx = (val>> 7)&0b1;
+    uint8_t mode = BITS(val, 10, 8);
+    uint8_t switch_mode = (val>> 11)&0b1;
+    uint8_t consequent_actions_enable = (val>> 12)&0b1;
+    uint64_t key_lifetime = sys_msa.internal_read_uint64(0x90A8, pdBIG_ENDIAN);
+
+    canopus::IPHI_GetEncryptionConfig_rsp_t *rsp, buf;
+
+    if(channel > 4) {
+        sys_msa.internal_write(0x90A7, oldVal);
+        return false;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x90A7, 1, 0, 2); //cip
+    if (action == 1) {  //set config
+
+        if(dsp_canopus.SetEncryptionConfig(channel, app::ddm::C_Idx2Dir[direct_idx], mode, switch_mode, key_lifetime, consequent_actions_enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //get config
+        rsp = dsp_canopus.GetEncryptionConfig(channel, app::ddm::C_Idx2Dir[direct_idx], &buf);
+        if(rsp == NULL) {
+            goto err;
+        } else {
+            // sys_msa.internal_write_bitx(0x90A7, 10, 8, rsp->mode);
+            // sys_msa.internal_write_bit(0x90A7, 11, rsp->switch_mode);
+            // sys_msa.internal_write_bit(0x90A7, 12, rsp->consequent_actions_enable);
+            sys_msa.internal_bits_write(0x90A7, 0b11111<<8, rsp->mode<<8|rsp->switch_mode<<11| rsp->consequent_actions_enable<<12);
+            sys_msa.internal_write_uint64(0x90A8, rsp->key_lifetime, pdBIG_ENDIAN);
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x90A7, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x90A7, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x90A7, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x90A7, 3, 2, 0); //clear action
+    return true;
+}
+
+bool cb_90AC(uint16_t val, uint16_t oldVal) {
+
+    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        app::msa::MSA::write_command_error(0x90AC, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x90AC, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t direct_idx = (val>> 7)&0b1;
+    uint8_t *key = (uint8_t *)&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET];
+    uint32_t iv_nonce = sys_msa.internal_read_uint32(0x90AD, pdBIG_ENDIAN);
+    uint64_t iv_to_switch = sys_msa.internal_read_uint64(0x90AF, pdBIG_ENDIAN);
+    canopus::IPHI_GetEncryptionKeySwitch_rsp_t *rsp, buf;
+
+    if(channel > 4) {
+        sys_msa.internal_write(0x90AC, oldVal);
+        return false;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x90AC, 1, 0, 2); //cip
+    if (action == 1) {  //set config
+
+        if(dsp_canopus.SetEncryptionKeySwitch(channel, app::ddm::C_Idx2Dir[direct_idx], key, iv_nonce, iv_to_switch)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //get config
+        rsp = dsp_canopus.GetEncryptionKeySwitch(channel, app::ddm::C_Idx2Dir[direct_idx], &buf);
+        if(rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_uint32(0x90AD, rsp->iv_nonce, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(0x90AF, rsp->iv_to_switch, pdBIG_ENDIAN);
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x90AC, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x90AC, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x90AC, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x90AC, 3, 2, 0); //clear action
+    return true;
+}
+
+bool cb_90B3(uint16_t val, uint16_t oldVal) {
+
+    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        app::msa::MSA::write_command_error(0x90B3, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+        sys_msa.internal_write(0x90B3, oldVal);
+        return false;
+    }
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t direct_idx = (val>> 7)&0b1;
+    uint8_t *key = (uint8_t *)&sys_ddbg._regs[0xbc00 - MSA::BULK_DATA_VR_BASEADDR + MSA::BULK_DATA_REDEFINE_OFFSET];
+    uint32_t iv_nonce = sys_msa.internal_read_uint32(0x90AD, pdBIG_ENDIAN);
+    uint64_t iv_to_switch = sys_msa.internal_read_uint64(0x90AF, pdBIG_ENDIAN);
+    canopus::IPHI_GetEncryptorStatus_rsp_t *rsp_es, buf_es;
+    canopus::IPHI_GetDecryptorStatus_rsp_t *rsp_ds, buf_ds;
+    canopus::IPHI_ClearEncryptionReplayAttackAlarm_rsp_t *rsp_ca, buf_ca;
+    uint16_t buff_start_addr = 0x90B4;
+    if(channel > 4) {
+        sys_msa.internal_write(0x90B3, oldVal);
+        return false;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x90B3, 1, 0, 2); //cip
+    if (action == 1) {  //GetEncryptorStatus
+
+        rsp_es = dsp_canopus.GetEncryptorStatus(channel, &buf_es);
+        if(rsp_es == NULL) {
+            goto err;
+        } else {
+            // sys_msa.internal_write_bit(0x90B3, 7, rsp_es->key_swap_alarm);
+            // sys_msa.internal_write_bit(0x90B3, 8, rsp_es->key_lifetime_alarm);
+            sys_msa.internal_bits_write(0x90B3, 0b11<<7, rsp_es->key_swap_alarm<<7 | rsp_es->key_lifetime_alarm << 8 );
+
+            sys_msa.internal_write_uint64(buff_start_addr, rsp_es->current_iv_count, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+4, rsp_es->key_swap_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+8, rsp_es->key_lifetime_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+12, rsp_es->good_frames_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+16, rsp_es->total_frames_counter, pdBIG_ENDIAN);
+            
+            goto success;
+        }
+    } else if (action == 2) {  //GetDecryptorStatus
+        rsp_ds = dsp_canopus.GetDecryptorStatus(channel, &buf_ds);
+        if(rsp_ds == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_bits_write(0x90B3, 0b111111<<7, rsp_ds->key_swap_alarm<<7 | rsp_ds->key_lifetime_alarm << 8 | rsp_ds->sequence_failure_alarm<<9 | rsp_ds->spi_failure_alarm<<10 | rsp_ds->authentication_failure_alarm<<11 | rsp_ds->replay_attack_alarm<<12);
+            
+            sys_msa.internal_write_uint64(buff_start_addr, rsp_ds->current_iv_count, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+4, rsp_ds->key_swap_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+8, rsp_ds->key_lifetime_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+12, rsp_ds->good_frames_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+16, rsp_ds->total_frames_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+20, rsp_ds->sequence_failure_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+24, rsp_ds->spi_failure_counter, pdBIG_ENDIAN);
+            sys_msa.internal_write_uint64(buff_start_addr+28, rsp_ds->authentication_failure_counter, pdBIG_ENDIAN);
+            goto success;
+        }
+    }  else if (action == 3) {  //ClearEncryptionReplayAttackAlarm
+        if(dsp_canopus.ClearEncryptionReplayAttackAlarm(channel)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x90B3, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x90B3, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x90B3, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x90B3, 3, 2, 0); //clear action
     return true;
 }
 
@@ -5191,7 +5387,8 @@ uint8_t MSA::commit_image_A() {
             uint32_t active_dsp_fw_ver = internal_read_uint32(0x900c, pdBIG_ENDIAN);
             uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
             // if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
-            if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            // if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            if(s25fl064.dsp_fw_is_valid(active_fw_image_id)) {
                 if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
                     dsp_canopus.fw_hitless_upgrade(active_fw_image_id);
                 } else /*DENEB DSP*/{ 
@@ -5199,7 +5396,8 @@ uint8_t MSA::commit_image_A() {
             }
         } else {
             uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
-            if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            // if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            if(s25fl064.dsp_fw_is_valid(active_fw_image_id)) {
                 sys_msa.internal_write(0x902B, active_fw_image_id & 0b1); 
             }        
         }
@@ -5240,8 +5438,8 @@ uint8_t MSA::commit_image_B() {
             && ec::dsp::dsp_is_ready() ) {
             uint32_t active_dsp_fw_ver = internal_read_uint32(0x900c, pdBIG_ENDIAN);
             uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
-            // if(active_dsp_fw_ver != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
-            if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            // if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            if(s25fl064.dsp_fw_is_valid(active_fw_image_id)) {
                 if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
                     dsp_canopus.fw_hitless_upgrade(active_fw_image_id);
                 } else /*DENEB DSP*/{ 
@@ -5249,7 +5447,8 @@ uint8_t MSA::commit_image_B() {
             }
         } else {
             uint16_t active_fw_image_id = (uint16_t)mcu_flash.image_running_at();
-            if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            // if(0xffffffff != s25fl064.get_dsp_fw_image_ver(active_fw_image_id)) {
+            if(s25fl064.dsp_fw_is_valid(active_fw_image_id)) {
                 sys_msa.internal_write(0x902B, active_fw_image_id & 0b1); 
             }  
         }
@@ -5708,8 +5907,19 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         // finalVal = sys_ddbg._regs[addr - BULK1_DATA_VR_BASEADDR + BULK_DATA_REDEFINE_OFFSET] = val;
         break;
     case REG_TYPE::VENDOR_PRIVATE /* value */: 
-        if (addr >= 0x9080) { // RO
-            regMask = 0xffff;
+        if (addr >= 0x9080) { // 0x9080 ~0x90ff
+            if(addr == 0x90A7) {
+                regMask = 0xe003;
+            } else if (addr == 0x90AC) {
+                regMask = 0xff03;
+            } else if ((addr >= 0x90A8 && addr <= 0x90AB)
+                        || (addr >= 0x90AD && addr <= 0x90B2)) {
+                regMask = 0;
+            } else if (addr == 0x90B3) {
+                regMask = 0xff83; //0b1111111110000011
+            } else {
+                regMask = 0xffff;
+            }
         } else {
             regMask = VENDOR_PRIVATE_MASK[addr - VENDOR_PRIVATE_BASEADDR]; //0x9000 ~0x907f
         }

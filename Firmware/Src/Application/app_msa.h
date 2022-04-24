@@ -115,7 +115,7 @@ static constexpr uint8_t FAULT_OTHER_UART_ITLA = 8;
 static constexpr uint8_t FAULT_OTHER_CDM_REGW = 9;
 static constexpr uint8_t FAULT_OTHER_RSVD10 = 10;
 static constexpr uint8_t FAULT_OTHER_IMC = 11;
-static constexpr uint8_t FAULT_OTHER_NO_VALID_DSP_FW = 12;
+static constexpr uint8_t FAULT_OTHER_INVALID_DSP_FW = 12;
 //COM_FLAG_ADDR 0xD809
 static constexpr uint16_t COM_FLAG_ADDR = 0xD809; // communication flag reg addr, old is 0x9321
 static constexpr uint8_t COM_FLAG_I2C_TIMEOUT_RST = 0;
@@ -213,6 +213,9 @@ bool cb_903F(uint16_t val, uint16_t oldVal);
 bool cb_9043(uint16_t val, uint16_t oldVal);
 
 bool cb_904F(uint16_t val, uint16_t oldVal);
+bool cb_90A7(uint16_t val, uint16_t oldVal);
+bool cb_90AC(uint16_t val, uint16_t oldVal);
+bool cb_90B3(uint16_t val, uint16_t oldVal);
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
 
