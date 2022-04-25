@@ -127,7 +127,7 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFFFF, //0x9007
         0xFFFF, //0x9008
         0xFFFF, // 9009
-        0xFFFF, // 900A
+        0xFFFE, // 900A
         0xFFFF, // 900B
         0xFFFF,
         0xFFFF,
@@ -4509,8 +4509,8 @@ void MSA::msa_init_variable() {
     userNvrPasswordVerified = false;   // init: false
     vendorNvrPasswordVerified = false; // init: false
 
-    // prgAlarm1Src = MSA::PRGALRM_HIPWRON;        // init: MSA::PRGALRM_HIPWRON
-    prgAlarm1Src = MSA::PRGALRM_RX_LOF;
+    prgAlarm1Src = MSA::PRGALRM_HIPWRON;        // init: MSA::PRGALRM_HIPWRON
+    // prgAlarm1Src = MSA::PRGALRM_RX_LOF;
     prgAlarm2Src = MSA::PRGALRM_READY;      // init: MSA::PRGALRM_READY
     prgAlarm3Src = MSA::PRGALRM_FAULT;      // init: MSA::PRGALRM_FAULT
 
@@ -4564,7 +4564,7 @@ void MSA::regs_init() {
     internal_write(0xb007, 0x0001);
     internal_write(0xb008, 0x0003);
     internal_write(0xb009, 0x0002);
-    internal_write(0xb00a, PRGALRM_RX_LOF);  //msa default 0x1, self-definition, 0x11(rx_lof), so PIN-25(RX_LOS) = rx_los, PIN_20(PRG_ALRM1)=RX_LOF
+    internal_write(0xb00a, PRGALRM_HIPWRON);  //msa default 0x1, self-definition, 0x11(rx_lof), so PIN-25(RX_LOS) = rx_los, PIN_20(PRG_ALRM1)=RX_LOF
     internal_write(0xb011, 0x0200);
     internal_write(0xb012, 0x0200);
     sys_msa.theB011ValOld = 0x0200;
@@ -4610,6 +4610,7 @@ void MSA::regs_init() {
     }
     internal_write(0xb010, val);
 
+    internal_write(0x900A, 0);
     internal_write(0x9010, 0x4);
     internal_write(0x9011, 0x7);
     //0x9012 -->ddm

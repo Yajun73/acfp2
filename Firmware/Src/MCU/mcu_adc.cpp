@@ -332,7 +332,7 @@ float rxLosSop;
 
 void ADC_Sequencer::handle_rx_los() {
     //get has_rx_lof_los
-    if (app::msa::MSA::internal_read_sub(0xB00A, app::msa::MSA::REG_TYPE::MODULE_VR1) == app::msa::MSA::PRGALRM_RX_LOF) {
+    if (app::msa::MSA::internal_read_sub(0x900A, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE) &0b1 == 0) {
         sys_ddm.has_rx_lof_los = sys_ddm.has_rx_los;
     } else {
         sys_ddm.has_rx_lof_los = (sys_ddm.has_rx_los || sys_ddm.has_rx_lof)? 1: 0;
