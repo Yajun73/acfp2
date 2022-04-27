@@ -27,6 +27,12 @@ class Broker(serial.Serial):
     DDB_CIP_MESSAGE_CMD_EXEC = 0x03
 
     FORWARD_DDB_FLAG = (1 << 15)
+    HOST_EG_POLARITY_V1 = 251 #decided by hardware -version 0b11111011
+    HOST_ING_POLARITY_V1 = 153 #decided by hardware - version 0b10011001
+    HOST_EG_DSP2CON_V1 = [0, 1, 2, 3, 5, 4, 7, 6] #idx: dsp_TXDATA_PIN_NUM, val: con_TX_PIN_NUM
+    HOST_EG_CON2DSP_V1 = [0, 1, 2, 3, 5, 4, 7, 6] # idx: con_TX_PIN_NUM, val: dsp_TXDATA_PIN_NUM
+    HOST_ING_DSP2CON_V1 = [1, 0, 2, 3, 4, 5, 7, 6] # idx: dsp_RXDATA_PIN_NUM, val: con_RX_PIN_NUM
+    HOST_ING_CON2DSP_V1 = [1, 0, 2, 3, 4, 5, 7, 6] # idx: con_RX_PIN_NUM, val: dsp_RXDATA_PIN_NUM
 
     def is_ddb(self, addr):
         return (addr >= self.DDB_BASEADDR) and (addr < self.DDB_BASEADDR + self.DDB_SIZE)

@@ -895,10 +895,11 @@ void fill_b600() {
         HOST_FAULT_STATUS hostFaultLatch;
         canopus::IPHI_GetHostEgressLaneStatus_rsp_t _poll_slow_buf;
         canopus::IPHI_GetHostEgressLaneStatus_rsp_t *rsp; //  = (const IPHI_GetHostEgressLaneStatus_rsp_t*)&_rsp;
-        for (uint8_t lane = 0; lane < 8; lane++) {
-            if (sys_ddm.host_ingress_lane_use_flag[lane]) {
-                hostFaultStatus.word = sys_msa.internal_read(0xB600 + lane);
-                hostFaultLatch.word = sys_msa.internal_read(0xB610 + lane);
+        for (uint8_t lane = 0; lane < 8; lane++) { //dsp lane, not serdes lane
+            uint8_t conn_lane = sys_ddm.host_egress_dsp2con[lane]; //corresponding connector lane
+            if (sys_ddm.host_egress_lane_use_flag[lane]) {
+                hostFaultStatus.word = sys_msa.internal_read(0xB600 + conn_lane);
+                hostFaultLatch.word = sys_msa.internal_read(0xB610 + conn_lane);
                 rsp = dsp_canopus.GetHostEgressLaneStatus(lane, (canopus::IPHI_GetHostEgressLaneStatus_rsp_t *)&_poll_slow_buf);
                 if (rsp != NULL) {
                     if (0 == rsp->is_clk_locked && 0 == hostFaultStatus.bit.txHostLOL) {
@@ -911,8 +912,8 @@ void fill_b600() {
                     }
                     hostFaultStatus.bit.txHostLOS = rsp->has_signal ? 0 : 1;
 
-                    sys_msa.internal_write(0xB600 + lane, hostFaultStatus.word);
-                    sys_msa.internal_write(0xB610 + lane, hostFaultLatch.word); // lacth reg
+                    sys_msa.internal_write(0xB600 + conn_lane, hostFaultStatus.word);
+                    sys_msa.internal_write(0xB610 + conn_lane, hostFaultLatch.word); // lacth reg
 
                     // sys_msa.internal_write(0x90C0 + lane, rsp->agc_gain);
                 }
@@ -1026,7 +1027,7 @@ void faws_type_c_scan() {
 uint16_t host_lane_fault_status_summary() {
     uint16_t hostLaneFaultStatusSum = 0;
 
-    for (int i = 0; i < 8; i++) {
+    for (int i = 0; i < 8; i++) { //connector lane
         uint16_t hostLaneFaultStatusLatch = sys_msa.internal_read(0xB610 + i);
         uint16_t hostLaneFaultStatusEnable = sys_msa.internal_read(0xB620 + i);
         if (hostLaneFaultStatusLatch & hostLaneFaultStatusEnable) {

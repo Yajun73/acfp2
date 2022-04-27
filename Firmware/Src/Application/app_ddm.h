@@ -300,10 +300,10 @@ class DDM {
     
     /*other(Mode) parameters*/
     uint8_t dsp_used_framer[4];             //0: not used ,1: used
-    uint8_t host_ingress_lane_use_flag[8];  //0: not used ,1: used
-    uint8_t host_egress_lane_use_flag[8];   //0: not used ,1: used
-    uint8_t host_ingress_dual_use_flag[4];  //0: not used ,1: used
-    uint8_t host_egress_dual_use_flag[4];   //0: not used ,1: used
+    uint8_t host_ingress_lane_use_flag[8];  //(dsp lane)0: not used ,1: used
+    uint8_t host_egress_lane_use_flag[8];   //(dsp lane)0: not used ,1: used
+    uint8_t host_ingress_dual_use_flag[4];  //(dsp dual)0: not used ,1: used
+    uint8_t host_egress_dual_use_flag[4];   //(dsp dual)0: not used ,1: used
     float rx_voa_turnon_vol;                //ddm_other_inram.rxvoa_vol[6]
     int32_t min_cd;
     int32_t max_cd;
@@ -484,14 +484,13 @@ class DDM {
     // none input params 
     //GetHostUnframedTestPatternCheckerStatistics  ,from HostUnframedTestPatternCheckerConfig
     bool host_ufrm_enable;
-    uint8_t host_ufrm_tpcheck_stat_hostlane_sel;
-    // uint8_t host_ufrm_tpcheck_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t host_ufrm_tpcheck_stat_hostlane_sel;  //host_lane(connector lane), val = 0~7
     // GetHostEgressLaneStatus
-    uint8_t host_egress_lane_stat_hostlane[8]; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t host_egress_lane_stat_hostlane[8]; // 8 host_lane(dsp lane), 1(available)  0(inavailable)
     // GetHostRxStatus
-    uint8_t host_rx_stat_hostlane[8]; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t host_rx_stat_hostlane[8]; // 8 host_lane(dsp lane), 1(available)  0(inavailable)
     // GetHostPulseResponse
-    uint8_t host_pulse_resp_hostlane[8]; // 8 host_lane, 1(available)  0(inavailable)
+    uint8_t host_pulse_resp_hostlane[8]; // 8 host_lane(dsp lane), 1(available)  0(inavailable)
     // DisruptionTime
     // none input params 
     // void init_PM_Framer_flag();

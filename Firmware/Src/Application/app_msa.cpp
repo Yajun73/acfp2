@@ -887,10 +887,11 @@ void init_902B() {
 
 // loadRegisterFromConfig()
 void init_960B_960F(void) {
-    uint8_t lane = 0;
-    sys_msa.internal_write(0x960B, sys_ddm.host_ingress_filter_coefficients[lane][0]);
-    sys_msa.internal_write(0x960C, sys_ddm.host_ingress_filter_coefficients[lane][1]);
-    sys_msa.internal_write(0x960D, sys_ddm.host_ingress_filter_coefficients[lane][2]);
+    uint8_t conn_lane = sys_msa.internal_read(0x9610) &0b111; //conector lane
+    uint8_t dsp_lane = sys_ddm.host_ingress_con2dsp[conn_lane];
+    sys_msa.internal_write(0x960B, sys_ddm.host_ingress_filter_coefficients[dsp_lane][0]);
+    sys_msa.internal_write(0x960C, sys_ddm.host_ingress_filter_coefficients[dsp_lane][1]);
+    sys_msa.internal_write(0x960D, sys_ddm.host_ingress_filter_coefficients[dsp_lane][2]);
     sys_msa.internal_write(0x960E, sys_ddm.low_eye);
     sys_msa.internal_write(0x960F, sys_ddm.high_eye);
 }
@@ -2894,7 +2895,7 @@ bool cb_9603(uint16_t val, uint16_t oldVal) {
         utils::rtos::delay(10); //HAS_DSP_DELAY            
     }
     if (1 == enable_gen && 1 == enable_checker ) {
-        sys_ddm.core_cfec_enable = true;
+        sys_ddm.core_cfec_enable = true; //TODO, ONLY enable_checker?
     } else {
         sys_ddm.core_cfec_enable = false; //clear flag
     }
@@ -3016,10 +3017,7 @@ bool cb_9608(uint16_t val, uint16_t oldVal) {
 bool cb_9609(uint16_t val, uint16_t oldVal) {
     if(val > 7) return false; //max: 7, invalid: keep old setting
     sys_ddm.host_ufrm_tpcheck_stat_hostlane_sel = val;
-    // uint8_t lane = val;   
-    // for (int i =0; i<8; i++) {
-    //     sys_ddm.host_ufrm_tpcheck_stat_hostlane[i] = i==lane? 1:0;    
-    // }
+
     sys_msa.internal_write(0x9609, val);
     return true;  
 }
@@ -3034,14 +3032,15 @@ bool cb_960A(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x960A, oldVal);
         return false;
     }
-    uint8_t lane = val &0xff;   
-    for (int i =0; i<8; i++) {
+    uint8_t conn_lane = val & 0b111;
+    uint8_t dsp_lane = sys_ddm.host_egress_con2dsp[conn_lane];   
+    for (int i =0; i<8; i++) { //dsp lane
         // GetHostEgressLaneStatus
-        sys_ddm.host_egress_lane_stat_hostlane[i] = i==lane? 1:0;
+        sys_ddm.host_egress_lane_stat_hostlane[i] = i==dsp_lane? 1:0;
         // GetHostRxStatus
-        sys_ddm.host_rx_stat_hostlane[i] = i==lane? 1:0;
+        sys_ddm.host_rx_stat_hostlane[i] = i==dsp_lane? 1:0;
         // GetHostPulseResponse
-        sys_ddm.host_pulse_resp_hostlane[i] = i==lane? 1:0;
+        sys_ddm.host_pulse_resp_hostlane[i] = i==dsp_lane? 1:0;
     }
     //TODO RelinkHostEgress all the lane
     if((val>>8) & 1) {
@@ -3059,7 +3058,7 @@ bool cb_960A(uint16_t val, uint16_t oldVal) {
         sys_ddm.GetHostPulseResponse(); //cb
         utils::rtos::delay(DSP_DELAY_MS);
     }
-    sys_msa.internal_write(0x960A, val & 0xff); //clear bit 15-8
+    sys_msa.internal_write(0x960A, val & 0b111); //clear bit 15-7
     return true;
 }
  
@@ -3074,12 +3073,13 @@ bool cb_9610(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write(0x9610, oldVal);
         return false;
     }
-    uint8_t lane = val & 0xf;
+    uint8_t lane = val & 0b111; //connector lane
+    uint8_t dsp_lane = sys_ddm.host_ingress_con2dsp[lane];
     if ((val >> 8) == 1) /*Read*/{
         if (ec::dsp::dsp_is_ready()) {
             if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
                 canopus::IPHI_GetHostIngressFilterCoefficients_rsp_t *rsp,_buff;
-                rsp = dsp_canopus.GetHostIngressFilterCoefficients(lane, &_buff);
+                rsp = dsp_canopus.GetHostIngressFilterCoefficients(dsp_lane, &_buff);
                 if(rsp != NULL) {
                     sys_msa.internal_write(0x960B, rsp->coefficients[0]);
                     sys_msa.internal_write(0x960C, rsp->coefficients[1]);
@@ -3089,7 +3089,7 @@ bool cb_9610(uint16_t val, uint16_t oldVal) {
                 }
             } else /*DENEB DSP*/{
                 deneb::IPHI_GetHostIngressFilterCoefficients_rsp_t *rsp,_buff;
-                rsp = dsp_deneb.GetHostIngressFilterCoefficients(lane, &_buff);
+                rsp = dsp_deneb.GetHostIngressFilterCoefficients(dsp_lane, &_buff);
                 if(rsp != NULL) {
                     sys_msa.internal_write(0x960B, rsp->coefficients[0]);
                     sys_msa.internal_write(0x960C, rsp->coefficients[1]);
@@ -3099,26 +3099,40 @@ bool cb_9610(uint16_t val, uint16_t oldVal) {
                 }
             } 
         } else {
-            sys_msa.internal_write(0x960B, sys_ddm.host_ingress_filter_coefficients[lane][0]);
-            sys_msa.internal_write(0x960C, sys_ddm.host_ingress_filter_coefficients[lane][1]);
-            sys_msa.internal_write(0x960D, sys_ddm.host_ingress_filter_coefficients[lane][2]);
+            sys_msa.internal_write(0x960B, sys_ddm.host_ingress_filter_coefficients[dsp_lane][0]);
+            sys_msa.internal_write(0x960C, sys_ddm.host_ingress_filter_coefficients[dsp_lane][1]);
+            sys_msa.internal_write(0x960D, sys_ddm.host_ingress_filter_coefficients[dsp_lane][2]);
             sys_msa.internal_write(0x960E, sys_ddm.low_eye);
             sys_msa.internal_write(0x960F, sys_ddm.high_eye);
         }
     } else if ((val >> 8) == 0) /*Write*/{
-        #if 0
+        #if 1
         //refresh global params
-        sys_ddm.host_ingress_filter_coefficients[lane][0] = sys_msa.internal_read(0x960B);
-        sys_ddm.host_ingress_filter_coefficients[lane][1] = sys_msa.internal_read(0x960C);
-        sys_ddm.host_ingress_filter_coefficients[lane][2] = sys_msa.internal_read(0x960D);
+        sys_ddm.host_ingress_filter_coefficients[dsp_lane][0] = sys_msa.internal_read(0x960B);
+        sys_ddm.host_ingress_filter_coefficients[dsp_lane][1] = sys_msa.internal_read(0x960C);
+        sys_ddm.host_ingress_filter_coefficients[dsp_lane][2] = sys_msa.internal_read(0x960D);
         sys_ddm.low_eye = sys_msa.internal_read(0x960E);
         sys_ddm.high_eye = sys_msa.internal_read(0x960F);
         if (ec::dsp::dsp_is_ready()) {
             if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{ 
-                dsp_canopus.SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye, sys_ddm.high_eye);
+                dsp_canopus.SetHostIngressFilterCoefficients(dsp_lane, sys_ddm.host_ingress_filter_coefficients[dsp_lane], sys_ddm.low_eye, sys_ddm.high_eye);
             } else /*DENEB DSP*/{
-                dsp_deneb.SetHostIngressFilterCoefficients(lane, sys_ddm.host_ingress_filter_coefficients[lane], sys_ddm.low_eye, sys_ddm.high_eye);
+                dsp_deneb.SetHostIngressFilterCoefficients(dsp_lane, sys_ddm.host_ingress_filter_coefficients[dsp_lane], sys_ddm.low_eye, sys_ddm.high_eye);
             }
+        }
+        ////refresh config params
+        if(CANOPUS_IPHI_HOST_MODULATION_HM_NRZ == sys_ddm.ddm_other_inram.host_modulation){
+            sys_ddm.ddm_common_inram.nrz_low_eye = sys_ddm.low_eye;
+            sys_ddm.ddm_common_inram.nrz_high_eye = sys_ddm.high_eye;
+            for (uint8_t i=0; i<3; i++) {
+                sys_ddm.ddm_common_inram.nrz_host_ingress_filter_coefficients[dsp_lane][i] = sys_ddm.host_ingress_filter_coefficients[dsp_lane][i]; 
+            }
+        } else {
+            sys_ddm.ddm_common_inram.pam4_low_eye = sys_ddm.low_eye;
+            sys_ddm.ddm_common_inram.pam4_high_eye = sys_ddm.high_eye;
+            for (uint8_t i=0; i<3; i++) {
+                sys_ddm.ddm_common_inram.pam4_host_ingress_filter_coefficients[dsp_lane][i] = sys_ddm.host_ingress_filter_coefficients[dsp_lane][i]; 
+            }        
         }
         #else
         //donot refresh global params

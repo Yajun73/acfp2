@@ -436,26 +436,7 @@ void DDM::initializeGlobal() {
     //GetCoreOfecTestPatternCheckerStatistics, from SetCoreOfecTestPatternCheckerConfig/LineOfecFramedTestPatternCheckerConfig
     core_ofec_enable = false;
     line_ofec_enable = false;
-    // none input params 
-    //GetHostUnframedTestPatternCheckerStatistics  ,from HostUnframedTestPatternCheckerConfig
-    host_ufrm_enable = false;
-    host_ufrm_tpcheck_stat_hostlane_sel = 0;
-    // uint8_t host_ufrm_tpcheck_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
-    uint8_t lane = sys_msa.internal_read(0x960A)&0xff;   
-    for (int i =0; i<8; i++) {
-        // GetHostEgressLaneStatus
-        sys_ddm.host_egress_lane_stat_hostlane[i] = i==lane? 1:0;
-        // GetHostRxStatus
-        sys_ddm.host_rx_stat_hostlane[i] = i==lane? 1:0;
-        // GetHostPulseResponse
-        sys_ddm.host_pulse_resp_hostlane[i] = i==lane? 1:0;
-    }
-    // GetHostEgressLaneStatus
-    host_egress_lane_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
-    // GetHostRxStatus
-    host_rx_stat_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
-    // GetHostPulseResponse
-    host_pulse_resp_hostlane[8] = {0}; // 8 host_lane, 1(available)  0(inavailable)
+
     #if REDEFINE_9012
     host_egress_lane_polarity_default = HOST_EG_POLARITY_V1; //decided by hardware -version 0b11111011
     host_ingress_lane_polarity_default = HOST_ING_POLARITY_V1;//decided by hardware -version 0b10011001
@@ -464,6 +445,20 @@ void DDM::initializeGlobal() {
     memcpy(host_egress_con2dsp, HOST_EG_CON2DSP_V1, sizeof(HOST_EG_CON2DSP_V1));
     memcpy(host_ingress_con2dsp, HOST_ING_CON2DSP_V1, sizeof(HOST_ING_CON2DSP_V1));
     #endif
+    // none input params 
+    //GetHostUnframedTestPatternCheckerStatistics  ,from HostUnframedTestPatternCheckerConfig
+    host_ufrm_enable = false;
+    host_ufrm_tpcheck_stat_hostlane_sel = sys_msa.internal_read(0x9609)&0b111;   //connector lane(serdes lane)
+    uint8_t conn_lane_egress = sys_msa.internal_read(0x960A)&0b111;   //connector lane(serdes lane)
+    uint8_t dsp_lane_egress = host_egress_con2dsp[conn_lane_egress];
+    for (int i =0; i<8; i++) { // dsp lane
+        // GetHostEgressLaneStatus
+        sys_ddm.host_egress_lane_stat_hostlane[i] = i==dsp_lane_egress? 1:0;
+        // GetHostRxStatus
+        sys_ddm.host_rx_stat_hostlane[i] = i==dsp_lane_egress? 1:0;
+        // GetHostPulseResponse
+        sys_ddm.host_pulse_resp_hostlane[i] = i==dsp_lane_egress? 1:0;
+    }
 }
 
 void DDM::initializeCommon() {
@@ -2785,15 +2780,15 @@ void DDM::GetHostUnframedTestPatternCheckerStatistics() {
         canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t buf;
         canopus::IPHI_GetHostUnframedTestPatternCheckerStatistics_rsp_t *rsp;
         uint64_t total = 0; 
-        for(int lane_idx =0; lane_idx < 8; lane_idx ++){
-            // if(0 != host_ufrm_tpcheck_stat_hostlane[lane_idx]) { //only one lane available
+        for(int lane_idx =0; lane_idx < 8; lane_idx ++){ //dsp lane
+            uint8_t conn_lane = sys_ddm.host_egress_dsp2con[lane_idx];
             rsp = dsp_canopus.GetHostUnframedTestPatternCheckerStatistics(lane_idx, &buf);
             if (rsp != NULL) {
-                host_unframe_pm_prbs[lane_idx].accum_prbs_bit_count += rsp->bit_count;
-                host_unframe_pm_prbs[lane_idx].accum_prbs_error_count += rsp->error_count;
-                total += host_unframe_pm_prbs[lane_idx].accum_prbs_bit_count;
-                sys_msa.internal_write(0xB630 + lane_idx, sys_msa.convert_to_AH_HOC_type(host_unframe_pm_prbs[lane_idx].accum_prbs_error_count));
-                if(lane_idx == sys_ddm.host_ufrm_tpcheck_stat_hostlane_sel) {
+                host_unframe_pm_prbs[conn_lane].accum_prbs_bit_count += rsp->bit_count;
+                host_unframe_pm_prbs[conn_lane].accum_prbs_error_count += rsp->error_count;
+                total += host_unframe_pm_prbs[conn_lane].accum_prbs_bit_count;
+                sys_msa.internal_write(0xB630 + conn_lane, sys_msa.convert_to_AH_HOC_type(host_unframe_pm_prbs[conn_lane].accum_prbs_error_count));
+                if(conn_lane == sys_ddm.host_ufrm_tpcheck_stat_hostlane_sel) {
                     sys_msa.internal_write_uint64(0x9688, rsp->bit_count, pdBIG_ENDIAN);     //0x9688-0x968B 
                     sys_msa.internal_write_uint32(0x968C, rsp->error_count, pdBIG_ENDIAN);   //0x968C-0x968D 
                     sys_msa.internal_write_bits(0x968E, 0xff << 8, rsp->sync_status << 8);
@@ -2816,7 +2811,7 @@ void DDM::GetHostEgressLaneStatus() {
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetHostEgressLaneStatus_rsp_t buf;
         canopus::IPHI_GetHostEgressLaneStatus_rsp_t *rsp; 
-        for(int lane_idx =0; lane_idx < 8; lane_idx ++){        
+        for(int lane_idx =0; lane_idx < 8; lane_idx ++){   //dsp lane     
             rsp = dsp_canopus.GetHostEgressLaneStatus(lane_idx, &buf);
             if (rsp != NULL) {
                 if(0 != host_egress_lane_stat_hostlane[lane_idx]) { //only one lane selected
@@ -2841,7 +2836,7 @@ void DDM::GetHostRxStatus() {
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetHostRxStatus_rsp_t buf;
         canopus::IPHI_GetHostRxStatus_rsp_t *rsp; 
-        for(int lane_idx =0; lane_idx < 8; lane_idx ++){
+        for(int lane_idx =0; lane_idx < 8; lane_idx ++){ //dsp lane
             if(0 != host_rx_stat_hostlane[lane_idx]) { //only one lane selected
                 rsp = dsp_canopus.GetHostRxStatus(lane_idx, &buf);
                 if (rsp != NULL) {
@@ -2865,7 +2860,7 @@ void DDM::GetHostPulseResponse() {
     if(is_canopus()) /*CANOPUS DSP*/{
         canopus::IPHI_GetHostPulseResponse_rsp_t buf;
         canopus::IPHI_GetHostPulseResponse_rsp_t *rsp; 
-        for(int lane_idx =0; lane_idx < 8; lane_idx ++){
+        for(int lane_idx =0; lane_idx < 8; lane_idx ++){ //dsp lane
             if(0 != host_pulse_resp_hostlane[lane_idx]) { //only one lane selected
                 rsp = dsp_canopus.GetHostPulseResponse(lane_idx, &buf);
                 if (rsp != NULL) {
