@@ -1518,11 +1518,11 @@ bool cb_9014(uint16_t val, uint16_t oldVal) {
 #endif
 
 bool cb_9014(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) { 
-        app::msa::MSA::write_command_error(0x9014, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x9014, oldVal);
-        return false;
-    }
+    // if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) { 
+    //     app::msa::MSA::write_command_error(0x9014, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x9014, oldVal);
+    //     return false;
+    // }
 
     uint8_t action = BITS(val, 4, 2);
     uint8_t eth_ing_signal_mode = (val>> 5)&0b1;
@@ -1534,7 +1534,7 @@ bool cb_9014(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetEthernetMaintenanceSignalConfig_rsp_t* eth_ms_rsp, eth_ms_buf;
     canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t * otn_ms_rsp, otn_ms_buf;
     canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t * flexo_ms_rsp, flexo_ms_buf;
-    if(channel >4 || action > 6 || sys_ddm.is_ZR_Mode()) { //Not support 400ZR Mode
+    if(channel >4 || action > 6 || sys_ddm.is_ZR_Mode()||(!ec::dsp::dsp_is_ready()) || (!task_fsm.is_Ready())) { //Not support 400ZR Mode
         goto err;
     }
     if (action == 0) {//idle
@@ -2068,11 +2068,11 @@ bool cb_902C(uint16_t val, uint16_t oldVal) {
 #if HAS_OHA
 
 bool cb_902E(uint16_t val, uint16_t oldVal) {
-    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
-        app::msa::MSA::write_command_error(0x902E, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x902E, oldVal);
-        return false;
-    }
+    // if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    //     app::msa::MSA::write_command_error(0x902E, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x902E, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 3, 2);
     uint8_t rx_discard_on_address_mismatch = (val>> 10)&0b1;
     uint8_t sgmii_channel = (val>> 9)&0b1;
@@ -2082,6 +2082,9 @@ bool cb_902E(uint16_t val, uint16_t oldVal) {
     uint64_t tx_mac_dst_address = sys_msa.internal_read_uint64(0x9033, pdBIG_ENDIAN);
     canopus::IPHI_GetOhaGlobalConfig_rsp_t* get_cfg_rsp;
     canopus::IPHI_GetOhaGlobalConfig_rsp_t buf;
+    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        goto err;
+    }
     if (action == 0) {//idle
         return true;
     }
@@ -2132,11 +2135,11 @@ success:
 
 bool cb_9037(uint16_t val, uint16_t oldVal) {
     // sys_msa.internal_write_bitx(0x9037, 1, 0, 0); //idle
-    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
-        app::msa::MSA::write_command_error(0x9037, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x9037, oldVal);
-        return false;
-    }
+    // if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    //     app::msa::MSA::write_command_error(0x9037, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x9037, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 3, 2);
     uint8_t channel = BITS(val, 6, 4);
     uint8_t map_level = BITS(val, 8, 7);
@@ -2150,9 +2153,8 @@ bool cb_9037(uint16_t val, uint16_t oldVal) {
     
     canopus::IPHI_GetOtnOhaConfig_rsp_t *get_cfg_rsp;
     canopus::IPHI_GetOtnOhaConfig_rsp_t buf;
-    if(channel > 4) {
-        sys_msa.internal_write(0x9037, oldVal);
-        return false;
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        goto err;
     }
     if (action == 0) {//idle
         return true;
@@ -2196,11 +2198,11 @@ success:
 }
 
 bool cb_9039(uint16_t val, uint16_t oldVal) {
-    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
-        app::msa::MSA::write_command_error(0x9039, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x9039, oldVal);
-        return false;
-    }
+    // if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    //     app::msa::MSA::write_command_error(0x9039, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x9039, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 3, 2);
     uint8_t channel = BITS(val, 6, 4);
     uint8_t sgmii_channel = (val>> 7)&0b1;
@@ -2210,9 +2212,8 @@ bool cb_9039(uint16_t val, uint16_t oldVal) {
 
     canopus::IPHI_GetFlexeOhaConfig_rsp_t *get_cfg_rsp;
     canopus::IPHI_GetFlexeOhaConfig_rsp_t buf;
-    if(channel > 4) {
-        sys_msa.internal_write(0x9039, oldVal);
-        return false;
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        goto err;
     }
     if(sys_ddm.flexe_en[channel] !=1) {
         sys_msa.internal_write(0x9039, oldVal);
@@ -2257,11 +2258,11 @@ success:
 
 bool cb_903B(uint16_t val, uint16_t oldVal) {
 
-    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
-        app::msa::MSA::write_command_error(0x903B, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x903B, oldVal);
-        return false;
-    }
+    // if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    //     app::msa::MSA::write_command_error(0x903B, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x903B, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 3, 2);
     uint8_t channel = BITS(val, 6, 4);
     uint8_t sgmii_channel = (val>> 7)&0b1;
@@ -2274,9 +2275,8 @@ bool cb_903B(uint16_t val, uint16_t oldVal) {
 
     canopus::IPHI_GetFlexoOhaConfig_rsp_t *get_cfg_rsp;
     canopus::IPHI_GetFlexoOhaConfig_rsp_t buf;
-    if(channel > 4) {
-        sys_msa.internal_write(0x903B, oldVal);
-        return false;
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        goto err;
     }
     if (action == 0) {//idle
         return true;
@@ -2324,18 +2324,20 @@ success:
 
 bool cb_903D(uint16_t val, uint16_t oldVal) {
 
-    if (!ec::dsp::dsp_is_ready()) {
-        app::msa::MSA::write_command_error(0x903D, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x903D, oldVal);
-        return false;
-    }
+    // if (!ec::dsp::dsp_is_ready()) {
+    //     app::msa::MSA::write_command_error(0x903D, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x903D, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 3, 2);
     uint8_t bypass = (val>> 4)&0b1;
     uint8_t window_h = sys_msa.internal_read(0x903E) >>8;
     uint8_t window_v = sys_msa.internal_read(0x903E) &0xff;
     canopus::IPHI_GetLineIngressBps_rsp_t *get_cfg_rsp;
     canopus::IPHI_GetLineIngressBps_rsp_t buf;
-
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
     if (action == 0) {//idle
         return true;
     }
@@ -2396,11 +2398,11 @@ bool cb_903E(uint16_t val, uint16_t oldVal) {
 
 bool cb_903F(uint16_t val, uint16_t oldVal) {
 
-    if (!ec::dsp::dsp_is_ready()) {
-        app::msa::MSA::write_command_error(0x903F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x903F, oldVal);
-        return false;
-    }
+    // if (!ec::dsp::dsp_is_ready()) {
+    //     app::msa::MSA::write_command_error(0x903F, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x903F, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 4, 2);
     uint8_t channel = BITS(val, 7, 5);
     uint32_t gid_value = sys_msa.internal_read_uint32(0x9040, pdBIG_ENDIAN);
@@ -2411,7 +2413,9 @@ bool cb_903F(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetFlexOOhpSourceMode_rsp_t *_osm_rsp, _osm_buf;
     canopus::IPHI_GetFlexOOhpSinkFieldsExpected_rsp_t *_osfe_rsp,_osfe_buf;
     canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *_osfa_rsp,_osfa_buf;
-
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
     if (action == 0) {//idle
         return true;
     }
@@ -2517,11 +2521,11 @@ bool cb_904F(uint16_t val, uint16_t oldVal) {
 
 bool cb_90A7(uint16_t val, uint16_t oldVal) {
 
-    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
-        app::msa::MSA::write_command_error(0x90A7, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x90A7, oldVal);
-        return false;
-    }
+    // if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    //     app::msa::MSA::write_command_error(0x90A7, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x90A7, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 3, 2);
     uint8_t channel = BITS(val, 6, 4);
     uint8_t direct_idx = (val>> 7)&0b1;
@@ -2532,9 +2536,8 @@ bool cb_90A7(uint16_t val, uint16_t oldVal) {
 
     canopus::IPHI_GetEncryptionConfig_rsp_t *rsp, buf;
 
-    if(channel > 4) {
-        sys_msa.internal_write(0x90A7, oldVal);
-        return false;
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        goto err;
     }
     if (action == 0) {//idle
         return true;
@@ -2575,11 +2578,11 @@ success:
 
 bool cb_90AC(uint16_t val, uint16_t oldVal) {
 
-    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
-        app::msa::MSA::write_command_error(0x90AC, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x90AC, oldVal);
-        return false;
-    }
+    // if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    //     app::msa::MSA::write_command_error(0x90AC, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x90AC, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 3, 2);
     uint8_t channel = BITS(val, 6, 4);
     uint8_t direct_idx = (val>> 7)&0b1;
@@ -2588,9 +2591,8 @@ bool cb_90AC(uint16_t val, uint16_t oldVal) {
     uint64_t iv_to_switch = sys_msa.internal_read_uint64(0x90AF, pdBIG_ENDIAN);
     canopus::IPHI_GetEncryptionKeySwitch_rsp_t *rsp, buf;
 
-    if(channel > 4) {
-        sys_msa.internal_write(0x90AC, oldVal);
-        return false;
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        goto err;
     }
     if (action == 0) {//idle
         return true;
@@ -2628,11 +2630,11 @@ success:
 
 bool cb_90B3(uint16_t val, uint16_t oldVal) {
 
-    if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
-        app::msa::MSA::write_command_error(0x90B3, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x90B3, oldVal);
-        return false;
-    }
+    // if ((!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    //     app::msa::MSA::write_command_error(0x90B3, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x90B3, oldVal);
+    //     return false;
+    // }
     uint8_t action = BITS(val, 3, 2);
     uint8_t channel = BITS(val, 6, 4);
     uint8_t direct_idx = (val>> 7)&0b1;
@@ -2643,9 +2645,8 @@ bool cb_90B3(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetDecryptorStatus_rsp_t *rsp_ds, buf_ds;
     canopus::IPHI_ClearEncryptionReplayAttackAlarm_rsp_t *rsp_ca, buf_ca;
     uint16_t buff_start_addr = 0x90B4;
-    if(channel > 4) {
-        sys_msa.internal_write(0x90B3, oldVal);
-        return false;
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        goto err;
     }
     if (action == 0) {//idle
         return true;
@@ -3180,11 +3181,11 @@ bool cb_9611(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9612(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
-        app::msa::MSA::write_command_error(0x9612, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x9612, oldVal);
-        return false;
-    }
+    // if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
+    //     app::msa::MSA::write_command_error(0x9612, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x9612, oldVal);
+    //     return false;
+    // }
 
     uint8_t action = BITS(val, 4, 2);
     uint8_t channel = BITS(val, 7, 5);
@@ -3195,7 +3196,7 @@ bool cb_9612(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_rsp_t* otu_gen_rsp, otu_gen_buf;
     canopus::IPHI_GetOtuClientTestPatternCheckerConfig_rsp_t * otu_chk_rsp, otu_chk_buf;
 
-    if(channel >4 || action > 5) {
+    if(channel >4 || action > 5 || (!ec::dsp::dsp_is_ready()) || (!task_fsm.is_Ready())) {
         goto err;
     }
     if (action == 0) {//idle
@@ -3248,11 +3249,11 @@ success:
 }
 
 bool cb_9613(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
-        app::msa::MSA::write_command_error(0x9613, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x9613, oldVal);
-        return false;
-    }
+    // if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
+    //     app::msa::MSA::write_command_error(0x9613, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x9613, oldVal);
+    //     return false;
+    // }
 
     uint8_t action = BITS(val, 4, 2);
     uint8_t channel = BITS(val, 7, 5);
@@ -3263,7 +3264,7 @@ bool cb_9613(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetPcsTestPatternGeneratorConfig_rsp_t* pcs_gen_rsp, pcs_gen_buf;
     canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t * pcs_chk_rsp, pcs_chk_buf;
 
-    if(channel >4 || action > 5) {
+    if(channel >4 || action > 5 || (!ec::dsp::dsp_is_ready()) || (!task_fsm.is_Ready())) {
         goto err;
     }
     if (action == 0) {//idle
@@ -3316,11 +3317,11 @@ success:
 }
 
 bool cb_9614(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
-        app::msa::MSA::write_command_error(0x9614, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
-        sys_msa.internal_write(0x9614, oldVal);
-        return false;
-    }
+    // if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready() ) { 
+    //     app::msa::MSA::write_command_error(0x9614, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
+    //     sys_msa.internal_write(0x9614, oldVal);
+    //     return false;
+    // }
 
     uint8_t action = BITS(val, 4, 2);
     uint8_t dual = BITS(val, 7, 5);
@@ -3330,7 +3331,7 @@ bool cb_9614(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_rsp_t* unframer_gen_rsp, unframer_gen_buf;
     canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_rsp_t * unframer_chk_rsp, unframer_chk_buf;
 
-    if(dual >3 || action > 5) {
+    if(dual >3 || action > 5 || (!ec::dsp::dsp_is_ready()) || (!task_fsm.is_Ready())) {
         goto err;
     }
     if (action == 0) {//idle
