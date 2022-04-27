@@ -4640,7 +4640,10 @@ void MSA::regs_init() {
     //0x901d-0x9023   default 0
     internal_write(0x9044, 1);      //upload_n_cycles = 1
     internal_write(0x903E, 0x7D7D);
-
+    internal_write_uint48(0x90D4,0xffffffffffff,pdBIG_ENDIAN); //LLDP_mac_source_address_mask
+    internal_write_uint48(0x90D7,0xffffffffffff,pdBIG_ENDIAN); //LLDP_mac_destination_address_mask
+    internal_write(0x90DA,0xffff);  //LLDP_mac_ethertype_mask
+    
     MSA::internal_write(0x9000, sys_msa.anyNvrPasswordIsVerified() << 0);
     MSA::internal_write(0xD800, sys_msa.vendorNvrPasswordVerified << 0);
 
@@ -5927,11 +5930,12 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
                 regMask = 0xe003;
             } else if (addr == 0x90AC) {
                 regMask = 0xff03;
-            } else if ((addr >= 0x90A8 && addr <= 0x90AB)
-                        || (addr >= 0x90AD && addr <= 0x90B2)) {
-                regMask = 0;
             } else if (addr == 0x90B3) {
                 regMask = 0xff83; //0b1111111110000011
+            } else if ((addr >= 0x90A8 && addr <= 0x90AB)
+                        || (addr >= 0x90AD && addr <= 0x90B2)
+                        || (addr >= 0x90D4 && addr <= 0x90DA)) {
+                regMask = 0;
             } else {
                 regMask = 0xffff;
             }

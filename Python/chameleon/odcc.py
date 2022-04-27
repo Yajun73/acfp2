@@ -152,7 +152,7 @@ class ODCC:
                         ret[key] = stats_dict
             # return ret
 
-    def lldp_SetEthernetPacketTrapConfig(self,channel,direction,mac_source_address,mac_destination_address,mac_ethertype):
+    def lldp_SetEthernetPacketTrapConfig(self,channel, direction, mac_source_address, mac_source_address_mask, mac_destination_address, mac_destination_address_mask, mac_ethertype, mac_ethertype_mask):
         '''
         :param channel: 0:A, 1:B, 2:C ,3:D
         :param direction: 1:Ingress  2:Egress
@@ -164,6 +164,9 @@ class ODCC:
         self._b.mdio_write_uint48(0xAC04,mac_source_address, Broker.BIG_ENDIAN)
         self._b.mdio_write_uint48(0xAC07, mac_destination_address, Broker.BIG_ENDIAN)
         self._b.mdio_write(0xAC0A, mac_ethertype)
+        self._b.mdio_write_uint48(0x90D4, mac_source_address_mask, Broker.BIG_ENDIAN)
+        self._b.mdio_write_uint48(0x90D7, mac_destination_address_mask, Broker.BIG_ENDIAN)
+        self._b.mdio_write(0x90DA, mac_ethertype_mask)
         while 2 == self._b.mdio_read_bitx(0x9445, 3, 0):
             time.sleep(1)
         self._b.mdio_write(0x9445, (channel<<12)|(direction<<8)|(1<<4)) # action:set(1)
@@ -195,8 +198,11 @@ class ODCC:
             result["channel"] = self.FRAMER_LIST[channel]
             result["direction"] = self.DIRECTION_LIST[direction-1]
             result["mac_source_address"] = self._b.mdio_read_uint48(0xAC04, Broker.BIG_ENDIAN)
+            result["mac_source_address_mask"] = self._b.mdio_read_uint48(0x90D4, Broker.BIG_ENDIAN)
             result["mac_destination_address"] = self._b.mdio_read_uint48(0xAC07, Broker.BIG_ENDIAN)
+            result["mac_destination_address_mask"] = self._b.mdio_read_uint48(0x90D7, Broker.BIG_ENDIAN)
             result["mac_ethertype"] = self._b.mdio_read(0xAC0A)
+            result["mac_ethertype_mask"] = self._b.mdio_read(0x90DA)
             print("Success")
             return result
         elif 0xf == status:

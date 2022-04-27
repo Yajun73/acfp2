@@ -445,6 +445,9 @@ int CDB::lldp() {
             sys_cdb.internal_write_uint48(0xAC04, rsp1->mac_source_address, pdBIG_ENDIAN);
             sys_cdb.internal_write_uint48(0xAC07, rsp1->mac_destination_address, pdBIG_ENDIAN);
             sys_cdb.internal_write(0xAC0A, rsp1->mac_ethertype & 0xffff);
+            sys_msa.internal_write_uint48(0x90D4,rsp1->mac_source_address_mask,pdBIG_ENDIAN); //LLDP_mac_source_address_mask
+            sys_msa.internal_write_uint48(0x90D7,rsp1->mac_destination_address_mask,pdBIG_ENDIAN); //LLDP_mac_destination_address_mask
+            sys_msa.internal_write(0x90DA,rsp1->mac_ethertype_mask);  //LLDP_mac_ethertype_mask
         }
 
         // app::odcc::LLDP_ReadEthernetPacketTrap_rsp_t *rsp, _buf;
