@@ -1278,7 +1278,7 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
 }
 #endif
 bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
-    if (!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()) {
+    if (!ec::dsp::dsp_is_ready()) {
         app::msa::MSA::write_command_error(addr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(addr, oldVal);
         return false;
@@ -1396,7 +1396,7 @@ bool cb_9012(uint16_t val, uint16_t oldVal) {
         return true;
     }
     //On_Demand(Ready)
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x9012, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9012, oldVal);
         return false;
@@ -1462,7 +1462,7 @@ bool cb_9013(uint16_t val, uint16_t oldVal) {
         return true;
     }
     //On_Demand(Ready)
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x9013, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9013, oldVal);
         return false;
@@ -1534,7 +1534,7 @@ bool cb_9014(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetEthernetMaintenanceSignalConfig_rsp_t* eth_ms_rsp, eth_ms_buf;
     canopus::IPHI_GetOtnMaintenanceSignalConfig_rsp_t * otn_ms_rsp, otn_ms_buf;
     canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t * flexo_ms_rsp, flexo_ms_buf;
-    if(channel >4 || action > 6 || sys_ddm.is_ZR_Mode()||(!ec::dsp::dsp_is_ready()) || (!task_fsm.is_Ready())) { //Not support 400ZR Mode
+    if(channel >4 || action > 6 || sys_ddm.is_ZR_Mode()||(!ec::dsp::dsp_is_ready())) { //Not support 400ZR Mode
         goto err;
     }
     if (action == 0) {//idle
@@ -1643,7 +1643,7 @@ bool cb_9015(uint16_t val, uint16_t oldVal) {
         return true;
     }
     //On_Demand(Ready)
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x9015, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9015, oldVal);
         return false;
@@ -1690,7 +1690,7 @@ bool cb_9016(uint16_t val, uint16_t oldVal) {
         return true;
     }
     //On_Demand(Ready)    
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x9016, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9016, oldVal);
         return false;
@@ -1710,7 +1710,7 @@ bool cb_9018(uint16_t val, uint16_t oldVal) {
         return true;
     }
     //On_Demand(Ready)
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x9018, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9018, oldVal);
         return false;
@@ -1756,7 +1756,7 @@ bool cb_901A(uint16_t val, uint16_t oldVal) {
         return true;
     }
     //On_Demand(Ready)
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x901A, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x901A, oldVal);
         return false;
@@ -1790,7 +1790,7 @@ bool cb_901A(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_901B(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x901B, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x901B, oldVal);
         return false;
@@ -1823,7 +1823,7 @@ bool cb_901B(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_901C(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x901C, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x901C, oldVal);
         return false;
@@ -1977,7 +1977,7 @@ bool cb_9025(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_9026(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         sys_msa.internal_write(0x9026, oldVal);
         return false;        
     }
@@ -2038,7 +2038,7 @@ bool cb_902B(uint16_t val, uint16_t oldVal) {
 }
 
 bool cb_902C(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x902C, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x902C, oldVal);
         return false;
@@ -2482,7 +2482,7 @@ success:
 
 
 bool cb_9043(uint16_t val, uint16_t oldVal) {
-    if(!ec::dsp::dsp_is_ready() || !task_fsm.is_Ready()){
+    if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x9043, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
         sys_msa.internal_write(0x9043, oldVal);
         return false;
@@ -3196,7 +3196,7 @@ bool cb_9612(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_rsp_t* otu_gen_rsp, otu_gen_buf;
     canopus::IPHI_GetOtuClientTestPatternCheckerConfig_rsp_t * otu_chk_rsp, otu_chk_buf;
 
-    if(channel >4 || action > 5 || (!ec::dsp::dsp_is_ready()) || (!task_fsm.is_Ready())) {
+    if(channel >4 || action > 5 || (!ec::dsp::dsp_is_ready()) ) {
         goto err;
     }
     if (action == 0) {//idle
@@ -3264,7 +3264,7 @@ bool cb_9613(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetPcsTestPatternGeneratorConfig_rsp_t* pcs_gen_rsp, pcs_gen_buf;
     canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t * pcs_chk_rsp, pcs_chk_buf;
 
-    if(channel >4 || action > 5 || (!ec::dsp::dsp_is_ready()) || (!task_fsm.is_Ready())) {
+    if(channel >4 || action > 5 || (!ec::dsp::dsp_is_ready())) {
         goto err;
     }
     if (action == 0) {//idle
@@ -3331,7 +3331,7 @@ bool cb_9614(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetHostUnframedTestPatternGeneratorConfig_rsp_t* unframer_gen_rsp, unframer_gen_buf;
     canopus::IPHI_GetHostUnframedTestPatternCheckerConfig_rsp_t * unframer_chk_rsp, unframer_chk_buf;
 
-    if(dual >3 || action > 5 || (!ec::dsp::dsp_is_ready()) || (!task_fsm.is_Ready())) {
+    if(dual >3 || action > 5 || (!ec::dsp::dsp_is_ready())) {
         goto err;
     }
     if (action == 0) {//idle
