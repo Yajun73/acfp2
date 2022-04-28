@@ -176,13 +176,24 @@ class IMC:
             pass
         ver_active = self._b.mdio_read(0x9c02) | (self._b.mdio_read(0x9c03) << 16)
         ver_inactive = self._b.mdio_read(0x9c04) | (self._b.mdio_read(0x9c05) << 16)
+        active_img = self._b.mdio_read(0x9c0A)
         ver_A = self._b.mdio_read(0x9c06) | (self._b.mdio_read(0x9c07) << 16)
         ver_B = self._b.mdio_read(0x9c08) | (self._b.mdio_read(0x9c09) << 16)
+        if active_img == 0:
+            results['image_A'] = {'ver': hex(ver_A) if ver_A != 0xffffffff else 'INVALID',
+                                  'release': self.get_release_str(ver_A),
+                                  'active': True if active_img == 0 else False}
+            results['image_B'] = {'ver': hex(ver_B) if ver_B != 0xffffffff else 'INVALID',
+                                  'release': self.get_release_str(ver_B),
+                                  'active': True if active_img == 1 else False}
 
-        results['image_A'] = {'ver': hex(ver_A) if ver_A!=0xffffffff else 'INVALID', 'release': self.get_release_str(ver_A),
-                              'active': True if ver_A == ver_active else False}
-        results['image_B'] = {'ver': hex(ver_B) if ver_B!=0xffffffff else 'INVALID', 'release': self.get_release_str(ver_B),
-                              'active': True if ver_B == ver_active else False}
+        else:
+            results['image_B'] = {'ver': hex(ver_B) if ver_B!=0xffffffff else 'INVALID',
+                                  'release': self.get_release_str(ver_B),
+                                    'active': True if active_img == 1 else False}
+            results['image_A'] = {'ver': hex(ver_A) if ver_A!=0xffffffff else 'INVALID',
+                                  'release': self.get_release_str(ver_A),
+                                    'active': True if active_img == 0 else False}
         return results
 
     def upgrade_start(self):

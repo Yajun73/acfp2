@@ -211,6 +211,8 @@ class IMC_UPGRADE {
     bool download_complete();
     bool run_image_A();
     bool run_image_B();
+    bool run_image_A_force_no_hitless();
+    bool run_image_B_force_no_hitless();
     void copy_image();
     bool commit_image_A();
     bool commit_image_B();

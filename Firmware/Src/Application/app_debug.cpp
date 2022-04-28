@@ -2075,7 +2075,8 @@ int DDB::upgrade() {
         _regs[7] = utils::version::image_A_version() >> 16;
         _regs[8] = utils::version::image_B_version() & 0xffff;
         _regs[9] = utils::version::image_B_version() >> 16;
-        _regs[1] = 8;
+        _regs[10] = (uint16_t)mcu_flash.image_running_at();  //0:A ,1:B
+        _regs[1] = 9;
     } break;
     case 9: { // fwDownloadAddr
         if (1 == _regs[1]) {
@@ -2094,6 +2095,31 @@ int DDB::upgrade() {
         } else {
             mcu_flash.valid_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Copy B TO A, Image A: Valid 
         }
+    } break;
+    case 11: {                   // run image A, force no hitless
+        // mcu_flash.trial_run_first_flag_set();
+        // mcu_flash.trial_run_image();
+        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
+        a_cfp2::trial_run_state_flag = true;
+
+        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Image A: running
+        _regs[1] = 0;
+        crc_insert();
+        a_cfp2::hitless_state.magic_word = 0;  //force no hitless
+        NVIC_SystemReset();
+    } break;
+
+    case 12: {                   // run image B, force no hitless       
+        // mcu_flash.trial_run_first_flag_set();
+        // mcu_flash.trial_run_image();
+        a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
+        a_cfp2::trial_run_state_flag = true;
+
+        mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_B,true);    // Image A: running
+        _regs[1] = 0;
+        crc_insert();
+        a_cfp2::hitless_state.magic_word = 0;  //force no hitless
+        NVIC_SystemReset();
     } break;
     default:
         break;

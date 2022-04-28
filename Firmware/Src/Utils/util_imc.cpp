@@ -1306,6 +1306,14 @@ bool IMC_UPGRADE::run_image_B() {
     return run_image(0x05);
 }
 
+bool IMC_UPGRADE::run_image_A_force_no_hitless() {
+    return run_image(11);
+}
+
+bool IMC_UPGRADE::run_image_B_force_no_hitless() {
+    return run_image(12);
+}
+
 void IMC_UPGRADE::copy_image() {
     imc_master.mutex_acquire();
 loop:

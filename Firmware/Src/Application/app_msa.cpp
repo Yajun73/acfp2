@@ -4501,6 +4501,8 @@ MSA::MSA() {
     msa_init_variable(); 
     check_itla_isReady_en = false;
     check_abc_isReady_en = false;
+    upgrade_with_itla = false;
+
     memset(&val_97dd,0,sizeof(val_97dd));
     memset(&val_97e0,0,sizeof(val_97e0));
 
@@ -4902,6 +4904,7 @@ uint8_t MSA::fw_download_start() {
 #endif
     //initialize upgrade_variables
     memset(&npsbf, 0, sizeof(npsbf));
+    upgrade_with_itla =false;
 
     imc_upgrade.upgrade_start();
     mcu_flash.erase_standby_all();
@@ -5031,7 +5034,8 @@ void MSA::fw_block_done() {
             if (!itla.download_start()) {
                 // error_code = 63;
                 goto err;
-            } 
+            }
+            upgrade_with_itla = true; 
         #endif
         }
         //erase config
@@ -5117,6 +5121,7 @@ void MSA::fw_block_done() {
 err:
     // npsbf.format_is_valid = 0;
     memset(&npsbf, 0, sizeof(npsbf));
+    upgrade_with_itla = false;
     // sys_msa.internal_write(0x90B9, error_code);
     internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
     internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::FAILED << 14);
@@ -5242,18 +5247,17 @@ uint8_t MSA::run_image_A() {
 #ifdef DEBUG
         utils::debug::printf("run_image_A() from SB3 \n");
 #endif
-        imc_upgrade.run_image_A();
+        if(upgrade_with_itla) {
+            imc_upgrade.run_image_A_force_no_hitless(); //mcu-abc: force no hitless
+            a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
+            upgrade_with_itla =false;
+        }else {
+            imc_upgrade.run_image_A();
+        }
         for (int i = 0; i < 10000; i++) { 
         }
         mcu_flash.trial_run_image(mcu::flash::FLASH::IMAGE_A);
-        // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
-        // a_cfp2::trial_run_state_flag = true;
-  
-        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
-        // MSA::internal_write(0xb016, 0);     // how to do if hitless?
-
-        // image_state(IMAGE_STATE::SB4);
-        // mcu_flash.running_flag(mcu::flash::FLASH::IMAGE_NO::IMAGE_A,true);    // Master: Image A: running   
+ 
         NVIC_SystemReset();
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
@@ -5261,19 +5265,17 @@ uint8_t MSA::run_image_A() {
 #ifdef DEBUG
         utils::debug::printf("run_image_A() from SA4 \n");
 #endif
-        // utils::imc::IMC_UPGRADE imc_upgrade;
-        imc_upgrade.run_image_A();
+        if(upgrade_with_itla) {
+            imc_upgrade.run_image_A_force_no_hitless(); //mcu-abc: force no hitless
+            a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
+            upgrade_with_itla =false;
+        }else {
+            imc_upgrade.run_image_A();
+        }
         for (int i = 0; i < 10000; i++) { 
         }
         mcu_flash.trial_run_image(mcu::flash::FLASH::IMAGE_A);
-        // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_A;
-        // a_cfp2::trial_run_state_flag = true;
 
-        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
-        // MSA::internal_write(0xb016, 0);     // how to do if hitless?
-        imc_flash.reset();          // reset slave
-        for (int i = 0; i < 10000; i++) { 
-        }
         NVIC_SystemReset();         // reset main
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
@@ -5306,16 +5308,17 @@ uint8_t MSA::run_image_B() {
         utils::debug::printf("run_image_B() from SA3 \n");
 #endif
         // utils::imc::IMC_UPGRADE imc_upgrade;
-        imc_upgrade.run_image_B();
+        if(upgrade_with_itla) {
+            imc_upgrade.run_image_B_force_no_hitless(); //mcu-abc: force no hitless
+            a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
+            upgrade_with_itla =false;
+        }else {
+            imc_upgrade.run_image_B();
+        }
         for (int i = 0; i < 10000; i++) { 
         }
         mcu_flash.trial_run_image(mcu::flash::FLASH::IMAGE_B);
-        // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
-        // a_cfp2::trial_run_state_flag = true;
-      
-        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
-        // MSA::internal_write(0xb016, 0);     // how to do if hitless?
- 
+
         NVIC_SystemReset();
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
@@ -5323,18 +5326,17 @@ uint8_t MSA::run_image_B() {
 #ifdef DEBUG
         utils::debug::printf("run_image_B() from SB4 \n");
 #endif
-        imc_upgrade.run_image_B();
+        if(upgrade_with_itla) {
+            imc_upgrade.run_image_B_force_no_hitless(); //mcu-abc: force no hitless
+            a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
+            upgrade_with_itla =false;
+        }else {
+            imc_upgrade.run_image_B();
+        }
         for (int i = 0; i < 10000; i++) { 
         }
         mcu_flash.trial_run_image(mcu::flash::FLASH::IMAGE_B);
-        // a_cfp2::trial_run_swap_flag = a_cfp2::SWAP_TO_B;
-        // a_cfp2::trial_run_state_flag = true;
 
-        a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
-        // MSA::internal_write(0xb016, 0);     // how to do if hitless?
-        imc_flash.reset();          // reset slave
-        for (int i = 0; i < 10000; i++) { 
-        }
         NVIC_SystemReset();         // reset main
         return (uint8_t)UPGRADE_COMMAND_STATUS::COMPLETED; // never reach 
     } break;
@@ -5492,6 +5494,7 @@ uint8_t MSA::fw_download_abort() {
 #endif
 
     memset(&npsbf, 0, sizeof(npsbf));
+    upgrade_with_itla =false;
 
     if (IMAGE_STATE::SA2 == image_state()) {
         image_state(IMAGE_STATE::SA1);
