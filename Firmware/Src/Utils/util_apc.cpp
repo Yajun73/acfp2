@@ -111,6 +111,9 @@ void APC::target(float value) {
     } else {
         total_power_target = value + APC_SOA::DEFAULT_ATT_TARGET;
     }
+    if(ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == sys_ddm.ddm_common_inram.dsp_mode) {
+        total_power_target += APC_SOA::DEFAULT_ATT_TARGET; //double att in 200gqpsk to avoid too low soa current
+    }
     apc_soa.target(total_power_target);
     float att_target = total_power_target - value;
     utils::rtos::delay(10);
