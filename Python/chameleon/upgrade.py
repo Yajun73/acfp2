@@ -285,7 +285,7 @@ class Upgrade:
                 stream = []
                 stream = data
                 crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
-                crc32_new = CRC32_new(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
+                # crc32_new = CRC32_new(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
                 self._b.mdio_write_nowait(0xbc01 + sendlen, crc32 >> 16)            # big-endian
                 self._b.mdio_write_nowait(0xbc01 + sendlen + 1, crc32 & 0xffff)     # big-endian
                 print(' crc: {:#x}'.format(crc32), end='')

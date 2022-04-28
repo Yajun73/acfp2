@@ -3771,7 +3771,7 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
         }
     }
 
-    if (b010Val.bit.softModuleRst_RWSC) {
+    if (b010Val.bit.softModuleRst_RWSC) {  //no hitless reset
         b010Val.bit.softModuleRst_RWSC = 0; // Self clear
         sys_msa.internal_write(0xB010, b010Val.word);
         app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
@@ -3781,7 +3781,7 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
         pin.state(mcu::gpio::State::LOW);
     }
 
-    if (b010Val.bit.processorRst_RWSC) {
+    if (b010Val.bit.processorRst_RWSC) {    //hitless reset
         b010Val.bit.processorRst_RWSC = 0; // Self clear
         sys_msa.internal_write(0xB010, b010Val.word);
         a_cfp2::hitless_state.magic_word = a_cfp2::HITLESS_MAGIC_WORD;
@@ -4491,7 +4491,7 @@ MSA::MSA() {
     _module_vr1[0xb04c - MODULE_VR1_BASEADDR] =
         0x80; // maximum upgrade block size 128*2 = 256 bytes
     _module_vr1[0xb04d - MODULE_VR1_BASEADDR] =
-        0x100; // MDIO upgrade ready time 1*5s 
+        0x200; // MDIO upgrade ready time 1*5s 
 
 #if HAS_MODULE_HITLESS
     if (a_cfp2::hitless_flag) {
@@ -4936,7 +4936,12 @@ void MSA::fw_block_done() {
 #endif
     // uint16_t len = sys_ddbg._regs[BULK_DATA_REDEFINE_OFFSET]; // little-endian, old
     uint16_t len = internal_read_sub(0xBC00, REG_TYPE::BULK_DATA_VR); // little-endian
-    uint8_t error_code;
+    // uint8_t error_code;
+    if(len > 0x80) {
+        internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::OTHER_ERROR); // block length error
+        internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::FAILED << 14);
+        return;
+    }
     // 1. check upgrade data block crc(big-endian)
     if (!app::msa::MSA::DISABLE_CRC_EN()) {
         uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
