@@ -111,6 +111,9 @@ void APC::target(float value) {
     } else {
         total_power_target = value + APC_SOA::DEFAULT_ATT_TARGET;
     }
+    if(ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK == sys_ddm.ddm_common_inram.dsp_mode) {
+        total_power_target += 1.2; //increase total power target in 200gqpsk to avoid too low soa current
+    }
     apc_soa.target(total_power_target);
     float att_target = total_power_target - value;
     utils::rtos::delay(10);
@@ -317,8 +320,8 @@ void APC_SOA::y(float pid_out) {
         }
         // output = y() + pid_out; 
         _last_y = _last_y + pid_out; 
-        if (_last_y < 0.1f) {
-            _last_y = 0.1f;
+        if (_last_y < 0.05f) {
+            _last_y = 0.05f;
         } else if (_last_y > 0.5f) {
             _last_y = 0.5f;
         }
