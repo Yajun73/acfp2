@@ -1575,7 +1575,8 @@ void DDM::get_PM_Framer_flag() {
             if((   CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJLR == ddm_other_inram.signal_type[i] 
                 || CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBA == ddm_other_inram.signal_type[i] 
                 || CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR == ddm_other_inram.signal_type[i] )
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_4CP == ddm_other_inram.line_mapping[i]) /*100GE*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_4CP == ddm_other_inram.line_mapping[i]
+                ) /*100GE*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[i][0] = 0;   //Host(0) 
                 otn_ohp_alm_frm_map[i][1] = 1;   //MAP1(1) 
@@ -1611,8 +1612,9 @@ void DDM::get_PM_Framer_flag() {
                 eth_cnts_frm_dir[i][1] = 1;
                 
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_400GE == ddm_other_inram.signal_type[i] 
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
-                && is_Canopus_400G_Mode()) /*400GE*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
+                && is_Canopus_400G_Mode()
+                ) /*400GE*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[4][0] = 1;   //Host(0) 
                 otn_ohp_alm_frm_map[4][1] = 0;   //MAP1(1) 
@@ -1647,8 +1649,9 @@ void DDM::get_PM_Framer_flag() {
                 eth_cnts_frm_dir[4][0] = 1;         //Framer X00GE Ingress
                 eth_cnts_frm_dir[4][1] = 1;         //Framer X00GE Egress
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_400GE == ddm_other_inram.signal_type[i] 
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
-                && is_Canopus_200G_Mode()) /*200GE*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
+                && is_Canopus_200G_Mode()
+                ) /*200GE*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[i][0] = 0;   //Host(0) 
                 otn_ohp_alm_frm_map[i][1] = 1;   //MAP1(1) 
@@ -1692,7 +1695,8 @@ void DDM::get_PM_Framer_flag() {
                 eth_cnts_frm_dir[4][0] = 1;         //Framer X00GE Ingress
                 eth_cnts_frm_dir[4][1] = 1;         //Framer X00GE Egress
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_OTL == ddm_other_inram.signal_type[i] 
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]) /*OTU4*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
+                ) /*OTU4*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[i][0] = 1;   //Host(0) 
                 otn_ohp_alm_frm_map[i][1] = 1;   //MAP1(1) 
@@ -1728,7 +1732,8 @@ void DDM::get_PM_Framer_flag() {
                 eth_cnts_frm_dir[i][1] = 0;
 
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_FLEXO == ddm_other_inram.signal_type[i] 
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_P == ddm_other_inram.line_mapping[i]) /*OTUC*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_P == ddm_other_inram.line_mapping[i]
+                ) /*OTUC*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[i][0] = 1;   //Host(0) 
                 otn_ohp_alm_frm_map[i][1] = 0;   //MAP1(1) 

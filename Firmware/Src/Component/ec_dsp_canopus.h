@@ -254,6 +254,9 @@ class Canopus_DSP : public DSP {
     bool SetTransceiverMode(uint8_t path, uint8_t line_fec, uint8_t pilot_symbol_separation, uint8_t line_shaping,
                             uint8_t line_modulation, uint32_t bcd_mode, uint8_t ltx_osr, uint8_t lrx_osr, uint32_t reference_clock,
                             uint8_t *signal_type, uint8_t *line_mapping, uint8_t host_modulation);
+    canopus::IPHI_GetTransceiverMode_rsp_t *GetTransceiverMode(canopus::IPHI_GetTransceiverMode_rsp_t *data);
+    bool SetHostDynamicReprovisioning(uint8_t channel, uint8_t signal_type);
+
     bool ControlTask(uint8_t bRoutineSelect, uint8_t bAction);
     canopus::IPHI_ControlAvs_rsp_t *ControlAvs(
         uint8_t Ctrl, uint8_t Vstep, uint16_t CurrentV, uint8_t AVSAnalysisMode, uint8_t AVSRate, uint8_t Prv, canopus::IPHI_ControlAvs_rsp_t *data);

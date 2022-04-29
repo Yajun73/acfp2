@@ -481,6 +481,7 @@ if __name__ == '__main__':
                         # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin': '0x010E0200',
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin': '0x01100200',
                         '../../Release/dsp_bin/canopus/flash_image_normal_v1_18_1_0_N.bin': '0x01120100',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_N.bin': '0x01150200',
                         '../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_S.bin': '0x01150200',
                             }
 

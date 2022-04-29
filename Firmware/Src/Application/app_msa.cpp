@@ -132,7 +132,7 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFFFF,
         0xFFFF,
         0xFFFF,
-        0xFFFF, // 900F
+        0x0000, // 900F
         0xFFFF, // 9010
         0xFFFF,
         0xFFFF,
@@ -486,6 +486,7 @@ REG_CALLBACK reg_cb[] = {
     {0x90A7, cb_90A7},
     {0x90AC, cb_90AC},
     {0x90B3, cb_90B3},
+    {0x90DB, cb_90DB},
     // {0x9074, cb_9074},
 /*0x9200 - 0x9400*/
 #if HAS_ODCC
@@ -2705,6 +2706,72 @@ success:
     sys_msa.internal_write_bitx(0x90B3, 1, 0, 1); //cmd success
     sys_msa.internal_write_bitx(0x90B3, 3, 2, 0); //clear action
     return true;
+}
+
+bool cb_90DB(uint16_t val, uint16_t oldVal) {
+
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 5, 4);
+    uint8_t signal_type = BITS(val, 11, 8);
+    // uint8_t signal_type_stm[4] = {0};
+
+    canopus::IPHI_GetTransceiverMode_rsp_t *rsp, buf;
+    canopus::IPHI_GetTransceiverMode_rsp_t *rsp2, buf2;
+
+    if(channel > 4 || signal_type >7 ||(!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+
+    sys_msa.internal_write_bitx(0x90DB, 1, 0, 2); //cip
+    if (action == 1) {  //set config
+        if(signal_type == 6 
+            || signal_type == 7
+            || sys_ddm.ddm_other_inram.signal_type[channel] == 6
+            || sys_ddm.ddm_other_inram.signal_type[channel] == 7 ) { //This API does not apply for signal types FLEXO_LITE and 400GE.
+            goto err;
+        }
+        if(dsp_canopus.SetHostDynamicReprovisioning(channel, signal_type)) {
+            //refresh transceiverMode regs 
+            rsp2 = dsp_canopus.GetTransceiverMode(&buf2);
+            if(rsp2 != NULL) {
+                for (uint8_t i = 0; i<4; i++) {
+                    sys_ddm.ddm_other_inram.signal_type[i] = rsp2->signal_type[i];
+                    sys_ddm.ddm_other_inram.line_mapping[i] = rsp2->line_mapping[i];
+                }
+                init_9003();
+                init_9004();
+                // API available flag
+                sys_ddm.set_host_lane_use_flag();
+                sys_ddm.get_PM_Framer_flag(); 
+            }
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //get config
+        rsp = dsp_canopus.GetTransceiverMode(&buf);
+        if(rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x90DB, 11, 8, buf.signal_type[channel]);
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x90DB, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x90DB, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x90DB, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x90DB, 3, 2, 0); //clear action
+    return true;
+
 }
 
 /*0x9200 - 0x9400*/
@@ -5941,6 +6008,8 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
                 regMask = 0xff03;
             } else if (addr == 0x90B3) {
                 regMask = 0xff83; //0b1111111110000011
+            } else if (addr == 0x90DB) {
+                regMask = 0xf0C3; //0b1111000011000011
             } else if ((addr >= 0x90A8 && addr <= 0x90AB)
                         || (addr >= 0x90AD && addr <= 0x90B2)
                         || (addr >= 0x90D4 && addr <= 0x90DA)) {

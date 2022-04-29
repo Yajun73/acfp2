@@ -349,3 +349,26 @@ class CBREG:
         framer_idx = channel
         print("{}".format(self.FRAMER_LIST[framer_idx]))
         return self.cb_action_t1(0x90B3, 3, (channel << 4))
+
+    def cb90DB_SetHostDynamicReprovisioning(self, channel, signal_type):
+        if channel > 3:
+            print("invalid channel(0~3)")
+            return
+        framer_idx = channel
+        print("{}".format(self.FRAMER_LIST[framer_idx]))
+        return self.cb_action_t1(0x90DB, 1, (channel << 4) | (signal_type << 8) )
+
+    def cb90DB_GetTransceiverMode(self, channel):
+        if channel > 3:
+            print("invalid channel(0~3)")
+            return
+        framer_idx = channel
+        print("{}".format(self.FRAMER_LIST[framer_idx]))
+        status = self.cb_action_t1(0x90DB, 2, (channel << 4))
+        if status == "Success":
+            ret ={}
+            val_reg = self._b.mdio_read(0x90DB)
+            ret["signal_type"] = (val_reg >> 8) & 0xf
+            return ret
+        else:
+            return status

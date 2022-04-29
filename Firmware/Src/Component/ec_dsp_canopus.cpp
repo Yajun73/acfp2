@@ -2523,6 +2523,27 @@ bool Canopus_DSP::SetTransceiverMode(uint8_t path, uint8_t line_fec, uint8_t pil
     return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
+canopus::IPHI_GetTransceiverMode_rsp_t *Canopus_DSP::GetTransceiverMode(canopus::IPHI_GetTransceiverMode_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetTransceiverMode_arg_t *arg = (canopus::IPHI_GetTransceiverMode_arg_t *)&arg_;
+    canopus::IPHI_GetTransceiverMode(arg);
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+bool Canopus_DSP::SetHostDynamicReprovisioning(uint8_t channel, uint8_t signal_type) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetHostDynamicReprovisioning_arg_t *arg = (canopus::IPHI_SetHostDynamicReprovisioning_arg_t *)&arg_;
+    canopus::IPHI_SetHostDynamicReprovisioning(arg);
+    arg->channel = channel;
+    arg->signal_type = signal_type;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
 
 bool Canopus_DSP::ControlTask(uint8_t bRoutineSelect, uint8_t bAction) {
     res_acquire(WAIT);
