@@ -987,6 +987,14 @@ bool DDM::is_Canopus_400G_4X100GE() {
 bool DDM::is_canopus() {
     return DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type;
 }
+
+bool DDM::encrypt_supported() {
+    if(s25fl064.dsp_fw_is_encrypt(sys_msa.CURRENT_DSP_IMAGE_ID()) && 
+        1 == mcu_flash.dsp_encryption_type()) {
+        return true;
+    }
+    return false;
+}
 #if 0
 bool DDM::has_otn_flexo_signal() {
     for(uint8_t i = 0; i<4; i++) {

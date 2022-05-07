@@ -2537,7 +2537,7 @@ bool cb_90A7(uint16_t val, uint16_t oldVal) {
 
     canopus::IPHI_GetEncryptionConfig_rsp_t *rsp, buf;
 
-    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode() || (!sys_ddm.encrypt_supported())) {
         goto err;
     }
     if (action == 0) {//idle
@@ -2592,7 +2592,7 @@ bool cb_90AC(uint16_t val, uint16_t oldVal) {
     uint64_t iv_to_switch = sys_msa.internal_read_uint64(0x90AF, pdBIG_ENDIAN);
     canopus::IPHI_GetEncryptionKeySwitch_rsp_t *rsp, buf;
 
-    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()|| (!sys_ddm.encrypt_supported())) {
         goto err;
     }
     if (action == 0) {//idle
@@ -2646,7 +2646,7 @@ bool cb_90B3(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetDecryptorStatus_rsp_t *rsp_ds, buf_ds;
     canopus::IPHI_ClearEncryptionReplayAttackAlarm_rsp_t *rsp_ca, buf_ca;
     uint16_t buff_start_addr = 0x90B4;
-    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()) {
+    if(channel > 4 || (!ec::dsp::dsp_is_ready()) || sys_ddm.is_ZR_Mode()|| (!sys_ddm.encrypt_supported())) {
         goto err;
     }
     if (action == 0) {//idle
@@ -3263,7 +3263,7 @@ bool cb_9612(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetOtuClientTestPatternGeneratorConfig_rsp_t* otu_gen_rsp, otu_gen_buf;
     canopus::IPHI_GetOtuClientTestPatternCheckerConfig_rsp_t * otu_chk_rsp, otu_chk_buf;
 
-    if(channel >4 || action > 5 || (!ec::dsp::dsp_is_ready()) ) {
+    if(channel >3 || action > 4 || (!ec::dsp::dsp_is_ready()) ) {
         goto err;
     }
     if (action == 0) {//idle
@@ -3331,7 +3331,7 @@ bool cb_9613(uint16_t val, uint16_t oldVal) {
     canopus::IPHI_GetPcsTestPatternGeneratorConfig_rsp_t* pcs_gen_rsp, pcs_gen_buf;
     canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t * pcs_chk_rsp, pcs_chk_buf;
 
-    if(channel >4 || action > 5 || (!ec::dsp::dsp_is_ready())) {
+    if(channel >4 || action > 4 || (!ec::dsp::dsp_is_ready())) {
         goto err;
     }
     if (action == 0) {//idle

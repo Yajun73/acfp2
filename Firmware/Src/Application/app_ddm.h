@@ -389,6 +389,7 @@ class DDM {
     // bool is_Ethernet_type(uint8_t framer);
     bool is_ZR_Mode();
     bool is_canopus();
+    bool encrypt_supported();
     bool has_otn_flexo_signal();
     uint32_t get_bcd_mode_max();
     bool bcd_is_valid(uint32_t bcd_mode);

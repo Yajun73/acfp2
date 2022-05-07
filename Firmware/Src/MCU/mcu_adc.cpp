@@ -425,7 +425,7 @@ void ADC_Sequencer::siop_rxLosCheck(){
                 rxLosAssertAdc_times = 0;
                 rxLosDeassertAdc_times = 0;
             }
-        } else {
+        } else { // TODO: potential bug, will cause rtos::delay() in ISR
             // siopValue = sys_ddm.siopCal();
             // rxLosSop = sys_ddm.siopCal();
             rxLosSop = sys_ddm.siopCalTotal();
