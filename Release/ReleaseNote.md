@@ -1,6 +1,12 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2022-05-07
+### 2022-05-09
+    Release 01010A01(v0.1.1.10.1), customer version (1.1.10), hitless_magic_version = 0x20220429
+    1.fixed bug that module worked abnormally under 400 ZR in Release v1.1.10.0
+    2.fixed bug in dsp fw selection(0x902b) in Release v1.1.10.0
+    3.fixed bug in 0x9002(changing htx_mapping did not work)
+
+### 2022-05-07(Cancelled)
     Release 01010A00(v0.1.1.10.0), customer version (1.1.10), hitless_magic_version = 0x20220429
     1.added regs 0x90A7~0x90D3 to support dsp encryption config
     2.added 0x900a.bit0 to switch source of SerDes pin-25, 0(default): Pin-25 = RXLOS,1:Pin-25 = RXLOS||RXLOF, recover 0xB00A as MSA definition
