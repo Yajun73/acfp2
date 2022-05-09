@@ -1622,6 +1622,7 @@ void DDM::get_PM_Framer_flag() {
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_400GE == ddm_other_inram.signal_type[i] 
                 // && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
                 && is_Canopus_400G_Mode()
+                && !is_ZR_Mode()
                 ) /*400GE*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[4][0] = 1;   //Host(0) 
