@@ -968,6 +968,7 @@ bool cb_9002(uint16_t val, uint16_t oldVal) {
         return false;
     }
     memcpy(sys_ddm.ddm_other_inram.hrx_mapping, hrx_mapping_val, sizeof(hrx_mapping_val));    
+    memcpy(sys_ddm.ddm_other_inram.htx_mapping, htx_mapping_val, sizeof(htx_mapping_val));
 
     MSA::internal_write(0x9002, val);
     return true;    
