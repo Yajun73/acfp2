@@ -1,6 +1,10 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2022-05-09
+### 2022-05-10
+    Release 01010A02(v0.1.1.10.2), customer version (1.1.10), hitless_magic_version = 0x20220429
+    1.updated dsp lib to 1.22.2
+
+### 2022-05-09(Cancelled)
     Release 01010A01(v0.1.1.10.1), customer version (1.1.10), hitless_magic_version = 0x20220429
     1.fixed bug that module worked abnormally under 400 ZR in Release v1.1.10.0
     2.fixed bug in dsp fw selection(0x902b) in Release v1.1.10.0
