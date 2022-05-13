@@ -139,29 +139,41 @@ class Version:
         self.refresh_via_regs()
         results = {}
         running_is_B = (self._b.mdio_read(0xB051) >> 12 & 1) == 1
-        results['FW_image_A_main'] = {'ver': "{:#010x}".format(self._a_fw_image) if self._a_fw_image!=0xffffffff else "INVALID",
-                              'release': self.get_release_str(self._a_fw_image),
-                              'active': not running_is_B}
-        results['FW_image_B_main'] = {'ver': "{:#010x}".format(self._b_fw_image),
-                              'release': self.get_release_str(self._b_fw_image),
-                              'active': running_is_B}
+        results['FW_image_A_main'] = {'ver': self._a_fw_image if self._a_fw_image!=0xffffffff else "INVALID",
+                    'ver_hex':"{:#010x}".format(self._a_fw_image) if self._a_fw_image!=0xffffffff else "INVALID",
+                    'release': self.get_release_str(self._a_fw_image),
+                    'active': not running_is_B}
+        results['FW_image_B_main'] = {'ver': self._b_fw_image if self._b_fw_image!=0xffffffff else "INVALID",
+                    'ver_hex': "{:#010x}".format(self._b_fw_image) if self._b_fw_image != 0xffffffff else "INVALID",
+                    'release': self.get_release_str(self._b_fw_image),
+                    'active': running_is_B}
 
+        from .imc import IMC
+        self._imc = IMC(self._b)
+        results_slave = self._imc.ver_info()
+        results['FW_image_A_slave'] = results_slave['image_A']
+        results['FW_image_B_slave'] = results_slave['image_B']
         dsp_running_is_B = (self._b.mdio_read(0x902b) & 1) == 1
         dsp_a_is_encrypt = (self._b.mdio_read(0xd817) & 1) == 1
         dsp_b_is_encrypt = (self._b.mdio_read(0xd817) >>8) == 1
-        results['DSP_image_A'] = {'ver': "{:#010x}".format(self._a_dsp_image),
-                                 'release': self.get_dsp_release_str(self._a_dsp_image),
-                                 'encrypt':dsp_a_is_encrypt,
-                                 'active': not dsp_running_is_B}
-        results['DSP_image_B'] = {'ver': "{:#010x}".format(self._b_dsp_image),
-                                 'release': self.get_dsp_release_str(self._b_dsp_image),
-                                 'encrypt': dsp_b_is_encrypt,
-                                 'active': dsp_running_is_B}
+        results['DSP_image_A'] = {'ver': self._a_dsp_image if self._a_dsp_image!=0xffffffff else "INVALID",
+                 'ver_hex': "{:#010x}".format(self._a_dsp_image) if self._a_dsp_image != 0xffffffff else "INVALID",
+                 'release': self.get_dsp_release_str(self._a_dsp_image),
+                 'encrypt':dsp_a_is_encrypt,
+                 'active': not dsp_running_is_B}
+        results['DSP_image_B'] = {'ver': self._b_dsp_image if self._b_dsp_image!=0xffffffff else "INVALID",
+                 'ver_hex': "{:#010x}".format(self._b_dsp_image) if self._b_dsp_image != 0xffffffff else "INVALID",
+                 'release': self.get_dsp_release_str(self._b_dsp_image),
+                 'encrypt': dsp_b_is_encrypt,
+                 'active': dsp_running_is_B}
         HW_VER_STR = ['Alpha','Beta001', 'Beta002']
         DSP_ENCRYPT_STR=['No Encrypt', 'Encrypt']
         hw_ver_id = self._b.mdio_read(0xd811)
         hw_dsp_encryption_type = self._b.mdio_read(0xd815)
-        results['HW_info'] = {'HW_VER':HW_VER_STR[hw_ver_id], 'DSP':DSP_ENCRYPT_STR[hw_dsp_encryption_type]}
+        results['HW_info'] = {  'HW_VER':HW_VER_STR[hw_ver_id],
+                                'HW_VER_ID':hw_ver_id,
+                                'DSP':DSP_ENCRYPT_STR[hw_dsp_encryption_type],
+                                "DSP_ENCRYPT_TYPE": hw_dsp_encryption_type }
         for key in results.keys():
             print(key, results[key])
         return results

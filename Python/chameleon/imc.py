@@ -179,21 +179,34 @@ class IMC:
         active_img = self._b.mdio_read(0x9c0A)
         ver_A = self._b.mdio_read(0x9c06) | (self._b.mdio_read(0x9c07) << 16)
         ver_B = self._b.mdio_read(0x9c08) | (self._b.mdio_read(0x9c09) << 16)
-        if active_img == 0:
-            results['image_A'] = {'ver': hex(ver_A) if ver_A != 0xffffffff else 'INVALID',
-                                  'release': self.get_release_str(ver_A),
-                                  'active': True if active_img == 0 else False}
-            results['image_B'] = {'ver': hex(ver_B) if ver_B != 0xffffffff else 'INVALID',
-                                  'release': self.get_release_str(ver_B),
-                                  'active': True if active_img == 1 else False}
 
-        else:
-            results['image_B'] = {'ver': hex(ver_B) if ver_B!=0xffffffff else 'INVALID',
-                                  'release': self.get_release_str(ver_B),
-                                    'active': True if active_img == 1 else False}
-            results['image_A'] = {'ver': hex(ver_A) if ver_A!=0xffffffff else 'INVALID',
-                                  'release': self.get_release_str(ver_A),
-                                    'active': True if active_img == 0 else False}
+        results['image_A'] = {'ver': ver_A if ver_A != 0xffffffff else 'INVALID',
+                              'ver_hex': "{:#010x}".format(ver_A) if ver_A != 0xffffffff else "INVALID",
+                              'release': self.get_release_str(ver_A),
+                              'active': active_img == 0}
+        results['image_B'] = {'ver': ver_B if ver_B != 0xffffffff else 'INVALID',
+                              'ver_hex': "{:#010x}".format(ver_B) if ver_B != 0xffffffff else "INVALID",
+                              'release': self.get_release_str(ver_B),
+                              'active': active_img == 1}
+        # if active_img == 0:
+        #     results['image_A'] = {'ver': ver_A if ver_A != 0xffffffff else 'INVALID',
+        #                           'ver_hex': "{:#010x}".format(ver_A) if ver_A != 0xffffffff else "INVALID",
+        #                           'release': self.get_release_str(ver_A),
+        #                           'active': active_img == 0}
+        #     results['image_B'] = {'ver': ver_B if ver_B != 0xffffffff else 'INVALID',
+        #                           'ver_hex': "{:#010x}".format(ver_B) if ver_B != 0xffffffff else "INVALID",
+        #                           'release': self.get_release_str(ver_B),
+        #                           'active': active_img == 1}
+        #
+        # else:
+        #     results['image_B'] = {'ver': ver_B if ver_B!=0xffffffff else 'INVALID',
+        #                           'ver_hex': "{:#010x}".format(ver_B) if ver_B != 0xffffffff else "INVALID",
+        #                           'release': self.get_release_str(ver_B),
+        #                             'active': active_img == 1}
+        #     results['image_A'] = {'ver': ver_A if ver_A!=0xffffffff else 'INVALID',
+        #                           'ver_hex': "{:#010x}".format(ver_A) if ver_A != 0xffffffff else "INVALID",
+        #                           'release': self.get_release_str(ver_A),
+        #                             'active': active_img == 0}
         return results
 
     def upgrade_start(self):
