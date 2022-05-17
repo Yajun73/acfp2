@@ -203,10 +203,228 @@ class EventLog:
         #     print("\rErase Log Record Sector {}/{} ...".format(i, sector_number-1), end='', flush=True)
         # print("\nErase Log Record Sectors Done")
 
+    # elog.export_via_900a(log_dir='../Release/EventLog'), supported version>=0x01010B00
+    # export max 50 elogs via 0x900a.bit2
+    def export_via_900a(self, log_dir=None):
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
+        self._b.mdio_write_bit(0x900a,2,1)
+        time.sleep(1)
+        result = {}
+        data_len = self._b.mdio_read(0xbc00)
+        if data_len < 1:
+            print("command error")
+            return
+        log_count = (data_len - 1) // 10    # 1 log record using 20bytes(10 regs) = 16bytes(log) + 4byte(index)
+        remain_count = self._b.mdio_read(0xbc01)
+        print("log_count={}, remain_count={}".format(log_count, remain_count))
+        result_list = []
+        for i in range(log_count):
+            data = self._b.mdio_read_bytearray(0xbc02 + i * 10, 10) # 1 log record using 20bytes(10 regs)
+            result_list.append(self.get_log_info(data))
+
+        if log_dir == None:
+            log_dir = "../../Release/EventLog"
+        # print(log_dir)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        run_ver = Version(self._b)
+        log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+                                                                                 hex(run_ver.active_fw_version()),
+                                                                                 time.strftime("%Y%m%d-%H-%M-%S"))),
+                        'w')
+        log_file.write('index, level, bootcount, timestamp, type, id, info\n')
+        for result in result_list:
+            log_file.write('{},{},{},{},{},{},{}\n'.format(
+                result["Index"],
+                result["Level"],
+                result["bootcount"],
+                result["timestamp"],
+                result["type"],
+                result["id"],
+                result["info"]
+            ))
+            log_file.flush()
+        log_file.close()
+
+    # elog.export_new(10,log_dir='../Release/EventLog'), supported version>=0x01010B00
+    def export_new(self, latest_num=1,log_dir=None):
+        result_list = self.read_count_log(latest_num)
+        if log_dir==None:
+            log_dir = "../../Release/EventLog"
+        # print(log_dir)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        run_ver = Version(self._b)
+        log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+                                                                                 hex(run_ver.active_fw_version()),
+                                                                                 time.strftime("%Y%m%d-%H-%M-%S"))), 'w')
+        log_file.write('index, level, bootcount, timestamp, type, id, info\n')
+        for result in result_list:
+            log_file.write('{},{},{},{},{},{},{}\n'.format(
+                result["Index"],
+                result["Level"],
+                result["bootcount"],
+                result["timestamp"],
+                result["type"],
+                result["id"],
+                result["info"]
+            ))
+            log_file.flush()
+        log_file.close()
+
+    # elog.exportAll_new(log_dir='../Release/EventLog'), supported version>=0x01010B00
+    def exportAll_new(self, log_dir=None):
+        result_list = self.read_all_log()
+        if log_dir == None:
+            log_dir = "../../Release/EventLog"
+        # print(log_dir)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        run_ver = Version(self._b)
+        log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+                                                                                 hex(run_ver.active_fw_version()),
+                                                                                 time.strftime("%Y%m%d-%H-%M-%S"))),
+                        'w')
+        log_file.write('index, level, bootcount, timestamp, type, id, info\n')
+        for result in result_list:
+            log_file.write('{},{},{},{},{},{},{}\n'.format(
+                result["Index"],
+                result["Level"],
+                result["bootcount"],
+                result["timestamp"],
+                result["type"],
+                result["id"],
+                result["info"]
+            ))
+            log_file.flush()
+        log_file.close()
+
+    # supported version>=0x01010B00
+    def read_all_log(self):
+        log_info = []
+        log_idx = 0
+        log_count = 50
+        ret = self.read_log(log_idx,log_count)
+        remain_count = ret["remain_count"]
+        log_count = ret["log_count"]
+        log_info += (ret["log_info"])
+        print("remain_count:{} ".format(remain_count))
+        while remain_count>0:
+            log_idx += log_count
+            ret = self.read_log(log_idx, log_count)
+            remain_count = ret["remain_count"]
+            log_info += (ret["log_info"])
+            print("remain_count:{} ".format(remain_count))
+        return log_info
+
+    # supported version>=0x01010B00
+    def read_count_log(self,count):
+        log_info = []
+        log_idx = 0
+        log_count = 50 if count>50 else count
+        ret = self.read_log(log_idx, log_count)
+        remain_count = ret["remain_count"]
+        log_count = ret["log_count"]
+        log_info +=(ret["log_info"])
+        count -= log_count
+        print("left:{},remain_count:{} ".format(count,remain_count))
+        while remain_count > 0 and count>0:
+            log_idx += log_count
+            log_count = 50 if count > 50 else count
+            ret = self.read_log(log_idx, log_count)
+            remain_count = ret["remain_count"]
+            log_count = ret["log_count"]
+            log_info +=(ret["log_info"])
+            count -= log_count
+            print("left:{},remain_count:{} ".format(count, remain_count))
+
+        return log_info
+
+    # supported version>=0x01010B00
+    # count: max 50
+    def read_log(self, idx_offset, count):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0e)
+        self._b.mdio_write(0x9c03, idx_offset)
+        self._b.mdio_write(0x9c04, count)
+        self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+        result = {}
+        data_len = self._b.mdio_read(0x9c01)
+        if data_len<1:
+            print("command error")
+            return
+        log_count = (data_len -1)//10 # 1 log record using 20bytes(10 regs) = 16bytes(log) + 4byte(index)
+        result["log_count"] = log_count
+        result["remain_count"] = self._b.mdio_read(0x9c02)
+        ret = []
+        for i in range(log_count):
+            data = self._b.mdio_read_bytearray(0x9c03 + i * 10, 10) # 1 log record using 20bytes(10 regs)
+            ret.append(self.get_log_info(data))
+        # for item in ret:
+        #     print(item)
+        result["log_info"] = ret
+        return result
+
+    def get_log_info(self,data): # data: bytearray(),len = 20
+        result = {}
+        elog_index = struct.unpack('<I', data[0:4])[0]
+        elog_raw = data[4: 20]
+        # print("raw_data_start={}, idx={}, elog_raw={}".format(raw_data_start, log_idx, elog_raw))
+        elog_level = (struct.unpack('<H', elog_raw[0:2])[0] >> 0) & 0x7
+        elog_type = (struct.unpack('<H', elog_raw[0:2])[0] >> 3) & 0x1f
+        elog_id = (struct.unpack('<H', elog_raw[0:2])[0] >> 8) & 0xff
+        elog_bootcount = struct.unpack('<H', elog_raw[2:4])[0]
+        elog_timestamp = struct.unpack('<f', elog_raw[4:8])[0]
+        elog_recordraw = elog_raw[8:16]
+        result["Index"] = elog_index
+        result["Level"] = self.LEVEL[elog_level]
+        result["bootcount"] = elog_bootcount
+        result["timestamp"] = round(elog_timestamp, 2)
+        result["type"] = self.TYPES[elog_type]
+        if 'FAULT' == result["type"]:
+            result["id"] = self.FAULT_ID[elog_id]
+            result["info"] = self.FAULT_INFO[struct.unpack('<H', elog_recordraw[0:2])[0]]
+        elif 'FSM' == result["type"]:
+            result["id"] = self.FSM_ID[elog_id]
+            result["info"] = self.FSM_INFO[struct.unpack('<H', elog_recordraw[0:2])[0]]
+        elif 'MSA' == result["type"]:
+            result["id"] = 0
+            result["info"] = {}
+            result["info"]["addr"] = "{:#x}".format(struct.unpack('<H', elog_recordraw[0:2])[0])
+            result["info"]["val"] = "{:#x}".format(struct.unpack('<H', elog_recordraw[2:4])[0])
+            result["info"]["oldval"] = "{:#x}".format(struct.unpack('<H', elog_recordraw[4:6])[0])
+        elif 'HTP' == result["type"]:
+            result["id"] = self.HTP_ID[elog_id]
+            result["info"] = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+        elif 'CTRL' == result["type"]:
+            result["id"] = self.CTRL_ID[elog_id]
+            result["info"] = {}
+            result["info"]["action_type"] = self.CTRL_INFO[struct.unpack('<H', elog_recordraw[0:2])[0]]
+            result["info"]["action_val"] = struct.unpack('<H', elog_recordraw[2:4])[0]
+        elif 'AIN' == result["type"]:
+            result["id"] = Ain.IDS[elog_id]
+            result["info"] = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+        elif 'AOUT' == result["type"]:
+            result["id"] = Aout.IDS[elog_id]
+            result["info"] = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+        elif 'DIO' == result["type"]:
+            result["id"] = DPin.IDS[elog_id]
+            result["info"] = struct.unpack('<H', elog_recordraw[0:2])[0]
+        else:
+            result["info"] = "unknown"
+        # print(result)
+        return result
+
     def get_boot_count(self):
         self._boot_count = struct.unpack('<I', self._f.rb(Flash.LOG_BOOT_COUNT, 4))[0]
         return self._boot_count
 
+    # Below are old implement of load/export
     def load_index_list(self):
         self.get_boot_count()
         self._log_max_index = 0
@@ -315,7 +533,7 @@ class EventLog:
         elog_type = (struct.unpack('<H',elog_raw[0:2])[0] >> 3 ) &0x1f
         elog_id = (struct.unpack('<H', elog_raw[0:2])[0] >> 8) & 0xff
         elog_bootcount = struct.unpack('<H', elog_raw[2:4])[0]
-        elog_timestamp = struct.unpack('<f', elog_raw[4:8])[0]
+        elog_timestamp = struct.unpack('<f', elog_raw[4:8])[0] # unit: s
         elog_recordraw = elog_raw[8:16]
         result["Index"] = elog_index
         result["Level"] = self.LEVEL[elog_level]
@@ -398,7 +616,7 @@ class EventLog:
             os.makedirs(log_dir)
         run_ver = Version(self._b)
         log_file = open(os.path.join(log_dir, "elog_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
-                                                                                 hex(run_ver.val['A_image']),
+                                                                                 hex(run_ver.active_fw_version()),
                                                                                  time.strftime("%Y%m%d-%H-%M-%S"))), 'w')
         log_file.write('index, level, bootcount, timestamp, type, id, info\n')
         for result in result_list:
@@ -417,6 +635,18 @@ class EventLog:
     def exportAll(self, log_dir=None, reload=True):
         self.load_index_list()
         self.export(latest_num=self._log_len, log_dir=log_dir, reload=reload, reload_index=False)
+
+    # for debug, generate elog,
+    def debug_gen_log(self,num):
+        self.level = 5
+        for i in range(num//4):
+            print("cycle:{}".format(i))
+            self._b.MOD_LOPWR = 0
+            time.sleep(0.1)
+            self._b.MOD_LOPWR = 1
+            time.sleep(0.1)
+
+
 
 
 

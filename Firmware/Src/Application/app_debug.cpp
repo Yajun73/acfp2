@@ -805,6 +805,17 @@ int DDB::flash() {
         _regs[5] = b[0];
         _regs[6] = b[1];
     } break;
+    case 0x0e /* read Event Log */: {
+        if(3==_regs[1]) {
+            uint16_t index_offset = _regs[3];
+            uint16_t log_count = _regs[4];
+            uint16_t remain_count = 0;
+            uint16_t count = logger.export_log(  (uint8_t *)(&sys_ddbg._regs[3]), 2*(512-3), index_offset, log_count, &remain_count);
+            _regs[2] = remain_count;
+            _regs[1] = count *10 + 1;
+        }        
+    } break;
+
         /*    
     case 0x0e: { // program with crc
         if (1) {

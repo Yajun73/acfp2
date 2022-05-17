@@ -118,7 +118,7 @@ if __name__ == '__main__':
     if arguments.download:
         print('=========Move DSP merged bin to Module=========')
         ver = Version(broker)
-        print('current running FW version:', hex(ver.val['A_image']))
+        print('current running FW version:', hex(ver.active_fw_version()))
         print("move DSP from host to target image:{}, address:{:#x}".format(target_image,target_address))
         # choice = input('Continue?[y/n]')
         # if not choice.lower() in ('y', 'yes'):

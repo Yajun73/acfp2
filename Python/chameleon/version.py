@@ -125,6 +125,10 @@ class Version:
             self._active_dsp_image = self._a_dsp_image
             self._inactive_dsp_image = self._b_dsp_image
 
+    def active_fw_version(self):
+        self.refresh_via_regs()
+        return self._active_fw_image
+
     def get_dsp_release_str(self, release):
         if 0 == release or 0xffffffff == release:
             return 'INVALID'

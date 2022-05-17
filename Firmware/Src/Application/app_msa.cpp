@@ -1092,11 +1092,16 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         return false;
     }
     #ifdef DEBUG_RTOS
-    if((val >> 0) & 1) {
+    if((val >> 1) & 1) {
         app::debug::DDB::print_RtosTask_status();
     }
     #endif
-
+    if((val >> 2) & 1) { //export recent 50 event log
+        uint16_t remain_count = 0;
+        uint16_t count = logger.export_log(  (uint8_t *)(&sys_ddbg._regs[3]), 2*(512-3), 0, 50, &remain_count); //BC02 ~
+        sys_ddbg._regs[2] = remain_count;   //BC01
+        sys_ddbg._regs[1] = count *10 + 1; //BC00
+    }
     return true;
 }
 

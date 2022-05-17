@@ -41,6 +41,7 @@
 #pragma once
 
 #include "util_ao.h"
+#include "bd_s25fl064.h"
 #include "ec_dsp.h"
 #include "ec_dsp_canopus.h"
 #include "ec_dsp_deneb.h"
@@ -257,6 +258,12 @@ class Recorder {
         return index % LOG_NUM_1SECTOR;
     }
 
+    inline __attribute__((always_inline)) uint32_t log_addr_by_index(uint32_t index) {
+        return bd::flash::S25FL064::LOG_DATA_BASE 
+                        + index2sector(index) * bd::flash::S25FL064::SECTOR_SIZE 
+                        + index2offset_in_sector(index) * LOG_SIZE;  //sizeof(event_log_t) = 16;
+    }
+
     bool log_FAULT(uint8_t type_id, uint16_t detail);
     bool log_FSM(uint8_t type_id, uint16_t action);
     bool log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal);
@@ -271,13 +278,14 @@ class Recorder {
     // bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0); 
     
     bool clear_all_log();
-    
+    uint16_t export_log(uint8_t *buf, size_t buf_size, uint16_t index_offset, uint16_t export_log_count, uint16_t *remain_count); 
     utils::rtos::mutex mutex_;
 
   private:
     uint32_t _boot_count;
     uint32_t _log_index_addr;
-    uint32_t _log_index;
+    uint32_t _log_index;    
+    uint32_t _log_index_start; // 1st log index in current exflash 
 
     uint32_t log_type_mask;
     static bool enabled;
@@ -290,6 +298,7 @@ class Recorder {
     bool log_save(int log_index, event_log_t *log);
     bool log_rotate(void);
     bool log_save_index(void);
+    void refresh_log_index_start();
 
     bool log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uint32_t timeout);
 };
