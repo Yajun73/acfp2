@@ -6387,7 +6387,9 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             return (sys_msa.flag_ApcLock << 5) | (sys_msa.flag_AbcLock << 4) | (sys_msa.flag_ItlaRdy << 3) | (sys_msa.flag_DspBringUp << 2) | (sys_msa.flag_DspFwLoad << 1) | 1;
         }
         #endif
-     
+        if(0x90DC ==addr) {
+            return pm_timer.count;
+        }
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;
