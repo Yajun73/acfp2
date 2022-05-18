@@ -2135,7 +2135,10 @@ void DDM::GetFlexEAlarms(){
 }
 
 void DDM::GetLineOpticalChannelMonitorsAll() {
-    if (app::msa::MSA::DISABLE_CD_REPORT() || !ec::dsp::dsp_is_ready()) {
+    // if (app::msa::MSA::DISABLE_CD_REPORT() || !ec::dsp::dsp_is_ready()) {
+    //     return;
+    // }
+    if (!ec::dsp::dsp_is_ready()) {
         return;
     }
     if(is_canopus()) /*CANOPUS DSP*/{

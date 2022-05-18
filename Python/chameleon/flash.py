@@ -401,23 +401,23 @@ class Flash:
             data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
-    def task_suspend(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x09)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, 0x0f06)
-        while self._b.ddb_cip():
-            pass
+    # def task_suspend(self):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x09)
+    #     self._b.mdio_write(0x9c01, 1)
+    #     self._b.mdio_write(0x9c00, 0x0f06)
+    #     while self._b.ddb_cip():
+    #         pass
 
-    def task_resume(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0A)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, 0x0f06)
-        while self._b.ddb_cip():
-            pass
+    # def task_resume(self):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x0A)
+    #     self._b.mdio_write(0x9c01, 1)
+    #     self._b.mdio_write(0x9c00, 0x0f06)
+    #     while self._b.ddb_cip():
+    #         pass
 
     # def nvr_crccal_flgaset(self):
     #     while not self._b.ddb_idle():
@@ -427,6 +427,25 @@ class Flash:
     #     self._b.mdio_write(0x9c00, 0x0f06)
     #     while self._b.ddb_cip():
     #         pass
+
+    def cfg_new_table_crccal_flg_set(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0a)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
+    def cfg_new_table_crccal_flg_clear(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0a)
+        self._b.mdio_write(0x9c03, 0xff)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
 
     def nvr_dld_flg_set(self):
         while not self._b.ddb_idle():
@@ -475,25 +494,6 @@ class Flash:
 
     def user_nvr_crccal_flg_clear(self):
         self.user_nvr_crccal_flg_write(0xff, 0xff, 0xffffffff)
-
-    def cfg_new_table_crccal_flg_set(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0a)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, 0x0f06)
-        while self._b.ddb_cip():
-            pass
-
-    def cfg_new_table_crccal_flg_clear(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0a)
-        self._b.mdio_write(0x9c03, 0xff)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f06)
-        while self._b.ddb_cip():
-            pass
 
     def wren(self):
         self.command(b'\x06')
