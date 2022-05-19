@@ -258,6 +258,9 @@ void CDB::cmdDecode(uint16_t val) {
             case CDB_CMD_CODE::PRBS:
                 ret = prbs();
                 break;
+            case CDB_CMD_CODE::LOG:
+                ret = log();
+                break;
             default:    //CMD_CODE_ERR
                 ret = -1;
                 break;
@@ -548,7 +551,24 @@ int CDB::prbs() {
     }
     return -1;
 }
-
+int CDB::log() {
+    // utils::debug::printf("flash.\n");
+    switch (_regs[2]) {
+    case 0x01 /* read Event Log */: {
+        if(3==_regs[1]) {
+            uint16_t index_offset = _regs[3];
+            uint16_t log_count = _regs[4];
+            uint16_t remain_count = 0;
+            uint16_t count = logger.export_log(  (uint8_t *)(&_regs[3]), 2*(CDB_SIZE-3), index_offset, log_count, &remain_count);
+            _regs[2] = remain_count;
+            _regs[1] = count *10 + 1;
+        }        
+    } break;
+    default:
+        break;
+    }
+    return 0;
+}
 
 } // namespace cdb
 } // namespace msa

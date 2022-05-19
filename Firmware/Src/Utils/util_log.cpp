@@ -225,9 +225,12 @@ bool Recorder::log_FAULT(uint8_t type_id, uint16_t detail) {
     struct {
         uint16_t detail;
         uint16_t rsvd1;
-        uint32_t rsvd2;
+        uint16_t rsvd2;
+        uint8_t rsvd3;
+        uint8_t fsm_state;
     } info;
     info.detail = detail;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_ASSERT, utils::log::TYPE_FAULT, type_id, &info, osWaitForever); 
 }
 
@@ -235,9 +238,12 @@ bool Recorder::log_FSM(uint8_t type_id, uint16_t action) {
     struct {
         uint16_t action;
         uint16_t rsvd1;
-        uint32_t rsvd2;
+        uint16_t rsvd2;
+        uint8_t rsvd3;
+        uint8_t fsm_state;
     } info;
     info.action = action;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_FSM, type_id, &info, osWaitForever);  
 }
 
@@ -246,20 +252,25 @@ bool Recorder::log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal) {
         uint16_t addr;
         uint16_t val;
         uint16_t oldVal;
-        uint16_t rsvd;
+        uint8_t rsvd1;
+        uint8_t fsm_state;
     } info;
     info.addr = addr;
     info.val = val;
     info.oldVal = oldVal;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_INFO, utils::log::TYPE_MSA, 0, &info, osWaitForever);
 }
 
 bool Recorder::log_HTP(uint8_t type_id, float aval) {
     struct {
         float aval;
-        uint32_t rsvd;
+        uint16_t rsvd1;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
     } info;
     info.aval = aval;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_ERROR, utils::log::TYPE_HTP, type_id, &info, osWaitForever);
 }
 
@@ -267,28 +278,37 @@ bool Recorder::log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_v
     struct {
         uint16_t action_type;
         uint16_t action_val;
-        uint32_t rsvd;
+        uint16_t rsvd1;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
     } info;
     info.action_type = action_type;
     info.action_val = action_val;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_CTRL, type_id, &info, osWaitForever);
 }
 
 bool Recorder::log_AIN(uint8_t id, float aval) {
     struct {
         float aval;
-        uint32_t rsvd;
+        uint16_t rsvd1;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
     } info;
     info.aval = aval;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_AIN, id, &info, osWaitForever); 
 }
 
 bool Recorder::log_AOUT(uint8_t id, float aval) {
     struct {
         float aval;
-        uint32_t rsvd;
+        uint16_t rsvd1;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
     } info;
     info.aval = aval;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_AOUT, id, &info, osWaitForever);
 }
 
@@ -296,9 +316,12 @@ bool Recorder::log_DIO(uint8_t id, uint16_t val) {
     struct {
         uint16_t val;
         uint16_t rsvd1;
-        uint32_t rsvd2;
+        uint16_t rsvd2;
+        uint8_t rsvd3;
+        uint8_t fsm_state;
     } info;
     info.val = val;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_DIO, id, &info, osWaitForever);
 }
 

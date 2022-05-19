@@ -1088,19 +1088,19 @@ bool cb_9006(uint16_t val, uint16_t oldVal) {
 #endif
 
 bool cb_900A(uint16_t val, uint16_t oldVal) { // test
-    if (!sys_msa.anyNvrPasswordIsVerified()) {
-        return false;
-    }
+    // if (!sys_msa.anyNvrPasswordIsVerified()) {
+    //     return false;
+    // }
     #ifdef DEBUG_RTOS
     if((val >> 1) & 1) {
         app::debug::DDB::print_RtosTask_status();
     }
     #endif
-    if((val >> 2) & 1) { //export recent 50 event log
+    if((val >> 2) & 1) { //export recent 100 event log
         uint16_t remain_count = 0;
-        uint16_t count = logger.export_log(  (uint8_t *)(&sys_ddbg._regs[3]), 2*(512-3), 0, 50, &remain_count); //BC02 ~
-        sys_ddbg._regs[2] = remain_count;   //BC01
-        sys_ddbg._regs[1] = count *10 + 1; //BC00
+        uint16_t count = logger.export_log(  (uint8_t *)(&sys_cdb._regs[3]), 2*(1024-3), 0, 100, &remain_count); //0xac03 ~
+        sys_cdb._regs[2] = remain_count;   //0xac02
+        sys_cdb._regs[1] = count *10 + 1; //0xac01
     }
     return true;
 }

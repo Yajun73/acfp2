@@ -819,6 +819,7 @@ int DDB::flash() {
         _regs[5] = b[0];
         _regs[6] = b[1];
     } break;
+    #if 0 //moved to cdb 0xac00
     case 0x0e /* read Event Log */: {
         if(3==_regs[1]) {
             uint16_t index_offset = _regs[3];
@@ -829,7 +830,7 @@ int DDB::flash() {
             _regs[1] = count *10 + 1;
         }        
     } break;
-
+    #endif
         /*    
     case 0x0e: { // program with crc
         if (1) {
