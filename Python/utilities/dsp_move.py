@@ -15,6 +15,7 @@ python dsp_move.py -d -v -p COM13
 python dsp_move.py -d -v --image b -p COM3
 
 other utilities:
+python dsp_move.py -d2 ../../Release/dsp_bin/canopus/flash_image_normal_v1_22_2_0_S.bin -dr 0x01160200 --image b -v -p COM3
 python dsp_move.py --erase a -p COM3
 python dsp_move.py --erase b -p COM3
 python dsp_move.py --info -p COM3          #Length Crc Revision
@@ -55,6 +56,12 @@ if __name__ == '__main__':
                         action='store_true',
                         default = False,
                         help='Download the Binary.')
+    parser.add_argument('-d2',
+                        '--download2',
+                        action='store',
+                        default=False,
+                        help='Download the Binary(MERGED_DSP_TMP_FILE).')
+
     parser.add_argument('-v',
                         '--verify',
                         action='store_true',
@@ -214,6 +221,98 @@ if __name__ == '__main__':
             flash.check_dsp_crc(0)
         else:
             flash.check_dsp_crc(1)
+        sys.exit(0)
+
+    if arguments.download2:
+        time_start = time.time()
+        print('=========DSP Bin Merge=========')
+        if not arguments.dsprevision:
+            print("please provide target DSP firmware revision.")
+            sys.exit(0)
+        target_revision = int(arguments.dsprevision, 16)
+        print("dsp target_revision = ", hex(target_revision))
+
+        # generate DSP merged file, include: 256 bytes header +  dsp binary(N*256bytes, padding 0)
+        print(' \n' + arguments.download2 + '\n')
+        epoch = time.time()
+        # dsp binary: N*256bytes, padding 0
+        with open(arguments.download2, 'rb') as f:
+            dsp_str = f.read()
+            print('origin Size={} bytes \n'.format(len(dsp_str)))
+
+        dsp_len = len(dsp_str)
+        tail_len = dsp_len % 256
+        if tail_len != 0:
+            tail_padding = b'\x00' * (256 - tail_len)
+            dsp_str = dsp_str + tail_padding
+            print('Can not div 256 and adjust its len,', dsp_len, 256 - tail_len, len(dsp_str), '\n')
+            # dsp-bin Header: 256bytes, padding 0
+        dsp_bin_name = arguments.download2.lower()
+        encryption_flag = False
+        if "image_normal_v" in dsp_bin_name and ("_n.bin" in dsp_bin_name or "_s.bin" in dsp_bin_name):
+            encryption_flag = "_s.bin" in dsp_bin_name
+        else:
+            print("invalid bin, format should be xxx_image_normal_vx_x_x_x_N.bin or xxx_image_normal_vx_x_x_x_S.bin")
+            sys.exit(1)
+        crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, dsp_str, len(dsp_str))
+        print('len=0x{:x}, crc32=0x{:x}, encryption_flag:{}'.format(len(dsp_str), crc32, encryption_flag))
+        stream = bytearray()
+
+        stream.extend(struct.pack('<I', len(dsp_str)))
+        stream.extend(struct.pack('<I', crc32))
+        stream.extend(struct.pack('<I', target_revision))
+        stream.extend(struct.pack('<I', Flash.DSP_ENCRYPT_FLAG_VAL if encryption_flag else 0))
+        stream.extend(b'\x00' * (256 - 16))
+
+        stream.extend(dsp_str)
+        with open(MERGED_DSP_TMP_FILE, 'wb') as f:
+            f.write(stream)
+
+        print('Merge Time: {:.3f} s'.format(time.time() - epoch))
+
+        print('=========Download DSP merged bin to Module=========')
+        ver = Version(broker)
+        print('current running FW version:', hex(ver.active_fw_version()))
+        print("Download DSP FW bin to target image:{}, address:{:#x}".format(target_image, target_address))
+
+        epoch = time.time()
+        with open(MERGED_DSP_TMP_FILE, 'rb') as f:
+            merg_bin = f.read()
+            size = len(merg_bin)
+            sector_count = size // Flash.SECTOR_SIZE
+            if size % Flash.SECTOR_SIZE:
+                sector_count += 1
+
+            mcu_f_addr = START_SECTOR * Flash.SECTOR_SIZE
+            print('File Total Size: \t{:#x} bytes'.format(size))
+            print('Flash Sectors Count: \t{}'.format(sector_count))
+            print('Flash Start Sector: \t{:#x}'.format(START_SECTOR))
+            print('Flash Start Addr: \t {:#x}'.format(mcu_f_addr))
+
+            # choice = input('Continue?[y/n]')
+            # if not choice.lower() in ('y', 'yes'):
+            #     sys.exit(0)
+            for s in range(sector_count):
+                sys.stdout.write('\rErasing sector {:#05x}, ({:03d}/{:03d})...'.format(s + START_SECTOR,
+                                                                                       s + 1,
+                                                                                       sector_count))
+                sys.stdout.flush()
+                flash.erase_sector(s + START_SECTOR)
+                sys.stdout.write('\tdone.')
+                sys.stdout.flush()
+            print('Erase Time: {:.3f} s'.format(time.time() - epoch))
+
+        epoch = time.time()
+
+        flash.program_bulk_sw(mcu_f_addr,merg_bin)
+
+        print('Programming Time: {:.3f} s'.format(time.time() - epoch))
+        print('=========CHECK DATA CRC =========')
+        if target_address == Flash.DSP_FW_START_ADDR:
+            flash.check_dsp_crc(0)
+        else:
+            flash.check_dsp_crc(1)
+        print("Download complete, total used time: {:.3f} s".format(time.time() -time_start))
         sys.exit(0)
 
     if arguments.verify:

@@ -803,10 +803,7 @@ int DDB::flash() {
         s25fl064.read(start_addr, (uint8_t *)&len, 4);
         s25fl064.read(start_addr + 4, (uint8_t *)&crc_in_header, 4);
         s25fl064.read(start_addr + 8, (uint8_t *)&revision, 4);
-        if (0 == revision) {
-            app::ddm::DDM::changeDoubleWordOrder((uint8_t *)&len, 4);
-            app::ddm::DDM::changeDoubleWordOrder((uint8_t *)&crc_in_header, 4);
-        }
+
         uint32_t crcAccum;
         crcAccum = len == 0xffffffff ? 0x5a5a5a5a : s25fl064.crc32(start_addr + 0x100, len);
         _regs[1] = 5;

@@ -825,6 +825,13 @@ if __name__ == '__main__':
                 sys.exit(1)
         print("dsp:{}, version:{}, target:{}".format(arguments.dsp, arguments.dsprevision, arguments.dspimg))
         # sys.exit(0)
+
+        cmd = "python dsp_move.py -d2 {} -dr {} --image {} -v -p {}".format(arguments.dsp,
+                                                                            arguments.dsprevision,
+                                                                            arguments.dspimg,
+                                                                            arguments.port)
+        os.system(cmd)
+        '''
         # Step1: merge dsp bin in local directory
         cmd = "python dsp_move.py --merge {} -dr {} -p {}".format(arguments.dsp, arguments.dsprevision, arguments.port)
         os.system(cmd)
@@ -836,3 +843,5 @@ if __name__ == '__main__':
         os.system(cmd)
         print('Download DSP fw completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
+        
+        '''
