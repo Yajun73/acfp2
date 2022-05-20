@@ -4248,7 +4248,7 @@ float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *itla_grid_100mhz) {
 
 // B420-B42F Network Lane n RX Channel Control
 bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Control
-    // if (regval == oldVal) return false;
+    if (regval == oldVal) return false;
     NETWORK_TX_RX_CH_CTRL b400Val, b400LocalVal;
     b400Val.word = regval;
     uint16_t val = 0;
