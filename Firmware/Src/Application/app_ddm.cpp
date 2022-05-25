@@ -425,11 +425,11 @@ void DDM::initializeGlobal() {
     otu_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
   
     //GetOtuTestPatternCheckerStatistics, from SetOtuServerTestPatternCheckerConfig
-    otu_server_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+    otu_server_tpcheck_stat_frm_dir_odcc[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
 
     //GetPcsTestPatternCheckerStatistics, from SetPcsTestPatternCheckerConfig
     pcs_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
-
+    pcs_tpcheck_stat_frm_dir_odcc[5][2] ={0};
     //GetCoreCfecTestPatternCheckerStatistics, from SetCoreCfecTestPatternCheckerConfig
     core_cfec_enable = false;
     // none input params 
@@ -2686,21 +2686,26 @@ void DDM::GetOtuTestPatternCheckerStatistics() {
         uint64_t accum_prbs_error_count = 0;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
-                if(0 != otu_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
+                if(0 != otu_tpcheck_stat_frm_dir[framer_idx][direct_idx] || 0 != otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetOtuTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
                     if (rsp != NULL) {
                         #if HAS_ODCC
-                        memcpy(&sys_odcc.OtuTestPattern_buf, &buf, sizeof(buf));
+                        if(0 != otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
+                            memcpy(&sys_odcc.OtuTestPattern_buf, &buf, sizeof(buf));
+                        }
                         #endif
-                        if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PRBS_ENABLE) {
-                            sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633  
-                            sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_error_count, pdBIG_ENDIAN);   //0x9634-0x9637
+                        if(0 != otu_tpcheck_stat_frm_dir[framer_idx][direct_idx] ) {
+                            if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PRBS_ENABLE) {
+                                sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633  
+                                sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_error_count, pdBIG_ENDIAN);   //0x9634-0x9637
+                            }
                         }
                         if(direct_idx == 0) {//Ingress
                             total_network_rx_prbs.accum_prbs_bit_count += rsp->accum_prbs_bit_count;
                             accum_prbs_bit_count += rsp->accum_prbs_bit_count;
                             accum_prbs_error_count += rsp->accum_prbs_error_count;
                         } 
+                        
                     }
                     utils::rtos::delay(10); // DSP_DELAY
                 }
@@ -2723,14 +2728,16 @@ void DDM::GetPcsTestPatternCheckerStatistics() {
         canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *rsp; 
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
-                if(0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
+                if(0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx] || 0 != pcs_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetPcsTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
 
                     if (rsp != NULL) {
                         #if HAS_ODCC
-                        memcpy(&sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                        if (0 != pcs_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
+                            memcpy(&sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                        }
                         #endif
-                        if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PCS_ENABLE) {
+                        if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PCS_ENABLE && 0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
                             sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633 
                             sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_error_count, pdBIG_ENDIAN);   //0x9634-0x9637 
                         }

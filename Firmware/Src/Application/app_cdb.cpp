@@ -508,7 +508,7 @@ int CDB::prbs() {
         canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *rsp_otu; 
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
-                if(0 != sys_ddm.pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {//only one direction 
+                if(0 != sys_ddm.pcs_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {//only one direction 
                     rsp_pcs = &sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx];
                     if (rsp_pcs->accum_bit_count != 0 && rsp_pcs->max_bit_count !=0 && rsp_pcs->min_bit_count != 0) {
                         sys_msa.write_exponent_odcc(0xAC02 + framer_idx*27, (float)rsp_pcs->accum_error_count/(float)rsp_pcs->accum_bit_count);
@@ -525,7 +525,7 @@ int CDB::prbs() {
                 }
 
                 //1 framer, 1 direction
-                if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir[framer_idx][direct_idx] && framer_idx==4 && direct_idx==1) { //odcc: only one frame(x00GE), only one direction(egress)
+                if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) { //odcc: only one frame(x00GE), only one direction(egress)
                     rsp_otu = &sys_odcc.OtuTestPattern_buf;
                     if (rsp_otu->accum_prbs_bit_count != 0 && rsp_otu->max_prbs_bit_count !=0 && rsp_otu->min_prbs_bit_count != 0 && rsp_otu->instant_prbs_bit_count) {
                         sys_msa.write_exponent_odcc(0xAC89, (float)rsp_otu->accum_prbs_error_count/(float)rsp_otu->accum_prbs_bit_count);

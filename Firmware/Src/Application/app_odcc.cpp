@@ -627,9 +627,9 @@ bool func_SetPcsTestPatternCheckerConfig(uint8_t channel, uint16_t reg, uint16_t
         if (!dsp_canopus.SetPcsTestPatternCheckerConfig(channel, direction, pcs_signal_type, enable ? 1 : 0)) {
             goto err;
         } else {
-            sys_ddm.pcs_tpcheck_stat_frm_dir[channel][direction==1? 0: 1] = enable ? 1 : 0;  //0:Ingress(direction=1) ,1:Egress(direction=2)
+            sys_ddm.pcs_tpcheck_stat_frm_dir_odcc[channel][direction==1? 0: 1] = enable ? 1 : 0;  //0:Ingress(direction=1) ,1:Egress(direction=2)
             if(enable) {
-                sys_ddm.pcs_tpcheck_stat_frm_dir[channel][direction==1? 1: 0] = 0;              //only one direction  
+                sys_ddm.pcs_tpcheck_stat_frm_dir_odcc[channel][direction==1? 1: 0] = 0;              //only one direction  
             }
         }
     }
@@ -663,12 +663,20 @@ bool cb_9450(uint16_t val, uint16_t oldVal) {
 bool func_SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
     uint8_t enable = BITS(val, 15, 8);
     uint8_t signal_type = BITS(val, 7, 0);
+    uint8_t signal_type_canopus = 0;
+    if(signal_type < 3) {
+        signal_type_canopus = signal_type;
+    } else if (signal_type <= 12 && signal_type > 3) {
+        signal_type_canopus = signal_type - 1;
+    } else { //unsupported
+        goto err;
+    }
 
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
     if (sys_ddm.is_canopus()) {
-        if (!dsp_canopus.SetOtuServerTestPatternGeneratorConfig(channel, signal_type, enable ? 1 : 0)) {
+        if (!dsp_canopus.SetOtuServerTestPatternGeneratorConfig(channel, signal_type_canopus, enable ? 1 : 0)) { //The OTU Server Generator works in Egress path toward line side
             goto err;
         }
     }
@@ -686,15 +694,23 @@ bool cb_9451(uint16_t val, uint16_t oldVal) {
 bool func_SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
     uint8_t enable = BITS(val, 15, 8);
     uint8_t signal_type = BITS(val, 7, 0);
+    uint8_t signal_type_canopus = 0;
+    if(signal_type < 3) {
+        signal_type_canopus = signal_type;
+    } else if (signal_type <= 12 && signal_type > 3) {
+        signal_type_canopus = signal_type - 1;
+    } else { //unsupported
+        goto err;
+    }
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
     if (sys_ddm.is_canopus()) {
-        if (!dsp_canopus.SetOtuServerTestPatternCheckerConfig(channel, signal_type, enable ? 1 : 0)) {
+        if (!dsp_canopus.SetOtuServerTestPatternCheckerConfig(channel, signal_type_canopus, enable ? 1 : 0)) { //The OTU Server Checker works in Ingress path
             goto err;
         } else {
-            sys_ddm.otu_server_tpcheck_stat_frm_dir[channel][0] = 0;  //0:Ingress ,1:Egress(only)
-            sys_ddm.otu_server_tpcheck_stat_frm_dir[channel][1] = enable ? 1 : 0;  //0:Ingress ,1:Egress(only)
+            sys_ddm.otu_server_tpcheck_stat_frm_dir_odcc[channel][0] = enable ? 1 : 0;  //0:Ingress(only) ,1:Egress
+            sys_ddm.otu_server_tpcheck_stat_frm_dir_odcc[channel][1] = 0;  
         }
     }
     return true;
@@ -1420,7 +1436,7 @@ void ODCC::GetOtuTestPatternCheckerStatistics() {
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 //1 framer, 1 direction
-                if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir[framer_idx][direct_idx] && framer_idx==4 && direct_idx==1) { //odcc: only one frame(x00GE), only one direction(egress)
+                if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx] && framer_idx==4 && direct_idx==1) { //odcc: only one frame(x00GE), only one direction(egress)
                     rsp_otu = dsp_canopus.GetOtuTestPatternCheckerStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &buf_otu);
                     if(rsp_otu != NULL) {
                         memcpy(&OtuTestPattern_buf, &buf_otu, sizeof(buf_otu));
