@@ -442,6 +442,7 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     }
     //only >=1.18.0 need the following procedure
     if(dsp_ver_old >= 0x1120000) {
+        //From FW V1.18.1,this step is not neccessary
         //Reset DU_A to default values
         WriteRegister(0x95000404, 0x00011025);
         WriteRegister(0x95000408, 0x0);
@@ -451,7 +452,8 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     }
     //only >=1.14.0 need the following procedure
     if(dsp_ver_old >= 0x10e0000 ) {
-        // Set registers to 1
+        //From FW V1.15.3,this step is not neccessary
+        // Set registers to 1 
         const uint32_t dsp_register[2] = {0x800000b4, 0x800000e4};
         uint32_t reg_val[2] = {0};
         reg_val[0] = read_register(dsp_register[0]);
@@ -462,6 +464,7 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
         //Release DU API call
         ReleaseDiagnosticUnit();
         
+        //From FW V1.15.3,this step is not neccessary
         // Set registers to 0
         reg_val[0] = read_register(dsp_register[0]);
         WriteRegister(dsp_register[0], reg_val[0] & ~(1<<14));

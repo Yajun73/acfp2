@@ -957,13 +957,25 @@ void ABC_polling::adjust_cdm_drv_gain() {
         return;
     }
     
-    // app::vio::AIN mcu_temp(app::vio::AIN::ID::MCU2INTERNAL_TEMP_SNS);
+    app::vio::AIN mcu_temp(app::vio::AIN::ID::MCU2INTERNAL_TEMP_SNS);
     // if (bd::cdm::Driver::MACOM_DRV == cdm_driver.drv_type()) {
-        // float temperature = mcu_temp.aval();
+    float temperature = mcu_temp.aval();
     for (uint8_t ch = 0; ch < 4; ch++) {
         float aver_pd = abc_polling.get_average_peak(ch);
         if (aver_pd < 10) return;
+        #if 0
+        float delta = 0.0f;
+        if(temperature < 40) {
+            delta = 2.0f *(40.0f-temperature)/40.0f;
+            if (delta > 3.0f) { //max 3.0
+                delta = 3.0f;
+            }
+        }
+        float diff = (float)cdm_driver.PeakingDetector[ch] + delta - aver_pd;
+
+        #else
         float diff = (float)cdm_driver.PeakingDetector[ch] - aver_pd;
+        #endif
         // delta = temperature > 30 ? diff * 10 / 60 : diff * 20 / 30;
         if(fabs(diff) <= 0.5) {
            continue;

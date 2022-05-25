@@ -489,6 +489,14 @@ class CALICASE:
         return coeffInit
 
     def Tx_DriverPKDTarSet(self, Tar, DacSetInit, offset, StepInit):
+        '''
+        adjust gain of 4 lane till peak detector reach target
+        :param Tar: Peak detector target
+        :param DacSetInit: Gain init val
+        :param offset: peak detector error
+        :param StepInit: Gain adjust step
+        :return:
+        '''
         b = self.b
         DriverSpi = DriverSPI(b)
         print("Tx DriverPKD TargetSet")
@@ -531,7 +539,7 @@ class CALICASE:
                         Sta[lane] = 1
                         break
                     else:
-                        k = (pkd_1 - pkd_0) / Step
+                        k = (pkd_1 - pkd_0) / Step  # only 2 points fit may cause error
                         b = pkd_1 - k * DacSet
                         try:
                             DacCalc = (Tar - b) / k
@@ -543,6 +551,13 @@ class CALICASE:
         return Sta
 
     def Tx_DriverBalance(self, Path=None, Step=4, TarOffset=0.2):
+        '''
+        adjust gain of other 3 lanes to reach the TXpower of only lane 0 working
+        :param Path:
+        :param Step:
+        :param TarOffset:
+        :return:
+        '''
         cdm = DriverSPI(self.b)
         abc = ABC(self.b)
         apc = APC(self.b)
@@ -561,15 +576,17 @@ class CALICASE:
         # abc.service = 0
         time.sleep(1)
         CaliData = []
+        PowerChildInit = 0
         for lane in range(4):
             print("chan:", lane)
             MuteList = [1, 1, 1, 1]
             MuteList[lane] = 0
-            self.Common.Tx_MuteApi(MuteList)
+            self.Common.Tx_MuteApi(MuteList) #mute other 3 lanes
 
             # MuteList = [0xE, 0xD, 0xB, 0x7]            
             # self.b.mdio_write(0x901b, int(MuteList[lane]))
             time.sleep(2)
+
             if lane == 0:
                 PowerChildInit = self.CaliCondition.ReadTxPower()
                 CaliData.append(cdm.gain_get(lane))
@@ -602,7 +619,7 @@ class CALICASE:
                             CaliData.append(GainSet)
                             break
                         else:
-                            k = (PowerChildCur - PowerChildLst) / DrvStep
+                            k = (PowerChildCur - PowerChildLst) / DrvStep # only 2 points fit may cause error
                             b = PowerChildCur - k * GainSet
                             try:
                                 DacCalc = (PowerChildInit - b) / k
