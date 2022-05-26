@@ -291,6 +291,8 @@ uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);
 // void restore_from_b410(int16_t);
 
 float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value);
+bool all_framer_PrbsChecker_disabled();
+bool all_framer_PcsChecker_disabled();
 
 void clear_update_status();
 void upload_send_block();
