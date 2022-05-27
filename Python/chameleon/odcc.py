@@ -20,9 +20,32 @@ class ODCC:
     DIRECTION_LIST = ["Ingress", "Egress"]
     MAP_LIST = ["Host", "Line", "Map1", "Map2", "Map3", "Map4"]
     LAYER_LIST = ["TCM1", "TCM2", "TCM3", "TCM4", "TCM5", "TCM6", "PM", "SM", ]
+    TP_SIGNALTYPE_LIST = ["PRBS_7","PRBS_9","PRBS_11","PRBS_13","PRBS_15","PRBS_20","PRBS_23","PRBS_29","PRBS_31","NULL","AIS","LCK","OCI"]
 
     def __init__(self, broker):
         self._b = broker
+
+    def cb_action_t1(self, addr, action, config_val):
+        '''
+        :param action:
+        :param config_val:
+        :return:
+        '''
+        while 2 == self._b.mdio_read_bitx(addr, 1, 0):
+            time.sleep(1)
+        self._b.mdio_write(addr, (action << 2) | config_val)
+        while 2 == self._b.mdio_read_bitx(addr, 1, 0):
+            time.sleep(1)
+        status = self._b.mdio_read_bitx(addr, 1, 0)
+
+        if 0 == status:
+            return "Idle"
+        elif 1 == status:
+            return "Success"
+        elif 3 == status:
+            return "Fail"
+        else:
+            return "Other fault,code = {}".format(status)
 
     def get_txrx_eth_stats(self):
         while not self._b.cdb_idle():
@@ -523,3 +546,90 @@ class ODCC:
                 print("{}:{}".format(key, stats_dict))
                 ret[key] = stats_dict
         # return ret
+
+    def cb9451_SetOtuServerTestPatternGeneratorConfig(self, signal_type, enable):
+
+        print("signal: {}".format(self.TP_SIGNALTYPE_LIST[signal_type]))
+        self._b.mdio_write(0x9451,(signal_type << 0) | (enable << 8))
+
+    def cb9452_SetOtuServerTestPatternCheckerConfig(self, signal_type, enable):
+
+        print("signal: {}".format(self.TP_SIGNALTYPE_LIST[signal_type]))
+        self._b.mdio_write(0x9452, (signal_type << 0) | (enable << 8))
+
+    def gen_tti(self):
+        tti_sapi = []
+        tti_dapi = []
+        tti_os = []
+        for i in range(16):
+            tti_sapi.append(i)
+            tti_dapi.append(i)
+            tti_os.append(2*i)
+            tti_os.append(2 * i + 1)
+        tti_sapi_expected = tti_sapi
+        tti_dapi_expected = tti_dapi
+        tti_os_expected = tti_os
+        return tti_sapi, tti_dapi, tti_os, tti_sapi_expected, tti_dapi_expected, tti_os_expected
+
+    def cb9404_SetOtnOhpSourceTti(self, channel, field_level, map_level, tti_sapi, tti_dapi, tti_os, enable):
+        print("channel:{},field: {}, map: {}".format(self.FRAMER_LIST[channel],self.LAYER_LIST[field_level],self.MAP_LIST[map_level]))
+        self._b.mdio_write_string(0x9405, tti_sapi, Broker.BIG_ENDIAN)
+        self._b.mdio_write_string(0x940D, tti_dapi, Broker.BIG_ENDIAN)
+        self._b.mdio_write_string(0xBC00, tti_os, Broker.BIG_ENDIAN)
+        if 1 == enable:
+            return self.cb_action_t1(0x9404, 1, (channel << 12) | (field_level << 8)| (map_level << 4))
+        elif 0 == enable:
+            return self.cb_action_t1(0x9404, 3, (channel << 12) | (field_level << 8) | (map_level << 4))
+
+    def cb9404_GetOtnOhpSourceTti(self, channel, field_level, map_level):
+
+        print("channel:{},field: {}, map: {}".format(self.FRAMER_LIST[channel],self.LAYER_LIST[field_level],self.MAP_LIST[map_level]))
+        status = self.cb_action_t1(0x9404, 2, (channel << 12) | (field_level << 8)| (map_level << 4))
+        if status == "Success":
+            ret ={}
+            ret["tti_sapi"] = self._b.mdio_read_string(0x9405, 8, Broker.BIG_ENDIAN)
+            ret["tti_dapi"] = self._b.mdio_read_string(0x940D, 8, Broker.BIG_ENDIAN)
+            ret["tti_os"] = self._b.mdio_read_string(0xBC00, 16, Broker.BIG_ENDIAN)
+            return ret
+        else:
+            return status
+
+    def cb9415_SetOtnOhpSinkTtiExpected(self, channel, field_level, map_level, tti_sapi_expected, tti_dapi_expected, tti_os_expected, tti_sapi_expected_mask, tti_dapi_expected_mask, tti_os_expected_mask):
+        print("channel:{},field: {}, map: {}".format(self.FRAMER_LIST[channel],self.LAYER_LIST[field_level],self.MAP_LIST[map_level]))
+        self._b.mdio_write_string(0x9416, tti_sapi_expected, Broker.BIG_ENDIAN)
+        self._b.mdio_write_string(0x941E, tti_dapi_expected, Broker.BIG_ENDIAN)
+        self._b.mdio_write_string(0xBC10, tti_os_expected, Broker.BIG_ENDIAN)
+        self._b.mdio_write(0xbc30,tti_sapi_expected_mask)
+        self._b.mdio_write(0xbc31, tti_dapi_expected_mask)
+        self._b.mdio_write_uint32(0xbc32,tti_os_expected_mask,Broker.BIG_ENDIAN)
+
+        return self.cb_action_t1(0x9415, 1, (channel << 12) | (field_level << 8)| (map_level << 4))
+
+    def cb9415_GetOtnOhpSinkTtiExpected(self, channel, field_level, map_level):
+
+        print("channel:{},field: {}, map: {}".format(self.FRAMER_LIST[channel],self.LAYER_LIST[field_level],self.MAP_LIST[map_level]))
+        status = self.cb_action_t1(0x9415, 2, (channel << 12) | (field_level << 8)| (map_level << 4))
+        if status == "Success":
+            ret ={}
+            ret["tti_sapi_expected"] = self._b.mdio_read_string(0x9416, 8, Broker.BIG_ENDIAN)
+            ret["tti_dapi_expected"] = self._b.mdio_read_string(0x941E, 8, Broker.BIG_ENDIAN)
+            ret["tti_os_expected"] = self._b.mdio_read_string(0xBC10, 16, Broker.BIG_ENDIAN)
+            ret["tti_sapi_expected_mask"] = self._b.mdio_read(0xbc30)
+            ret["tti_dapi_expected_mask"] = self._b.mdio_read(0xbc31)
+            ret["tti_os_expected_mask"] = self._b.mdio_read_uint32(0xbc32, Broker.BIG_ENDIAN)
+            return ret
+        else:
+            return status
+
+    def cb9426_GetOtnOhpSinkTtiAccepted(self, channel, field_level, map_level):
+
+        print("channel:{},field: {}, map: {}".format(self.FRAMER_LIST[channel],self.LAYER_LIST[field_level],self.MAP_LIST[map_level]))
+        status = self.cb_action_t1(0x9426, 2, (channel << 12) | (field_level << 8)| (map_level << 4))
+        if status == "Success":
+            ret ={}
+            ret["tti_sapi_accepted"] = self._b.mdio_read_string(0x9427, 8, Broker.BIG_ENDIAN)
+            ret["tti_dapi_accepted"] = self._b.mdio_read_string(0x942F, 8, Broker.BIG_ENDIAN)
+            ret["tti_os_accepted"] = self._b.mdio_read_string(0xBC20, 16, Broker.BIG_ENDIAN)
+            return ret
+        else:
+            return status

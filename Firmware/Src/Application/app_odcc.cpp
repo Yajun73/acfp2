@@ -250,7 +250,7 @@ bool cb_9404(uint16_t val, uint16_t oldVal) {
     uint8_t field_level = BITS(val, 11, 8);
     uint8_t map_level = BITS(val, 7, 4);
     uint8_t action = BITS(val, 3, 2);
-    uint8_t tti_sapi[16], tti_dapi[16];
+    uint8_t tti_sapi[16], tti_dapi[16], tti_os[32];
 
     if (channel > 4 || map_level > 5 || field_level > 7) {
         goto err;
@@ -267,23 +267,26 @@ bool cb_9404(uint16_t val, uint16_t oldVal) {
             goto err;
         }
         ec::dsp::canopus::IPHI_GetOtnOhpSourceTti_rsp_t _buf, *rsp;
-        if (action == ODCC_ACTION_GET) {
+        if (action == ODCC_ACTION_GET) { //Get TTI Current Framer Config
             rsp = dsp_canopus.GetOtnOhpSourceTti(channel, field_level, map_level, &_buf);
             if (rsp == NULL) {
                 goto err;
             }
             sys_msa.internal_write_string(0x9405, rsp->tti_sapi, 16, pdBIG_ENDIAN); // 0x9405 - 0x940c,//big-endian
             sys_msa.internal_write_string(0x940D, rsp->tti_dapi, 16, pdBIG_ENDIAN); // 0x940d - 0x9414
-        } else if (action == ODCC_ACTION_SET) {
+            sys_msa.internal_write_string(0xBC00, rsp->tti_os, 32, pdBIG_ENDIAN); // 0xbc00 - 0xbc0f
+        } else if (action == ODCC_ACTION_SET) { //Set and Enable TTI Config
             sys_msa.internal_read_string(0x9405, 8, tti_sapi, pdBIG_ENDIAN);
             sys_msa.internal_read_string(0x940D, 8, tti_dapi, pdBIG_ENDIAN);
-            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, CANOPUS_IPHI_ENABLE_ENABLE)) {
+            sys_msa.internal_read_string(0xBC00, 16, tti_os, pdBIG_ENDIAN);
+            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, tti_os, CANOPUS_IPHI_ENABLE_ENABLE)) {
                 goto err;
             }
-        } else if (action == 3) { // disable
+        } else if (action == 3) { // disable //Disable the TTI generation for Configed settings
             sys_msa.internal_read_string(0x9405, 8, tti_sapi, pdBIG_ENDIAN);
             sys_msa.internal_read_string(0x940D, 8, tti_dapi, pdBIG_ENDIAN);
-            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, CANOPUS_IPHI_ENABLE_DISABLE)) {
+            sys_msa.internal_read_string(0xBC00, 16, tti_os, pdBIG_ENDIAN);
+            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, tti_os, CANOPUS_IPHI_ENABLE_DISABLE)) {
                 goto err;
             }
         } else {
@@ -304,7 +307,9 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
     uint8_t field_level = BITS(val, 11, 8);
     uint8_t map_level = BITS(val, 7, 4);
     uint8_t action = BITS(val, 3, 2);
-    uint8_t tti_sapi[16], tti_dapi[16];
+    uint8_t tti_sapi[16], tti_dapi[16], tti_os[32];
+    uint16_t tti_sapi_expected_mask, tti_dapi_expected_mask;
+    uint32_t tti_os_expected_mask;
 
     if (channel > 4 || map_level > 5 || field_level > 7) {
         goto err;
@@ -328,10 +333,18 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
             }
             sys_msa.internal_write_string(0x9416, rsp->tti_sapi_expected, 16, pdBIG_ENDIAN); // 0x9416 - 0x941D
             sys_msa.internal_write_string(0x941E, rsp->tti_dapi_expected, 16, pdBIG_ENDIAN); // 0x941E - 0x9425
+            sys_msa.internal_write_string(0xBC10, rsp->tti_os_expected, 32, pdBIG_ENDIAN); // 0xbc10 - 0xbc1f
+            sys_msa.internal_write(0xbc30, rsp->tti_sapi_expected_mask);
+            sys_msa.internal_write(0xbc31, rsp->tti_dapi_expected_mask);
+            sys_msa.internal_write_uint32(0xbc32, rsp->tti_os_expected_mask, pdBIG_ENDIAN);
         } else if (action == ODCC_ACTION_SET) {
             sys_msa.internal_read_string(0x9416, 8, tti_sapi, pdBIG_ENDIAN);
             sys_msa.internal_read_string(0x941E, 8, tti_dapi, pdBIG_ENDIAN);
-            if (!dsp_canopus.SetOtnOhpSinkTtiExpected(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, 0, 0, 0)) {
+            sys_msa.internal_read_string(0xBC10, 16, tti_os, pdBIG_ENDIAN);
+            tti_sapi_expected_mask = sys_msa.internal_read(0xbc30);
+            tti_dapi_expected_mask = sys_msa.internal_read(0xbc31);
+            tti_os_expected_mask = sys_msa.internal_read_uint32(0xbc32, pdBIG_ENDIAN);
+            if (!dsp_canopus.SetOtnOhpSinkTtiExpected(channel, field_level, map_level, tti_sapi, tti_dapi, tti_os, tti_sapi_expected_mask, tti_dapi_expected_mask, tti_os_expected_mask)) {
                 goto err;
             }
         } else {
@@ -352,7 +365,7 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
     uint8_t field_level = BITS(val, 11, 8);
     uint8_t map_level = BITS(val, 7, 4);
     uint8_t action = BITS(val, 3, 2);
-    uint8_t tti_sapi[16], tti_dapi[16];
+    uint8_t tti_sapi[16], tti_dapi[16], tti_os[32];
 
     if (channel > 4 || map_level > 5 || field_level > 7) {
         goto err;
@@ -376,6 +389,7 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
             }
             sys_msa.internal_write_string(0x9427, rsp->tti_sapi_accepted, 16, pdBIG_ENDIAN); // 0x9427 - 0x942E
             sys_msa.internal_write_string(0x942F, rsp->tti_dapi_accepted, 16, pdBIG_ENDIAN); // 0x942F - 0x9436
+            sys_msa.internal_write_string(0xBC20, rsp->tti_os_accepted, 32, pdBIG_ENDIAN); // 0xbc20 - 0xbc2f
         } else {
             goto err;
         }
