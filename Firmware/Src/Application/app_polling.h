@@ -20,6 +20,8 @@ class POLLING : public utils::ActiveObject {
 class POLLING_SLOW : public utils::ActiveObject {
   public:
     POLLING_SLOW();
+    uint32_t total_seconds;       // hitfull, as uptime count
+    static uint32_t total_seconds_hitless; //hitless, as operation time
 
   private:
     void spin(void);
@@ -69,6 +71,7 @@ void handle_alarm_warning_uint(uint16_t current_value, uint16_t high_alarm, uint
 #ifdef DEBUG
 void print_loop_time(uint64_t *last_time, uint32_t *count, const char *str, uint16_t print_interval);
 #endif
+void update_time_count();
 void call_every(uint64_t *last_time, float interval_seconds, void (*func)());
 
 } // namespace msa

@@ -6450,7 +6450,8 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         }
         #endif
         if(0x90DC ==addr) {
-            return pm_timer.count;
+            // return task_polling_slow.total_seconds;
+            return sys_hrc.current()/utils::clock::hrc::SEC_TICKS;
         }
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
