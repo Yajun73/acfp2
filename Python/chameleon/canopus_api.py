@@ -28,6 +28,53 @@ class CanopusApi:
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
         self.api_hash = [0xd4,0x83,0xbd,0xa3,0xed,0x23,0xa9,0xc9,0x89,0xfc,0x81,0xa1]    # d483bda3ed23a9c989fc81a18107397e3818c19b
+    
+    def SetSnrGaussianNoiseGeneratorConfig (self, enable, snr1, snr2, scale_factor):
+        #Default header
+        header=ArgHeader()
+        header.Length = 24
+        header.Command = 0x1F6
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*24
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = enable>>0
+        # assert: (x >= 0 && x <= 1)
+        command_array[9] = snr1>>0
+        command_array[10] = snr1>>8
+        command_array[11] = snr1>>16
+        command_array[12] = snr1>>24
+        command_array[13] = snr2>>0
+        command_array[14] = snr2>>8
+        command_array[15] = snr2>>16
+        command_array[16] = snr2>>24
+        command_array[17] = scale_factor>>0
+        command_array[18] = scale_factor>>8
+        command_array[19] = scale_factor>>16
+        command_array[20] = scale_factor>>24
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetSnrGaussianNoiseGeneratorConfig)
+        self.add_api_exec_cb()
+        return apiResponse
 
     def CheckHostPowerSupply(self, ):
         # Default header

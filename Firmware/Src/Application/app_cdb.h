@@ -110,6 +110,28 @@ class CDB : public utils::ActiveObject {
         OH_CNT = 0x0F03,
         LLDP = 0x0F04,
         PRBS = 0x0F05,
+
+        I2C2 = 0x1e01,
+        SPI = 0x1e02,
+        IMC = 0x1e03,
+        APC = 0x1e04,
+        TRACE_TONE = 0x1e05,
+        CFG = 0x1e06,
+        LOG = 0x1e07,
+        UART = 0x1e08,
+        VERSION = 0x1f01,
+        DIN = 0x1f02,
+        DOUT = 0x1f03,
+        AIN = 0x1f04,
+        AOUT = 0x1f05,
+        FLASH = 0x1f06,
+        DSP = 0x1f07,
+        ABC = 0x1f08,
+        LASER = 0x1f09,
+        CDM = 0x1f0a,
+        LTC = 0x1f0b,
+        UPGRADE = 0x1f0c,
+        ABC_MCU = 0x1f0d
     };
 
     static constexpr int CDB_BASEADDR = 0xAC00;
@@ -151,6 +173,7 @@ class CDB : public utils::ActiveObject {
     int oh_cnt();
     int lldp();
     int prbs();
+    int log();
 
 };
 

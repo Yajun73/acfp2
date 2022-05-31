@@ -67,10 +67,10 @@ static constexpr uint8_t Bit_9008_ItlaRdy = 3;          //Tx Laser Tuning Proced
 static constexpr uint8_t Bit_9008_AbcLock = 4;          //Tx Modulator Automatic Bias Control (ABC)
 static constexpr uint8_t Bit_9008_ApcLock = 5;          //Tx Automatic Power Control (APC) Procedure
 //0xD801, old is 0x9016
-static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE
+static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE, disabled, reserved
 static constexpr uint8_t Bit_D801_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
 static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_SLAVE
-static constexpr uint8_t Bit_D801_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS
+static constexpr uint8_t Bit_D801_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS, disabled, reserved
 static constexpr uint8_t Bit_D801_DisSoaPWCtrl = 4;     //DISABLE_SOA_PW_CTRL
 static constexpr uint8_t Bit_D801_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
 static constexpr uint8_t Bit_D801_DisIcrLoop = 6;       //DISABLE_DDM_ICR_PI_LOOP
@@ -80,7 +80,7 @@ static constexpr uint8_t Bit_D801_DisDspTemp = 9;       //DISABLE_DSP_TEMP
 static constexpr uint8_t Bit_D801_DisPm = 10;           //DISABLE_PM
 static constexpr uint8_t Bit_D801_DisAvs = 11;          //DISABLE_AVS
 static constexpr uint8_t Bit_D801_DisPoll = 12;         //DISABLE_POLLING
-static constexpr uint8_t Bit_D801_DisCdReport = 13;     //DISABLE_CD_REPORT
+static constexpr uint8_t Bit_D801_DisCdReport = 13;     //DISABLE_CD_REPORT, disabled, reserved
 static constexpr uint8_t Bit_D801_DisCrcEn = 14;        //DISABLE_CRC_EN
 static constexpr uint8_t Bit_D801_Siop_B018_Alrm = 15;  //ENABLE_SIOP_B018_ALRM
 
@@ -211,11 +211,13 @@ bool cb_903D(uint16_t val, uint16_t oldVal);
 bool cb_903E(uint16_t val, uint16_t oldVal);
 bool cb_903F(uint16_t val, uint16_t oldVal);
 bool cb_9043(uint16_t val, uint16_t oldVal);
+bool cb_9045(uint16_t val, uint16_t oldVal);
 
 bool cb_904F(uint16_t val, uint16_t oldVal);
 bool cb_90A7(uint16_t val, uint16_t oldVal);
 bool cb_90AC(uint16_t val, uint16_t oldVal);
 bool cb_90B3(uint16_t val, uint16_t oldVal);
+bool cb_90DB(uint16_t val, uint16_t oldVal);
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
 
@@ -290,6 +292,8 @@ uint32_t get_mask(uint8_t bit_end, uint8_t bit_start);
 // void restore_from_b410(int16_t);
 
 float get_itla_grid(uint8_t msa_grid_spacing, uint16_t *value);
+bool all_framer_PrbsChecker_disabled();
+bool all_framer_PcsChecker_disabled();
 
 void clear_update_status();
 void upload_send_block();

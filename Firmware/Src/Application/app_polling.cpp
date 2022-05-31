@@ -1355,7 +1355,16 @@ void POLLING::spin() {
 POLLING::POLLING() : utils::ActiveObject{"POLLING", osPriorityBelowNormal, POLLING_STACKSIZE} {
 }
 
+uint32_t POLLING_SLOW::total_seconds_hitless __attribute__((section(".state_hitless"))); //hitless, as operation time
+
 POLLING_SLOW::POLLING_SLOW() : utils::ActiveObject{"POLLSLOW", osPriorityBelowNormal, POLLING_SLOW_STACKSIZE} {
+    total_seconds = 0;
+    #if HAS_MODULE_HITLESS
+    if (a_cfp2::hitless_flag) {
+        return;
+    }
+    #endif
+    total_seconds_hitless = 0;
 }
 
 void POLLING_SLOW::spin() {
@@ -1461,6 +1470,9 @@ void POLLING_SLOW::spin() {
     }
 #endif
 
+    static uint64_t last_time_update_count = 0;
+    app::msa::call_every(&last_time_update_count, 1.0f, update_time_count);
+
 #if defined (DEBUG_RTOS) && 0     
         static uint64_t last_time_print_rtostask = 0;
         app::msa::call_every(&last_time_print_rtostask, 2.0f, app::debug::DDB::print_RtosTask_status);
@@ -1489,6 +1501,17 @@ void print_loop_time(uint64_t *last_time, uint32_t *count, const char *str, uint
     *count = *count + 1;
 }
 #endif
+
+void update_time_count() {
+    task_polling_slow.total_seconds ++;
+    task_polling_slow.total_seconds_hitless ++;
+    #if HAS_ODCC
+    if (task_polling_slow.total_seconds_hitless >= 24 * 3600) {
+        task_polling_slow.total_seconds_hitless = 0;
+        pin_dip.update_operation_time();
+    }
+    #endif   
+}
 
 void call_every(uint64_t *last_time, float interval_seconds, void (*func)()) {
     uint64_t current;

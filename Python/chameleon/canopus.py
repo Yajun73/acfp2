@@ -713,6 +713,10 @@ class Canopus:
         response = self.GetLineEgressHighSrLaneSkew(lane)
         return struct.unpack('<h', response[4:6])[0] / (64*3)
 
+    def set_line_egress_high_sr_lane_skew(self, lane, skew):
+        skew_api = int(skew * (64*3))
+        return self.SetLineEgressHighSrLaneSkew(lane,skew_api)
+
     def SetLineEgressLowSrLaneSkew(self, lane, skew):
         request = b'\x10\x00\x20\x01\x04\x00\x00\x00' + \
                   struct.pack('B', lane) + \
@@ -723,6 +727,14 @@ class Canopus:
         request = b'\x0c\x00\x21\x01\x08\x00\x00\x00' + \
                   struct.pack('B', lane) + b'\x00\x00\x00'
         return self.api(request)
+
+    def set_line_egress_low_sr_lane_skew(self, lane, skew):
+        skew_api = int(skew * (2**9))
+        return self.SetLineEgressLowSrLaneSkew(lane,skew_api)
+        # request = b'\x10\x00\x20\x01\x04\x00\x00\x00' + \
+        #           struct.pack('B', lane) + \
+        #           struct.pack('<h', skew_api) + b'\x00' * 5
+        # return self.api(request)
 
     def get_line_egress_low_sr_lane_skew(self, lane):
         response = self.GetLineEgressLowSrLaneSkew(lane)

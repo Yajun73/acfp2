@@ -194,6 +194,10 @@ class Canopus_DSP : public DSP {
 
     canopus::IPHI_GetOtnOhpSourceTti_rsp_t *GetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceTti_rsp_t *data);
     bool SetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi, uint8_t *tti_dapi, uint8_t *tti_os, uint8_t enable);
+    
+    bool SetOtnOhpSourceCsf(uint8_t channel, uint8_t map_level, uint8_t csf_mode, uint8_t csf_override_value, uint8_t csf_override_enable);
+    canopus::IPHI_GetOtnOhpSourceCsf_rsp_t *GetOtnOhpSourceCsf(uint8_t channel, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceCsf_rsp_t *data);
+
     canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *GetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *data);
     bool SetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi_expected, uint8_t *tti_dapi_expected, uint8_t *tti_os_expected, uint16_t tti_sapi_expected_mask, uint16_t tti_dapi_expected_mask, uint32_t tti_os_expected_mask);
     canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *GetOtnOhpSinkTtiAccepted(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *data);
@@ -204,6 +208,8 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *GetFlexOOhpSinkFieldsAccepted(uint8_t channel, canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *data);
 
     bool SetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, uint8_t mode, uint8_t override_enable, uint8_t override_value);
+    canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *GetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *data);
+
     bool SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker);
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET
@@ -254,6 +260,9 @@ class Canopus_DSP : public DSP {
     bool SetTransceiverMode(uint8_t path, uint8_t line_fec, uint8_t pilot_symbol_separation, uint8_t line_shaping,
                             uint8_t line_modulation, uint32_t bcd_mode, uint8_t ltx_osr, uint8_t lrx_osr, uint32_t reference_clock,
                             uint8_t *signal_type, uint8_t *line_mapping, uint8_t host_modulation);
+    canopus::IPHI_GetTransceiverMode_rsp_t *GetTransceiverMode(canopus::IPHI_GetTransceiverMode_rsp_t *data);
+    bool SetHostDynamicReprovisioning(uint8_t channel, uint8_t signal_type);
+
     bool ControlTask(uint8_t bRoutineSelect, uint8_t bAction);
     canopus::IPHI_ControlAvs_rsp_t *ControlAvs(
         uint8_t Ctrl, uint8_t Vstep, uint16_t CurrentV, uint8_t AVSAnalysisMode, uint8_t AVSRate, uint8_t Prv, canopus::IPHI_ControlAvs_rsp_t *data);

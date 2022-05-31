@@ -100,18 +100,31 @@ bool Recorder::load(void) {
         _log_index_addr = 0;
     }
     //add _boot_count
-    s25fl064.read(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, sizeof(_boot_count));
+    s25fl064.read(bd::flash::S25FL064::LOG_STATUS_BASEADDR + bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, sizeof(_boot_count));
     _boot_count++;
-    s25fl064.erase_sector(bd::flash::S25FL064::LOG_BOOT_COUNT / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.program(bd::flash::S25FL064::LOG_BOOT_COUNT, (uint8_t *)&_boot_count, sizeof(_boot_count));
-
+    s25fl064.sector_flags_write(bd::flash::S25FL064::LOG_BOOT_COUNT,
+                                (uint8_t *)&_boot_count,
+                                sizeof(_boot_count),
+                                bd::flash::S25FL064::LOG_STATUS_BASEADDR,
+                                bd::flash::S25FL064::LOG_STA_BUF_NUM);
+    refresh_log_index_start();
     return true;
+}
+void Recorder::refresh_log_index_start() {
+    s25fl064.read(bd::flash::S25FL064::LOG_STATUS_BASEADDR + bd::flash::S25FL064::LOG_IDX_START, (uint8_t *)&_log_index_start, sizeof(_log_index_start));
+    uint32_t index_start =  _log_index>=2048? (_log_index-_log_index%256-256*7): 0; 
+    if(index_start !=_log_index_start) {
+        _log_index_start = index_start;
+        s25fl064.sector_flags_write(bd::flash::S25FL064::LOG_IDX_START,
+                            (uint8_t *)&_log_index_start,
+                            sizeof(_log_index_start),
+                            bd::flash::S25FL064::LOG_STATUS_BASEADDR,
+                            bd::flash::S25FL064::LOG_STA_BUF_NUM);
+    } 
 }
 
 bool Recorder::log_save(int log_index, event_log_t *log) {
-    return LOG_SIZE == s25fl064.program(    bd::flash::S25FL064::LOG_DATA_BASE 
-                                            + index2sector(log_index) * bd::flash::S25FL064::SECTOR_SIZE 
-                                            + index2offset_in_sector(log_index) * LOG_SIZE,  //sizeof(event_log_t) = 16
+    return LOG_SIZE == s25fl064.program(    log_addr_by_index(log_index),
                                             (uint8_t *)log, 
                                             LOG_SIZE);    //sizeof(event_log_t) = 16
 }
@@ -158,6 +171,7 @@ bool Recorder::log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uin
     _log_index++;    
     if (0 == (_log_index % LOG_NUM_1SECTOR)) {
         log_rotate(); // new log sector
+        refresh_log_index_start();
     }
     if (_log_index == 0xffffffff) { // for 0xffffffff is used to find out _log_index
         _log_index = 0;
@@ -177,14 +191,46 @@ bool Recorder::clear_all_log() {
     bool ret = load();
     return ret;
 }
+//buf size should >= (LOG_SIZE+4)*export_log_count, if using 0x9c00, max_export_log_count = 50 
+//index_offset: offset from latest (_log_index -1)
+//return: exported log count actually
+uint16_t Recorder::export_log(uint8_t *buf, size_t buf_size, uint16_t index_offset, uint16_t export_log_count, uint16_t *remain_count) {
+
+    if((20*export_log_count)>buf_size) {
+        return 0;
+    }
+    uint16_t count = 0;
+    uint16_t total_log_count = _log_index - _log_index_start; //total log count from latest_log_index
+    if(index_offset >= total_log_count) {
+        *remain_count = 0;
+        count = 0;
+        return count;
+    }
+    uint32_t log_index_end = _log_index - 1 - index_offset;
+    uint16_t left_count = log_index_end - _log_index_start + 1;
+    count = export_log_count>left_count? left_count: export_log_count;
+    memset(buf, 0, buf_size);
+    for(uint32_t i=0; i< count; i++) {
+        uint32_t log_index = log_index_end-i;
+        memcpy((uint8_t *)(buf +i*(LOG_SIZE+sizeof(log_index))),(uint8_t *)&log_index, sizeof(log_index));
+        s25fl064.hsread(log_addr_by_index(log_index), //from latest to previous
+                        buf +sizeof(log_index)+ i*(LOG_SIZE+sizeof(log_index)),
+                        LOG_SIZE);
+    }
+    *remain_count = left_count - count;
+    return count;
+}
 
 bool Recorder::log_FAULT(uint8_t type_id, uint16_t detail) {
     struct {
         uint16_t detail;
         uint16_t rsvd1;
-        uint32_t rsvd2;
+        uint16_t rsvd2;
+        uint8_t rsvd3;
+        uint8_t fsm_state;
     } info;
     info.detail = detail;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_ASSERT, utils::log::TYPE_FAULT, type_id, &info, osWaitForever); 
 }
 
@@ -192,9 +238,12 @@ bool Recorder::log_FSM(uint8_t type_id, uint16_t action) {
     struct {
         uint16_t action;
         uint16_t rsvd1;
-        uint32_t rsvd2;
+        uint16_t rsvd2;
+        uint8_t rsvd3;
+        uint8_t fsm_state;
     } info;
     info.action = action;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_FSM, type_id, &info, osWaitForever);  
 }
 
@@ -203,20 +252,25 @@ bool Recorder::log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal) {
         uint16_t addr;
         uint16_t val;
         uint16_t oldVal;
-        uint16_t rsvd;
+        uint8_t rsvd1;
+        uint8_t fsm_state;
     } info;
     info.addr = addr;
     info.val = val;
     info.oldVal = oldVal;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_INFO, utils::log::TYPE_MSA, 0, &info, osWaitForever);
 }
 
 bool Recorder::log_HTP(uint8_t type_id, float aval) {
     struct {
         float aval;
-        uint32_t rsvd;
+        uint16_t rsvd1;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
     } info;
     info.aval = aval;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_ERROR, utils::log::TYPE_HTP, type_id, &info, osWaitForever);
 }
 
@@ -224,28 +278,37 @@ bool Recorder::log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_v
     struct {
         uint16_t action_type;
         uint16_t action_val;
-        uint32_t rsvd;
+        uint16_t rsvd1;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
     } info;
     info.action_type = action_type;
     info.action_val = action_val;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_CTRL, type_id, &info, osWaitForever);
 }
 
 bool Recorder::log_AIN(uint8_t id, float aval) {
     struct {
         float aval;
-        uint32_t rsvd;
+        uint16_t rsvd1;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
     } info;
     info.aval = aval;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_AIN, id, &info, osWaitForever); 
 }
 
 bool Recorder::log_AOUT(uint8_t id, float aval) {
     struct {
         float aval;
-        uint32_t rsvd;
+        uint16_t rsvd1;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
     } info;
     info.aval = aval;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_AOUT, id, &info, osWaitForever);
 }
 
@@ -253,9 +316,12 @@ bool Recorder::log_DIO(uint8_t id, uint16_t val) {
     struct {
         uint16_t val;
         uint16_t rsvd1;
-        uint32_t rsvd2;
+        uint16_t rsvd2;
+        uint8_t rsvd3;
+        uint8_t fsm_state;
     } info;
     info.val = val;
+    info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_DIO, id, &info, osWaitForever);
 }
 

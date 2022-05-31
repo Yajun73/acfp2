@@ -302,9 +302,9 @@ if __name__ == '__main__':
                 prefix, extension = os.path.splitext(filename)
                 dsp_prefix = '-DSP_'
                 if oha_flag:
-                    dsp_prefix += 'wo_'
+                    dsp_prefix += 'wO_'
                 if encryption_flag:
-                    dsp_prefix += 'we_'
+                    dsp_prefix += 'E_'
                 filename = prefix + dsp_prefix + "{:#010X}".format(int(arguments.dsprevision, 16))[2:] + extension
 
         if bin_itla:

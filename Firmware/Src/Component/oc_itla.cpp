@@ -87,7 +87,7 @@ uint32_t ITLA::send_and_recv() {
 
     uint8_t times = 0;
     bool has_error = false;
-    while (result != mcu::uart::UART_RETURN_OK || !bip4(response_, false) || response_[1] != command_[1]) {
+    while (result != mcu::uart::UART_RETURN_OK || !bip4(response_, false) || response_[1] != command_[1]) { // response_[1] = command_[1] =regaddr
 #ifdef DEBUG
         if (result == mcu::uart::UART_RETURN_OK) {
             utils::debug::printf("bip4 err!\n");

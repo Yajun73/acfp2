@@ -442,6 +442,7 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     }
     //only >=1.18.0 need the following procedure
     if(dsp_ver_old >= 0x1120000) {
+        //From FW V1.18.1,this step is not neccessary
         //Reset DU_A to default values
         WriteRegister(0x95000404, 0x00011025);
         WriteRegister(0x95000408, 0x0);
@@ -451,7 +452,8 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     }
     //only >=1.14.0 need the following procedure
     if(dsp_ver_old >= 0x10e0000 ) {
-        // Set registers to 1
+        //From FW V1.15.3,this step is not neccessary
+        // Set registers to 1 
         const uint32_t dsp_register[2] = {0x800000b4, 0x800000e4};
         uint32_t reg_val[2] = {0};
         reg_val[0] = read_register(dsp_register[0]);
@@ -462,6 +464,7 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
         //Release DU API call
         ReleaseDiagnosticUnit();
         
+        //From FW V1.15.3,this step is not neccessary
         // Set registers to 0
         reg_val[0] = read_register(dsp_register[0]);
         WriteRegister(dsp_register[0], reg_val[0] & ~(1<<14));
@@ -1826,6 +1829,35 @@ bool Canopus_DSP::SetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
+bool Canopus_DSP::SetOtnOhpSourceCsf(uint8_t channel, uint8_t map_level, uint8_t csf_mode, uint8_t csf_override_value, uint8_t csf_override_enable) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetOtnOhpSourceCsf_arg_t *arg = (canopus::IPHI_SetOtnOhpSourceCsf_arg_t *)&arg_;
+    canopus::IPHI_SetOtnOhpSourceCsf(arg);
+
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->csf_mode = csf_mode;
+    arg->csf_override_value = csf_override_value;
+    arg->csf_override_enable = csf_override_enable;
+
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetOtnOhpSourceCsf_rsp_t *Canopus_DSP::GetOtnOhpSourceCsf(uint8_t channel, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceCsf_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtnOhpSourceCsf_arg_t *arg = (canopus::IPHI_GetOtnOhpSourceCsf_arg_t *)&arg_;
+    canopus::IPHI_GetOtnOhpSourceCsf(arg);
+    arg->channel = channel;
+    arg->map_level = map_level;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *Canopus_DSP::GetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *data) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
@@ -1951,6 +1983,19 @@ bool Canopus_DSP::SetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t
     uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
+
+canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *Canopus_DSP::GetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtnOhpSourceBdi_arg_t *arg = (canopus::IPHI_GetOtnOhpSourceBdi_arg_t *)&arg_;
+    canopus::IPHI_GetOtnOhpSourceBdi(arg);
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->layer_level = layer_level;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
 }
 
 bool Canopus_DSP::SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker) {
@@ -2523,6 +2568,27 @@ bool Canopus_DSP::SetTransceiverMode(uint8_t path, uint8_t line_fec, uint8_t pil
     return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
+canopus::IPHI_GetTransceiverMode_rsp_t *Canopus_DSP::GetTransceiverMode(canopus::IPHI_GetTransceiverMode_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetTransceiverMode_arg_t *arg = (canopus::IPHI_GetTransceiverMode_arg_t *)&arg_;
+    canopus::IPHI_GetTransceiverMode(arg);
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
+bool Canopus_DSP::SetHostDynamicReprovisioning(uint8_t channel, uint8_t signal_type) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetHostDynamicReprovisioning_arg_t *arg = (canopus::IPHI_SetHostDynamicReprovisioning_arg_t *)&arg_;
+    canopus::IPHI_SetHostDynamicReprovisioning(arg);
+    arg->channel = channel;
+    arg->signal_type = signal_type;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false; 
+}
 
 bool Canopus_DSP::ControlTask(uint8_t bRoutineSelect, uint8_t bAction) {
     res_acquire(WAIT);

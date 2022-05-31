@@ -453,8 +453,9 @@ bool S25FL064::dsp_fw_is_valid(uint16_t id) {
         return false;
     }
     #if HAS_DSP_FW_TYPE_CHECK
-    uint8_t dsp_fw_type = dsp_fw_is_encrypt(id)? 1: 0;
-    if (mcu_flash.dsp_encryption_type() != dsp_fw_type) {
+    // uint8_t dsp_fw_type = dsp_fw_is_encrypt(id)? 1: 0;
+    // if (mcu_flash.dsp_encryption_type() != dsp_fw_type) {
+    if (0 == mcu_flash.dsp_encryption_type()  && dsp_fw_is_encrypt(id)) { //non-encrypt dsp is not allowed to load encryption dsp fw 
         return false;
     }
     #endif

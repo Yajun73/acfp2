@@ -327,6 +327,41 @@ class Flash:
             self.program(addr, data_send)
             print("Program bulk data complete")
 
+    def program_sw(self, addr, block_data):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x04)
+        self._b.mdio_write(0x9c03, addr // self.PAGE_SIZE)
+        length = len(block_data) // 2
+        data_bigendian =[]
+        for i in range(length):
+            data_bigendian.append(block_data[2 * i + 1])
+            data_bigendian.append(block_data[2 * i])
+
+        self._b.mdio_sw(0x9c04, data_bigendian)
+
+        self._b.mdio_write(0x9c01, length + 2)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
+    def program_bulk_sw(self, addr, data):
+        len_data = len(data)
+        block_size = self.PAGE_SIZE  # sw only support 256 bytes block
+        i = 0
+        total_block_num = len_data//block_size
+        while len_data > block_size:  # 768 =3*self.PAGE_SIZE
+            data_send = data[block_size * i: block_size * (i + 1)]
+            self.program_sw(addr, data_send)
+            addr += block_size
+            len_data -= block_size
+            i += 1
+            print("\rProgram bulk data ({:05d}/{:05d})... ".format(i,total_block_num), end='', flush=True)
+        if len_data > 0:
+            data_send = data[block_size * i: block_size * i + len_data]
+            self.program_sw(addr, data_send)
+            print("Program bulk data complete")
+
     def program_from_host(self, addr, length, bw=False):
         self._b.mdio_write(0x9c02, 0x04)
         self._b.mdio_write(0x9c03, addr // self.PAGE_SIZE)
@@ -401,23 +436,23 @@ class Flash:
             data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
-    def task_suspend(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x09)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, 0x0f06)
-        while self._b.ddb_cip():
-            pass
+    # def task_suspend(self):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x09)
+    #     self._b.mdio_write(0x9c01, 1)
+    #     self._b.mdio_write(0x9c00, 0x0f06)
+    #     while self._b.ddb_cip():
+    #         pass
 
-    def task_resume(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0A)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, 0x0f06)
-        while self._b.ddb_cip():
-            pass
+    # def task_resume(self):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x0A)
+    #     self._b.mdio_write(0x9c01, 1)
+    #     self._b.mdio_write(0x9c00, 0x0f06)
+    #     while self._b.ddb_cip():
+    #         pass
 
     # def nvr_crccal_flgaset(self):
     #     while not self._b.ddb_idle():
@@ -427,6 +462,25 @@ class Flash:
     #     self._b.mdio_write(0x9c00, 0x0f06)
     #     while self._b.ddb_cip():
     #         pass
+
+    def cfg_new_table_crccal_flg_set(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0a)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
+    def cfg_new_table_crccal_flg_clear(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x0a)
+        self._b.mdio_write(0x9c03, 0xff)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
 
     def nvr_dld_flg_set(self):
         while not self._b.ddb_idle():
@@ -475,25 +529,6 @@ class Flash:
 
     def user_nvr_crccal_flg_clear(self):
         self.user_nvr_crccal_flg_write(0xff, 0xff, 0xffffffff)
-
-    def cfg_new_table_crccal_flg_set(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0a)
-        self._b.mdio_write(0x9c01, 1)
-        self._b.mdio_write(0x9c00, 0x0f06)
-        while self._b.ddb_cip():
-            pass
-
-    def cfg_new_table_crccal_flg_clear(self):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x0a)
-        self._b.mdio_write(0x9c03, 0xff)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f06)
-        while self._b.ddb_cip():
-            pass
 
     def wren(self):
         self.command(b'\x06')

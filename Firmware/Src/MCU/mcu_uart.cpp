@@ -43,6 +43,7 @@
 #include "stdlib.h"
 #include <cstdarg>
 #include <cstring>
+#include "util_clock.h"
 #include "prj_common.h"
 
 namespace mcu {
@@ -142,17 +143,20 @@ int UART::write(const uint8_t *datap, size_t len) {
     _txl = len;
     _txi = 0;
     _state = 0;
-    uint32_t delay = len * 1000000;
+    uint32_t delay = len * 1000000; // 1 * 1000000 is about 0.5s
 
-    // UrtIntSta(_uart);
-    // UrtRx(_uart);
+    uint64_t lastTime = sys_hrc.current();
+    uint32_t timeout_ms = len * 500; //500ms per byte
 
 
     UrtTx(_uart, _txp[_txi++]);
 
     if (timeOutEnable) {
-        while ((!_state) && delay--)
-            ;
+        while (!_state) {
+            if (abs(sys_hrc.current() - lastTime) > timeout_ms * utils::clock::hrc::MS_TICKS) {
+                break;
+            }
+        }
     } else {
         while (!_state)
             ;
@@ -160,16 +164,11 @@ int UART::write(const uint8_t *datap, size_t len) {
 
     _txp = nullptr;
     UrtIntCfg(_uart, 0);  // disable irq
-    return (_txi >= _txl) ? UART_RETURN_OK : UART_RETURN_ERROR;
-    // if(0 == delay){
-    //     return _state;
-    // }
-    // if (_txi >= _txl)
-    //     return 0;
-    // else
-    //     return _state;
-
-    // return 0;
+    int ret = (_txi >= _txl) ? UART_RETURN_OK : UART_RETURN_ERROR;
+    _txi = 0;
+    _txl = 0;
+    _state = 0;
+    return ret;
 }
 
 int UART::read(uint8_t *datap, size_t len) {
@@ -178,14 +177,19 @@ int UART::read(uint8_t *datap, size_t len) {
     _rxl = len;
     _rxi = 0;
     _state = 0;
-    uint32_t delay = len * 1000000;
-    
+    // uint32_t delay = len * 1000000;
+    uint64_t lastTime = sys_hrc.current();
+    uint32_t timeout_ms = len * 500; //500ms per byte
+
     UrtIntCfg(_uart, COMIEN_ERBFI);  // COMIEN_ERBFI to enable UART RX IRQ.
                                      // COMIEN_ETBEI to enable UART TX IRQ.
 
     if (timeOutEnable) {
-        while ((!_state) && delay--)
-            ;
+        while (!_state) {
+            if (abs(sys_hrc.current() - lastTime) > timeout_ms * utils::clock::hrc::MS_TICKS) {
+                break;
+            }
+        }
     } else {
         while (!_state)
             ;
@@ -194,16 +198,11 @@ int UART::read(uint8_t *datap, size_t len) {
     _rxp = nullptr;
     UrtIntCfg(_uart, 0);  // disable irq
 
-    return (_rxi >= _rxl) ? UART_RETURN_OK : UART_RETURN_ERROR;
-    // if(0 == delay){
-    //     return _state;
-    // }
-    // if (_rxi >= _rxl)
-    //     return 0;
-    // else
-    //     return _state;
-
-    // return 0;
+    int ret = (_rxi >= _rxl) ? UART_RETURN_OK : UART_RETURN_ERROR;
+    _rxl = 0;
+    _rxi = 0;
+    _state = 0;
+    return ret;
 }
 
 void UART::isr() {

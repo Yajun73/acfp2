@@ -425,11 +425,11 @@ void DDM::initializeGlobal() {
     otu_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
   
     //GetOtuTestPatternCheckerStatistics, from SetOtuServerTestPatternCheckerConfig
-    otu_server_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+    otu_server_tpcheck_stat_frm_dir_odcc[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
 
     //GetPcsTestPatternCheckerStatistics, from SetPcsTestPatternCheckerConfig
     pcs_tpcheck_stat_frm_dir[5][2] = {0};  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
-
+    pcs_tpcheck_stat_frm_dir_odcc[5][2] ={0};
     //GetCoreCfecTestPatternCheckerStatistics, from SetCoreCfecTestPatternCheckerConfig
     core_cfec_enable = false;
     // none input params 
@@ -986,6 +986,14 @@ bool DDM::is_Canopus_400G_4X100GE() {
 
 bool DDM::is_canopus() {
     return DSP_TYPE_CANOPUS == sys_ddm.ddm_common_inram.dsp_type;
+}
+
+bool DDM::encrypt_supported() {
+    if(s25fl064.dsp_fw_is_encrypt(sys_msa.CURRENT_DSP_IMAGE_ID()) && 
+        1 == mcu_flash.dsp_encryption_type()) {
+        return true;
+    }
+    return false;
 }
 #if 0
 bool DDM::has_otn_flexo_signal() {
@@ -1575,7 +1583,8 @@ void DDM::get_PM_Framer_flag() {
             if((   CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJLR == ddm_other_inram.signal_type[i] 
                 || CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBA == ddm_other_inram.signal_type[i] 
                 || CANOPUS_IPHI_SIGNAL_TYPE_ST_100GEBJSR == ddm_other_inram.signal_type[i] )
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_4CP == ddm_other_inram.line_mapping[i]) /*100GE*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_4CP == ddm_other_inram.line_mapping[i]
+                ) /*100GE*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[i][0] = 0;   //Host(0) 
                 otn_ohp_alm_frm_map[i][1] = 1;   //MAP1(1) 
@@ -1611,8 +1620,10 @@ void DDM::get_PM_Framer_flag() {
                 eth_cnts_frm_dir[i][1] = 1;
                 
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_400GE == ddm_other_inram.signal_type[i] 
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
-                && is_Canopus_400G_Mode()) /*400GE*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
+                && is_Canopus_400G_Mode()
+                && !is_ZR_Mode()
+                ) /*400GE*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[4][0] = 1;   //Host(0) 
                 otn_ohp_alm_frm_map[4][1] = 0;   //MAP1(1) 
@@ -1647,8 +1658,9 @@ void DDM::get_PM_Framer_flag() {
                 eth_cnts_frm_dir[4][0] = 1;         //Framer X00GE Ingress
                 eth_cnts_frm_dir[4][1] = 1;         //Framer X00GE Egress
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_400GE == ddm_other_inram.signal_type[i] 
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
-                && is_Canopus_200G_Mode()) /*200GE*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
+                && is_Canopus_200G_Mode()
+                ) /*200GE*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[i][0] = 0;   //Host(0) 
                 otn_ohp_alm_frm_map[i][1] = 1;   //MAP1(1) 
@@ -1692,7 +1704,8 @@ void DDM::get_PM_Framer_flag() {
                 eth_cnts_frm_dir[4][0] = 1;         //Framer X00GE Ingress
                 eth_cnts_frm_dir[4][1] = 1;         //Framer X00GE Egress
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_OTL == ddm_other_inram.signal_type[i] 
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]) /*OTU4*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_CP == ddm_other_inram.line_mapping[i]
+                ) /*OTU4*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[i][0] = 1;   //Host(0) 
                 otn_ohp_alm_frm_map[i][1] = 1;   //MAP1(1) 
@@ -1728,7 +1741,8 @@ void DDM::get_PM_Framer_flag() {
                 eth_cnts_frm_dir[i][1] = 0;
 
             } else if( CANOPUS_IPHI_SIGNAL_TYPE_ST_FLEXO == ddm_other_inram.signal_type[i] 
-                && CANOPUS_IPHI_LINE_MAPPING_GMP_P == ddm_other_inram.line_mapping[i]) /*OTUC*/{
+                // && CANOPUS_IPHI_LINE_MAPPING_GMP_P == ddm_other_inram.line_mapping[i]
+                ) /*OTUC*/{
                 //GetOtnOhpAlarms
                 otn_ohp_alm_frm_map[i][0] = 1;   //Host(0) 
                 otn_ohp_alm_frm_map[i][1] = 0;   //MAP1(1) 
@@ -2121,7 +2135,10 @@ void DDM::GetFlexEAlarms(){
 }
 
 void DDM::GetLineOpticalChannelMonitorsAll() {
-    if (app::msa::MSA::DISABLE_CD_REPORT() || !ec::dsp::dsp_is_ready()) {
+    // if (app::msa::MSA::DISABLE_CD_REPORT() || !ec::dsp::dsp_is_ready()) {
+    //     return;
+    // }
+    if (!ec::dsp::dsp_is_ready()) {
         return;
     }
     if(is_canopus()) /*CANOPUS DSP*/{
@@ -2669,21 +2686,26 @@ void DDM::GetOtuTestPatternCheckerStatistics() {
         uint64_t accum_prbs_error_count = 0;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
-                if(0 != otu_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
+                if(0 != otu_tpcheck_stat_frm_dir[framer_idx][direct_idx] || 0 != otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetOtuTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
                     if (rsp != NULL) {
                         #if HAS_ODCC
-                        memcpy(&sys_odcc.OtuTestPattern_buf, &buf, sizeof(buf));
+                        if(0 != otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
+                            memcpy(&sys_odcc.OtuTestPattern_buf, &buf, sizeof(buf));
+                        }
                         #endif
-                        if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PRBS_ENABLE) {
-                            sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633  
-                            sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_error_count, pdBIG_ENDIAN);   //0x9634-0x9637
+                        if(0 != otu_tpcheck_stat_frm_dir[framer_idx][direct_idx] ) {
+                            if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PRBS_ENABLE) {
+                                sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633  
+                                sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_error_count, pdBIG_ENDIAN);   //0x9634-0x9637
+                            }
                         }
                         if(direct_idx == 0) {//Ingress
                             total_network_rx_prbs.accum_prbs_bit_count += rsp->accum_prbs_bit_count;
                             accum_prbs_bit_count += rsp->accum_prbs_bit_count;
                             accum_prbs_error_count += rsp->accum_prbs_error_count;
                         } 
+                        
                     }
                     utils::rtos::delay(10); // DSP_DELAY
                 }
@@ -2706,14 +2728,16 @@ void DDM::GetPcsTestPatternCheckerStatistics() {
         canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *rsp; 
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
-                if(0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
+                if(0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx] || 0 != pcs_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
                     rsp = dsp_canopus.GetPcsTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
 
                     if (rsp != NULL) {
                         #if HAS_ODCC
-                        memcpy(&sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                        if (0 != pcs_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
+                            memcpy(&sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                        }
                         #endif
-                        if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PCS_ENABLE) {
+                        if(sys_ddm.prbs_pcs_enable == TESTPATTERN_PCS_ENABLE && 0 != pcs_tpcheck_stat_frm_dir[framer_idx][direct_idx]) {
                             sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633 
                             sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_error_count, pdBIG_ENDIAN);   //0x9634-0x9637 
                         }

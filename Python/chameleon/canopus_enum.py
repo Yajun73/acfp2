@@ -515,6 +515,7 @@ class Error_Code_Info:
     ERROR_CODE_INFO__PKT_TRAP_OVERFLOW = 51
     ERROR_CODE_INFO__TRIGGERS_TOO_CLOSE = 52
     ERROR_CODE_INFO__INVALID_ADDRESS = 53
+    ERROR_CODE_INFO__PLL_DISABLED = 54
 
 class Hardware_Pins:
     HARDWARE_PINS__SSD = 0
@@ -1056,4 +1057,3 @@ class Automatic_Htx_Squelch:
 class Los_Source:
     LOS_SOURCE__POST_AGC = 0
     LOS_SOURCE__PRE_AGC = 1
-

@@ -481,7 +481,10 @@ if __name__ == '__main__':
                         # '../../Release/dsp_bin/canopus/canopus_image_normal_v1_14_2_0_N.bin': '0x010E0200',
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_16_2_0_N.bin': '0x01100200',
                         '../../Release/dsp_bin/canopus/flash_image_normal_v1_18_1_0_N.bin': '0x01120100',
-                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_S.bin': '0x01150200',
+                        # '../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_N.bin': '0x01150200',
+                        # '../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_S.bin': '0x01150200',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_22_2_0_N.bin': '0x01160200',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_22_2_0_S.bin': '0x01160200',
                             }
 
         itla_bin2ver_dict = {'None': 'None',    # without itla
@@ -567,7 +570,7 @@ if __name__ == '__main__':
         print(arguments.binary)
         run_ver = Version(broker)
         crc_info = upgrade.get_file_crc_info(arguments.binary)
-        print('running FW version = {}, target version = {}'.format(hex(run_ver.val['A_image']),
+        print('running FW version = {}, target version = {}'.format(hex(run_ver.active_fw_version()),
                                                                     hex(crc_info['version'])))
         if crc_info['is_new_format'] == 0:
             print("invalid format.")
@@ -738,10 +741,19 @@ if __name__ == '__main__':
         else:
             log_dir = arguments.exportelog
         elog = EventLog(broker)
+        from chameleon.version import Version
+        ver= Version(broker)
+        curr_ver = ver.active_fw_version()
         if -1 == arguments.elognum:
-            elog.exportAll(log_dir=log_dir)
+            if curr_ver >= 0x01010B00:
+                elog.exportAll_new(log_dir=log_dir)
+            else:
+                elog.exportAll(log_dir=log_dir)
         else:
-            elog.export(latest_num=arguments.elognum, log_dir=log_dir)
+            if curr_ver >= 0x01010B00:
+                elog.export_new(latest_num=arguments.elognum, log_dir=log_dir)
+            else:
+                elog.export(latest_num=arguments.elognum, log_dir=log_dir)
         print('Download Event Log completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
     
@@ -813,6 +825,13 @@ if __name__ == '__main__':
                 sys.exit(1)
         print("dsp:{}, version:{}, target:{}".format(arguments.dsp, arguments.dsprevision, arguments.dspimg))
         # sys.exit(0)
+
+        cmd = "python dsp_move.py -d2 {} -dr {} --image {} -v -p {}".format(arguments.dsp,
+                                                                            arguments.dsprevision,
+                                                                            arguments.dspimg,
+                                                                            arguments.port)
+        os.system(cmd)
+        '''
         # Step1: merge dsp bin in local directory
         cmd = "python dsp_move.py --merge {} -dr {} -p {}".format(arguments.dsp, arguments.dsprevision, arguments.port)
         os.system(cmd)
@@ -824,3 +843,5 @@ if __name__ == '__main__':
         os.system(cmd)
         print('Download DSP fw completely Time: {:.3f} s'.format(time.time() - epoch))
         sys.exit(0)
+        
+        '''

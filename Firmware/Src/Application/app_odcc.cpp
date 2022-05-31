@@ -250,7 +250,7 @@ bool cb_9404(uint16_t val, uint16_t oldVal) {
     uint8_t field_level = BITS(val, 11, 8);
     uint8_t map_level = BITS(val, 7, 4);
     uint8_t action = BITS(val, 3, 2);
-    uint8_t tti_sapi[16], tti_dapi[16];
+    uint8_t tti_sapi[16], tti_dapi[16], tti_os[32];
 
     if (channel > 4 || map_level > 5 || field_level > 7) {
         goto err;
@@ -267,23 +267,26 @@ bool cb_9404(uint16_t val, uint16_t oldVal) {
             goto err;
         }
         ec::dsp::canopus::IPHI_GetOtnOhpSourceTti_rsp_t _buf, *rsp;
-        if (action == ODCC_ACTION_GET) {
+        if (action == ODCC_ACTION_GET) { //Get TTI Current Framer Config
             rsp = dsp_canopus.GetOtnOhpSourceTti(channel, field_level, map_level, &_buf);
             if (rsp == NULL) {
                 goto err;
             }
             sys_msa.internal_write_string(0x9405, rsp->tti_sapi, 16, pdBIG_ENDIAN); // 0x9405 - 0x940c,//big-endian
             sys_msa.internal_write_string(0x940D, rsp->tti_dapi, 16, pdBIG_ENDIAN); // 0x940d - 0x9414
-        } else if (action == ODCC_ACTION_SET) {
+            sys_msa.internal_write_string(0xBC00, rsp->tti_os, 32, pdBIG_ENDIAN); // 0xbc00 - 0xbc0f
+        } else if (action == ODCC_ACTION_SET) { //Set and Enable TTI Config
             sys_msa.internal_read_string(0x9405, 8, tti_sapi, pdBIG_ENDIAN);
             sys_msa.internal_read_string(0x940D, 8, tti_dapi, pdBIG_ENDIAN);
-            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, CANOPUS_IPHI_ENABLE_ENABLE)) {
+            sys_msa.internal_read_string(0xBC00, 16, tti_os, pdBIG_ENDIAN);
+            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, tti_os, CANOPUS_IPHI_ENABLE_ENABLE)) {
                 goto err;
             }
-        } else if (action == 3) { // disable
+        } else if (action == 3) { // disable //Disable the TTI generation for Configed settings
             sys_msa.internal_read_string(0x9405, 8, tti_sapi, pdBIG_ENDIAN);
             sys_msa.internal_read_string(0x940D, 8, tti_dapi, pdBIG_ENDIAN);
-            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, CANOPUS_IPHI_ENABLE_DISABLE)) {
+            sys_msa.internal_read_string(0xBC00, 16, tti_os, pdBIG_ENDIAN);
+            if (!dsp_canopus.SetOtnOhpSourceTti(channel, field_level, map_level, tti_sapi, tti_dapi, tti_os, CANOPUS_IPHI_ENABLE_DISABLE)) {
                 goto err;
             }
         } else {
@@ -304,7 +307,9 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
     uint8_t field_level = BITS(val, 11, 8);
     uint8_t map_level = BITS(val, 7, 4);
     uint8_t action = BITS(val, 3, 2);
-    uint8_t tti_sapi[16], tti_dapi[16];
+    uint8_t tti_sapi[16], tti_dapi[16], tti_os[32];
+    uint16_t tti_sapi_expected_mask, tti_dapi_expected_mask;
+    uint32_t tti_os_expected_mask;
 
     if (channel > 4 || map_level > 5 || field_level > 7) {
         goto err;
@@ -328,10 +333,18 @@ bool cb_9415(uint16_t val, uint16_t oldVal) {
             }
             sys_msa.internal_write_string(0x9416, rsp->tti_sapi_expected, 16, pdBIG_ENDIAN); // 0x9416 - 0x941D
             sys_msa.internal_write_string(0x941E, rsp->tti_dapi_expected, 16, pdBIG_ENDIAN); // 0x941E - 0x9425
+            sys_msa.internal_write_string(0xBC10, rsp->tti_os_expected, 32, pdBIG_ENDIAN); // 0xbc10 - 0xbc1f
+            sys_msa.internal_write(0xbc30, rsp->tti_sapi_expected_mask);
+            sys_msa.internal_write(0xbc31, rsp->tti_dapi_expected_mask);
+            sys_msa.internal_write_uint32(0xbc32, rsp->tti_os_expected_mask, pdBIG_ENDIAN);
         } else if (action == ODCC_ACTION_SET) {
             sys_msa.internal_read_string(0x9416, 8, tti_sapi, pdBIG_ENDIAN);
             sys_msa.internal_read_string(0x941E, 8, tti_dapi, pdBIG_ENDIAN);
-            if (!dsp_canopus.SetOtnOhpSinkTtiExpected(channel, field_level, map_level, tti_sapi, tti_dapi, NULL, 0, 0, 0)) {
+            sys_msa.internal_read_string(0xBC10, 16, tti_os, pdBIG_ENDIAN);
+            tti_sapi_expected_mask = sys_msa.internal_read(0xbc30);
+            tti_dapi_expected_mask = sys_msa.internal_read(0xbc31);
+            tti_os_expected_mask = sys_msa.internal_read_uint32(0xbc32, pdBIG_ENDIAN);
+            if (!dsp_canopus.SetOtnOhpSinkTtiExpected(channel, field_level, map_level, tti_sapi, tti_dapi, tti_os, tti_sapi_expected_mask, tti_dapi_expected_mask, tti_os_expected_mask)) {
                 goto err;
             }
         } else {
@@ -352,7 +365,7 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
     uint8_t field_level = BITS(val, 11, 8);
     uint8_t map_level = BITS(val, 7, 4);
     uint8_t action = BITS(val, 3, 2);
-    uint8_t tti_sapi[16], tti_dapi[16];
+    uint8_t tti_sapi[16], tti_dapi[16], tti_os[32];
 
     if (channel > 4 || map_level > 5 || field_level > 7) {
         goto err;
@@ -376,6 +389,7 @@ bool cb_9426(uint16_t val, uint16_t oldVal) {
             }
             sys_msa.internal_write_string(0x9427, rsp->tti_sapi_accepted, 16, pdBIG_ENDIAN); // 0x9427 - 0x942E
             sys_msa.internal_write_string(0x942F, rsp->tti_dapi_accepted, 16, pdBIG_ENDIAN); // 0x942F - 0x9436
+            sys_msa.internal_write_string(0xBC20, rsp->tti_os_accepted, 32, pdBIG_ENDIAN); // 0xbc20 - 0xbc2f
         } else {
             goto err;
         }
@@ -627,9 +641,9 @@ bool func_SetPcsTestPatternCheckerConfig(uint8_t channel, uint16_t reg, uint16_t
         if (!dsp_canopus.SetPcsTestPatternCheckerConfig(channel, direction, pcs_signal_type, enable ? 1 : 0)) {
             goto err;
         } else {
-            sys_ddm.pcs_tpcheck_stat_frm_dir[channel][direction==1? 0: 1] = enable ? 1 : 0;  //0:Ingress(direction=1) ,1:Egress(direction=2)
+            sys_ddm.pcs_tpcheck_stat_frm_dir_odcc[channel][direction==1? 0: 1] = enable ? 1 : 0;  //0:Ingress(direction=1) ,1:Egress(direction=2)
             if(enable) {
-                sys_ddm.pcs_tpcheck_stat_frm_dir[channel][direction==1? 1: 0] = 0;              //only one direction  
+                sys_ddm.pcs_tpcheck_stat_frm_dir_odcc[channel][direction==1? 1: 0] = 0;              //only one direction  
             }
         }
     }
@@ -663,12 +677,20 @@ bool cb_9450(uint16_t val, uint16_t oldVal) {
 bool func_SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
     uint8_t enable = BITS(val, 15, 8);
     uint8_t signal_type = BITS(val, 7, 0);
+    uint8_t signal_type_canopus = 0;
+    if(signal_type < 3) {
+        signal_type_canopus = signal_type;
+    } else if (signal_type <= 12 && signal_type > 3) {
+        signal_type_canopus = signal_type - 1;
+    } else { //unsupported
+        goto err;
+    }
 
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
     if (sys_ddm.is_canopus()) {
-        if (!dsp_canopus.SetOtuServerTestPatternGeneratorConfig(channel, signal_type, enable ? 1 : 0)) {
+        if (!dsp_canopus.SetOtuServerTestPatternGeneratorConfig(channel, signal_type_canopus, enable ? 1 : 0)) { //The OTU Server Generator works in Egress path toward line side
             goto err;
         }
     }
@@ -686,15 +708,23 @@ bool cb_9451(uint16_t val, uint16_t oldVal) {
 bool func_SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint16_t reg, uint16_t val, uint16_t oldVal) {
     uint8_t enable = BITS(val, 15, 8);
     uint8_t signal_type = BITS(val, 7, 0);
+    uint8_t signal_type_canopus = 0;
+    if(signal_type < 3) {
+        signal_type_canopus = signal_type;
+    } else if (signal_type <= 12 && signal_type > 3) {
+        signal_type_canopus = signal_type - 1;
+    } else { //unsupported
+        goto err;
+    }
     if (!ec::dsp::dsp_is_ready()) {
         goto err;
     }
     if (sys_ddm.is_canopus()) {
-        if (!dsp_canopus.SetOtuServerTestPatternCheckerConfig(channel, signal_type, enable ? 1 : 0)) {
+        if (!dsp_canopus.SetOtuServerTestPatternCheckerConfig(channel, signal_type_canopus, enable ? 1 : 0)) { //The OTU Server Checker works in Ingress path
             goto err;
         } else {
-            sys_ddm.otu_server_tpcheck_stat_frm_dir[channel][0] = 0;  //0:Ingress ,1:Egress(only)
-            sys_ddm.otu_server_tpcheck_stat_frm_dir[channel][1] = enable ? 1 : 0;  //0:Ingress ,1:Egress(only)
+            sys_ddm.otu_server_tpcheck_stat_frm_dir_odcc[channel][0] = enable ? 1 : 0;  //0:Ingress(only) ,1:Egress
+            sys_ddm.otu_server_tpcheck_stat_frm_dir_odcc[channel][1] = 0;  
         }
     }
     return true;
@@ -1420,7 +1450,7 @@ void ODCC::GetOtuTestPatternCheckerStatistics() {
         for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
                 //1 framer, 1 direction
-                if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir[framer_idx][direct_idx] && framer_idx==4 && direct_idx==1) { //odcc: only one frame(x00GE), only one direction(egress)
+                if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx] && framer_idx==4 && direct_idx==1) { //odcc: only one frame(x00GE), only one direction(egress)
                     rsp_otu = dsp_canopus.GetOtuTestPatternCheckerStatistics(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Dir[direct_idx], &buf_otu);
                     if(rsp_otu != NULL) {
                         memcpy(&OtuTestPattern_buf, &buf_otu, sizeof(buf_otu));

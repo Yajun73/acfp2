@@ -793,6 +793,18 @@ class Broker(serial.Serial):
             self.mdio_write(start_addr, val)
             start_addr += 1
 
+    def mdio_read_bytearray(self,start_addr, reg_len, endian=LITTLE_ENDIAN): # every reg in LITTLE_ENDIAN
+        data = bytearray()
+
+        for i in range(reg_len):
+            reg_val = self.mdio_read(start_addr)
+            if endian == self.LITTLE_ENDIAN:
+                data += struct.pack('<H', reg_val)
+            else:
+                data += struct.pack('>H', reg_val)
+            start_addr += 1
+        return data
+
     @property
     def cfppwr(self):
         return self.btn_get_cfppwr()

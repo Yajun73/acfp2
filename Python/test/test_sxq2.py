@@ -7,6 +7,7 @@ from math import *
 from collections import deque
 import numpy as np
 import random
+import struct
 
 sys.path.append('..')
 
@@ -39,6 +40,8 @@ from chameleon.ltc import LTC
 from chameleon.eventlog import EventLog
 from chameleon.odcc import ODCC
 from chameleon.oha import OHA
+from chameleon.cbreg import CBREG
+
 SER_PORT = 'COM3'
 
 b = Broker()
@@ -53,12 +56,11 @@ ddm = DDM(b)
 apc = APC(b)
 log = Log(b)
 flash = Flash(b)
-log=Log(b)
-imc=IMC(b)
-apc = APC(b)
+imc = IMC(b)
 elog = EventLog(b)
 odcc = ODCC(b)
 oha = OHA(b)
+cb = CBREG(b)
 result_tuning = {}
 
 """
@@ -177,49 +179,246 @@ XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
 
+def ReadRegister_test(regaddr):
+    request = b'\x0c\x00\xe4\x01\x08\x00\x00\x00' + struct.pack('<I', regaddr)
+    while 0x0203 == b.mdio_read(0x9c00):
+        time.sleep(0.001)
+    txlen = len(request)
+    i = 0
+    while i < (txlen / 2):
+        b.mdio_write(0x9c03 + i, (request[2 * i]) | (request[2 * i + 1] << 8))
+        print("{:#x} = {:#x}".format(0x9c03 + i,(request[2 * i]) | (request[2 * i + 1] << 8)))
+        i += 1
+    if txlen % 2:
+        b.mdio_write(0x9c03 + i, request[2 * i])
+        print("{:#x} = {:#x}".format(0x9c03 + i, request[2 * i]))
+        i += 1
+    b.mdio_write(0x9c02, 0x02)
+
+    b.mdio_write(0x9c01, i + 1)  # payload size
+    print("{:#x} = {:#x}".format(0x9c01, i + 1))
+    b.mdio_write(0x9c00, 0x0f07)
+    while 0x0203 == b.mdio_read(0x9c00):
+        time.sleep(0.001)
+    resArray = []
+    rxlen = b.mdio_read(0x9c01)
+    i = 0
+    while i < rxlen:
+        data = b.mdio_read(0x9c02 + i)
+        print("{:#x} = {:#x}".format(0x9c02+ i, data))
+        resArray.append(data >> 8)
+        resArray.append(data & 0xFF)
+        i += 1
+    response = struct.pack('%sB' % len(resArray), *resArray)
+    return struct.unpack('<I', response[0x04:0x08])[0]
+
+def ReadRegister(regaddr):
+    while 0x0203 == b.mdio_read(0x9c00):
+        time.sleep(0.001)
+    b.mdio_write(0x9c03,0xc)
+    b.mdio_write(0x9c04, 0x1e4)
+    b.mdio_write(0x9c05, 0x8)
+    b.mdio_write(0x9c06, 0x0)
+    b.mdio_write(0x9c07, regaddr & 0xffff)
+    b.mdio_write(0x9c08, regaddr >> 16)
+    b.mdio_write(0x9c02, 0x02)
+    b.mdio_write(0x9c01, 7)
+    b.mdio_write(0x9c00, 0x0f07)
+    while 0x0203 == b.mdio_read(0x9c00):
+        time.sleep(0.001)
+    val_9c04 = b.mdio_read(0x9c04)
+    val_9c05 = b.mdio_read(0x9c05)
+    return ((val_9c05 & 0xff) << 24) | ((val_9c05 >> 8 & 0xff) << 16) | ((val_9c04 & 0xff) << 8) | ((val_9c04 >> 8 & 0xff) << 0)
+
+
+def test_b01d_b023(cycle):
+    for i in range(cycle):
+        b.wait_register_bit(0xb023,2,1,2,0.1,True)
+        print("b01d.bit2={}\tb023.bit2={}".format(1&(b.mdio_read(0xb01d)>>2),1&(b.mdio_read(0xb023)>>2)))
+
+def gen_key():
+    keyvalue = []
+    for i in range(32):
+        keyvalue.append(random.randint(0, 255))
+    return keyvalue
+
+
+def test_encryption_dual(port1='COM3', port2='COM4', avail_chan=range(4),mode=Encryption_Modes.ENCR_AUTH, sw_mode=0,key=None):
+    b1 = Broker()
+    b1.port = port1
+    cb1 = CBREG(b1)
+    b2 = Broker()
+    b2.port = port2
+    cb2 = CBREG(b2)
+    MODELIST = ["IV Counter Based", "SPI Based"]
+    print("key sw mode: {}".format(MODELIST[sw_mode]))
+    print("SetEncryptionConfig")
+    for channel in avail_chan:
+        for direction in [1, 2]:
+            cb1.cb90A7_SetEncryptionConfig(channel=channel,
+                                           direction=direction,
+                                           mode=mode,
+                                           switch_mode=sw_mode,
+                                           key_lifetime=0xffffffffffffffff,
+                                           consequent_actions_enable=1)
+            cb2.cb90A7_SetEncryptionConfig(channel=channel,
+                                           direction=direction,
+                                           mode=mode,
+                                           switch_mode=sw_mode,
+                                           key_lifetime=0xffffffffffffffff,
+                                           consequent_actions_enable=1)
+
+    if 0 == mode:  # ENCR_DISABLE
+        print(" all channel disabled encryption")
+        return
+    print("SetEncryptionKeySwitch")
+    if None ==key:
+        key = gen_key()
+    iv_nonce = random.randint(1, 2**32 -1)
+    print("key ={}, iv_nonce = {}".format(key,iv_nonce))
+    iv_delay = 4000000  # about 4.1 seconds delay before switching keys
+    if 0 == sw_mode:
+        print("IV Counter Based Key Switching")
+        for channel in avail_chan:
+            curr_iv_t1 = cb1.cb90B3_GetEncryptorStatus(channel)["current_iv_count"]
+            for direction in [1, 2]:
+                cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                                                  direction=direction,
+                                                  key=key,
+                                                  iv_nonce=iv_nonce,
+                                                  iv_to_switch=curr_iv_t1 + iv_delay)
+            curr_iv_t2 = cb2.cb90B3_GetEncryptorStatus(channel)["current_iv_count"]
+            for direction in [1, 2]:
+                cb2.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                                                  direction=direction,
+                                                  key=key,
+                                                  iv_nonce=iv_nonce,
+                                                  iv_to_switch=curr_iv_t2 + iv_delay)
+    else:
+        print("SPI (Security Parameter Index) Based Key Switching")
+        for channel in avail_chan:
+            for direction in [1, 2]:
+                cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                                                  direction=direction,
+                                                  key=key,
+                                                  iv_nonce=iv_nonce,
+                                                  iv_to_switch=0)
+                cb2.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                                                  direction=direction,
+                                                  key=key,
+                                                  iv_nonce=iv_nonce,
+                                                  iv_to_switch=0)
+
+    for channel in avail_chan:
+        cb1.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel)
+        cb1.cb90B3_GetDecryptorStatus(channel=channel)
+        cb1.cb90B3_GetEncryptorStatus(channel=channel)
+
+        cb2.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel)
+        cb2.cb90B3_GetDecryptorStatus(channel=channel)
+        cb2.cb90B3_GetEncryptorStatus(channel=channel)
+
+
+def test_encryption_single(port1='COM3', avail_chan=range(4),mode=Encryption_Modes.ENCR_AUTH, sw_mode=0,key=None):
+    b1 = Broker()
+    b1.port = port1
+    cb1 = CBREG(b1)
+
+    MODELIST = ["IV Counter Based", "SPI Based"]
+    print("key sw mode: {}".format(MODELIST[sw_mode]))
+    print("SetEncryptionConfig")
+    for channel in avail_chan:
+        for direction in [1, 2]:
+            print(cb1.cb90A7_SetEncryptionConfig(channel=channel,
+                                           direction=direction,
+                                           mode=mode,
+                                           switch_mode=sw_mode,
+                                           key_lifetime=0xffffffffffffffff,
+                                           consequent_actions_enable=1))
+
+    if 0 == mode:  # ENCR_DISABLE
+        print(" all channel disabled encryption")
+        return
+    print("SetEncryptionKeySwitch")
+    if None == key:
+        key = gen_key()
+    iv_nonce = random.randint(1, 2**32 -1)
+    print("key ={}, iv_nonce = {}".format(key,iv_nonce))
+    iv_delay = 4000000  # about 4.1 seconds delay before switching keys
+    if 0 == sw_mode:
+        print("IV Counter Based Key Switching")
+        for channel in avail_chan:
+            curr_iv_t1 = cb1.cb90B3_GetEncryptorStatus(channel)["current_iv_count"]
+            for direction in [1, 2]:
+                cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                                                  direction=direction,
+                                                  key=key,
+                                                  iv_nonce=iv_nonce,
+                                                  iv_to_switch=curr_iv_t1 + iv_delay)
+
+    else:
+        print("SPI (Security Parameter Index) Based Key Switching")
+        for channel in avail_chan:
+            for direction in [1, 2]:
+                cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                                                  direction=direction,
+                                                  key=key,
+                                                  iv_nonce=iv_nonce,
+                                                  iv_to_switch=0)
+
+    for channel in avail_chan:
+        print(cb1.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel))
+        print(cb1.cb90B3_GetDecryptorStatus(channel=channel))
+        print(cb1.cb90B3_GetEncryptorStatus(channel=channel))
+
+
 def get_all_demod():
     for i in range(6):
         print(abc.curr_demod(i))
 
+
 def boot():
-    slave_resetn = DPin(b,'INNER_RST2')
-    slave_resetn.state=0
+    slave_resetn = DPin(b, 'INNER_RST2')
+    slave_resetn.state = 0
     time.sleep(1)
-    slave_resetn.state=1
+    slave_resetn.state = 1
     # time.sleep(0.01)
-    ret = imc.regr_dld(8,24)
+    ret = imc.regr_dld(8, 24)
     print(ret)
     imc.regw_dld(0x07, b'\x0E\x06\x45\x00\x00\x00\x00\x00\xb5')
+
 
 def get_ethalarm_all():
     for channel in range(4):
         for dir in range(2):
-            print("fr:{}, dir:{},Alarm: {}".format(channel, dir+1, ca.GetEthernetAlarms(channel,dir+1)))
-            print("PcsErrorStat: {}".format(ca.GetPcsErrorStatistics(channel,dir+1)))
+            print("fr:{}, dir:{},Alarm: {}".format(channel, dir + 1, ca.GetEthernetAlarms(channel, dir + 1)))
+            print("PcsErrorStat: {}".format(ca.GetPcsErrorStatistics(channel, dir + 1)))
+
 
 def get_loop_back_all():
-    LINE_MODE_LIST = [6,7,8]
+    LINE_MODE_LIST = [6, 7, 8]
     HOST_MODE_LIST = [0, 1, 2, 4]
     for mode in LINE_MODE_LIST:
         for frm in range(4):
-            print("line mode:{}, chan:{}: {}".format(mode, frm, ca.GetLoopbackMode(mode,frm)))
+            print("line mode:{}, chan:{}: {}".format(mode, frm, ca.GetLoopbackMode(mode, frm)))
     for mode in HOST_MODE_LIST:
         for frm in range(4):
-            print("host mode:{}, chan:{}: {}".format(mode, frm, ca.GetLoopbackMode(mode,frm)))
+            print("host mode:{}, chan:{}: {}".format(mode, frm, ca.GetLoopbackMode(mode, frm)))
 
 
-def set_line_loop_back_all(en,sel=None):
-    LINE_MODE_LIST = [6,7,8]
+def set_line_loop_back_all(en, sel=None):
+    LINE_MODE_LIST = [6, 7, 8]
     for mode in LINE_MODE_LIST:
         if sel != None:
             if mode == sel:
                 for frm in range(4):
-                    print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode,frm,en)))
+                    print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode, frm, en)))
         else:
             for frm in range(4):
-                print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode,frm,en)))
+                print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode, frm, en)))
 
-def set_host_loop_back_all(en,sel=None):
+
+def set_host_loop_back_all(en, sel=None):
     HOST_MODE_LIST = [0, 1, 2, 4]
     for mode in HOST_MODE_LIST:
         if sel != None:
@@ -230,12 +429,14 @@ def set_host_loop_back_all(en,sel=None):
             for frm in range(4):
                 print("mode:{}, chan:{}: {}".format(mode, frm, ca.SetLoopbackMode(mode, frm, en)))
 
+
 def get_dsp_highsr_coeff_all():
     for lane in range(4):
         print(ca.GetLineEgressHighSrPulseShaping(lane))
         print(ca.GetLineEgressHighSrLaneAmplitude(lane))
         print(ca.GetLineEgressHighSrLaneSkew(lane))
         print(ca.GetLineEgressHighSrPreEmphasis(lane))
+
 
 def test_adc():
     b.disable_polling(True)
@@ -269,13 +470,15 @@ def test_adc():
                 flag = 1
         if flag == 1:
             break
-#获取模块SN号
+
+
+# 获取模块SN号
 def get_module_sn():
     module_sn_str = ''
     for reg in range(0x8044, 0x8044 + 16):
         ret = b.mdio_read(reg)
         module_sn_str = module_sn_str + chr(ret)
-    return  module_sn_str.rstrip()
+    return module_sn_str.rstrip()
 
 
 def high_powerup_test_log(mode=0):
@@ -284,13 +487,13 @@ def high_powerup_test_log(mode=0):
     :return:
     """
     cycle = 0
-    err_flag =0
+    err_flag = 0
     mode_cycle = 0
     run_ver = Version(b)
-    MODE_LIST=["PWROFF","LOPWR"]
+    MODE_LIST = ["PWROFF", "LOPWR"]
     # test_dir = "./logs/test_pid/record_{}".format(time.strftime("%Y%m%d%H%M%S"))
     test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/highPowerUp_err/record_SN({})_FW({})_{}".format(
-        get_module_sn(),hex(run_ver.val['A_image']),time.strftime("%Y%m%d%H%M%S"))
+        get_module_sn(), hex(run_ver.val['A_image']), time.strftime("%Y%m%d%H%M%S"))
     print(test_dir)
     if not (os.path.exists(test_dir)):
         os.makedirs(test_dir)
@@ -298,16 +501,16 @@ def high_powerup_test_log(mode=0):
     log_sum_file.write('cycle, fsm_point,0xd809_final, 0xb016_final,0x9008_final, 0x9007_final, locktime,mode\n')
     while not err_flag:
 
-        sys.stdout.write("cycle: {}\tmode:{}\t".format(cycle,MODE_LIST[mode_cycle]))
+        sys.stdout.write("cycle: {}\tmode:{}\t".format(cycle, MODE_LIST[mode_cycle]))
         sys.stdout.flush()
-        if 0==mode_cycle:
+        if 0 == mode_cycle:
             b.btn_set_cfpwroff(1)
             time.sleep(2)
             b.btn_set_cfpwroff(0)
             time.sleep(2)
             b.MOD_LOPWR = 0
             time.sleep(2)
-        if 1==mode_cycle:
+        if 1 == mode_cycle:
             b.MOD_LOPWR = 1
             time.sleep(2)
             b.MOD_LOPWR = 0
@@ -348,17 +551,17 @@ def high_powerup_test_log(mode=0):
                 "0x9008=0x{:x}\t"
                 "0xd809=0x{:x}\t"
                 "0xb016=0x{:x}\t"
-                "time_used = {:.1f}s".format( cycle,
-                                            MODE_LIST[mode_cycle],
-                                            b.mdio_read(0xd80b),
-                                            b.mdio_read(0x9008),
-                                            b.mdio_read(0xd809),
-                                            b.mdio_read(0xb016),
-                                            time.time() - time_start))
+                "time_used = {:.1f}s".format(cycle,
+                                             MODE_LIST[mode_cycle],
+                                             b.mdio_read(0xd80b),
+                                             b.mdio_read(0x9008),
+                                             b.mdio_read(0xd809),
+                                             b.mdio_read(0xb016),
+                                             time.time() - time_start))
             sys.stdout.flush()
             if time.time() - time_start > loop_timeout:
                 print("lock error occurred")
-                err_flag=1
+                err_flag = 1
                 break
         log_file.close()
         time_lock = time.time() - time_start
@@ -383,19 +586,20 @@ def high_powerup_test_log(mode=0):
             "0xd809=0x{:x}\t"
             "0xb016=0x{:x}\t"
             "time_used = {:.1f}s\n".format(cycle,
-                                         MODE_LIST[mode_cycle],
-                                         b.mdio_read(0xd80b),
-                                         b.mdio_read(0x9008),
-                                         b.mdio_read(0xd809),
-                                         b.mdio_read(0xb016),
-                                         time.time() - time_start))
+                                           MODE_LIST[mode_cycle],
+                                           b.mdio_read(0xd80b),
+                                           b.mdio_read(0x9008),
+                                           b.mdio_read(0xd809),
+                                           b.mdio_read(0xb016),
+                                           time.time() - time_start))
         sys.stdout.flush()
         cycle += 1
-        if mode ==3:
+        if mode == 3:
             mode_cycle = 1 if mode_cycle == 0 else 0
         else:
             mode_cycle = mode
     log_sum_file.close()
+
 
 def eventlog_test():
     cycle = 0
@@ -406,12 +610,13 @@ def eventlog_test():
         print("cycle:{}".format(cycle))
         b.enter_vendor_password()
         time.sleep(0.1)
-        cycle +=1
+        cycle += 1
+
 
 def high_powerup_test():
     cycle = 0
     elog.level = 4  # 4: DEBUG
-    elog.enable =True
+    elog.enable = True
     b.MOD_LOPWR = 0
     while True:
         print("cycle:{}\t".format(cycle), end='')
@@ -426,6 +631,7 @@ def high_powerup_test():
         time.sleep(2)
         b.MOD_LOPWR = 0
         cycle += 1
+
 
 def cdm_regRead_Test(mode=0):
     """
@@ -491,6 +697,7 @@ def cdm_regRead_Test(mode=0):
             #     break
         log_file.close()
 
+
 def cdm_rw_test(mode=1):
     """
     :param mode=0: reg rw without confirm, mode=1: imc_reg rw withconfirm,
@@ -499,8 +706,8 @@ def cdm_rw_test(mode=1):
     INPHI_DRV = 0x21b8
     MACOM_DRV = 0x4d41
     NEOSEMI_DRV = 0x1506
-    DRV_TYPE_NUM = [0x21b8,0x4d41,0x1506]
-    DRV_TYPE_NAME = ["INPHI_DRV","MACOM_DRV","NEOSEMI_DRV",]
+    DRV_TYPE_NUM = [0x21b8, 0x4d41, 0x1506]
+    DRV_TYPE_NAME = ["INPHI_DRV", "MACOM_DRV", "NEOSEMI_DRV", ]
     MACOM_REG_LIST = [0x040a, 0x050a, 0x060a, 0x070a, 0x040c, 0x050c, 0x060c, 0x70c, 0x0524]
     MACOM_GAIN_REG_LIST = [0x040a, 0x050a, 0x060a, 0x070a]
     MACOM_PEAK_REG_LIST = [0x040c, 0x050c, 0x060c, 0x70c]
@@ -509,10 +716,10 @@ def cdm_rw_test(mode=1):
     INPHI_PEAK_REG_LIST = [0x0412, 0x0512, 0x0612, 0x0712]
     NEOSEMI_REG_LIST = [0x0414, 0x0514, 0x0614, 0x0714, 0x0416, 0x0516, 0x0616, 0x0716, 0x040c]
     NEOSEMI_GAIN_REG_LIST = [0x0414, 0x0514, 0x0614, 0x0714]
-    NEOSEMI_PEAK_REG_LIST = [ 0x0416, 0x0516, 0x0616, 0x0716]
-    SQUELCH_LIST = [0x0524,0x040c]
-    REG_LIST = [INPHI_REG_LIST,MACOM_REG_LIST,NEOSEMI_REG_LIST]
-    drv_type=cdm.drv.regr(0x0401) if mode == 0 else cdm.drv.regr_imc(0x0401)
+    NEOSEMI_PEAK_REG_LIST = [0x0416, 0x0516, 0x0616, 0x0716]
+    SQUELCH_LIST = [0x0524, 0x040c]
+    REG_LIST = [INPHI_REG_LIST, MACOM_REG_LIST, NEOSEMI_REG_LIST]
+    drv_type = cdm.drv.regr(0x0401) if mode == 0 else cdm.drv.regr_imc(0x0401)
     cycle = 0
 
     run_ver = Version(b)
@@ -526,7 +733,8 @@ def cdm_rw_test(mode=1):
         drv_type_name = DRV_TYPE_NAME[type_index]
         print(drv_type_name)
         log_file = open(
-            os.path.join(test_dir, "{}_record-MODE({})-{}.csv".format(drv_type_name,mode, time.strftime("%Y%m%d%H%M%S"))), 'w')
+            os.path.join(test_dir,
+                         "{}_record-MODE({})-{}.csv".format(drv_type_name, mode, time.strftime("%Y%m%d%H%M%S"))), 'w')
         log_file.write('cycle,'
                        'reg,'
                        'write,'
@@ -766,15 +974,19 @@ def demod_read():
             plt.title('demod_{}'.format(i))
 
         plt.pause(0.01)
+
+
 def getNvrMinLaserFrequency():
-    thz=b.mdio_read_nvr_uint16(0x818a)
+    thz = b.mdio_read_nvr_uint16(0x818a)
     ghz = b.mdio_read_nvr_uint16(0x818c)
-    return thz + ghz * 50/1000000
+    return thz + ghz * 50 / 1000000
+
 
 def getNvrMaxLaserFrequency():
-    thz=b.mdio_read_nvr_uint16(0x818e)
+    thz = b.mdio_read_nvr_uint16(0x818e)
     ghz = b.mdio_read_nvr_uint16(0x8190)
-    return thz + ghz * 50/1000000
+    return thz + ghz * 50 / 1000000
+
 
 def check_module_ready(timeout=180):
     if (1 == b.MOD_LOPWR) or (1 == b.TX_DIS):
@@ -786,8 +998,9 @@ def check_module_ready(timeout=180):
     # b.wait_register(0x9008, 0x3f, 180)
     # b.wait_register(0x9007, 0xff, 120, 1)
 
+
 def APC_SOA_Tuning(p_set=0.005, i_set=0.005, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
-               jpg_dir='./'):
+                   jpg_dir='./'):
     print(port)
     b.port = port
     dsp = Canopus(b)
@@ -801,10 +1014,9 @@ def APC_SOA_Tuning(p_set=0.005, i_set=0.005, para_cfg=True, port='COM3', plot_nu
     log = Log(b)
     flash = Flash(b)
 
-
     check_module_ready()
-    apc.soa.service = 0 #close soa pid
-    soa_dac =  Aout2(b, 'SOA_DAC')
+    apc.soa.service = 0  # close soa pid
+    soa_dac = Aout2(b, 'SOA_DAC')
     soa_dac.aval_sett(0.4)
     if para_cfg:
         apc.pid = (p_set, i_set, 0, -100.0, 100.0)
@@ -840,6 +1052,7 @@ def APC_SOA_Tuning(p_set=0.005, i_set=0.005, para_cfg=True, port='COM3', plot_nu
     plt.clf()
     # plt.show()
 
+
 def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
                jpg_dir='./'):
     print(port)
@@ -856,8 +1069,8 @@ def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=10
     flash = Flash(b)
 
     check_module_ready()
-    apc.soa.service = 0 #close soa pid
-    soa_dac =  Aout2(b, 'SOA_DAC')
+    apc.soa.service = 0  # close soa pid
+    soa_dac = Aout2(b, 'SOA_DAC')
     soa_dac.aval_sett(0.4)
     apc.service = 0
     if para_cfg:
@@ -894,6 +1107,7 @@ def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=10
                                                                                   time.strftime("%Y%m%d%H%M%S"))))
     plt.clf()
     # plt.show()
+
 
 def ABC_Tuning(p_set=3e-6, i_set=5e-6, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
                jpg_dir='./'):
@@ -966,6 +1180,7 @@ def ABC_Tuning(p_set=3e-6, i_set=5e-6, para_cfg=True, port='COM3', plot_num=100,
         b.wait_register(0x9008, 0x3f, 180)
         b.wait_register(0x9007, 0xff, 120, 1)
 
+
 def eq_balance_test():
     b.MOD_LOPWR = 0
     b.TX_DIS = 0
@@ -974,10 +1189,10 @@ def eq_balance_test():
     b.wait_register(0x9007, 0xff, 120, 1)
     channel_count = itla.channels_count
     itla_grid_Hz = 6.25
-    itla_minMHz=getNvrMinLaserFrequency()
+    itla_minMHz = getNvrMinLaserFrequency()
     itla_maxMHz = getNvrMaxLaserFrequency()
     print("channel_count: {}, {}".format(channel_count, hex(channel_count)))
-    eq_x = Aout(b,'EQ_XP_DAC')
+    eq_x = Aout(b, 'EQ_XP_DAC')
     eq_y = Aout(b, 'EQ_YP_DAC')
     cycle = 0
     while True:  # loop of sw_channel
@@ -985,7 +1200,7 @@ def eq_balance_test():
         chan_dest = 0xa001 + random.randint(0, channel_count)  # 随机切波
         freq_src = itla.frequency
         freq_src_cal = (chan_src & 0x3ff - 1) * itla_grid_Hz / 1000 + itla_minMHz
-        freq_dest_cal = (chan_dest&0x3ff -1)*itla_grid_Hz/1000 + itla_minMHz
+        freq_dest_cal = (chan_dest & 0x3ff - 1) * itla_grid_Hz / 1000 + itla_minMHz
         eq_x_src = eq_x.aval
         eq_y_src = eq_y.aval
         # chan_dest = chan_max if chan_src == chan_min else chan_min # 最大幅度切波
@@ -997,7 +1212,7 @@ def eq_balance_test():
         # self.assertEqual(b.mdio_read(0xb400), chan_dest)  # check channel
         time_start = time.time()
         while b.mdio_read(0xb050) >> 15 == 0x00 or b.mdio_read(
-            0x9008) & 0x30 != 0x30:  # record until Module Ready for MDIO Write
+                0x9008) & 0x30 != 0x30:  # record until Module Ready for MDIO Write
             sys.stdout.write("\rcycle: {}\tPrefreq={}\tDestFreqCal={:.3f}\t0x9008={}\ttime_used = {:.1f}s".
                              format(cycle,
                                     freq_src,
@@ -1005,17 +1220,19 @@ def eq_balance_test():
                                     b.mdio_read(0x9008),
                                     time.time() - time_start))
             sys.stdout.flush()
-        sys.stdout.write("\rcycle: {}\tPrefreq={:.3f}\tDestfreq={:.3f}\tpre_eq_x={:.3f}\tdest_eq_x={:.3f}\tpre_eq_y={:.3f}\tdest_eq_y={:.3f}\n".
-                         format(cycle,
-                                freq_src,
-                                itla.frequency,
-                                eq_x_src,
-                                eq_x.aval,
-                                eq_y_src,
-                                eq_y.aval
-                                )
-                        )
-        cycle +=1
+        sys.stdout.write(
+            "\rcycle: {}\tPrefreq={:.3f}\tDestfreq={:.3f}\tpre_eq_x={:.3f}\tdest_eq_x={:.3f}\tpre_eq_y={:.3f}\tdest_eq_y={:.3f}\n".
+            format(cycle,
+                   freq_src,
+                   itla.frequency,
+                   eq_x_src,
+                   eq_x.aval,
+                   eq_y_src,
+                   eq_y.aval
+                   )
+            )
+        cycle += 1
+
 
 if __name__ == '__main__':
     # plot_template()
@@ -1029,14 +1246,16 @@ if __name__ == '__main__':
     # test_adc()
     # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
+    test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
+    # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     apc_tuning_enable = 0
-    abc_tuning_enable = 1
+    abc_tuning_enable = 0
 
     if apc_tuning_enable:
         # ######## APC ########
         run_ver = Version(b)
         apc_test_dir = 'C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/APC_Tuning/record_SN({})_FW({})'.format(
-            get_module_sn(),hex(run_ver.val['active']))
+            get_module_sn(), hex(run_ver.val['active']))
         if not (os.path.exists(apc_test_dir)):
             os.makedirs(apc_test_dir)
         p_i_list = [
@@ -1056,7 +1275,7 @@ if __name__ == '__main__':
         # ######## ABC ########
         run_ver = Version(b)
         abc_test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/ABC_Tuning/record_SN({})_FW({})_{}".format(
-            get_module_sn(),hex(run_ver.val['active']), time.strftime("%Y%m%d%H%M%S"))
+            get_module_sn(), hex(run_ver.val['active']), time.strftime("%Y%m%d%H%M%S"))
         if not (os.path.exists(abc_test_dir)):
             os.makedirs(abc_test_dir)
         p_i_list = [

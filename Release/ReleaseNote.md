@@ -1,5 +1,28 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-05-10
+    Release 01010A02(v0.1.1.10.2), customer version (1.1.10), hitless_magic_version = 0x20220429
+    1.updated dsp lib to 1.22.2
+
+### 2022-05-09(Cancelled)
+    Release 01010A01(v0.1.1.10.1), customer version (1.1.10), hitless_magic_version = 0x20220429
+    1.fixed bug that module worked abnormally under 400 ZR in Release v1.1.10.0
+    2.fixed bug in dsp fw selection(0x902b) in Release v1.1.10.0
+    3.fixed bug in 0x9002(changing htx_mapping did not work)
+
+### 2022-05-07(Cancelled)
+    Release 01010A00(v0.1.1.10.0), customer version (1.1.10), hitless_magic_version = 0x20220429
+    1.added regs 0x90A7~0x90D3 to support dsp encryption config
+    2.added 0x900a.bit0 to switch source of SerDes pin-25, 0(default): Pin-25 = RXLOS,1:Pin-25 = RXLOS||RXLOF, recover 0xB00A as MSA definition
+    3.fixed bug in upgrade with FW+ITLA merged release
+    4.added 0x90D4~0x90DA for LLDP mask config
+    5.added 0x90DB for dynamically changing client signal type
+    6.optimized TXpower control in 200G-QPSK
+    7.redesigned 0x9610 to support data-holding after power-off
+    8.redefined hostlane in regs(0xB600~0xB637, 0x960a, 0x9609, 0x9688~0x968E), based on MSA-SERDES definition
+    9.updated dsp library to v1.21.2
+    10.added FAULT info(0xd808==12) if no valid dsp fw to be loaded 
+
 ### 2022-04-15
     Release 01010901(v0.1.1.9.1), customer version (1.1.9), hitless_magic_version = 0x20220408
     1.fixed bug that module entered Fault-State by mistake under low Laser temperature

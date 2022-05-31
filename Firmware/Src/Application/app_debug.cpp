@@ -486,6 +486,7 @@ int DDB::imc() {
         assert(_regs[1] == 2);
         uint16_t addr = _regs[3];
         _regs[2] = imc_master.regr(addr);
+        _regs[1] = 1;
     } else if (0x03 /* REGW_DLD */ == subcode) {
         uint16_t addr = _regs[3];
         size_t len = _regs[1] - 2;
@@ -633,7 +634,7 @@ int DDB::flash() {
         s25fl064.hsread(addr << 8, (uint8_t *)&_regs[2], len);
         _regs[1] = ((len + 1) / 2);
     } break;
-    case 0x04 /* program */: {
+    case 0x04 /* page program */: {
         uint32_t addr = _regs[3];
         size_t len = _regs[1] - 2;
         s25fl064.program(addr << 8, (uint8_t *)&_regs[4], len * 2);
@@ -652,6 +653,7 @@ int DDB::flash() {
             _regs[2 + i] = __builtin_bswap16(_regs[2 + i]);
         }
     } break;
+#if 0
     case 0x07 /* erase dsp area */: { // 256 sectors, 4k bytes per sector
         int j = 0;
         for (int i = 0; i < 256; i++) {
@@ -659,7 +661,7 @@ int DDB::flash() {
             j++;
         }
     } break;
-#if 0 // by hbhe
+
     case 0x08 /* write dsp area*/: { // one time per page , per page 256
                                      // bytes
         //_regs[3] current page number start from 0, _regs[4:131] 128words,
@@ -697,13 +699,24 @@ int DDB::flash() {
         _regs[1] = ((len + 1) / 2);
     } break;
     case 0x0a /*new_cfg table download flag setting*/: {
-        uint8_t success = bd::flash::S25FL064::CFG_DLD_FLAG_VAL;
-        // s25fl064.program(bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, &success, 1);
-        s25fl064.sector_flags_write(    bd::flash::S25FL064::CFG_DLD_FLAG,
-                                        &success,
-                                        1,
-                                        bd::flash::S25FL064::CFG_FLAGS_ADDR,
-                                        bd::flash::S25FL064::CFG_FLAG_NUM);
+        if(1==_regs[1]) /*flag set*/ {
+            uint8_t success = bd::flash::S25FL064::CFG_DLD_FLAG_VAL;
+            // s25fl064.program(bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, &success, 1);
+            s25fl064.sector_flags_write(    bd::flash::S25FL064::CFG_DLD_FLAG,
+                                            &success,
+                                            1,
+                                            bd::flash::S25FL064::CFG_FLAGS_ADDR,
+                                            bd::flash::S25FL064::CFG_FLAG_NUM);
+        } else if (2 ==_regs[1]) /*flag write*/  {
+            uint8_t flag = _regs[2] &0xff;
+            // s25fl064.program(bd::flash::S25FL064::CFG_FLAGS_ADDR + bd::flash::S25FL064::CFG_DLD_FLAG, &success, 1);
+            s25fl064.sector_flags_write(    bd::flash::S25FL064::CFG_DLD_FLAG,
+                                            &flag,
+                                            1,
+                                            bd::flash::S25FL064::CFG_FLAGS_ADDR,
+                                            bd::flash::S25FL064::CFG_FLAG_NUM);
+        }
+        _regs[1] = 0;
     } break;
 
     case 0x0b /*nvr table crc cal, download flag setting */: {
@@ -740,7 +753,7 @@ int DDB::flash() {
                                             bd::flash::S25FL064::NVR_FLAG_NUM);
         }
         
-
+        _regs[1] = 0;
     } break;
     case 0x0c /*user nvr table crc cal, download flag setting */: {
         if(1==_regs[1]) /*flag set*/ {
@@ -777,21 +790,20 @@ int DDB::flash() {
                                             bd::flash::S25FL064::NVR_FLAGS_ADDR,
                                             bd::flash::S25FL064::NVR_FLAG_NUM);
         }
+        _regs[1] = 0;
     } break;
 
     case 0x0d /* check_dsp_crc */: {
         uint32_t len, crc_in_header, revision;
         app::msa::init_9027_902A(); //refresh dsp_version regs
         app::msa::init_D817();  //dsp encryption type
+        app::msa::init_902B();
         uint8_t image = _regs[3];
         uint32_t start_addr = image == 0 ? bd::flash::S25FL064::DSP_FW_START_ADDR : bd::flash::S25FL064::DSP_FW_START_ADDR_2ND;
         s25fl064.read(start_addr, (uint8_t *)&len, 4);
         s25fl064.read(start_addr + 4, (uint8_t *)&crc_in_header, 4);
         s25fl064.read(start_addr + 8, (uint8_t *)&revision, 4);
-        if (0 == revision) {
-            app::ddm::DDM::changeDoubleWordOrder((uint8_t *)&len, 4);
-            app::ddm::DDM::changeDoubleWordOrder((uint8_t *)&crc_in_header, 4);
-        }
+
         uint32_t crcAccum;
         crcAccum = len == 0xffffffff ? 0x5a5a5a5a : s25fl064.crc32(start_addr + 0x100, len);
         _regs[1] = 5;
@@ -804,6 +816,18 @@ int DDB::flash() {
         _regs[5] = b[0];
         _regs[6] = b[1];
     } break;
+    #if 0 //moved to cdb 0xac00
+    case 0x0e /* read Event Log */: {
+        if(3==_regs[1]) {
+            uint16_t index_offset = _regs[3];
+            uint16_t log_count = _regs[4];
+            uint16_t remain_count = 0;
+            uint16_t count = logger.export_log(  (uint8_t *)(&sys_ddbg._regs[3]), 2*(512-3), index_offset, log_count, &remain_count);
+            _regs[2] = remain_count;
+            _regs[1] = count *10 + 1;
+        }        
+    } break;
+    #endif
         /*    
     case 0x0e: { // program with crc
         if (1) {

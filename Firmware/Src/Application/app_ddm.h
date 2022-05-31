@@ -389,6 +389,7 @@ class DDM {
     // bool is_Ethernet_type(uint8_t framer);
     bool is_ZR_Mode();
     bool is_canopus();
+    bool encrypt_supported();
     bool has_otn_flexo_signal();
     uint32_t get_bcd_mode_max();
     bool bcd_is_valid(uint32_t bcd_mode);
@@ -470,10 +471,11 @@ class DDM {
     uint8_t otu_tpcheck_stat_frm_dir[5][2];  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
   
     //GetOtuTestPatternCheckerStatistics, from SetOtuServerTestPatternCheckerConfig
-    uint8_t otu_server_tpcheck_stat_frm_dir[5][2];  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+    uint8_t otu_server_tpcheck_stat_frm_dir_odcc[5][2];  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
 
     //GetPcsTestPatternCheckerStatistics, from SetPcsTestPatternCheckerConfig
     uint8_t pcs_tpcheck_stat_frm_dir[5][2];  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
+    uint8_t pcs_tpcheck_stat_frm_dir_odcc[5][2];  // 5 framer(A/B/C/D/GE) ,2 direction(I/E) ,1(available)  0(inavailable)
 
     //GetCoreCfecTestPatternCheckerStatistics, from SetCoreCfecTestPatternCheckerConfig
     bool core_cfec_enable;
