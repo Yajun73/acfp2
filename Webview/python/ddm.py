@@ -52,8 +52,9 @@ def btn_get_ddm_values():
             str(round(dt4_htx_top_0_text, 2)) + ',' +
             str(round(Laser_Bias_Current, 2)) + ',' +
             str(round(ITLA_Case_Temperature, 2)) + ',' +
-            str(round(ITLA_Laser_Temperature, 2))
+            str(round(ITLA_Laser_Temperature, 2)) + ',' +
             # str(round(Rx_Input_Total_Power, 2))
+            str(d.tx_power_target)
             )
 
 

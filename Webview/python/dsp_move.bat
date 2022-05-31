@@ -19,6 +19,25 @@ echo %1
 REM comport
 echo %2
 
+set PYPATH36=../../../Python36/Python36
+set PYPATH38=../../../Python38/Python38
+set PYPATH310=../../../Python310/Python310
+
+if exist %PYPATH36% (
+    echo use python36 env ...
+    set python_path=%PYPATH36%
+)
+
+if exist %PYPATH38% (
+    echo use python38 env ...
+    set python_path=%PYPATH38%
+) 
+
+if exist %PYPATH310% (
+    echo use python310 env ...
+    set python_path=%PYPATH310%
+) 
+
 
 REM project 
 rem set root=../../../
@@ -27,6 +46,6 @@ cd ../../Python/utilities/
 
 
 REM 执行以下脚本, 将HOST中的dsp 搬到module中, 时间约30分钟(1671s)
-"../../../Python36/Python36/python.exe" -u dsp_move.py -d -v -p %2
+"%python_path%/python.exe" -u dsp_move.py -d -v -p %2
 
 echo Batch (move data) is complete .....

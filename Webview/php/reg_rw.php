@@ -58,36 +58,38 @@
 
 
 		.hex_ret {
-			width: 280x;
-			display: inline-block;
-			height: 48px;
-			line-height: 48px;
-			border: 1px solid #ccc;
-			font-size: 42px;
-			/* font-weight: bolder; */
-			padding-right: 10px;
-			padding-left: 10px;
-			margin-top: 20px;
-			margin-bottom: 20px;
-			margin-right: 20px;
-			background: #FFFFCC;
+		    width: 280x;
+		    display: inline-block;
+		    height: 54px;
+		    line-height: 54px;
+		    border: 1px solid #ccc;
+		    font-size: 42px;
+		    /* font-weight: bolder; */
+		    padding-right: 10px;
+		    padding-left: 10px;
+		    margin-top: 20px;
+		    margin-bottom: 20px;
+		    margin-right: 20px;
+		    background: #FFFFCC;
+		    border-radius: 10px;
 		}
 
-		.dec_ret{
-			width:280x;
-			display: inline-block;
-			height:48px;
-			line-height: 48px;
-			border: 1px solid #ccc;
-			font-size: 42px;
-		/*	font-weight:bolder;*/
-			padding-right: 10px;
-			padding-left: 10px;
-			margin-top: 20px;
-			margin-bottom: 20px;
-			margin-right: 5px;
-			background:#FFFFCC;
-		}
+		.dec_ret {
+		    width: 280x;
+		    display: inline-block;
+		    height: 54px;
+		    line-height: 54px;
+		    border: 1px solid #ccc;
+		    font-size: 42px;
+		    /* font-weight: bolder; */
+		    padding-right: 10px;
+		    padding-left: 10px;
+		    margin-top: 20px;
+		    margin-bottom: 20px;
+		    margin-right: 20px;
+		    background: #FFFFCC;
+		    border-radius: 10px;
+		}		
 
 		.reg_bit{
 			width:60px;

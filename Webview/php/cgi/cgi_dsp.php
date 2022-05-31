@@ -206,6 +206,12 @@
 			$ret = ppython("dsp::GetLineOpticalChannelMonitorsAll");
 			echo $ret;
 			break;
+			
+
+		case "CheckHostPowerSupply":
+			$ret = ppython("dsp::CheckHostPowerSupply");
+			echo $ret;
+			break;
 
 
 		default:

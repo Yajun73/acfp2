@@ -51,6 +51,11 @@
 			$ret = ppython("settings::btn_get_mf_version");
 			echo $ret;
 			break;
+		case "btn_get_mod_dsp_info2":
+			$ret = ppython("settings::btn_get_mod_dsp_info2");
+			echo $ret;
+			break;
+
 
 		case "dsp_erase":
 			$img 		= $_GET['img'];

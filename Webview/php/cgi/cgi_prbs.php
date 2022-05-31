@@ -207,7 +207,15 @@
 			echo $ret;
 			break;
 
+		case "btn_get_dsp_post_fec":
+			$ret = ppython("prbs::btn_get_dsp_post_fec");
+			echo $ret;
+			break;
 
+		case "btn_get_pre_fec_ber":
+			$ret = ppython("prbs::btn_get_pre_fec_ber");
+			echo $ret;
+			break;
 
 		default:
 			echo "null";

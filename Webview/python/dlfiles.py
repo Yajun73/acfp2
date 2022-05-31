@@ -14,6 +14,8 @@ from Python.chameleon.broker import Broker
 from Python.chameleon.flash import Flash
 from Python.chameleon.nvr import NVR
 
+from Python.chameleon.eventlog import EventLog
+
 
 # from Python.chameleon.crc import Crc32
 # from Python.chameleon.common import downloadConfigFile
@@ -478,6 +480,29 @@ def set_dlfiles(file_type, dlfilespath, write_mode, dwld_start_address):
         os.system("upgrade-fw-dsp.bat" + " " + dlfilespath_1 + " " + SER_PORT)
         print('batchend ...')
 
+    if file_type == 'dsp_firmware_a':
+        print('dsp_firmware_a.............................>>>')
+        print(dlfilespath)
+        dlfilespath_1 = dlfilespath[3:]
+        print(dlfilespath_1)
+        print("upgrade-fw-dsp-a.bat" + " " + dlfilespath_1 + " " + SER_PORT)
+        print('call batch: download dsp firmware binary ...')
+        # python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_S.bin --dspimg A -p COM3
+        os.system("upgrade-fw-dsp-a.bat" + " " + dlfilespath_1 + " " + SER_PORT)
+        print('batchend ...')
+
+
+    if file_type == 'dsp_firmware_b':
+        print('dsp_firmware_b.............................>>>')
+        print(dlfilespath)
+        dlfilespath_1 = dlfilespath[3:]
+        print(dlfilespath_1)
+        print("upgrade-fw-dsp-b.bat" + " " + dlfilespath_1 + " " + SER_PORT)
+        print('call batch: download dsp firmware binary ...')
+        # python upgrade-fw.py -dsp ../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_S.bin --dspimg A -p COM3
+        os.system("upgrade-fw-dsp-b.bat" + " " + dlfilespath_1 + " " + SER_PORT)
+        print('batchend ...')
+
 
     if file_type == 'dwld':
         print('dwld.............................>>>')
@@ -876,6 +901,56 @@ def only_move_data():
     # print('Programming Time: {:.3f} s'.format(time.time() - epoch))
     # flash.check_dsp_crc()
     # return "ok"
+
+
+def btn_eventlog_show(num):
+    print("btn_eventlog_show...")
+    print(num)
+    if num.upper() == "ALL":
+        print('call batch: btn_eventlog_show.............................')
+        os.system("eventlog_show.bat" + " " + "nofile" + " " + SER_PORT)
+        return "ok"
+    else:
+        # eventlog_num = int(num)
+        print('call batch: btn_eventlog_show: ' + str(num) + '.............................')
+        os.system("eventlog_show_num.bat" + " " + "nofile" + " " + SER_PORT + " " + num)
+        return "ok"
+
+
+def btn_eventlog_erase():
+    print('call batch: btn_eventlog_erase.............................')
+    os.system("eventlog_erase.bat" + " " + "nofile" + " " + SER_PORT)
+    return "ok"
+
+
+def btn_level_set(level):
+    b = Broker()
+    b.port = SER_PORT
+    b.baudrate = SER_BAUDRATE
+    el = EventLog(b)
+    el.level = int(level)
+
+def btn_level_get():
+    b = Broker()
+    b.port = SER_PORT
+    b.baudrate = SER_BAUDRATE
+    el = EventLog(b)
+    return el.level
+
+
+def btn_enable_set(enable):
+    b = Broker()
+    b.port = SER_PORT
+    b.baudrate = SER_BAUDRATE
+    el = EventLog(b)
+    el.enable = int(enable)
+
+def btn_enable_get():
+    b = Broker()
+    b.port = SER_PORT
+    b.baudrate = SER_BAUDRATE
+    el = EventLog(b)
+    return el.enable
 
 
 def clear_config():

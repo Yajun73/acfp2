@@ -1,4 +1,6 @@
 from Python.chameleon.broker import Broker
+from Python.chameleon.canopus import Canopus
+
 import configparser
 import serial
 import sys
@@ -370,3 +372,22 @@ def btn_get_pre_fec_ber():
 #     b.append(val2>>8)
 #     target=struct.unpack('<1f', b)[0]
 #     return str(target)
+
+
+# ---------------------------------------------------------
+def btn_get_dsp_post_fec():
+    # dsp = Canopus(b)
+    # rsp = dsp.ber()
+    # return rsp['post-fec-cwc']
+    return b.mdio_read_float(0x9098,1)
+
+def btn_get_pre_fec_ber():
+    # dsp = Canopus(b)
+    # rsp = dsp.ber()
+    # return rsp['pre-fec-ber']
+    return b.mdio_read_float(0x9050,1)
+
+
+# prefec: b.mdio_read_float(0x9050,1)
+# postfec: b.mdio_read_float(0x9098,1)
+

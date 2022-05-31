@@ -121,7 +121,7 @@ def btn_get_cfpwr( cfpwr_get_p1 ):
       s3 = s2[1].split('\\')
       buffer_string = s3[0]
       #return str(int(buffer_string, 16)) + ' mW'
-      return str(round(float(buffer_string), 2)) + ' W'
+      return str(round(float(buffer_string), 2)) 
 
 def btn_get_cfpip():
       try:

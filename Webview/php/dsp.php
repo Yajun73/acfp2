@@ -949,6 +949,17 @@
 			</td>
 		</tr>
 
+		<tr>
+			<td>
+			<span style="font-size: 13px"> 
+			<?= "#". (++$i) ?> CheckHostPowerSupply<br>
+			</span>
+			<button class="btn btn-sm btn-success" onclick="CheckHostPowerSupply()">
+			Send
+			</button>
+			</td>
+		</tr>
+
 
 		<!-- the following is ... end -->
 		</table>
@@ -1548,6 +1559,23 @@
 			jump_last_line();
 			});
 		}
+
+		function CheckHostPowerSupply()
+		{
+			url = "cgi/cgi_dsp.php?opt=CheckHostPowerSupply";
+			$.get(url, function(data, status)
+			{
+			console.log("resp...");
+			console.log(data);
+			$("#api_info", window.top.document).append("resp:" + data.replace(/\r\n/g, "\r\n")  + "\r\n");
+
+			//Jump to the last line
+			jump_last_line();
+			});
+		}
+
+
+		
 
 
 		// the following listening some command buttons, end

@@ -53,6 +53,43 @@
 			break;
 
 
+		// export event log
+		case "btn_eventlog_show":
+			$num 		 = $_GET['num'];
+			$ret = ppython("dlfiles::btn_eventlog_show", $num);
+			echo $ret;
+			break;
+
+		case "btn_eventlog_erase":
+			$ret = ppython("dlfiles::btn_eventlog_erase");
+			echo $ret;
+			break;
+			
+		case "btn_level_set":
+			$level 		 = $_GET['level'];
+			$ret = ppython("dlfiles::btn_level_set", $level);
+			echo $ret;
+			break;
+
+		case "btn_level_get":
+			$ret = ppython("dlfiles::btn_level_get");
+			echo $ret;
+			break;
+			
+
+		case "btn_enable_set":
+			$enable 		 = $_GET['enable'];
+			$ret = ppython("dlfiles::btn_enable_set", $enable);
+			echo $ret;
+			break;
+
+		case "btn_enable_get":
+			$ret = ppython("dlfiles::btn_enable_get");
+			echo $ret;
+			break;
+			
+
+
 		case "set_dldsp":
 			$fileName = $_FILES['binfile']['name'];
 			$fileSize = ($_FILES["binfile"]["size"] / 1024) . " Kb";

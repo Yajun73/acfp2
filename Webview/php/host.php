@@ -63,7 +63,7 @@
 			<!-- power setting begin-->
 			<div role="tabpanel" class="tab-pane active" id="power">
 			<div>
-				<div class="col-md-12">
+				<div class="col-md-8">
 					<span class="pull-left" style="font-size:15px;color:#ccc;line-height:42px">> Module Power Control and Monitor</span>
 						<table class="table table-hover .table-responsive table-condensed">
 						<tr>
@@ -71,7 +71,7 @@
 								CFPV
 							</td>
 							<td>
-								<select id="cfpv_get_p1" style="width:160px; height:30px">
+								<select id="cfpv_get_p1" style="width:160px; height:30px" class='hide'>
 									<option value="-gvcc">CFP2 Vcc (V)</option>
 									<option value="-ghost">HOST VCC (V)</option>
 									<option value="-gmdio">MDIO voltage (V)</option>
@@ -80,16 +80,16 @@
 							</td>
 
 							<td width="18%" class="display_resp">
-								<span class="pull-right" style="color:#ccc; line-height: 32px">cfp</span>
+								<span class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">cfp</span>
 								<span  id="cfpv-gvcc" style="line-height: 32px">---</span><br>
 
-								<span  class="pull-right" style="color:#ccc; line-height: 32px">host</span>
+								<span  class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">host</span>
 								<span  id="cfpv-ghost" style="line-height: 32px">---</span><br>
 
-								<span  class="pull-right" style="color:#ccc; line-height: 32px">mdio</span>
+								<span  class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">mdio</span>
 								<span  id="cfpv-gmdio" style="line-height: 32px">---</span><br>
 
-								<span  class="pull-right" style="color:#ccc; line-height: 32px">5v5</span>
+								<span  class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">5v5</span>
 								<span  id="cfpv-g5v5" style="line-height: 32px">---</span>
 							</td>
 							<td>
@@ -170,8 +170,8 @@
 							</td>
 							<td>
 								<select id="cfpwroff_set_p1" style="width:160px; height:30px">
-									<option value="1">off</option>
-									<option value="0">on</option>
+									<option value="1">Off</option>
+									<option value="0">On</option>
 								</select>&nbsp &nbsp
 									
 								<button id="btn_set_cfpwroff" class="btn btn-primary">Set</button>
@@ -381,7 +381,7 @@
 							</table>
 				</div>
 	
-				<div class="col-md-8">
+				<div class="col-md-8 <?= $Debug ?>">
 					<br>
 					<button class="btn btn-primary" id="write_password">Set Password</button>
 					<br><br>
@@ -412,13 +412,13 @@
 							</td>
 
 							<td width="15%" class="display_resp">
-								<span class="pull-right" style="color:#ccc; line-height: 32px">t1</span>
+								<span class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">t1</span>
 								<span  id="pcbatemp-gt1" style="line-height: 32px">---</span><br>
 
-								<span class="pull-right" style="color:#ccc; line-height: 32px">t2</span>
+								<span class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">t2</span>
 								<span  id="pcbatemp-gt2" style="line-height: 32px">---</span><br>
 
-								<span class="pull-right" style="color:#ccc; line-height: 32px">t3</span>
+								<span class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">t3</span>
 								<span  id="pcbatemp-gt3" style="line-height: 32px">---</span><br>
 							</td>
 							<td>
@@ -459,10 +459,10 @@
 								</select>	
 							</td>
 							<td class="display_resp">
-								<span class="pull-right" style="color:#ccc; line-height: 32px">mcu1</span>
+								<span class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">mcu1</span>
 								<span  id="bmset-mcu1" style="line-height: 32px">---</span><br>
 
-								<span  class="pull-right" style="color:#ccc; line-height: 32px">mcu2</span>
+								<span  class="pull-right" style="color:#aaa; line-height: 32px; font-size:14px">mcu2</span>
 								<span  id="bmset-mcu2" style="line-height: 32px">---</span>
 							</td>
 							<td>
@@ -570,15 +570,48 @@
 
 		/*power*/
 		$("#btn_get_cfpv").click(function(){
-			var cfpv_get_p1 = $("#cfpv_get_p1").val();
+			// var cfpv_get_p1 = $("#cfpv_get_p1").val();
+			// console.log("btn_get_cfpv...");
+			// url = "cgi/cgi_host.php?opt=btn_get_cfpv"+ "&cfpv_get_p1=" + cfpv_get_p1;
+			// $.get(url, function(data, status){
+			// 	console.log(data);
+			// 	ret = data.split(',')
+			// 	$("#cfpv" + ret[0]).html(ret[1]);
+			// });
 
 			console.log("btn_get_cfpv...");
+			cfpv_get_p1='-gvcc';
 			url = "cgi/cgi_host.php?opt=btn_get_cfpv"+ "&cfpv_get_p1=" + cfpv_get_p1;
 			$.get(url, function(data, status){
 				console.log(data);
 				ret = data.split(',')
 				$("#cfpv" + ret[0]).html(ret[1]);
 			});
+
+			cfpv_get_p1='-ghost';
+			url = "cgi/cgi_host.php?opt=btn_get_cfpv"+ "&cfpv_get_p1=" + cfpv_get_p1;
+			$.get(url, function(data, status){
+				console.log(data);
+				ret = data.split(',')
+				$("#cfpv" + ret[0]).html(ret[1]);
+			});
+
+			cfpv_get_p1='-gmdio';
+			url = "cgi/cgi_host.php?opt=btn_get_cfpv"+ "&cfpv_get_p1=" + cfpv_get_p1;
+			$.get(url, function(data, status){
+				console.log(data);
+				ret = data.split(',')
+				$("#cfpv" + ret[0]).html(ret[1]);
+			});
+
+			cfpv_get_p1='-g5v5';
+			url = "cgi/cgi_host.php?opt=btn_get_cfpv"+ "&cfpv_get_p1=" + cfpv_get_p1;
+			$.get(url, function(data, status){
+				console.log(data);
+				ret = data.split(',')
+				$("#cfpv" + ret[0]).html(ret[1]);
+			});
+
 		});
 
 		$("#btn_set_cfpv").click(function(){

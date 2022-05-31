@@ -170,11 +170,15 @@ def btn_set_itla_settings_fine_tune_byMSAReg(itla_settings_fine_tune):
 def btn_set_laser_settings_freq(laser_settings_freq):
     laser_settings_freq = float(laser_settings_freq)
     itla = ITLA(b)
+    laser_max_freq_thz= itla.max_frequency/1e6
+    if(laser_settings_freq > laser_max_freq_thz):
+        print("unsupported freq:{}, max:{}".format(laser_settings_freq, laser_max_freq_thz))
+        return "btn_set_laser_settings_freq fail : " + str(laser_settings_freq)
     channel = itla.get_channel_no_by_frequency(laser_settings_freq)
     print('channel:', channel)
     val = b.mdio_read(0xB400)
     val = val & 0xFC00
-    val = val | (channel)
+    val = val | (channel&0x3ff)
     b.mdio_write(0xB400, val)
     print(hex(val))
     return "btn_set_laser_settings_freq ok : " + str(laser_settings_freq)

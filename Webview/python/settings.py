@@ -171,13 +171,6 @@ def btn_get_mod_info1():
         module_sn_str = module_sn_str + chr(ret)
 
     ret = b.mdio_read(0x900b)
-    # print(ret)
-    # print(type(ret))
-    # idx = '{:016b}'.format(ret)[0:7]
-    # print(idx)
-    # print('*' * 10)
-    # val = int(idx, 2)
-
     val = int(ret & 0xff)
     print(val)
     print('*' * 10)
@@ -219,21 +212,55 @@ def btn_get_mod_info1():
     else:
         dsp_working_mode_str = "---"
 
-    # if val == 5:
-    #     dsp_working_mode_str = "200G-16QAM-PS"
-    # elif val == 4:
-    #     dsp_working_mode_str = '200G-QPSK'
-    # elif val == 3:
-    #     dsp_working_mode_str = '100G-QPSK'
-    # elif val == 8:
-    #     dsp_working_mode_str = '400G-16QAM'
-    # elif val == 0xf:
-    #     dsp_working_mode_str = '400ZR'
-    # else:
-    #     dsp_working_mode_str = '---'
+    # Framer_A selcet and Host signal type choose: 
+    # 0: unused
+    # 1: OTL
+    # 2: FlexO
+    # 3: 100GEBA
+    # 4: 100GEBJSR
+    # 5: 100GEBJLR
+    # 6: 400GE
+    # 7: FLEXO_LITE
+    host_signal_type = ["unused",
+        "OTL",
+        "FlexO",
+        "100GEBA",
+        "100GEBJSR",
+        "100GEBJLR",
+        "400GE",
+        "FLEXO_LITE"]
+    host_signal_type_4framer = {}
+    for f1 in range(3):
+        for f2 in range(f1+1,4,1):   
+            host_signal_type_4framer[1<<(f1*4)|1<<(f2*4)] = "2xOTU4"
 
+    for f1 in range(3):
+        for f2 in range(f1+1,4,1):   
+            host_signal_type_4framer[2<<(f1*4)|2<<(f2*4)] = "2xOTUC"
+
+    for f1 in range(3):
+        for f2 in range(f1+1,4,1):
+            for signal_type1 in [3,4,5]: 
+                for signal_type2 in [3,4,5]:  
+                    host_signal_type_4framer[signal_type1<<(f1*4)|signal_type2<<(f2*4)] = "2x100GE"
+
+    host_signal_type_4framer[0x0066] = "1x200GE"
+    host_signal_type_4framer[0x1111] = "4xOTU4"
+    host_signal_type_4framer[0x2222] = "OTUC4"
+    host_signal_type_4framer[0x5555] = "4x100GE"
+    host_signal_type_4framer[0x6666] = "1x400GE"
+    # for (key,v) in host_signal_type_4framer.items():
+    #     print("{:#06x}:{}".format(key,v))
+    val_9003 = b.mdio_read(0x9003)
+    if val_9003 in host_signal_type_4framer.keys():
+        host_signal_type_str = host_signal_type_4framer[val_9003]
+    else:
+        host_signal_type_str = "unkown"
+
+    # host_signal_type_str = host_signal_type[int(b.mdio_read(0x9003) & 0x000f )]
     return (vendor_str + ',' + module_name_str + ',' + module_sn_str + ',' +
-            dsp_working_mode_str)
+            dsp_working_mode_str + ',' + host_signal_type_str)
+
 
 
 # def btn_get_mod_dsp_info():
@@ -312,6 +339,84 @@ def btn_get_mod_dsp_info1():
 
     ret_txt =  a_len+','+a_crc+','+a_rev+','+b_len+','+b_crc+','+b_rev
     return ret_txt
+
+
+
+def btn_get_mod_dsp_info2():
+    b = Broker()
+    b.port = SER_PORT
+    b.baudrate = SER_BAUDRATE
+    b.mdio_write_set_ready()
+    flash = Flash(b)
+    image_a_header = flash.get_dsp_header(Flash.DSP_FW_START_ADDR)         
+    image_b_header = flash.get_dsp_header(Flash.DSP_FW_START_ADDR_2ND)
+    print('DSP Image A', hex(image_a_header['length']), hex(image_a_header['crc']), hex(image_a_header['revision']))    
+    print('DSP Image B', hex(image_b_header['length']), hex(image_b_header['crc']), hex(image_b_header['revision']))    
+    # dsp_a_len = hex(image_a_header['length'])
+    # dsp_a_crc = hex(image_a_header['crc'])
+    dsp_a_rev = "<span style='color:blue'>" + dot_split_style_version(hex(image_a_header['revision'])) +"</span>"
+    # dsp_b_len = hex(image_b_header['length'])
+    # dsp_b_crc = hex(image_b_header['crc'])
+    dsp_b_rev = "<span style='color:blue'>" + dot_split_style_version(hex(image_b_header['revision'])) +"</span>"
+
+    dsp_select = b.mdio_read(0x902b)
+    if dsp_select == 0:
+        dsp_a_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+        dsp_b_select_str = '---'
+    elif dsp_select == 1:
+        dsp_a_select_str = '---'
+        dsp_b_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+    else:
+        dsp_a_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+        dsp_b_select_str = '---'
+
+    ret_txt1 = dsp_a_rev + ',' + dsp_b_rev + ',' + dsp_a_select_str + ',' + dsp_b_select_str
+
+    #################################################################################
+    v = Version(b)
+    d=v.info()
+    print(d)
+
+    # print('----')
+
+    # {'image_A': {'ver': '0x1010700', 'release': '0.1.1.7.0', 'active': True}, 
+    # 'image_B': {'ver': 'INVALID', 'release': 'INVALID', 'active': False}}
+    a_mf_version = d['image_A']['ver']
+
+    if d['image_A']['release'] == "INVALID":
+        a_mf_version_str = "<span style='color:blue'>" + "INVALID"  + "</span>"
+    else:
+        rv=d['image_A']['release'].split('.')
+        a_mf_version_str = "<span style='color:blue'>" + "{}.{}.{}".format(rv[1],rv[2],rv[3])  + "</span>"
+
+    a_mf_status = d['image_A']['active']
+    if a_mf_status:
+        a_mf_status_str = "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+    else:
+        a_mf_status_str = "<span style='color:blue'>" + '---'  + "</span>"
+
+    b_mf_version = d['image_B']['ver']
+
+    if d['image_B']['release'] == "INVALID":
+        b_mf_version_str = "<span style='color:blue'>" + "INVALID"  + "</span>"
+    else:
+        rv=d['image_B']['release'].split('.')
+        b_mf_version_str = "<span style='color:blue'> " + "{}.{}.{}".format(rv[1],rv[2],rv[3])  + "</span>"
+
+    b_mf_status = d['image_B']['active']
+    if b_mf_status:
+        b_mf_status_str = "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+    else:
+        b_mf_status_str = "<span style='color:blue'>" + '---'  + "</span>"
+
+    ret_txt2 = a_mf_version_str + ',' + b_mf_version_str  + ',' + a_mf_status_str + ',' + b_mf_status_str
+
+    ret_txt = ret_txt1 + ',' + ret_txt2
+    # print(ret_txt)
+
+    return ret_txt
+
+
 
 
 def dsp_erase(img):

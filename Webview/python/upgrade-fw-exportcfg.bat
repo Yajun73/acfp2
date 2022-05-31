@@ -18,6 +18,24 @@ echo %2
 REM mod_sn
 echo %3
 
+set PYPATH36=../../../Python36/Python36
+set PYPATH38=../../../Python38/Python38
+set PYPATH310=../../../Python310/Python310
+
+if exist %PYPATH36% (
+    echo use python36 env ...
+    set python_path=%PYPATH36%
+)
+
+if exist %PYPATH38% (
+    echo use python38 env ...
+    set python_path=%PYPATH38%
+) 
+
+if exist %PYPATH310% (
+    echo use python310 env ...
+    set python_path=%PYPATH310%
+) 
 
 REM project 
 rem set root=../../../
@@ -27,6 +45,9 @@ cd ../../Python/utilities/
 
 REM Copy image from active to inactive
 REM python upgrade-fw.py -c -p COM19
-"../../../Python36/Python36/python.exe" -u upgrade-fw.py --exportcfg module-config-%3-%fullstamp%.xlsx -p %2
+rem "%python_path%/python.exe" -u upgrade-fw.py --exportcfg module-config-%3-%fullstamp%.xlsx -p %2
+
+"%python_path%/python.exe" -u upgrade-fw.py --exportcfg cfg.xlsx -p %2
+
 
 echo Batch (upgrade-fw --exportcfg) is complete .....

@@ -641,3 +641,12 @@ def GetLineOpticalChannelMonitorsAll():
     print("GetLineOpticalChannelMonitorsAll ...")
     return str(ca.GetLineOpticalChannelMonitorsAll())
 
+
+def CheckHostPowerSupply():
+    dsp = Canopus(b)
+    ca = CanopusApi(dsp)
+    print("CheckHostPowerSupply ...")
+    return str(ca.CheckHostPowerSupply())
+
+
+

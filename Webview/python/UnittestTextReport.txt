@@ -1,31 +1,155 @@
-test_OT1 (__main__.TestPcbaGpio) ... FAIL
-test_OT10 (__main__.TestPcbaGpio) ... ok
-test_OT2 (__main__.TestPcbaGpio) ... ok
-test_OT3 (__main__.TestPcbaGpio) ... ok
-test_OT4 (__main__.TestPcbaGpio) ... ok
-test_OT5 (__main__.TestPcbaGpio) ... FAIL
-test_OT6 (__main__.TestPcbaGpio) ... ok
-test_OT7 (__main__.TestPcbaGpio) ... ok
-test_OT8 (__main__.TestPcbaGpio) ... ok
-test_OT9 (__main__.TestPcbaGpio) ... ok
+test_OT1 (__main__.TestPcbaGpio) ... ERROR
+test_OT10 (__main__.TestPcbaGpio) ... ERROR
+test_OT2 (__main__.TestPcbaGpio) ... ERROR
+test_OT3 (__main__.TestPcbaGpio) ... ERROR
+test_OT4 (__main__.TestPcbaGpio) ... ERROR
+test_OT5 (__main__.TestPcbaGpio) ... ERROR
+test_OT6 (__main__.TestPcbaGpio) ... ERROR
+test_OT7 (__main__.TestPcbaGpio) ... ERROR
+test_OT8 (__main__.TestPcbaGpio) ... ERROR
+test_OT9 (__main__.TestPcbaGpio) ... ERROR
 
 ======================================================================
-FAIL: test_OT1 (__main__.TestPcbaGpio)
+ERROR: test_OT1 (__main__.TestPcbaGpio)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "test_pcbagpio.py", line 46, in test_OT1
-    self.assertEqual(self.mdio_read(0x9fff), val)
-AssertionError: 0 != 22584
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
 
 ======================================================================
-FAIL: test_OT5 (__main__.TestPcbaGpio)
+ERROR: test_OT10 (__main__.TestPcbaGpio)
 ----------------------------------------------------------------------
 Traceback (most recent call last):
-  File "test_pcbagpio.py", line 95, in test_OT5
-    self.assertEqual(self.mdio_read(0x9fff), val)
-AssertionError: 0 != 7809
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
+
+======================================================================
+ERROR: test_OT2 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
+
+======================================================================
+ERROR: test_OT3 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
+
+======================================================================
+ERROR: test_OT4 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
+
+======================================================================
+ERROR: test_OT5 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
+
+======================================================================
+ERROR: test_OT6 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
+
+======================================================================
+ERROR: test_OT7 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
+
+======================================================================
+ERROR: test_OT8 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
+
+======================================================================
+ERROR: test_OT9 (__main__.TestPcbaGpio)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\test_pcbagpio.py", line 26, in setUp
+    self._broker.MOD_RSTn = 1
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 328, in MOD_RSTn
+    self.pin_set('MRST', state)
+  File "D:\NEO-GUI-Runtime-Win64-py310\A-CFP2-DCO-Chameleon\Webview\python\..\..\Python\chameleon\broker.py", line 366, in pin_set
+    self.open()
+  File "C:\Users\kai.zeng\AppData\Local\Programs\Python\Python310\lib\site-packages\serial\serialwin32.py", line 64, in open
+    raise SerialException("could not open port {!r}: {!r}".format(self.portstr, ctypes.WinError()))
+serial.serialutil.SerialException: could not open port 'COM5': FileNotFoundError(2, 'The system cannot find the file specified.', None, 2)
 
 ----------------------------------------------------------------------
-Ran 10 tests in 8.777s
+Ran 10 tests in 1.045s
 
-FAILED (failures=2)
+FAILED (errors=10)

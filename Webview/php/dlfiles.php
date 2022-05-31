@@ -5,6 +5,9 @@
 	<link rel="stylesheet" href="./assets/font-awesome.min.css">
 	<link href="./assets/webview.css" rel="stylesheet">
 	<title>Download</title>
+
+
+
 </head>
 <body>
 
@@ -21,17 +24,21 @@
 
 					<td>
 					<select id="file_type" style="width:430px; height:36px" onchange="show_hide_item()">
-					<option value="dwld_mfw" selected>download module firmware binary (provide merged file!)</option>
+					<option value="dwld_mfw" selected>Module Firmware (Provide Merged File!)</option>
 					<!--<option value="mcu">mcu</option>-->
 					<!--<option value="fpga">fpga</option-->
 					<!-- <option value="dsp">dsp</option> -->
 				<!-- 	<option value="old_config_table" class="<//?= $Debug?>">old config table</option> -->
-					<option value="config_table" class="<?= $Debug?>">config table</option>
-					<option value="nvr" class="<?= $Debug?>">nvr</option>
+					<option value="config_table" class="<?= $Debug?>">Config Table</option>
+					<option value="nvr" class="<?= $Debug?>">NVR</option>
 					<!-- <option value="dwld">download DSP image to host flash</option> -->
 
-					<option value="dsp_firmware">dsp firmware</option>
-					<option value="itla_firmware">itla firmware</option>
+					<!-- <option value="dsp_firmware" class="<//?= $Debug?>">dsp firmware</option> -->
+
+					<option value="dsp_firmware_a" class="<?= $Debug?>">DSP Firmware Image A</option>
+					<option value="dsp_firmware_b" class="<?= $Debug?>">DSP Firmware Image B</option>
+
+					<option value="itla_firmware" class="<?= $Debug?>">ITLA Firmware</option>
 					</select>
 
 					&nbsp;&nbsp;&nbsp;&nbsp;
@@ -137,6 +144,55 @@
             Do NOT click other pages or other operations in any step of data processing, moving, verifying, otherwise the current operation may be terminated.
         </div>
 	  </div>
+
+
+  	  <div class="col-md-6">
+  	  	 <h2>Version</h2>
+
+		 <table class="table table-hover">
+			<tr>
+				<td width="25%">Image</td>
+				<td>Version</td>
+				<td>Status</td>
+			</tr>
+
+			<tr>
+				<td>DSP A</td>
+				<td id="a_dsp_version">---</td>
+				<td id="a_dsp_status">---</td>
+			</tr>
+
+			<tr>
+				<td>DSP B</td>
+				<td id="b_dsp_version">---</td>
+				<td id="b_dsp_status">---</td>
+			</tr>	
+
+			<tr>
+				<td>MCU A</td>
+				<td id="a_mf_version">---</td>
+				<td id="a_mf_status">---</td>
+			</tr>
+
+			<tr>
+				<td>MCU B</td>
+				<td id="b_mf_version">---</td>
+				<td id="b_mf_status">---</td>
+			</tr>	
+
+			<tr>
+				<td colspan=3>
+				<button class="btn btn-success" id="btn_get_mod_dsp_info2">
+				Get
+				</button>	
+				</td>
+	
+			</tr>	
+		</table>
+
+
+
+  	  </div>
 	</div>
 
 	
@@ -166,6 +222,30 @@
 		$("#upload").hide();
 		$("#only_move_data_loading").hide();
 		$("#verify_data_loading").hide();
+
+
+		
+	    $('#btn_get_mod_dsp_info2').click(function() {
+
+	        url = "cgi/cgi_settings.php?opt=btn_get_mod_dsp_info2";
+	        $.get(url, function(data, status) {
+	     		// console.log(data);
+	     		d=data.split(',')
+	     		console.log(d);
+
+				$("#a_dsp_version").html(d[0]);
+				$("#b_dsp_version").html(d[1]);
+				$("#a_dsp_status").html(d[2]);
+				$("#b_dsp_status").html(d[3]);
+
+				$("#a_mf_version").html(d[4]);
+				$("#b_mf_version").html(d[5]);
+				$("#a_mf_status").html(d[6]);
+				$("#b_mf_status").html(d[7]);
+
+	        });
+	    })
+
 
 	    $('#only_move_data').click(function() {
 	        $("#only_move_data_loading").show();

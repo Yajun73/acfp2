@@ -100,31 +100,34 @@
 		<ul class="nav navbar-nav navbar-right">
 			
 			<!-- <li class="dashboard"><a href="dashboard.php">Dashboard</a></li> -->
-			<li class="host"><a href="host.php">HOST</a></li>
-			<li class="gpio2  <?= $Debug?>"><a href="gpio2.php">GPIO</a></li>
 
+			<li class="dashboard1"><a href="dashboard1.php">Dashboard</a></li>
+
+			<li class="host"><a href="host.php">HOST</a></li>
 			
 			<!--<li class="dlfiles"><a href="dlfiles.php">Download</a></li>-->	
 			<!--
 			
 			-->
 			<li class="ddm"><a href="ddm.php">DDM</a></li>
-			<li class="laser <?= $Debug?>"><a href="laser.php">Laser</a></li>
-			<li class="mod_vr1a"><a href="mod_vr1a.php">Alarm Registers</a></li>						
-			<li class="prbs <?= $Debug?>"><a href="prbs.php">PRBS</a></li>
+			<li class="laser"><a href="laser.php">Laser</a></li>
+								
+			<li class="prbs1"><a href="prbs1.php">PRBS</a></li>
+			<li class="dlfiles"><a href="dlfiles.php">Download</a></li>
+			
 			<!-- <li class="dsp"><a href="dsp.php">DSP</a></li> -->
-			<li class="constellation <?= $Debug?>"><a href="constellation.php">Constellation</a></li>
-			<li class="dropdown">
-			<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">MDIO Registers <span class="caret"></span></a>
+
+<!-- 			<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">MDIO Registers <span class="caret"></span></a>
 				<ul class="dropdown-menu">
 					<li class="reg_map"><a href="reg_map.php">Register Map</a></li>
 					<li class="reg_rw"><a href="reg_rw.php">Register Read/Write</a></li>			
 				</ul>
 			</li>
+ -->
+<!-- 			<li class="dlfiles"><a href="dlfiles.php">Download</a></li>
+ -->
+			<!-- <li class="upgrade hide"><a href="upgrade.php">FW Upgrade</a></li> -->
 
-			<li class="dlfiles"><a href="dlfiles.php">Download</a></li>
-
-			<li class="upgrade hide"><a href="upgrade.php">FW Upgrade</a></li>
 			<li class="dropdown <?= $Debug?>">
 			<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">NEO Debug <span class="caret"></span></a>
 				<ul class="dropdown-menu">
@@ -139,17 +142,30 @@
 				<li class="pcba_test"><a href="pcba_test.php">PCBA Test</a></li>
 				<li class="dlfiles"><a href="dlfiles.php">NEO Download</a></li>		
 				<li class="package"><a href="package.php">Package</a></li>	
+				<li role="separator" class="divider"></li>
+				<li class="gpio2  <?= $Debug?>"><a href="gpio2.php">GPIO</a></li>
+				<li class="mod_vr1a"><a href="mod_vr1a.php">Alarm Registers</a></li>	
+				<li class="constellation <?= $Debug?>"><a href="constellation.php">Constellation</a></li>
+				<li class="reg_map"><a href="reg_map.php">Register Map</a></li>
+				<li class="reg_rw"><a href="reg_rw.php">Register Read/Write</a></li>	
+
+
+				<li role="separator" class="divider"></li>
+				<li class="settings"><a href="settings.php">Settings</a></li>
+				<li class="debug <?=$Debug?>"><a href="debug.php">Debug</a></li>
+				<li class="flash <?=$Debug?>"><a href="flash.php">Flash View</a></li>
+				<li class="eventlog <?=$Debug?>"><a href="eventlog.php">Event Log</a></li>
 				</ul>
 			</li>
 			
 
-			<li class="dropdown">
+			<li class="dropdown hide">
 			<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">System <span class="caret"></span></a>
 			<ul class="dropdown-menu">
 				<li class="settings"><a href="settings.php">Settings</a></li>
 				<li class="debug <?=$Debug?>"><a href="debug.php">Debug</a></li>
 				<li class="flash <?=$Debug?>"><a href="flash.php">Flash View</a></li>
-				<li role="separator" class="divider"></li>
+				
 				<li><a href="#" data-toggle="modal" data-target="#myAbout">About...</a></li>
 			</ul>
 			</li>
