@@ -194,6 +194,10 @@ class Canopus_DSP : public DSP {
 
     canopus::IPHI_GetOtnOhpSourceTti_rsp_t *GetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceTti_rsp_t *data);
     bool SetOtnOhpSourceTti(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi, uint8_t *tti_dapi, uint8_t *tti_os, uint8_t enable);
+    
+    bool SetOtnOhpSourceCsf(uint8_t channel, uint8_t map_level, uint8_t csf_mode, uint8_t csf_override_value, uint8_t csf_override_enable);
+    canopus::IPHI_GetOtnOhpSourceCsf_rsp_t *GetOtnOhpSourceCsf(uint8_t channel, uint8_t map_level, canopus::IPHI_GetOtnOhpSourceCsf_rsp_t *data);
+
     canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *GetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiExpected_rsp_t *data);
     bool SetOtnOhpSinkTtiExpected(uint8_t channel, uint8_t field_level, uint8_t map_level, uint8_t *tti_sapi_expected, uint8_t *tti_dapi_expected, uint8_t *tti_os_expected, uint16_t tti_sapi_expected_mask, uint16_t tti_dapi_expected_mask, uint32_t tti_os_expected_mask);
     canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *GetOtnOhpSinkTtiAccepted(uint8_t channel, uint8_t field_level, uint8_t map_level, canopus::IPHI_GetOtnOhpSinkTtiAccepted_rsp_t *data);

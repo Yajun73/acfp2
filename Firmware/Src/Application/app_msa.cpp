@@ -114,7 +114,7 @@ const uint16_t MODULE_VR1_MASK[0x80] = //one by one address, 0xB000 to 0xB07F
         0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFF, 0xFFFE, 0xFFFF, 0xFFFF, 0xFFFF, //7
 };
 
-const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907F, 1:mask 0:unmask
+const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907F, 1:RO 0:RW
     {
         // 0       1       2       3       4       5       6       7       8       9       A       B       C       D       E      F
         0xFFFF,//0x9000
@@ -186,7 +186,7 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0x0000, // 9042
         0xFFF0, // 9043
         0xFF00, // 9044
-        0xFFFF, // 9045
+        0xC003, // 9045 //0b1100 0000 0000 0011
         0xFFFF,
         0xFFFF,
         0xFFFF,
@@ -480,6 +480,7 @@ REG_CALLBACK reg_cb[] = {
     {0x903E, cb_903E},
     {0x903F, cb_903F},
     {0x9043, cb_9043},
+    {0x9045, cb_9045},
 
     {0x904F, cb_904F},
 
@@ -2510,6 +2511,56 @@ bool cb_9043(uint16_t val, uint16_t oldVal) {
         }
     }
     MSA::internal_write(0x9043, val_final);
+    return true;
+}
+
+bool cb_9045(uint16_t val, uint16_t oldVal) {
+
+    uint8_t action = BITS(val, 4, 2);
+    uint8_t channel = BITS(val, 7, 5);
+    uint8_t map_level = BITS(val, 10, 8);
+    uint8_t csf_mode = (val >> 11) & 0b1;
+    uint8_t csf_override_value = (val >> 12) & 0b1;
+    uint8_t csf_override_enable = (val >> 13) & 0b1;
+
+    canopus::IPHI_GetOtnOhpSourceCsf_rsp_t *_rsp, _buf;
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    if((channel > 4) || (action > 2)) {
+        goto err;
+    }
+    sys_msa.internal_write_bitx(0x903F, 1, 0, 2); //cip
+    if (action == 1) {  //SetOtnOhpSourceCsf
+
+        if(dsp_canopus.SetOtnOhpSourceCsf(channel, map_level, csf_mode, csf_override_value, csf_override_enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetOtnOhpSourceCsf
+        _rsp = dsp_canopus.GetOtnOhpSourceCsf(channel, map_level, &_buf);
+        if(_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_bits_write(0x9045, 0b111 << 11, _rsp ->csf_override_enable << 13 | _rsp->csf_override_value << 12 | _rsp->csf_mode << 11);
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x9045, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x9045, 4, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x9045, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x9045, 4, 2, 0); //clear action
     return true;
 }
 
