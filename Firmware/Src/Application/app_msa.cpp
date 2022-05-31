@@ -2569,12 +2569,12 @@ bool cb_9043(uint16_t val, uint16_t oldVal) {
 
 bool cb_9045(uint16_t val, uint16_t oldVal) {
 
-    uint8_t action = BITS(val, 4, 2);
-    uint8_t channel = BITS(val, 7, 5);
-    uint8_t map_level = BITS(val, 10, 8);
-    uint8_t csf_mode = (val >> 11) & 0b1;
-    uint8_t csf_override_value = (val >> 12) & 0b1;
-    uint8_t csf_override_enable = (val >> 13) & 0b1;
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t map_level = BITS(val, 8, 7);
+    uint8_t csf_mode = (val >> 9) & 0b1;
+    uint8_t csf_override_value = (val >> 10) & 0b1;
+    uint8_t csf_override_enable = (val >> 11) & 0b1;
 
     canopus::IPHI_GetOtnOhpSourceCsf_rsp_t *_rsp, _buf;
 
@@ -2600,7 +2600,7 @@ bool cb_9045(uint16_t val, uint16_t oldVal) {
         if(_rsp == NULL) {
             goto err;
         } else {
-            sys_msa.internal_bits_write(0x9045, 0b111 << 11, _rsp ->csf_override_enable << 13 | _rsp->csf_override_value << 12 | _rsp->csf_mode << 11);
+            sys_msa.internal_bits_write(0x9045, 0b111 << 9, _rsp ->csf_override_enable << 11 | _rsp->csf_override_value << 10 | _rsp->csf_mode << 9);
             goto success;
         }
     } else {
