@@ -2044,7 +2044,7 @@ bool cb_902B(uint16_t val, uint16_t oldVal) {
     sys_msa.internal_write(0x902B, oldVal);
     return false;
 }
-
+#if 0
 bool cb_902C(uint16_t val, uint16_t oldVal) {
     if(!ec::dsp::dsp_is_ready()){
         app::msa::MSA::write_command_error(0x902C, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_VENDOR_SPECIFIC_ERROR, true);
@@ -2070,6 +2070,59 @@ bool cb_902C(uint16_t val, uint16_t oldVal) {
         }
     }
     sys_msa.internal_write(0x902C, val);
+    return true;
+}
+#endif
+
+bool cb_902C(uint16_t val, uint16_t oldVal) {
+
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t map_level = BITS(val, 8, 7);
+    uint8_t layer_level = BITS(val, 11, 9);
+    uint8_t mode = (val >> 12) & 0b1;
+    uint8_t override_enable = (val >> 13) & 0b1;
+    uint8_t override_value = sys_msa.internal_read(0x902d);
+
+    canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *_rsp, _buf;
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    if((channel > 4) || (action > 2) || (map_level>3) || (layer_level > 7)) {
+        goto err;
+    }
+    sys_msa.internal_write_bitx(0x902C, 1, 0, 2); //cip
+    if (action == 1) {  //SetOtnOhpSourceBdi
+
+        if(dsp_canopus.SetOtnOhpSourceBdi(channel, map_level, layer_level, mode, override_enable, override_value)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetOtnOhpSourceBdi
+        _rsp = dsp_canopus.GetOtnOhpSourceBdi(channel, map_level, layer_level, &_buf);
+        if(_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_bits_write(0x902C, 0b11 << 12, _rsp ->mode << 12 | _rsp->override_enable << 13 );
+            sys_msa.internal_write(0x902D, _rsp->override_value);
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x902C, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x902C, 4, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x902C, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x902C, 4, 2, 0); //clear action
     return true;
 }
 
@@ -2531,7 +2584,7 @@ bool cb_9045(uint16_t val, uint16_t oldVal) {
     if (action == 0) {//idle
         return true;
     }
-    if((channel > 4) || (action > 2)) {
+    if((channel > 4) || (action > 2) || (map_level > 3)) {
         goto err;
     }
     sys_msa.internal_write_bitx(0x903F, 1, 0, 2); //cip

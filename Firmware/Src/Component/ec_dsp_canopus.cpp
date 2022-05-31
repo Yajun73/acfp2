@@ -1985,6 +1985,19 @@ bool Canopus_DSP::SetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t
     return status == DSP_API_COMMAND_SUCCESS ? true : false; 
 }
 
+canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *Canopus_DSP::GetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtnOhpSourceBdi_arg_t *arg = (canopus::IPHI_GetOtnOhpSourceBdi_arg_t *)&arg_;
+    canopus::IPHI_GetOtnOhpSourceBdi(arg);
+    arg->channel = channel;
+    arg->map_level = map_level;
+    arg->layer_level = layer_level;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 bool Canopus_DSP::SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));

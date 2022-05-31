@@ -208,6 +208,8 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *GetFlexOOhpSinkFieldsAccepted(uint8_t channel, canopus::IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t *data);
 
     bool SetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, uint8_t mode, uint8_t override_enable, uint8_t override_value);
+    canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *GetOtnOhpSourceBdi(uint8_t channel, uint8_t map_level, uint8_t layer_level, canopus::IPHI_GetOtnOhpSourceBdi_rsp_t *data);
+
     bool SetPcsMlgAlignmentMarkers(uint8_t channel, uint8_t lane_marker);
     // 6.3 Framer - Ethernet
 #if HAS_ETHERNET
