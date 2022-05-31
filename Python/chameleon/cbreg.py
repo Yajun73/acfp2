@@ -24,7 +24,7 @@ class CBREG:
     prbs_sync_egress_regs = [0x84801284, 0x85001284, 0x85801284, 0x86001284]
     prbs_sync_ingress_regs = [0x84805058, 0x85005058, 0x85805058, 0x86005058]
     MAP_LIST_DSP = ["Host", "Map1", "Map2", "Line"]
-    # LAYER_LIST = ["TCM1", "TCM2", "TCM3", "TCM4", "TCM5", "TCM6", "PM", "SM", ]
+    LAYER_LIST = ["TCM1", "TCM2", "TCM3", "TCM4", "TCM5", "TCM6", "PM", "SM", ]
 
     def __init__(self, broker):
         self._b = broker
@@ -379,8 +379,8 @@ class CBREG:
             return
         framer_idx = channel
         print("Channel = {}, Map = {}".format(self.FRAMER_LIST[framer_idx], self.MAP_LIST_DSP[map_level]))
-        return self.cb_action_t1(0x9045, 1, (channel << 4) | (map_level << 8) | (csf_mode << 11)
-                                 | (csf_override_value << 12)| (csf_override_enable << 13))
+        return self.cb_action_t1(0x9045, 1, (channel << 4) | (map_level << 7) | (csf_mode << 9)
+                                 | (csf_override_value << 10)| (csf_override_enable << 11))
 
     def cb9045_GetOtnOhpSourceCsf(self, channel, map_level):
         if channel > 4:
@@ -388,13 +388,41 @@ class CBREG:
             return
         framer_idx = channel
         print("Channel = {}, Map = {}".format(self.FRAMER_LIST[framer_idx], self.MAP_LIST_DSP[map_level]))
-        status = self.cb_action_t1(0x9045, 2, (channel << 4)| (map_level << 8) )
+        status = self.cb_action_t1(0x9045, 2, (channel << 4)| (map_level << 7) )
         if status == "Success":
             ret ={}
             val_reg = self._b.mdio_read(0x9045)
-            ret["csf_mode"] = (val_reg >> 11) & 0b1
-            ret["csf_override_value"] = (val_reg >> 12) & 0b1
-            ret["csf_override_enable"] = (val_reg >> 13) & 0b1
+            ret["csf_mode"] = (val_reg >> 9) & 0b1
+            ret["csf_override_value"] = (val_reg >> 10) & 0b1
+            ret["csf_override_enable"] = (val_reg >> 11) & 0b1
+
+            return ret
+        else:
+            return status
+
+    def cb902C_SetOtnOhpSourceBdi(self, channel, map_level, layer_level, mode, override_enable, override_value):
+        if channel > 4:
+            print("invalid channel(0~4)")
+            return
+        framer_idx = channel
+        print("Channel = {}, Map = {}, Layer = {}".format(self.FRAMER_LIST[framer_idx], self.MAP_LIST_DSP[map_level], self.LAYER_LIST[layer_level]))
+        self._b.mdio_write(0x902D, override_value)
+        return self.cb_action_t1(0x902c, 1, (channel << 4) | (map_level << 7) | (layer_level << 9)
+                                 | (mode << 12)| (override_enable << 13))
+
+    def cb902C_GetOtnOhpSourceBdi(self, channel, map_level, layer_level):
+        if channel > 4:
+            print("invalid channel(0~4)")
+            return
+        framer_idx = channel
+        print("Channel = {}, Map = {}, Layer = {}".format(self.FRAMER_LIST[framer_idx], self.MAP_LIST_DSP[map_level], self.LAYER_LIST[layer_level]))
+        status = self.cb_action_t1(0x902c, 2, (channel << 4) | (map_level << 7) | (layer_level << 9))
+        if status == "Success":
+            ret ={}
+            val_reg = self._b.mdio_read(0x902c)
+            ret["mode"] = (val_reg >> 12) & 0b1
+            ret["override_enable"] = (val_reg >> 13) & 0b1
+            ret["override_value"] = self._b.mdio_read(0x902d)
 
             return ret
         else:

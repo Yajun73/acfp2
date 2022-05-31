@@ -7,6 +7,7 @@ from math import *
 from collections import deque
 import numpy as np
 import random
+import struct
 
 sys.path.append('..')
 
@@ -178,6 +179,62 @@ XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
 
+def ReadRegister_test(regaddr):
+    request = b'\x0c\x00\xe4\x01\x08\x00\x00\x00' + struct.pack('<I', regaddr)
+    while 0x0203 == b.mdio_read(0x9c00):
+        time.sleep(0.001)
+    txlen = len(request)
+    i = 0
+    while i < (txlen / 2):
+        b.mdio_write(0x9c03 + i, (request[2 * i]) | (request[2 * i + 1] << 8))
+        print("{:#x} = {:#x}".format(0x9c03 + i,(request[2 * i]) | (request[2 * i + 1] << 8)))
+        i += 1
+    if txlen % 2:
+        b.mdio_write(0x9c03 + i, request[2 * i])
+        print("{:#x} = {:#x}".format(0x9c03 + i, request[2 * i]))
+        i += 1
+    b.mdio_write(0x9c02, 0x02)
+
+    b.mdio_write(0x9c01, i + 1)  # payload size
+    print("{:#x} = {:#x}".format(0x9c01, i + 1))
+    b.mdio_write(0x9c00, 0x0f07)
+    while 0x0203 == b.mdio_read(0x9c00):
+        time.sleep(0.001)
+    resArray = []
+    rxlen = b.mdio_read(0x9c01)
+    i = 0
+    while i < rxlen:
+        data = b.mdio_read(0x9c02 + i)
+        print("{:#x} = {:#x}".format(0x9c02+ i, data))
+        resArray.append(data >> 8)
+        resArray.append(data & 0xFF)
+        i += 1
+    response = struct.pack('%sB' % len(resArray), *resArray)
+    return struct.unpack('<I', response[0x04:0x08])[0]
+
+def ReadRegister(regaddr):
+    while 0x0203 == b.mdio_read(0x9c00):
+        time.sleep(0.001)
+    b.mdio_write(0x9c03,0xc)
+    b.mdio_write(0x9c04, 0x1e4)
+    b.mdio_write(0x9c05, 0x8)
+    b.mdio_write(0x9c06, 0x0)
+    b.mdio_write(0x9c07, regaddr & 0xffff)
+    b.mdio_write(0x9c08, regaddr >> 16)
+    b.mdio_write(0x9c02, 0x02)
+    b.mdio_write(0x9c01, 7)
+    b.mdio_write(0x9c00, 0x0f07)
+    while 0x0203 == b.mdio_read(0x9c00):
+        time.sleep(0.001)
+    val_9c04 = b.mdio_read(0x9c04)
+    val_9c05 = b.mdio_read(0x9c05)
+    return ((val_9c05 & 0xff) << 24) | ((val_9c05 >> 8 & 0xff) << 16) | ((val_9c04 & 0xff) << 8) | ((val_9c04 >> 8 & 0xff) << 0)
+
+
+def test_b01d_b023(cycle):
+    for i in range(cycle):
+        b.wait_register_bit(0xb023,2,1,2,0.1,True)
+        print("b01d.bit2={}\tb023.bit2={}".format(1&(b.mdio_read(0xb01d)>>2),1&(b.mdio_read(0xb023)>>2)))
 
 def gen_key():
     keyvalue = []
@@ -313,7 +370,6 @@ def test_encryption_single(port1='COM3', avail_chan=range(4),mode=Encryption_Mod
         print(cb1.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel))
         print(cb1.cb90B3_GetDecryptorStatus(channel=channel))
         print(cb1.cb90B3_GetEncryptorStatus(channel=channel))
-
 
 
 def get_all_demod():
