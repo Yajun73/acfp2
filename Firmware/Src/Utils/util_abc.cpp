@@ -963,12 +963,12 @@ void ABC_polling::adjust_cdm_drv_gain() {
     for (uint8_t ch = 0; ch < 4; ch++) {
         float aver_pd = abc_polling.get_average_peak(ch);
         if (aver_pd < 10) return;
-        #if 0
+        #if 1
         float delta = 0.0f;
         if(temperature < 40) {
-            delta = 2.0f *(40.0f-temperature)/40.0f;
-            if (delta > 3.0f) { //max 3.0
-                delta = 3.0f;
+            delta = 3.5f *(40.0f-temperature)/50.0f;
+            if (delta > 5.0f) { //max 5
+                delta = 5.0f;
             }
         }
         float diff = (float)cdm_driver.PeakingDetector[ch] + delta - aver_pd;
