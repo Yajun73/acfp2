@@ -113,7 +113,28 @@ uint8_t LTC3884::mfr_common(void) {
 }
 #endif
 
+uint8_t LTC3884::read_byte_without_mutex(const uint8_t reg) {
+    uint8_t buf[1 + RD_SHIFT];
+    _i2cm.rrx(_dev_addr, reg, buf, 1 + RD_SHIFT);
+    return buf[0 + RD_SHIFT];
+}
 
+uint8_t LTC3884::read_byte(const uint8_t reg) {
+    _mutex.acquire(osWaitForever);
+    uint8_t value = read_byte_without_mutex(reg);
+    _mutex.release();
+    return value;
+}
+
+void LTC3884::wait_idle() {
+    uint8_t value;
+    do {
+        value = read_byte_without_mutex(MFR_COMMON);
+        sys_hrc.delay(1);
+    } while ((value & 0x68) != 0x68);
+}
+
+#if 0
 uint8_t LTC3884::read_byte(const uint8_t reg) {
 #if !HAS_LTC
     return 0;
@@ -143,20 +164,22 @@ uint8_t LTC3884::read_byte(const uint8_t reg) {
     _mutex.release();
     return buf[0 + RD_SHIFT];
 }
+#endif
 
 void LTC3884::write_byte(const uint8_t reg, const uint8_t val) {
 #if !HAS_LTC
     return;
 #endif
     _mutex.acquire(osWaitForever);
-    // sys_hrc.wait_us(I2C_WAITTIME);
+    wait_idle();
+loop:
     uint8_t buf[2] = {0};
     uint8_t retry_times = 0;
     buf[0] = reg;
     buf[1] = val;
     // _i2cm.tx(_dev_addr, buf, 2);
-    while(0!=_i2cm.tx(_dev_addr, buf, 2)){
-        if(retry_times>=mcu::i2c::I2C_CHIP_TRY_COUNT){
+    if(mcu::i2c::I2C_RETURN_OK != _i2cm.tx(_dev_addr, buf, 2)){
+        if(retry_times > 2 * mcu::i2c::I2C_CHIP_TRY_COUNT){
             #if HAS_LOGGER
             logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_LTC_RW);
             #endif           
@@ -164,16 +187,18 @@ void LTC3884::write_byte(const uint8_t reg, const uint8_t val) {
             _mutex.release();
             task_fsm.goto_fault(app::msa::FAULT_OTHER_LTC_RW);
             return;
-        }
-        if(retry_times >=1){     //0:reset mcu-i2c,then re-write; 1-2:reset i2c&component, then re-write;3:fault
+        } else if(retry_times > mcu::i2c::I2C_CHIP_TRY_COUNT){     //0:reset mcu-i2c,then re-write; 1-2:reset i2c&component, then re-write;3:fault
  
             sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_LTC_RETRY,1);//flag
         }
-        retry_times ++;  
+        retry_times ++;
+        sys_hrc.delay(1);
+        goto loop;  
     }
     _mutex.release();
 }
 
+#if 0
 uint16_t LTC3884::read_word(const uint8_t reg) {
 #if !HAS_LTC
     return 0;
@@ -235,42 +260,51 @@ void LTC3884::write_word(const uint8_t reg, const uint16_t val) {
     }
     _mutex.release();
 }
+#endif 
 
-int LTC3884::write_byte_withcheck(const uint8_t reg, const uint8_t val) {
+uint16_t LTC3884::read_word(const uint8_t reg) {
 #if !HAS_LTC
     return 0;
 #endif
     _mutex.acquire(osWaitForever);
-    uint8_t tx_buf[2] = {0};
-    uint8_t rx_buf[1 + RD_SHIFT] = {0};
-    uint8_t ret = 0;
+    uint8_t buf[2 + RD_SHIFT] = {0};
+    uint16_t val;
+    _i2cm.rrx(_dev_addr, reg, buf, 2 + RD_SHIFT);
+    val = (buf[1 + RD_SHIFT] << 8) + buf[0 + RD_SHIFT];
+    _mutex.release();
+    return val;
+}
+
+void LTC3884::write_word(const uint8_t reg, const uint16_t val) {
+#if !HAS_LTC
+    return;
+#endif
+    _mutex.acquire(osWaitForever);
+    wait_idle();
+loop:
+    uint8_t buf[3] = {0};
     uint8_t retry_times = 0;
-    bool write_success = false;
-    do {
-
-        tx_buf[0] = reg;
-        tx_buf[1] = val;
-        _i2cm.tx(_dev_addr, tx_buf, 2);
-        utils::rtos::delay(100);
-        if(ret = _i2cm.rrx(_dev_addr, reg, rx_buf, 1 + RD_SHIFT)) {
-            if(retry_times >=1){     //0:reset mcu-i2c,then re-write; 1-2:reset component, then re-write;3:fault
-
-                sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,1,1);//flag
-            }
-        }
-        write_success = rx_buf[0 + RD_SHIFT] ==tx_buf[1] && ret ==0;
-        retry_times++;
-    }while(!write_success && retry_times < 3);
-
-    if(!write_success)  {
+    buf[0] = reg;
+    buf[1] = val;
+    buf[2] = val >> 8;
+    // _i2cm.tx(_dev_addr, buf, 3);
+    if(mcu::i2c::I2C_RETURN_OK != _i2cm.tx(_dev_addr, buf, 3)) {
+        if(retry_times > 2 * mcu::i2c::I2C_CHIP_TRY_COUNT){
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
             _mutex.release();
-            task_fsm.goto_fault(app::msa::FAULT_OTHER_LTC_RW);            
-            return -1; 
+            task_fsm.goto_fault(app::msa::FAULT_OTHER_LTC_RW);
+            return;
+        } else if(retry_times > mcu::i2c::I2C_CHIP_TRY_COUNT){     
+            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_LTC_RETRY,1);//flag
+        }
+        retry_times ++;
+        sys_hrc.delay(1);
+        goto loop;  
+    }
+    if (reg == VOUT_COMMAND) {
+        vout_val = val;
     }
     _mutex.release();
-    return 0;
-    
 }
 
 void LTC3884::Initialize() {
@@ -284,8 +318,9 @@ void LTC3884::Initialize() {
 
     // write_byte_withcheck(0x00,0xff);
     write_byte(0x00, 0xff);
-    res = read_byte(0x00);
+    
 #ifdef DEBUG
+    res = read_byte(0x00);
     if (0xff != res) {
         utils::debug::printf("ltc3884 reg 0 failed\n");
     }

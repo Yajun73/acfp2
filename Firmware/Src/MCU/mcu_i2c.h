@@ -52,9 +52,11 @@ namespace mcu {
 namespace i2c {
 
 static constexpr int I2C_TIMEOUT_IN_SECONDS = 2;
+static constexpr int I2C_TRY_COUNT = 3;
 static constexpr int I2C_CHIP_TRY_COUNT = 3;
 static constexpr int I2C_RETURN_ERROR = -9;
 static constexpr int I2C_RETURN_OK = 0;
+
 
 #define          I2C0SHCON                                   (*(volatile unsigned short int *) 0x40003050)
 #define          I2C1SHCON                                   (*(volatile unsigned short int *) 0x40003450)
@@ -70,6 +72,7 @@ class I2C_BasicMaster {
 
     void isr(void);
     void reset(void);
+    int wait_state_ready();
 
   private:
     ADI_I2C_TypeDef *_pi2c;

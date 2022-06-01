@@ -68,7 +68,7 @@ class LTC3884 {
 
     uint8_t read_byte(const uint8_t reg);
     void write_byte(const uint8_t reg, const uint8_t val);
-    int write_byte_withcheck(const uint8_t reg, const uint8_t val);
+    // int write_byte_withcheck(const uint8_t reg, const uint8_t val);
     uint16_t read_word(const uint8_t reg);
     void write_word(const uint8_t reg, const uint16_t val);
 
@@ -107,13 +107,17 @@ class LTC3884 {
     static const uint8_t MFR_PWM_CONFIG = 0xf5;
 
     static const uint8_t READ_TEMPERATURE_2 = 0x8E; //Internal die junction temperature
-
+    static const uint8_t MFR_COMMON = 0xef;
   private:
     mcu::i2c::I2C_BasicMaster &_i2cm;
     utils::rtos::mutex &_mutex;
     uint16_t _dev_addr;
 
     static constexpr int I2C_WAITTIME = 0; // in unit of us
+    // void write_byte_withcheck(const uint8_t reg, const uint8_t val);  
+    // void write_word_withcheck(const uint8_t reg, const uint16_t val); 
+    void wait_idle(); 
+    uint8_t read_byte_without_mutex(const uint8_t reg);
 };
 
 } // namespace dsp
