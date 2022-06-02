@@ -1,5 +1,19 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-06-01
+    Release 01010B00(v0.1.1.11.0), customer version (1.1.11), hitless_magic_version = 0x20220527
+    1.optimized UART communication procedure with ITLA
+    2.optimized I2C communication procedure with LTC3884, FW will get IC busy status before writting registers
+    3.redesigned EventLog, simplified method of grabbing log info, using 0x900a.bit2/CDB could copy log info to memory 0xacxx, and each log was added a suffix of FSM state.
+    4.fixed bug of 0x9451/0x9452 test pattern signal type inconsistent with MIS
+    5.redesigned 0xb400/0xb420, don’t trigger off/on laser if configured TX/RX channel with same value.
+    6.redesigned tti regs (0x9404 ~0x9436), supported Operator Specific(OS) configuration
+    7.redesigned 0x902c for OtnOhpSourceBdi Config
+    8.added 0x90DC as uptime count
+    9.added 0x9045 for OtnOhpSourceCsf Config
+    10.added low temperature compensation of CDM driver Gain loop control 
+
+
 ### 2022-05-10
     Release 01010A02(v0.1.1.10.2), customer version (1.1.10), hitless_magic_version = 0x20220429
     1.updated dsp lib to 1.22.2
