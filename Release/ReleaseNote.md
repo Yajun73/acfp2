@@ -1,6 +1,11 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2022-06-01
+### 2022-06-08
+    Release 01010B01(v0.1.1.11.1), customer version (1.1.11), hitless_magic_version = 0x20220527
+    1.fixed hang up bug in v1.1.11.0
+    2.extended uptime count to 32bits(0x90dc~0x90dd)
+
+### 2022-06-01(Cancelled)
     Release 01010B00(v0.1.1.11.0), customer version (1.1.11), hitless_magic_version = 0x20220527
     1.optimized UART communication procedure with ITLA
     2.optimized I2C communication procedure with LTC3884, FW will get IC busy status before writting registers
