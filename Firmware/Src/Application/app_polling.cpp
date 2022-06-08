@@ -504,11 +504,11 @@ void check_alarm_laser_tx_temperature_b(uint16_t uInt16Value) {
         return;                                 // workaround, read B340 is 0 at low temperature test enviroment reported by pinfan ?
     sys_msa.internal_write(0xB340, int16Value); // LSB = 1/256 C
     sys_msa.internal_write(0xB380, int16Value); // RX Laser temp AD resolution 1/256 Celsius degree
-    #if HAS_LOGGER
-    if(int16Value > highAlarmTh) {
-        logger.log_HTP(utils::log::HTP_ID::HTP_ITLA_TEC, (float)int16Value/256.f);
-    }
-    #endif
+    // #if HAS_LOGGER
+    // if(int16Value > highAlarmTh) {
+    //     logger.log_HTP(utils::log::HTP_ID::HTP_ITLA_TEC, (float)int16Value/256.f); //too many log
+    // }
+    // #endif
     handle_alarm_warning_int(int16Value, highAlarmTh, highWarningTh, lowWarningTh, lowAlarmTh,
                              0xB180, 7, 6, 5, 4,
                              0xB1B0, 7, 6, 5, 4);
