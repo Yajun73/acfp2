@@ -222,9 +222,9 @@ loop:
         count++;
         if (count > 2 * I2C_TRY_COUNT) {
 
-            _txp = nullptr;
-            _txl = 0;
-            _txi = 0;
+            // _txp = nullptr;
+            // _txl = 0;
+            // _txi = 0;
             return I2C_RETURN_ERROR; // reset is also invalid, maybye require a reset against chip (ad5272, IMC, ...)
 
         } else if (count > I2C_TRY_COUNT) {
@@ -238,9 +238,9 @@ loop:
         goto loop;
     }
     int ret = (_txi >= _txl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
-    _txp = nullptr;
-    _txl = 0;
-    _txi = 0;
+    // _txp = nullptr;
+    // _txl = 0;
+    // _txi = 0;
     return ret;
 }
 
@@ -286,9 +286,9 @@ loop:
     if (I2C_RETURN_OK != wait_state_ready()) {
         count++;
         if (count > 2 * I2C_TRY_COUNT) {
-            _rxp = nullptr;
-            _rxl = 0;
-            _rxi = 0;
+            // _rxp = nullptr;
+            // _rxl = 0;
+            // _rxi = 0;
             return I2C_RETURN_ERROR; // reset is also invalid, maybye require a reset for chip (ad5272, IMC, ...)
         } else if (count > I2C_TRY_COUNT) {
 #if defined(MCU_MAIN)
@@ -300,9 +300,9 @@ loop:
         goto loop;
     }
     int ret = (_rxi >= _rxl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
-    _rxp = nullptr;
-    _rxl = 0;
-    _rxi = 0;
+    // _rxp = nullptr;
+    // _rxl = 0;
+    // _rxi = 0;
     return ret;
 }
 
@@ -380,9 +380,9 @@ loop:
             // pmRead = false;
             // slaveAddr = 0;
             // pmRLen = 0;
-            _rxp = nullptr;
-            _rxl = 0;
-            _rxi = 0;
+            // _rxp = nullptr;
+            // _rxl = 0;
+            // _rxi = 0;
             return I2C_RETURN_ERROR; // reset is also invalid, maybye require a reset for chip (ad5272, IMC, ...)
         } else if (count > I2C_TRY_COUNT) {
 
@@ -401,9 +401,9 @@ loop:
     pmRLen = 0;
 
     int ret = (_rxi >= _rxl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
-    _rxp = nullptr;
-    _rxl = 0;
-    _rxi = 0;
+    // _rxp = nullptr;
+    // _rxl = 0;
+    // _rxi = 0;
     return ret;
 }
 
@@ -426,9 +426,11 @@ void I2C_BasicMaster::isr(void) {
             state |= 1 << 3;
         }
 #if 1
-        while(_pi2c->STAT & BITM_I2C_STAT_MRXFSTA){
-            if (nullptr != _rxp && _rxi < _rxl) {
-                _rxp[_rxi++] = I2cRx(_pi2c, MASTER);
+        while(_pi2c->STAT & BITM_I2C_STAT_MRXFSTA){ //RX FIFO is not empty
+            if (nullptr != _rxp && _rxi < _rxl) {   //buffer is valid and not full , store FIFO data to buff
+                _rxp[_rxi++] = I2cRx(_pi2c, MASTER);    
+            } else {
+                I2cRx(_pi2c, MASTER); // buffer is full or invalid, just clear the FIFO
             }
         }
 #else
