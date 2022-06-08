@@ -647,7 +647,7 @@ void FLASH::hardware_version_id(uint8_t id) {
                             (uint64_t)id,
                             (uint8_t)(PAGE_L2nd_ID::ID_MAX));
                             
-    write_flash_page_item(  ACTIVE_LAST_2nd_PAGE_ADDRESS, 
+    write_flash_page_item(  INACTIVE_LAST_2nd_PAGE_ADDRESS, 
                             (uint8_t)(PAGE_L2nd_ID::HW_VERSION),
                             (uint64_t)id,
                             (uint8_t)(PAGE_L2nd_ID::ID_MAX));
@@ -664,7 +664,7 @@ void FLASH::dsp_encryption_type(uint8_t type) {
                             (uint64_t)type,
                             (uint8_t)(PAGE_L2nd_ID::ID_MAX));
                             
-    write_flash_page_item(  ACTIVE_LAST_2nd_PAGE_ADDRESS, 
+    write_flash_page_item(  INACTIVE_LAST_2nd_PAGE_ADDRESS, 
                             (uint8_t)(PAGE_L2nd_ID::DSP_E_TYPE),
                             (uint64_t)type,
                             (uint8_t)(PAGE_L2nd_ID::ID_MAX));
