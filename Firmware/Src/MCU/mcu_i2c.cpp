@@ -161,20 +161,6 @@ void I2C_BasicMaster::reset(void) {
     }
 }
 
-int I2C_BasicMaster::wait_state_ready() {
-    uint64_t lastTime = sys_hrc.current();
-    uint64_t nowTime;
-    uint64_t delta;
-    while (!_state) {
-        nowTime = sys_hrc.current();
-        delta = nowTime > lastTime ? nowTime - lastTime : lastTime - nowTime;
-        if (delta > I2C_TIMEOUT_IN_SECONDS * utils::clock::hrc::TICKS_PER_S) {
-            return I2C_RETURN_ERROR;
-        }
-    }
-    return I2C_RETURN_OK;
-}
-#if 0
 int I2C_BasicMaster::tx(const uint16_t addr, const uint8_t *datap, size_t len) {
     uint8_t count = 0;
     _txp = datap;
@@ -202,49 +188,7 @@ int I2C_BasicMaster::tx(const uint16_t addr, const uint8_t *datap, size_t len) {
 
     return (_txi >= _txl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
 }
-#endif
-int I2C_BasicMaster::tx(const uint16_t addr, const uint8_t *datap, size_t len) {
-    uint8_t count = 0;
-loop:
-    _txp = datap;
-    _txl = len;
-    _txi = 0;
-    _state = 0;
 
-    I2cMFifoFlush(_pi2c);
-
-    I2cTx(_pi2c, MASTER, _txp[_txi++]);
-
-    I2cMWrCfg(_pi2c, addr);
-
-    if (I2C_RETURN_OK != wait_state_ready()) {
-
-        count++;
-        if (count > 2 * I2C_TRY_COUNT) {
-
-            // _txp = nullptr;
-            // _txl = 0;
-            // _txi = 0;
-            return I2C_RETURN_ERROR; // reset is also invalid, maybye require a reset against chip (ad5272, IMC, ...)
-
-        } else if (count > I2C_TRY_COUNT) {
-
-#if defined(MCU_MAIN)
-            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_I2C_TIMEOUT_RST,1); //flag
-#endif
-            reset();
-        }
-        sys_hrc.delay(1);
-        goto loop;
-    }
-    int ret = (_txi >= _txl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
-    // _txp = nullptr;
-    // _txl = 0;
-    // _txi = 0;
-    return ret;
-}
-
-#if 0
 int I2C_BasicMaster::rx(const uint16_t addr, uint8_t *datap, size_t len) {
     uint8_t count = 0;
     _rxp = datap;
@@ -270,43 +214,7 @@ int I2C_BasicMaster::rx(const uint16_t addr, uint8_t *datap, size_t len) {
 
     return (_txi >= _txl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
 }
-#endif
 
-int I2C_BasicMaster::rx(const uint16_t addr, uint8_t *datap, size_t len) {
-    uint8_t count = 0;
-loop:
-    _rxp = datap;
-    _rxl = len;
-    _rxi = 0;
-    _state = 0;
-
-    I2cMFifoFlush(_pi2c);
-
-    I2cMRdCfg(_pi2c, addr, len, len > 256 ? 1 : 0);
-    if (I2C_RETURN_OK != wait_state_ready()) {
-        count++;
-        if (count > 2 * I2C_TRY_COUNT) {
-            // _rxp = nullptr;
-            // _rxl = 0;
-            // _rxi = 0;
-            return I2C_RETURN_ERROR; // reset is also invalid, maybye require a reset for chip (ad5272, IMC, ...)
-        } else if (count > I2C_TRY_COUNT) {
-#if defined(MCU_MAIN)
-            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_I2C_TIMEOUT_RST,1); //flag
-#endif
-            reset();
-        }
-        sys_hrc.delay(1);
-        goto loop;
-    }
-    int ret = (_rxi >= _rxl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
-    // _rxp = nullptr;
-    // _rxl = 0;
-    // _rxi = 0;
-    return ret;
-}
-
-#if 0
 int I2C_BasicMaster::rrx(const uint16_t addr, const uint16_t regaddr,
                          uint8_t *rx_datap, size_t rx_len, int regl) {
     uint8_t count = 0;
@@ -351,61 +259,6 @@ loop:
 
     return (_txi >= _txl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
 }
-#endif
-
-int I2C_BasicMaster::rrx(const uint16_t addr, const uint16_t regaddr,
-                         uint8_t *rx_datap, size_t rx_len, int regl) {
-    uint8_t count = 0;
-loop:
-    _rxp = rx_datap;
-    _rxl = rx_len;
-    _rxi = 0;
-    _state = 0;
-    //    i2c_busy();
-    I2cMFifoFlush(_pi2c);
-
-    pmRead = true;
-    slaveAddr = addr;
-    pmRLen = rx_len;
-    I2cTx(_pi2c, MASTER, regaddr & 0xff);
-    if (regl > 1) {
-        I2cTx(_pi2c, MASTER, regaddr >> 8);
-    }
-    I2cMWrCfg(_pi2c, addr);
-
-    if (I2C_RETURN_OK != wait_state_ready()) {
-        count++;
-        if (count > 2 * I2C_TRY_COUNT) {
-
-            // pmRead = false;
-            // slaveAddr = 0;
-            // pmRLen = 0;
-            // _rxp = nullptr;
-            // _rxl = 0;
-            // _rxi = 0;
-            return I2C_RETURN_ERROR; // reset is also invalid, maybye require a reset for chip (ad5272, IMC, ...)
-        } else if (count > I2C_TRY_COUNT) {
-
-#if defined(MCU_MAIN)
-            sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_I2C_TIMEOUT_RST,1); //flag
-#endif
-            reset();
-        }
-        // sys_hrc.wait_us(1000);
-        sys_hrc.delay(1);
-        goto loop;
-    }
-
-    pmRead = false;
-    slaveAddr = 0;
-    pmRLen = 0;
-
-    int ret = (_rxi >= _rxl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
-    // _rxp = nullptr;
-    // _rxl = 0;
-    // _rxi = 0;
-    return ret;
-}
 
 void I2C_BasicMaster::isr(void) {
     int status = I2cSta(_pi2c, MASTER);
@@ -426,11 +279,9 @@ void I2C_BasicMaster::isr(void) {
             state |= 1 << 3;
         }
 #if 1
-        while(_pi2c->STAT & BITM_I2C_STAT_MRXFSTA){ //RX FIFO is not empty
-            if (nullptr != _rxp && _rxi < _rxl) {   //buffer is valid and not full , store FIFO data to buff
-                _rxp[_rxi++] = I2cRx(_pi2c, MASTER);    
-            } else {
-                I2cRx(_pi2c, MASTER); // buffer is full or invalid, just clear the FIFO
+        while(_pi2c->STAT & BITM_I2C_STAT_MRXFSTA){
+            if (nullptr != _rxp && _rxi < _rxl) {
+                _rxp[_rxi++] = I2cRx(_pi2c, MASTER);
             }
         }
 #else
@@ -570,7 +421,8 @@ void I2C_BasicSlave::reset(void) {
 }
 
 void I2C_BasicSlave::isr(void) {
-    int status = I2cSta(_pi2c, SLAVE);  // read I2C0 Slave status
+    int status =
+        I2cSta(_pi2c, SLAVE);  // read I2C0 Slave status
     // uint16_t status = _pi2c->SSTAT; //qdd
 
     if (status & (1 << 14 /* START Start and matching address. */)) {
