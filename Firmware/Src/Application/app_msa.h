@@ -12,11 +12,10 @@
 namespace app {
 namespace msa {
 
-static constexpr uint16_t USER_NVR_LEN = 118;
+static constexpr uint16_t USER_NVR_LEN = 118; //INFN defined
 
-static constexpr uint16_t COMMON_API_ADDR = 0xBD00;
-// static constexpr uint16_t RO_BLOCK_START_ADDR = 0x9300;
-static constexpr uint16_t RW_BLOCK_START_ADDR = 0xBC00;
+// static constexpr uint16_t COMMON_API_ADDR = 0xBD00;
+// static constexpr uint16_t RW_BLOCK_START_ADDR = 0xBC00;
 
 typedef struct
 {
@@ -793,7 +792,7 @@ class MSA {
     static constexpr int CFP_USER_NVR_SIZE = 0x100;
 
     static constexpr int VENDOR_PRIVATE_BASEADDR = 0x9000;
-    static constexpr int VENDOR_PRIVATE_SIZE = 0x100;
+    static constexpr int VENDOR_PRIVATE_SIZE = 0x200;
 
     static constexpr int EXT_VENDOR_PRIVATE_BASEADDR = 0x9200;
     static constexpr int EXT_VENDOR_PRIVATE_SIZE = 0x200; // 0x9200 - 0x9400
