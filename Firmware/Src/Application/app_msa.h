@@ -102,21 +102,21 @@ static constexpr uint8_t FAULT_CDM_TEC = 11;
 static constexpr uint8_t FAULT_OTHER = 15;
 
 //0xD808
-static constexpr uint16_t FAULT_OTHER_CODE_ADDR = 0xD808; // old is 0x927d
+static constexpr uint16_t FAULT_OTHER_CODE_ADDR = 0xD808; // 0xD808, Copy is 0x90df
 static constexpr uint8_t FAULT_OTHER_I2C = 1;
 static constexpr uint8_t FAULT_OTHER_SPI = 2;
 static constexpr uint8_t FAULT_OTHER_UART = 3;
 static constexpr uint8_t FAULT_OTHER_LTC_RW = 4;
 static constexpr uint8_t FAULT_OTHER_RSVD5 = 5;
-static constexpr uint8_t FAULT_OTHER_SET_MAIN_5272_R = 6;
-static constexpr uint8_t FAULT_OTHER_SET_ABC_VGA_R = 7;
+static constexpr uint8_t FAULT_OTHER_RSVD6 = 6;
+static constexpr uint8_t FAULT_OTHER_RSVD7 = 7;
 static constexpr uint8_t FAULT_OTHER_UART_ITLA = 8;
 static constexpr uint8_t FAULT_OTHER_CDM_REGW = 9;
 static constexpr uint8_t FAULT_OTHER_RSVD10 = 10;
 static constexpr uint8_t FAULT_OTHER_IMC = 11;
 static constexpr uint8_t FAULT_OTHER_INVALID_DSP_FW = 12;
 //COM_FLAG_ADDR 0xD809
-static constexpr uint16_t COM_FLAG_ADDR = 0xD809; // communication flag reg addr, old is 0x9321
+static constexpr uint16_t COM_FLAG_ADDR = 0xD809; // communication flag reg addr, 0xD809, copy is is 0x90e0
 static constexpr uint8_t COM_FLAG_I2C_TIMEOUT_RST = 0;
 static constexpr uint8_t COM_FLAG_LTC_RETRY = 1;
 static constexpr uint8_t COM_FLAG_SPI_TIMEOUT = 2;
@@ -128,9 +128,9 @@ static constexpr uint8_t COM_FLAG_IMC_RRRXIP = 8; //Regr_Rx in Process
 static constexpr uint8_t COM_FLAG_DSP_WHLIP = 9;   //DSP Wait high-level in Process
 
 //DSP_STATE_ADDR
-static constexpr uint16_t DSP_STATE_ADDR = 0xD80A;  // old is 0x9d7F;
+static constexpr uint16_t DSP_STATE_ADDR = 0xD80A;  // 0xD80A, copy is 0x90e1;
 //FSM_POINT_ADDR
-static constexpr uint16_t FSM_POINT_ADDR = 0xD80B;  //old is 0x927F;
+static constexpr uint16_t FSM_POINT_ADDR = 0xD80B;  //0xD80B, copy is 0x90e2;
 //MODULE_MAGIC_WORD: Acfp2=2, g1-cfp2=0
 static constexpr uint16_t MODULE_MAGIC_WORD_ADDR = 0x926f;
 static constexpr uint16_t MODULE_MAGIC_WORD_wACDM = 0x2;

@@ -6558,10 +6558,27 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             // return task_polling_slow.total_seconds;
             current_sec = sys_hrc.current()/utils::clock::hrc::SEC_TICKS;
             return (uint16_t)(current_sec >>16 & 0xffff);
-        }
-        if(0x90dd == addr) {    //LSB
+        } else if(0x90dd == addr) {    //LSB
             return (uint16_t)(current_sec & 0xffff);
-        }
+        } else if(0x90de == addr) {
+            uint8_t image_A_little = utils::version::image_A_version() & 0xff;
+            uint8_t image_B_little = utils::version::image_B_version() & 0xff;
+            return (image_A_little<< 8 | image_B_little); 
+        } else if(0x90df == addr) {
+            return _vendor_0xD800[0xd808 - VENDOR_0xD800_BASEADDR]; // Copy of 0xD808
+        } else if(0x90e0 == addr) {
+            return _vendor_0xD800[0xd809 - VENDOR_0xD800_BASEADDR]; // Copy of 0xD809
+        } else if(0x90e1 == addr) {
+            return _vendor_0xD800[0xd80a - VENDOR_0xD800_BASEADDR]; // Copy of 0xD80A
+        } else if(0x90e2 == addr) {
+            return _vendor_0xD800[0xd80b - VENDOR_0xD800_BASEADDR]; // Copy of 0xD80B
+        } else if(0x90e3 == addr) {
+            return mcu_flash.hardware_version_id();  //Hardware Version ID
+        } else if(0x90e4 == addr) {
+            return mcu_flash.dsp_encryption_type(); //DSP Encryption Type
+        } else if(0x90e5 == addr) {
+            return _vendor_0xD800[0xd817 - VENDOR_0xD800_BASEADDR]; // Copy of 0xD817
+        }  
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;

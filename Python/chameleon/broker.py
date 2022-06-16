@@ -825,11 +825,13 @@ class Broker(serial.Serial):
         if running_image == 0:  # image A
             big = self.mdio_read(0x806c) << 8 | self.mdio_read(0x806d)
             small = self.mdio_read(0x900e) >> 8
+            little = self.mdio_read(0x90de) >> 8
         else:
             big = self.mdio_read(0x807b) << 8 | self.mdio_read(0x807c)
             small = self.mdio_read(0x900e) & 0xff
-        ver = big << 8 | small
-        print("module version = {:#08x}({}.{}.{})".format(ver, big>>8, big&0xff, small))
+            little = self.mdio_read(0x90de) & 0xff
+        ver = big << 16 | small << 8 | little
+        print("module version = {:#08x}({}.{}.{}.{})".format(ver, big>>8, big&0xff, small, little))
         if self.mdio_read(0xB016) == 0x20:
             print('dsp version=', hex(self.mdio_read_uint32(0x900C, 1)))
 
