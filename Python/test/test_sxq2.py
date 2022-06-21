@@ -830,7 +830,7 @@ def pid_record_analysis():
     log_lock_file.close()
 
 
-def apc_pid_tuning(p_set=0.01, i_set=0.005):
+def apc_pid_tuning(p_apc=0.05, i_apc=0.03, p_soa=0.02, i_soa=0.01):
     tx_voa = Aout2(b, 'TX_VOA_DAC')
     tx_power_target = apc.target
     time_x1 = []
@@ -839,8 +839,10 @@ def apc_pid_tuning(p_set=0.01, i_set=0.005):
     time_x2 = []
     err_y2 = []
     err_diff2 = []
-    apc.pid = (p_set, i_set, 0, 0, 0)
+    apc.pid = (p_apc, i_apc, -100, 0, 100)
     apc_p, apc_i, _, _, _ = apc.pid
+    apc.soa.pid = (p_soa, i_soa, -100, 0, 100)
+    soa_p, soa_i, _, _, _ = apc.soa.pid
     plt.ion()
     plt.figure(1)
     print('Transient converge')
@@ -851,14 +853,14 @@ def apc_pid_tuning(p_set=0.01, i_set=0.005):
         plt.clf()
         time_x1.append((time.time() - time_start) * 1000)
         err_y1.append((tx_power_target - (int(b.mdio_read(0xb4a0)) - 65536) / 100))
-        err_diff1.append(b.mdio_read_float(0x9305, 1))
+        err_diff1.append(b.mdio_read_float(0x9306, 1))
         # print('{}\t{}\t'.format(time_x1[i], err_y1[i]))
         plt.subplot(2, 1, 1)
         plt.plot(time_x1, err_y1, '-r')
-        plt.title('Transient err P({:.3f}) I({:.3f} {}'.format(apc_p, apc_i, b.port))
+        plt.title('Transient err APC({:.3f},{:.3f}) SOA({:.3f},{:.3f}) {}'.format(apc_p, apc_i, soa_p, soa_i,b.port))
         plt.subplot(2, 1, 2)
         plt.plot(time_x1, err_diff1, '-r')
-        plt.title('Transient diff P({:.3f}) I({:.3f}) {}'.format(apc_p, apc_i, b.port))
+        plt.title('Transient diff APC({:.3f},{:.3f}) SOA({:.3f},{:.3f}) {}'.format(apc_p, apc_i, soa_p, soa_i,b.port))
         plt.pause(0.01)
     # plt.close()
     time.sleep(5)
@@ -869,14 +871,14 @@ def apc_pid_tuning(p_set=0.01, i_set=0.005):
         plt.clf()
         time_x2.append((time.time() - time_start) * 1000)
         err_y2.append((tx_power_target - (int(b.mdio_read(0xb4a0)) - 65536) / 100))
-        err_diff2.append(b.mdio_read_float(0x9305, 1))
+        err_diff2.append(b.mdio_read_float(0x9306, 1))
         # print('{}\t{}\t'.format(time_x1[i], err_y1[i]))
         plt.subplot(2, 1, 1)
         plt.plot(time_x2, err_y2, '-r')
-        plt.title('Steady err P({:.3f}) I({:.3f}) {}'.format(apc_p, apc_i, b.port))
+        plt.title('Steady err APC({:.3f},{:.3f}) SOA({:.3f},{:.3f}) {}'.format(apc_p, apc_i, soa_p, soa_i,b.port))
         plt.subplot(2, 1, 2)
         plt.plot(time_x2, err_diff2, '-r')
-        plt.title('Steady diff P({:.3f}) I({:.3f}) {}'.format(apc_p, apc_i, b.port))
+        plt.title('Steady diff APC({:.3f},{:.3f}) SOA({:.3f},{:.3f}) {}'.format(apc_p, apc_i, soa_p, soa_i,b.port))
         plt.pause(0.01)
     input("press any key")
 
@@ -999,7 +1001,7 @@ def check_module_ready(timeout=180):
     # b.wait_register(0x9007, 0xff, 120, 1)
 
 
-def APC_SOA_Tuning(p_set=0.005, i_set=0.005, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
+def APC_SOA_Tuning(p_apc=0.05, i_apc=0.03, p_soa=0.02, i_soa=0.01, para_cfg=True, txpower_target=-2, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
                    jpg_dir='./'):
     print(port)
     b.port = port
@@ -1016,38 +1018,48 @@ def APC_SOA_Tuning(p_set=0.005, i_set=0.005, para_cfg=True, port='COM3', plot_nu
 
     check_module_ready()
     apc.soa.service = 0  # close soa pid
+    apc.service = 0
     soa_dac = Aout2(b, 'SOA_DAC')
-    soa_dac.aval_sett(0.4)
+
     if para_cfg:
-        apc.pid = (p_set, i_set, 0, -100.0, 100.0)
+        apc.pid = (p_apc, i_apc, 0, -100.0, 100.0)
+        apc.soa.pid = (p_soa, i_soa, 0, -100.0, 100.0)
     tx_voa = Aout2(b, 'TX_VOA_DAC')
     data_axis = np.zeros((6, plot_num), float)
-
+    apc.target = txpower_target
     tx_target = apc.target
 
     apc_p, apc_i, _, _, _ = apc.pid
+    soa_p, soa_i, _, _, _ = apc.soa.pid
     if trans:  # 暂态测试
+        soa_dac.aval_sett(0.3)
         tx_voa.aval_sett(7.0)
-    time.sleep(0.01)
+    # time.sleep(0.01)
+    # apc.service = 1
+    b.mdio_write(0xb410, int(tx_target*100))
     time_start = time.time()
-    print("p={:.3f},i={:.3f},{}".format(apc_p, apc_i, b.port))
+    print("apc(p={:.3f},i={:.3f}),soa(p={:.3f},i={:.3f}), tar = {}, {}".format(apc_p, apc_i, soa_p, soa_i, tx_target, b.port))
     for i in range(plot_num):
         data_axis[0][i] = (time.time() - time_start) * 1000
         data_axis[1][i] = (tx_target - (int(b.mdio_read(0xb4a0)) - 65536) / 100)
-        data_axis[2][i] = b.mdio_read_float(0x9306, 1)
-        print('{}\t{}\t{}'.format(data_axis[0][i], data_axis[1][i], data_axis[2][i]))
+        data_axis[2][i] = b.mdio_read_float(0x9228, 1)
+        print('{:.3f}\t{:.4f}\t{:.4f}'.format(data_axis[0][i], data_axis[1][i], data_axis[2][i]))
     # print(np.min(data_axis[1]), np.min(data_axis[2]))
-    result_tuning['({},{},{})'.format(p_set, i_set, b.port)] = np.min(data_axis[1])
+    result_tuning['({},{},{},{},{})'.format(p_apc, i_apc,p_soa, i_soa, b.port)] = np.min(data_axis[1])
     plt.figure(1)
 
-    plt.subplot(2, 1, 1)
+    plt.subplot(3, 1, 1)
     plt.plot(data_axis[0][:plot_num_trans], data_axis[1][:plot_num_trans])
-    plt.title('P({:.3f}) I({:.3f}) {}'.format(apc_p, apc_i, b.port))
-    plt.subplot(2, 1, 2)
+    plt.title("apc(p={:.3f},i={:.3f}),soa(p={:.3f},i={:.3f}), tar = {}, {}".format(apc_p, apc_i, soa_p, soa_i, tx_target, b.port))
+    plt.subplot(3, 1, 2)
     plt.plot(data_axis[0][plot_num_trans:], data_axis[1][plot_num_trans:])
     # plt.title('Steady err P({:.3f}) I({:.3f}) {}'.format(apc_p, apc_i, b.port))
-    plt.savefig(os.path.join(jpg_dir, 'P({:.3f})_I({:.3f})_{}_[{}]_{}.jpg'.format(apc_p, apc_i, b.port,
-                                                                                  hex(run_ver.val['active']),
+    plt.subplot(3, 1, 3)
+    plt.plot(data_axis[0], data_axis[2])
+    plt.savefig(os.path.join(jpg_dir, 'apc(p={:.3f},i={:.3f}),soa(p={:.3f},i={:.3f})_tar({})_{}_{}.jpg'.format(apc_p, apc_i,
+                                                                                                            soa_p, soa_i,
+                                                                                                            tx_target,
+                                                                                                            b.port,
                                                                                   time.strftime("%Y%m%d%H%M%S"))))
     plt.clf()
     # plt.show()
@@ -1071,7 +1083,7 @@ def APC_Tuning(p_set=0.025, i_set=0.015, para_cfg=True, port='COM3', plot_num=10
     check_module_ready()
     apc.soa.service = 0  # close soa pid
     soa_dac = Aout2(b, 'SOA_DAC')
-    soa_dac.aval_sett(0.4)
+    soa_dac.aval_sett(0.3)
     apc.service = 0
     if para_cfg:
         apc.pid = (p_set, i_set, 0, -100.0, 100.0)
@@ -1246,9 +1258,9 @@ if __name__ == '__main__':
     # test_adc()
     # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
-    test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
+    # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
-    apc_tuning_enable = 0
+    apc_tuning_enable = 1
     abc_tuning_enable = 0
 
     if apc_tuning_enable:
@@ -1259,15 +1271,15 @@ if __name__ == '__main__':
         if not (os.path.exists(apc_test_dir)):
             os.makedirs(apc_test_dir)
         p_i_list = [
-            (0.01, 0.01),
-            (0.02, 0.01),
-            (0.04, 0.01),
-            (0.06, 0.01),
-            (0.08, 0.01),
+            (0.025, 0.015, 0.01, 0.005),
+            # (0.05, 0.03, 0.02, 0.01),
+            # (0.05, 0.03, 0.01, 0.005),
         ]
+        txpower_tar = [-20,-10,-4,-2]
         for param in p_i_list:
+            for target in txpower_tar:
             # APC_Tuning(param[0], param[1], 'COM7', 500, 60, trans=True, jpg_dir=apc_test_dir)
-            APC_Tuning(param[0], param[1], True, 'COM3', 1000, 60, trans=True, jpg_dir=apc_test_dir)
+                APC_SOA_Tuning(param[0], param[1], param[2], param[3],True, target,'COM3', 900, 100, trans=True, jpg_dir=apc_test_dir)
         print(result_tuning)
     # ######## APC ########
 

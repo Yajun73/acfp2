@@ -135,8 +135,8 @@ float APC::x(void) {
 void APC::y(float pid_out) {
     static int i;
     float diff = target()- x();
-    app::msa::MSA::internal_write_float(0x9306, diff, pdBIG_ENDIAN); //monitor
-    app::msa::MSA::internal_write_float(0x9308, pid_out, pdBIG_ENDIAN); //monitor
+    app::msa::MSA::internal_write_float(0x9224, diff, pdBIG_ENDIAN); //monitor
+    app::msa::MSA::internal_write_float(0x9226, pid_out, pdBIG_ENDIAN); //monitor
     if (FINE_STAGE == _stage) {
         if (fabs(diff) > 0.3f || pid_out > 0.08) {
             _stage_cnt++;
@@ -219,8 +219,8 @@ APC::APC()
 #endif
     _period = COARSE_TUNE_PERIOD;
     y(0.0f);
-    gain(0.05, 0.03, 0.0);
-    // gain(0.025, 0.015, 0.0);
+    // gain(0.05, 0.03, 0.0);
+    gain(0.025, 0.015, 0.0);
     // gain(0.002, 0.08, 0.0);
     integral_range(-100.0, 100.0);
     _stage = COARSE_STAGE;
@@ -280,8 +280,9 @@ void APC_SOA::y(float pid_out) {
     static int i;
     float output;
     float diff = target() - x();
+    app::msa::MSA::internal_write_float(0x9228, diff, pdBIG_ENDIAN); //monitor
     if (FINE_STAGE == _stage) /*FINE_STAGE*/{
-        if (fabs(diff) > 0.3f) {
+        if (fabs(diff) > 0.1f) {
             _stage_cnt++;
             if (_stage_cnt >= 4) {
                 _stage = COARSE_STAGE;
@@ -307,7 +308,7 @@ void APC_SOA::y(float pid_out) {
         }
 #endif
     } else /*COARSE_STAGE*/{
-        if (fabs(diff) <= 0.3f) {
+        if (fabs(diff) <= 0.1f) {
             _stage_cnt++;
             if (_stage_cnt >= 4) {
                 _stage = FINE_STAGE;
@@ -356,7 +357,8 @@ APC_SOA::APC_SOA()
       _dac_voa{app::vio::AOUT::ID::TX_VOA_DAC},
       _dac_soa{app::vio::AOUT::ID::SOA_DAC} {
     // gain(0.05, 0.03, 0.0);
-    gain(0.02, 0.01, 0.0);
+    // gain(0.02, 0.01, 0.0);
+    gain(0.01, 0.005, 0.0);
 #if HAS_MODULE_HITLESS
     if (a_cfp2::hitless_flag) return;
 #endif
