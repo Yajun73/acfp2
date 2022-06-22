@@ -835,6 +835,8 @@ ABC_polling::ABC_polling()
         }
     #endif
         dis_polling = true;
+        write_msa(0x9302,0);
+        write_msa_float(0x9303, 1.0f, 1);
     }
 
 void ABC_polling::spin(void) {
@@ -965,8 +967,8 @@ void ABC_polling::adjust_cdm_drv_gain() {
         if (aver_pd < 10) return;
         #if 1
         float delta = 0.0f;
-        if(temperature < 40) {
-            delta = 3.5f *(40.0f-temperature)/50.0f;
+        if(temperature < 50) {
+            delta = abc_polling.read_msa_float(0x9303,1) *(50.0f-temperature)/50.0f;
             if (delta > 5.0f) { //max 5
                 delta = 5.0f;
             }
@@ -1098,6 +1100,21 @@ void ABC_polling::write_msa_float(uint16_t start_addr, float data, uint8_t endia
         write_msa(start_addr, data_buf[0]);
         write_msa(start_addr+1, data_buf[1]);
     }
+}
+
+float ABC_polling::read_msa_float(uint16_t addr, uint8_t endian) {
+    float val_f;
+    uint16_t data_buf[2];
+
+    if (endian == pdLITTLE_ENDIAN) {
+        data_buf[0] = read_msa(addr);
+        data_buf[1] = read_msa(addr +1);        
+    } else {
+        data_buf[1] = read_msa(addr);
+        data_buf[0] = read_msa(addr +1);     
+    }
+    memcpy(&val_f, data_buf, 4);
+    return val_f;
 }
 
 void ABC_polling::write_bits_msa(uint16_t addr, uint16_t bits, uint16_t val) { // bits 1 for write

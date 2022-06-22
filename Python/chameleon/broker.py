@@ -608,6 +608,18 @@ class Broker(serial.Serial):
         bs.extend(struct.pack('<H', v2))
         return struct.unpack('<f', bs)[0]
 
+    def mdio_write_float(self, start_addr, val,endian):  # write float32
+        bs = struct.pack('<f', val)
+        reg_val = []
+        for i in range(2):
+            reg_val.append(struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0])
+        if endian == self.BIG_ENDIAN:
+            self.mdio_write(start_addr, reg_val[1])
+            self.mdio_write(start_addr+1, reg_val[0])
+        else:
+            self.mdio_write(start_addr, reg_val[0])
+            self.mdio_write(start_addr+1, reg_val[1])
+
     def mdio_read_double_cfg(self, start_addr):  # read double in cfg, little_endian
         bs = bytearray()
         for i in range(4):

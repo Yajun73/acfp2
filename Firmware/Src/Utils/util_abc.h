@@ -303,6 +303,7 @@ class ABC_polling : public utils::ActiveObject {
     uint16_t read_msa(uint16_t addr);
     void write_msa(uint16_t addr, uint16_t val);
     void write_msa_float(uint16_t start_addr, float data, uint8_t endian);
+    float read_msa_float(uint16_t addr, uint8_t endian);
     void write_bits_msa(uint16_t addr, uint16_t bits, uint16_t val);  // bits 1 for write
     void write_bit_msa(uint16_t addr, uint8_t idx, uint8_t val);// idx: 0-15, val:0-1
 

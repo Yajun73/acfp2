@@ -220,6 +220,10 @@ bool cb_90DB(uint16_t val, uint16_t oldVal);
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
 
+bool imc_write(uint16_t addr, uint16_t val, uint16_t oldVal);
+bool cb_9302(uint16_t val, uint16_t oldVal);
+bool cb_9303(uint16_t val, uint16_t oldVal);
+bool cb_9304(uint16_t val, uint16_t oldVal);
 /*0x9600 - 0x9700 */
 bool cb_9600(uint16_t val, uint16_t oldVal);
 bool cb_9601(uint16_t val, uint16_t oldVal);

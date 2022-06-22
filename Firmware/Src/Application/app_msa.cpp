@@ -490,6 +490,9 @@ REG_CALLBACK reg_cb[] = {
     {0x90DB, cb_90DB},
     // {0x9074, cb_9074},
 /*0x9200 - 0x9400*/
+    {0x9302, cb_9302},
+    {0x9303, cb_9303},
+    {0x9304, cb_9304},
 #if HAS_ODCC
     {0x9400, app::odcc::cb_9400},
     {0x9404, app::odcc::cb_9404},
@@ -2885,6 +2888,24 @@ success:
 }
 
 /*0x9200 - 0x9400*/
+bool imc_write(uint16_t addr, uint16_t val, uint16_t oldVal) {
+    if (!sys_msa.vendorNvrPasswordVerified) {
+        return false;
+    }
+    if((addr >=0x9300) && (addr <=0x93ff)) {
+        imc_abc_mcu.write_msa(addr, val);
+    }
+    return true;    
+}
+bool cb_9302(uint16_t val, uint16_t oldVal) { 
+    return imc_write(0x9302,val,oldVal);
+}
+bool cb_9303(uint16_t val, uint16_t oldVal) { 
+    return imc_write(0x9303,val,oldVal);
+}
+bool cb_9304(uint16_t val, uint16_t oldVal) { 
+    return imc_write(0x9304,val,oldVal);
+}
 /*0x9600 - 0x9700 */
 
 bool cb_9600(uint16_t val, uint16_t oldVal) {
