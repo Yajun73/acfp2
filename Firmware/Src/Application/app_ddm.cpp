@@ -265,6 +265,7 @@ DDM_OTHER_V1 ddm_other_v1_default = {
     .soa_fit_coeff_a2 = 4.36484258098549,
     .soa_fit_coeff_a1 = -1685.69395416758,
     .soa_fit_coeff_a0 = 163152.9547,
+    .osnr_cali_type = 0,
 
 };
 
@@ -1225,6 +1226,35 @@ float DDM::OSNR_calc() {
     if (osnr_Value > 35) osnr_Value = 35;
     return osnr_Value;
 }
+
+float DDM::OSNR_calc_EVM(uint16_t evm_average) {
+    if (0xff != app::msa::MSA::internal_read_sub(0x9007, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE)) {
+        return 0;
+    }
+    int16_t ddm_osnr_calibnum = sys_ddm.ddm_other_inram.num_calib;
+    if(ddm_osnr_calibnum > DDM_OSNR_CALIBRATE_MAX_NUM || ddm_osnr_calibnum <= 0) return -1;
+    float osnr_Value;
+    double evm_Value = (double)evm_average/256.0; //U16.8
+    float siopValue = siopCal();
+    float osnr_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
+    float siop_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
+    for(uint8_t i = 0; i < ddm_osnr_calibnum; i++) {
+
+        siop_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].siop_re; 
+        osnr_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[0] * pow(evm_Value, 4.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[1]* pow(evm_Value, 3.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[2]* pow(evm_Value, 2.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[3]* pow(evm_Value, 1.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[4];
+
+    }
+
+    osnr_Value = linear_n(siop_arr, osnr_arr, siopValue, ddm_osnr_calibnum, DDM_OSNR_CALIBRATE_MAX_NUM, X_DECREASE);
+    //ADD osnr range(min and max) 
+    if (osnr_Value < get_min_osnr()) osnr_Value = get_min_osnr();
+    if (osnr_Value > 35) osnr_Value = 35;
+    return osnr_Value;
+}
 // #endif //end of #if HAS_OSNR_CALIBRATION
 
 float DDM::get_ga_average() {
@@ -2090,7 +2120,7 @@ void DDM::GetFlexOAlarms(){
                         sys_msa.internal_write_bit(0x97A3 + framer_idx*2 + direct_idx, 2, rsp->flexo_drdi ? 1: 0);
                         sys_msa.internal_write_bit(0x97A3 + framer_idx*2 + direct_idx, 1, rsp->flexo_dgidm ? 1: 0);
                         sys_msa.internal_write_bit(0x97A3 + framer_idx*2 + direct_idx, 0, rsp->flexo_dpmm ? 1: 0);
-                        has_lol |= (rsp->flexo_dlol != 0);
+                        has_lol |= (rsp->flexo_dlol != 0); // ism_status
                         has_loflom |= (rsp->flexo_dloflom != 0);
                         has_gidm |= (rsp->flexo_dgidm != 0);
                         has_pmm |= (rsp->flexo_dpmm != 0);
@@ -2194,7 +2224,16 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
             sys_msa.internal_write(0x951B, (uint16_t)(rsp->osnr_average / 256.f * 100));  // unit 0.01dB
 #endif            
         } else {
-            float ddm_osnr = sys_ddm.OSNR_calc(); //dB
+            float ddm_osnr;
+            #if HAS_OSNR_CALI_EVM
+            if(sys_ddm.ddm_other_inram.osnr_cali_type !=1) { //MSE
+            #endif
+                ddm_osnr = sys_ddm.OSNR_calc(); //dB
+            #if HAS_OSNR_CALI_EVM
+            } else {    //EVM
+                ddm_osnr = sys_ddm.OSNR_calc_EVM(rsp->evm_average); //dB
+            }
+            #endif
             // sys_msa.internal_write(0x97B3, (uint16_t)(ddm_osnr * 10)); //0.1dB
             sys_msa.internal_write(0xBA00, (uint16_t)(ddm_osnr * 10)); //0.1dB
             sys_msa.internal_write(0xBA10, (uint16_t)(ddm_osnr * 10));

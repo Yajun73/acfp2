@@ -228,6 +228,7 @@ typedef struct __attribute__((__packed__)) {
     double soa_fit_coeff_a2;
     double soa_fit_coeff_a1;
     double soa_fit_coeff_a0;
+    int16_t osnr_cali_type;
 
 }DDM_OTHER_V1;
 
@@ -404,6 +405,7 @@ class DDM {
     static constexpr uint16_t DDM_OSNR_CALIB_SAMPLE_COUNT = 5;  //Average times for mseValue
     float get_min_osnr();
     float OSNR_calc();
+    float OSNR_calc_EVM(uint16_t evm_average);
     //SIOP
     float get_ga_average();
     float siopCal();
