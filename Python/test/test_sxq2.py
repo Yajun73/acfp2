@@ -178,6 +178,34 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def txvoa_sweep():
+    b.MOD_LOPWR = 0
+    b.TX_DIS = 0
+    b.wait_register(0xb016,0x20,180)
+    apc.service = 0
+    ver = Version(b)
+    soa_dac = Aout(b, 'SOA_DAC')
+    voa_dac = Aout(b, 'TX_VOA_DAC')
+    soa_dac.aval = 0.3
+    test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/TXVOA_Sweep/record_SN({})_FW({})".format(
+        get_module_sn(), hex(ver.val['active']))
+    print(test_dir)
+    if not (os.path.exists(test_dir)):
+        os.makedirs(test_dir)
+    log_file = open(os.path.join(test_dir, "log_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
+    log_file.write('txvoa, tx_power, att\n')
+    max_pwr=0
+    for val in range(0,71,1):
+        voa_set = val/10
+        voa_dac.aval= voa_set
+        time.sleep(0.5)
+        txpower = ddm.tx_power
+        if val==0:
+            max_pwr = txpower
+        log_str = "{}, {}, {}\n".format(voa_set, txpower, max_pwr-txpower)
+        print(log_str)
+        log_file.write(log_str)
+        log_file.flush()
 
 def ReadRegister_test(regaddr):
     request = b'\x0c\x00\xe4\x01\x08\x00\x00\x00' + struct.pack('<I', regaddr)
@@ -1034,9 +1062,9 @@ def APC_SOA_Tuning(p_apc=0.05, i_apc=0.03, p_soa=0.02, i_soa=0.01, para_cfg=True
     if trans:  # 暂态测试
         soa_dac.aval_sett(0.3)
         tx_voa.aval_sett(7.0)
-    # time.sleep(0.01)
-    # apc.service = 1
-    b.mdio_write(0xb410, int(tx_target*100))
+    time.sleep(0.01)
+    apc.service = 1
+    # b.mdio_write(0xb410, int(tx_target*100))
     time_start = time.time()
     print("apc(p={:.3f},i={:.3f}),soa(p={:.3f},i={:.3f}), tar = {}, {}".format(apc_p, apc_i, soa_p, soa_i, tx_target, b.port))
     for i in range(plot_num):
@@ -1260,6 +1288,7 @@ if __name__ == '__main__':
     # ltc.reset_mdio()
     # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
+    # txvoa_sweep()
     apc_tuning_enable = 1
     abc_tuning_enable = 0
 
@@ -1271,6 +1300,7 @@ if __name__ == '__main__':
         if not (os.path.exists(apc_test_dir)):
             os.makedirs(apc_test_dir)
         p_i_list = [
+            # (0.02, 0.01, 0.005, 0.003),
             (0.025, 0.015, 0.01, 0.005),
             # (0.05, 0.03, 0.02, 0.01),
             # (0.05, 0.03, 0.01, 0.005),
