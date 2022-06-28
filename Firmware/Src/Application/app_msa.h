@@ -671,10 +671,12 @@ typedef union {
         uint16_t tim : 1;       //Trace Identifier Mismatch
         uint16_t fed : 1;       //FEC Excessive Degrade (for line only)
         uint16_t fdd : 1;       //FEC Detected Degrade (for line only)
-        uint16_t lom : 1;       //Loss of MultiFrame
-        uint16_t lof : 1;       //Loss Of Frame 
+        uint16_t lom_e : 1;     //Loss of MultiFrame(egress)
+        uint16_t lom_i : 1;     //Loss of MultiFrame(ingress)
+        uint16_t lof_e : 1;     //Loss Of Frame(egress) 
+        uint16_t lof_i : 1;       //Loss Of Frame(ingress) 
         uint16_t los : 1;       //Loss Of Signal (for client only)
-        uint16_t rsvd : 6;      //
+        uint16_t rsvd : 4;      //
     } bit;
 } VAL97E0; //OTUCn/OTU4 Alarm
 
