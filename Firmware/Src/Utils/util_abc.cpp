@@ -968,6 +968,7 @@ void ABC_polling::adjust_cdm_drv_gain() {
         #if 1
         float delta = 0.0f;
         if(temperature < 50) {
+            return; //disable gain adjust in low temperature
             delta = abc_polling.read_msa_float(0x9303,1) *(50.0f-temperature)/50.0f;
             if (delta > 5.0f) { //max 5
                 delta = 5.0f;
