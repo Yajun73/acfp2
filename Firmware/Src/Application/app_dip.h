@@ -41,12 +41,14 @@ class DIP : public utils::ActiveObject {
   public:
     DIP();
     void write(uint16_t addr, uint16_t val, uint16_t);
+    uint16_t breath_ticks(void) { return _breath_ticks; }
 
   private:
     static constexpr int WRITE_ACTION = 0;
     static constexpr int READ_ACTION = 1;
     void spin(void);
     static constexpr int DIP_STACKSIZE = 8 * 256;
+    uint16_t _breath_ticks = 0;
 };
 
 class PIN_DIP : public utils::ActiveObject {
@@ -57,14 +59,18 @@ class PIN_DIP : public utils::ActiveObject {
     void fault_int();
     void notify_set_alm_pin(bool en);
     void update_operation_time();
+    void breath_trigger();
+    uint16_t breath_ticks(void) { return _breath_ticks; }
 
   private:
     static constexpr int LPWR_INT_ACTION = 2;
     static constexpr int SET_ALM_PIN_ACTION = 3;
     static constexpr int UPDATE_OP_TIME_ACTION = 4;
+    static constexpr int BREATH_TRIGGER_ACTION = 5;
     static constexpr int PIN_DIP_STACKSIZE = 4 * 256;
     void spin(void);
     utils::rtos::message_queue _mq;
+    uint16_t _breath_ticks = 0;
 };
 
 } // namespace msa

@@ -102,7 +102,7 @@ F32 TEC::y(void) { return _voltage; }
 //  Here is the value I use: 0.7, 0.018, 0.05, -100, 100. The converging time is
 //  about 150ms. -- Wuchun 2019/01/17
 TEC::TEC()
-    : utils::ActiveObject{"TEC", osPriorityHigh, TEC_STACKSIZE},
+    : utils::ActiveObject{"TEC", osPriorityAboveNormal, TEC_STACKSIZE},
       PID(),
       _therm{app::vio::AIN::MOD_THERM_ADC},
       _dac{app::vio::AOUT::TEC_DAC},
@@ -153,6 +153,7 @@ void TEC::spin(void) {
     float temp;
     while (true) {
         utils::rtos::delay(_period);
+        _breath_ticks ++;
         // utils::rtos::delay_until(_period);   //delay_until() cause Task switching error
         service();
         if (active()) {

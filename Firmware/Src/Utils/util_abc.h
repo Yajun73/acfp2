@@ -280,6 +280,7 @@ class ABC_Controller : public utils::ActiveObject {
     ~ABC_Controller() = default;
     
     void initialize_default();
+    uint16_t breath_ticks(void) { return _breath_ticks; }
     #ifdef DEBUG
     uint64_t _start_ticks;
     #endif
@@ -288,6 +289,7 @@ class ABC_Controller : public utils::ActiveObject {
   private:
     static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;
     virtual void spin(void);
+    uint16_t _breath_ticks = 0;
 };
 
 class ABC_polling : public utils::ActiveObject {
@@ -331,6 +333,7 @@ class ABC_polling : public utils::ActiveObject {
     void ENABLE_CDM_GAIN_ADJ(bool en) {
         write_bit_msa(0x9302, app::msa::Bit_9302_EnCdmGainAdjust, en);
     }
+    uint16_t breath_ticks(void) { return _breath_ticks; }
 
   private:
     virtual void spin(void);
@@ -346,6 +349,7 @@ class ABC_polling : public utils::ActiveObject {
     // uint16_t _vendor_0xD800[app::msa::MSA::VENDOR_0xD800_SIZE];
     
     static constexpr int ABC_POLL_STACKSIZE = 8 * 256;
+    uint16_t _breath_ticks = 0;
 };
 
 void call_every(uint64_t *last_time, float interval_seconds, void (*func)());

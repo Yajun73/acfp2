@@ -808,6 +808,10 @@ void FSM::spin() {
     uint32_t flags;
     while (true) {
         if (osOK == _mq.get(&flags, nullptr, osWaitForever)) {
+            if (flags == BREATH_TRIGGER) {
+                _breath_ticks++;
+                continue;
+            }
             process_events(flags);
         }
     }

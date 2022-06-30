@@ -98,7 +98,7 @@ static uint16_t global_cdb_put_val = 0;
 uint16_t CDB::_regs[CDB::CDB_SIZE];
 
 CDB::CDB()
-    : utils::ActiveObject{"CDB", osPriorityRealtime, CDB_STACKSIZE} {
+    : utils::ActiveObject{"CDB", osPriorityHigh, CDB_STACKSIZE} {
     initialize();
 }
 
@@ -111,6 +111,7 @@ void CDB::spin() {
     uint64_t span;
     uint16_t val;
     while (true) {
+        _breath_ticks ++;
         if (global_cdb_put_flag) {
             val = global_cdb_put_val;
             global_cdb_put_flag = false;

@@ -196,6 +196,7 @@ class FSM : public utils::ActiveObject, public IFSM {
     static const uint32_t Soft_TX_DISs_Deasserted = 0x00000100UL;
     static const uint32_t Soft_MOD_LOPWRs_Asserted = 0x00000200UL;
     static const uint32_t Soft_TX_DISs_Asserted = 0x00000400UL;
+    static const uint32_t BREATH_TRIGGER = 0x00000800UL;
     static const uint32_t ALL_FLAGS = 0x0000001FFUL;
 
     FSM();
@@ -208,7 +209,11 @@ class FSM : public utils::ActiveObject, public IFSM {
     inline __attribute__((always_inline)) uint32_t post_event_wait(uint32_t flags, uint32_t timeout) {
         return _mq.put(&flags, 0, timeout);
     }
-
+    uint32_t breath_trigger(void) { 
+        return post_event(BREATH_TRIGGER); 
+    }
+    uint16_t breath_ticks(void) { return _breath_ticks; }
+    
     IState *current_state(void) override;
     IState *last_state(void) override;
 
@@ -333,6 +338,7 @@ class FSM : public utils::ActiveObject, public IFSM {
     void spin(void);
     utils::rtos::message_queue _mq;
     static constexpr int FSM_STACKSIZE = 20 * 256; //20*256
+    uint16_t _breath_ticks = 0;
 };
 
 } // namespace fsm

@@ -819,7 +819,8 @@ void ABC_Controller::spin(void) {
     {
         for (int i = 0; i < 6; i++) 
         {
-            utils::rtos::delay(20);            
+            utils::rtos::delay(20);
+            _breath_ticks ++;            
             abc_mzms[i].service_incremental();        
         }
          
@@ -846,6 +847,7 @@ void ABC_polling::spin(void) {
     
     while (true) {
         // if(abc_polling.dis_polling) {
+        _breath_ticks ++;
         if(!ENABLE_ABC_POLLING()) {
             utils::rtos::delay(5);
             continue;

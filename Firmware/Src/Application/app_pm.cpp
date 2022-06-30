@@ -109,6 +109,7 @@ void PM::spin() {
 
     while (true) {
         if (osOK == _mq.get(&flags, nullptr, osWaitForever)) {
+            _breath_ticks ++;
             switch (flags) {
             case pm_int:
                 if (task_fsm.is_Ready() && !sys_msa.DISABLE_PM()) {
@@ -165,16 +166,18 @@ PMTimer::PMTimer() : _clk_sec{mcu::gpio::ID::CLK_SEC} {
     GptCfg(pADI_GPT1, ENUM_TMR_CON_CLK_PCLK0, ENUM_TMR_CON_PRE_DIV32768,
         BITM_TMR_CON_MOD | BITM_TMR_CON_ENABLE);
     // NVIC_SetPriority(GPT1_IRQn, 5);
+    _enable = false;
 }
 
 void PMTimer::enable() {
     NVIC_EnableIRQ(GPT1_IRQn);
     count = 0;
-    // total_seconds = 0;
+    _enable = true;
 }
 
 void PMTimer::disable() {
     NVIC_DisableIRQ(GPT1_IRQn);
+    _enable = false;
 }
 
 void PMTimer::isr(void) {

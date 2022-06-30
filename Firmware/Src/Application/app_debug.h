@@ -144,6 +144,7 @@ class DDB : public utils::ActiveObject {
     static void print_RtosTask_status();
     #endif
     void initialize();
+    uint16_t breath_ticks(void) { return _breath_ticks; }
     DDB();
     static uint16_t _regs[DDB_SIZE];
 
@@ -187,6 +188,7 @@ class DDB : public utils::ActiveObject {
     // DDB_STATUS _ddb_status;
     // uint8_t _ddb_msg;
     bool crcConsist = true;
+    uint16_t _breath_ticks = 0;
 };
 
 } // namespace debug

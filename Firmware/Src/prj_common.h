@@ -95,6 +95,8 @@
 #define REDEFINE_9008           1
 #define REDEFINE_9012           1
 #define HAS_DSP_FW_TYPE_CHECK   1
+#define HAS_WDT_BREATH          1
+
 #if defined(MCU_MAIN)
 #define HAS_DSP_DELAY           1
 #define DSP_DELAY_MS            10

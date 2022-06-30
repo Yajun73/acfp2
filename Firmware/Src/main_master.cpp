@@ -97,6 +97,7 @@
 #include "app_pm.h"
 #include "app_polling.h"
 #include "app_odcc.h"
+#include "app_wdt.h"
 #include "prj_common.h"
 
 
@@ -226,6 +227,9 @@ oc::itla::ITLA itla __attribute__((section(".state_hitless"))){uart1};
 #if HAS_LOGGER
 utils::log::Recorder logger;
 #endif
+#if HAS_WDT_BREATH
+app::wdt::WDT wdt_task;
+#endif
 const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xffffffff;
 
 int main(int argc, char *argv[]) {
@@ -243,7 +247,9 @@ int main(int argc, char *argv[]) {
 
    mcu::gpio::EXT_INT_Initialize();
    mcu::mdio::MDIO::Initialize();
-
+#if HAS_WDT_BREATH
+   wdt_task.init();
+#endif
    app::msa::MSA::internal_write(0xb050, 1 << 15); // placed at the end after MDIO is ready
    // sys_ddm.init_hardware_version_id();
    utils::rtos::kernel::start();

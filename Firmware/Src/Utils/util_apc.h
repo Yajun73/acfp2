@@ -75,6 +75,7 @@ class APC : public utils::PID, public utils::ActiveObject {
     enum { COARSE_STAGE = 0, FINE_STAGE = 1 };
     int stage() { return _stage; }
     void stage(int s) { _stage = s; }
+    uint16_t breath_ticks(void) { return _breath_ticks; }
 
   protected:
     static const uint16_t DAC_FULL_SCALE = 0xFFF; // 4095 / 2.5V    
@@ -95,6 +96,7 @@ class APC : public utils::PID, public utils::ActiveObject {
     uint64_t _start_ticks;
     #endif
     static constexpr int APC_STACKSIZE = 5 * 256;
+    uint16_t _breath_ticks = 0;
 };
 
 class APC_SOA : public utils::PID, public utils::ActiveObject {
@@ -124,6 +126,7 @@ class APC_SOA : public utils::PID, public utils::ActiveObject {
     enum { COARSE_STAGE = 0, FINE_STAGE = 1 };
     int stage() { return _stage; }
     void stage(int s) { _stage = s; }
+    uint16_t breath_ticks(void) { return _breath_ticks; }
     static constexpr float DEFAULT_ATT_TARGET = 0.2f;
     app::vio::AOUT _dac_voa;
     app::vio::AOUT _dac_soa;
@@ -147,6 +150,7 @@ class APC_SOA : public utils::PID, public utils::ActiveObject {
     uint64_t _start_ticks;
     #endif
     static constexpr int APC_SOA_STACKSIZE = 5 * 256;
+    uint16_t _breath_ticks = 0;
 };
 
 

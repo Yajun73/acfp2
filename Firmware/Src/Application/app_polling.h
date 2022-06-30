@@ -11,21 +11,25 @@ namespace msa {
 class POLLING : public utils::ActiveObject {
   public:
     POLLING();
+    uint16_t breath_ticks(void) { return _breath_ticks; }
 
   private:
     void spin(void);
     static constexpr int POLLING_STACKSIZE = 10 * 256;
+    uint16_t _breath_ticks = 0;
 };
 
 class POLLING_SLOW : public utils::ActiveObject {
   public:
     POLLING_SLOW();
+    uint16_t breath_ticks(void) { return _breath_ticks; }
     uint32_t total_seconds;       // hitfull, as uptime count
     static uint32_t total_seconds_hitless; //hitless, as operation time
 
   private:
     void spin(void);
     static constexpr int POLLING_SLOW_STACKSIZE = 10 * 256;
+    uint16_t _breath_ticks = 0;
 };
 
 void siop_check_VOA_flag(float siopDbm);

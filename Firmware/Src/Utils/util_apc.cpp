@@ -199,6 +199,7 @@ void APC::spin(void) {
 
     while (true) {
         utils::rtos::delay(_period);
+        _breath_ticks ++;
         // utils::rtos::delay_until(_period); //delay_until() cause Task switching error
         // service();
         service_incremental();
@@ -210,7 +211,7 @@ bool APC::isSteady() {
 }
 
 APC::APC()
-    : utils::ActiveObject{"APC", osPriorityHigh, APC_STACKSIZE},
+    : utils::ActiveObject{"APC", osPriorityAboveNormal, APC_STACKSIZE},
       PID(),
       _adc{app::vio::AIN::ID::TX_MPD_DC_ADC},
       _dac{app::vio::AOUT::ID::TX_VOA_DAC} {
@@ -343,6 +344,7 @@ void APC_SOA::spin(void) {
 
     while (true) {
         utils::rtos::delay(_period);
+        _breath_ticks ++;
         service_incremental();
     }
 }
@@ -352,7 +354,7 @@ bool APC_SOA::isSteady() {
 }
 
 APC_SOA::APC_SOA()
-    : utils::ActiveObject{"APC_SOA", osPriorityHigh, APC_SOA_STACKSIZE},
+    : utils::ActiveObject{"APC_SOA", osPriorityAboveNormal, APC_SOA_STACKSIZE},
       PID(),
       _dac_voa{app::vio::AOUT::ID::TX_VOA_DAC},
       _dac_soa{app::vio::AOUT::ID::SOA_DAC} {

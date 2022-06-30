@@ -283,18 +283,18 @@ def test_encryption_dual(port1='COM3', port2='COM4', avail_chan=range(4),mode=En
     print("SetEncryptionConfig")
     for channel in avail_chan:
         for direction in [1, 2]:
-            cb1.cb90A7_SetEncryptionConfig(channel=channel,
+            print(cb1.cb90A7_SetEncryptionConfig(channel=channel,
                                            direction=direction,
                                            mode=mode,
                                            switch_mode=sw_mode,
                                            key_lifetime=0xffffffffffffffff,
-                                           consequent_actions_enable=1)
-            cb2.cb90A7_SetEncryptionConfig(channel=channel,
+                                           consequent_actions_enable=1))
+            print(cb2.cb90A7_SetEncryptionConfig(channel=channel,
                                            direction=direction,
                                            mode=mode,
                                            switch_mode=sw_mode,
                                            key_lifetime=0xffffffffffffffff,
-                                           consequent_actions_enable=1)
+                                           consequent_actions_enable=1))
 
     if 0 == mode:  # ENCR_DISABLE
         print(" all channel disabled encryption")
@@ -310,41 +310,41 @@ def test_encryption_dual(port1='COM3', port2='COM4', avail_chan=range(4),mode=En
         for channel in avail_chan:
             curr_iv_t1 = cb1.cb90B3_GetEncryptorStatus(channel)["current_iv_count"]
             for direction in [1, 2]:
-                cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                print(cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
                                                   direction=direction,
                                                   key=key,
                                                   iv_nonce=iv_nonce,
-                                                  iv_to_switch=curr_iv_t1 + iv_delay)
+                                                  iv_to_switch=curr_iv_t1 + iv_delay))
             curr_iv_t2 = cb2.cb90B3_GetEncryptorStatus(channel)["current_iv_count"]
             for direction in [1, 2]:
-                cb2.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                print(cb2.cb90AC_SetEncryptionKeySwitch(channel=channel,
                                                   direction=direction,
                                                   key=key,
                                                   iv_nonce=iv_nonce,
-                                                  iv_to_switch=curr_iv_t2 + iv_delay)
+                                                  iv_to_switch=curr_iv_t2 + iv_delay))
     else:
         print("SPI (Security Parameter Index) Based Key Switching")
         for channel in avail_chan:
             for direction in [1, 2]:
-                cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                print(cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
                                                   direction=direction,
                                                   key=key,
                                                   iv_nonce=iv_nonce,
-                                                  iv_to_switch=0)
-                cb2.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                                                  iv_to_switch=0))
+                print(cb2.cb90AC_SetEncryptionKeySwitch(channel=channel,
                                                   direction=direction,
                                                   key=key,
                                                   iv_nonce=iv_nonce,
-                                                  iv_to_switch=0)
+                                                  iv_to_switch=0))
 
     for channel in avail_chan:
-        cb1.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel)
-        cb1.cb90B3_GetDecryptorStatus(channel=channel)
-        cb1.cb90B3_GetEncryptorStatus(channel=channel)
+        print(cb1.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel))
+        print(cb1.cb90B3_GetDecryptorStatus(channel=channel))
+        print(cb1.cb90B3_GetEncryptorStatus(channel=channel))
 
-        cb2.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel)
-        cb2.cb90B3_GetDecryptorStatus(channel=channel)
-        cb2.cb90B3_GetEncryptorStatus(channel=channel)
+        print(cb2.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel))
+        print(cb2.cb90B3_GetDecryptorStatus(channel=channel))
+        print(cb2.cb90B3_GetEncryptorStatus(channel=channel))
 
 
 def test_encryption_single(port1='COM3', avail_chan=range(4),mode=Encryption_Modes.ENCR_AUTH, sw_mode=0,key=None):
@@ -378,21 +378,21 @@ def test_encryption_single(port1='COM3', avail_chan=range(4),mode=Encryption_Mod
         for channel in avail_chan:
             curr_iv_t1 = cb1.cb90B3_GetEncryptorStatus(channel)["current_iv_count"]
             for direction in [1, 2]:
-                cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                print(cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
                                                   direction=direction,
                                                   key=key,
                                                   iv_nonce=iv_nonce,
-                                                  iv_to_switch=curr_iv_t1 + iv_delay)
+                                                  iv_to_switch=curr_iv_t1 + iv_delay))
 
     else:
         print("SPI (Security Parameter Index) Based Key Switching")
         for channel in avail_chan:
             for direction in [1, 2]:
-                cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
+                print(cb1.cb90AC_SetEncryptionKeySwitch(channel=channel,
                                                   direction=direction,
                                                   key=key,
                                                   iv_nonce=iv_nonce,
-                                                  iv_to_switch=0)
+                                                  iv_to_switch=0))
 
     for channel in avail_chan:
         print(cb1.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel))
@@ -1286,10 +1286,10 @@ if __name__ == '__main__':
     # test_adc()
     # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
-    # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
+    test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     # txvoa_sweep()
-    apc_tuning_enable = 1
+    apc_tuning_enable = 0
     abc_tuning_enable = 0
 
     if apc_tuning_enable:

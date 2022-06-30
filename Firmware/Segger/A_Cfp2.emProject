@@ -283,6 +283,9 @@
           <configuration Name="ABC Release" build_exclude_from_build="Yes" />
         </file>
         <file file_name="../Src/Application/app_polling.h" />
+        <file file_name="../Src/Application/app_wdt.cpp" />
+        <file file_name="../Src/Application/app_wdt.h" />
+
       </folder>
     </folder>
     <folder Name="Libraries">

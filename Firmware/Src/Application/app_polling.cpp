@@ -753,6 +753,7 @@ void monitor_components_main() {
 void monitor_components_abc() {
     move_msa_from_abc(0xB3A0, 0xB3F0, 0x10); // 0xB3A0, 0xB3B0, 0xB3C0, 0xB3D0, 0xB3E0, 0xB3F0
     move_msa_from_abc(0x9214, 0x921D, 1);    // 
+    move_msa_from_abc(0x922A, 0x922A, 1);
     move_msa_from_abc(0x9302, 0x9304, 1);
     if(!sys_msa.check_abc_isReady_en) {
         sys_msa.flag_AbcLock = sys_msa.internal_read(0x921c) == 0x3f;
@@ -1258,7 +1259,7 @@ void POLLING::spin() {
 #endif
     utils::rtos::thread::threadStartReleaseMutex();
     while (true) {
-
+        _breath_ticks ++;
         if (app::msa::MSA::DISABLE_POLLING()) {
         // if (1) {
             utils::rtos::delay(5);
@@ -1374,6 +1375,7 @@ void POLLING_SLOW::spin() {
 #endif
     utils::rtos::thread::threadStartReleaseMutex();
     while (true) {
+        _breath_ticks ++;
         if (app::msa::MSA::DISABLE_POLLING()) {
         // if (1) {
             utils::rtos::delay(5);

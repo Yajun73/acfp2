@@ -103,7 +103,7 @@ static uint16_t global_ddb_put_val = 0;
 uint16_t DDB::_regs[DDB::DDB_SIZE];
 
 DDB::DDB()
-    : utils::ActiveObject{"DDB", osPriorityRealtime, DDB_STACKSIZE} {
+    : utils::ActiveObject{"DDB", osPriorityHigh, DDB_STACKSIZE} {
     initialize();
 }
 
@@ -116,6 +116,7 @@ void DDB::spin() {
     uint64_t span;
     uint16_t val;
     while (true) {
+        _breath_ticks ++;
         if (global_ddb_put_flag) {
             val = global_ddb_put_val;
             global_ddb_put_flag = false;

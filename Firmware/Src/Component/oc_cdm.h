@@ -69,6 +69,7 @@ class TEC : public utils::PID, public utils::ActiveObject {
 
     TEC();
     ~TEC() = default;
+    uint16_t breath_ticks(void) { return _breath_ticks; }
 
   protected:
     void spin(void);
@@ -82,6 +83,7 @@ class TEC : public utils::PID, public utils::ActiveObject {
     F32 _voltage;
 
     int _period;
+    uint16_t _breath_ticks = 0;
 };
 
 class CDM {

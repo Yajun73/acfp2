@@ -17,17 +17,20 @@ class PM : public utils::ActiveObject { //PM TICK
         uint32_t val = pm_int;
         return _mq.put(&val, 0, 0);
     }
+    uint16_t breath_ticks(void) { return _breath_ticks; }
 
   private:
     void spin(void);
-    static constexpr int PM_STACKSIZE = 6 * 256;
+    static constexpr int PM_STACKSIZE = 8 * 256;
     utils::rtos::message_queue _mq;
+    uint16_t _breath_ticks = 0;
 };
 
 class PMTimer {
   public:
     PMTimer();
     void enable();
+    bool is_enable() {return _enable;}
     void disable();
     void isr(void);
     void interval(uint8_t val);
@@ -35,6 +38,7 @@ class PMTimer {
     uint16_t count = 0;
     // uint32_t total_seconds;
     mcu::gpio::Pin _clk_sec;
+    bool _enable;
 };
 
 } // namespace msa

@@ -135,6 +135,7 @@ void DIP::spin() {
     uint16_t data[4];
 
     while (true) {
+        _breath_ticks ++;
         if (!dip_queue.is_empty()) {
             DIP_ITEM *item = dip_queue.dequeue();
             assert(item != NULL);
@@ -166,7 +167,7 @@ void DIP::spin() {
 
 // DIP::DIP() {
 // }
-DIP::DIP() : utils::ActiveObject{"DIP", osPriorityRealtime, DIP_STACKSIZE} {
+DIP::DIP() : utils::ActiveObject{"DIP", osPriorityHigh, DIP_STACKSIZE} {
 }
 void PIN_DIP::lowpwr_int_ToHiPwrDown() {
     uint16_t data[4];
@@ -211,6 +212,15 @@ void PIN_DIP::update_operation_time() {
     data[2] = 0;
     data[3] = 0;
     _mq.put(data, 0, 0);
+}
+
+void PIN_DIP::breath_trigger() {
+    uint16_t data[4];
+    data[0] = BREATH_TRIGGER_ACTION;
+    data[1] = 0;
+    data[2] = 0;
+    data[3] = 0;
+    _mq.put(data, 0, 0);    
 }
 
 void PIN_DIP::spin() {
@@ -274,13 +284,18 @@ void PIN_DIP::spin() {
                 sys_odcc.update_module_operation_time();
             }
             #endif
+            #if HAS_WDT_BREATH
+            if (BREATH_TRIGGER_ACTION == data[0]) {
+                _breath_ticks++;
+            }            
+            #endif
         }
     }
 }
 
 // PIN_DIP::PIN_DIP() : _mq{1, 8, nullptr} {
 // }
-PIN_DIP::PIN_DIP() : utils::ActiveObject{"PDIP", osPriorityISR, PIN_DIP_STACKSIZE}, _mq{1, 8, nullptr} {
+PIN_DIP::PIN_DIP() : utils::ActiveObject{"PDIP", osPriorityHigh1, PIN_DIP_STACKSIZE}, _mq{1, 8, nullptr} {
 }
 } // namespace msa
 } // namespace app

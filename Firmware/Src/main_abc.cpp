@@ -71,6 +71,7 @@
 
 #include "app_debug.h"
 #include "app_vio.h"
+#include "app_wdt.h"
 
 #include "prj_common.h"
 
@@ -106,6 +107,10 @@ bd::aio::AD527X ad5274{i2cm2, a_cfp2::abc_i2c2_mutex, 0x5e, true, 100000.0f};
 
 app::debug::DDB sys_ddbg __attribute__((section(".state_hitless")));
 
+#if HAS_WDT_BREATH
+app::wdt::WDT wdt_task;
+#endif
+
 const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xffffffff;
 
 int main(int argc, char *argv[]) {
@@ -134,6 +139,9 @@ int main(int argc, char *argv[]) {
     NVIC_SetPriority(DMA_ADC_IRQn,0);       //DMA ADC
 
     mcu::gpio::EXT_INT_Initialize();
+#if HAS_WDT_BREATH
+    wdt_task.init();
+#endif
 #ifdef DEBUG    
     utils::debug::printf("CFP2-DCO MCU-ABC\n");
 #endif    

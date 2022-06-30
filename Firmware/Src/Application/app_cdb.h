@@ -158,6 +158,7 @@ class CDB : public utils::ActiveObject {
     bool crc_check();
 
     void initialize();
+    uint16_t breath_ticks(void) {return _breath_ticks;}
     CDB();
     static uint16_t _regs[CDB_SIZE];
 
@@ -174,6 +175,7 @@ class CDB : public utils::ActiveObject {
     int lldp();
     int prbs();
     int log();
+    uint16_t _breath_ticks = 0;
 
 };
 
