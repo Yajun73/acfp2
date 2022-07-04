@@ -405,6 +405,7 @@ void I2C_BasicSlave::reset(void) {
     } else if (pADI_I2C2 == _pi2c) {
         NVIC_DisableIRQ(I2C2S_IRQn);
     }
+    // _pi2c->IDFSTA &= (1<<8);  // Flush the Slave Transmit ID0 FIFO.
     _pi2c->SCTL &= ~BITM_I2C_SCTL_SLVEN;
     sys_hrc.wait_us(10000);
     _pi2c->SHCTL |= 1;//

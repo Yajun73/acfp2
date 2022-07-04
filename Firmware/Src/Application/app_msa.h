@@ -217,6 +217,9 @@ bool cb_90A7(uint16_t val, uint16_t oldVal);
 bool cb_90AC(uint16_t val, uint16_t oldVal);
 bool cb_90B3(uint16_t val, uint16_t oldVal);
 bool cb_90DB(uint16_t val, uint16_t oldVal);
+bool cb_90E6(uint16_t val, uint16_t oldVal);
+bool cb_90E7(uint16_t val, uint16_t oldVal);
+
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
 
@@ -281,6 +284,7 @@ void init_9017_901A_via_dsp();
 void init_9024();
 void init_9027_902A();
 void init_902B();
+void init_90E6_90E7();
 
 void init_960B_960F(void);
 void init_D814();

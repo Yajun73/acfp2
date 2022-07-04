@@ -596,6 +596,7 @@ void DDM::loadRegisterFromConfig(bool overwrite_all, bool overwrite_900b) {
         app::msa::init_9017_901A(); //init 0x9017-0x901A, CD_RANGE
         app::msa::init_960B_960F();
         app::msa::init_9024();
+        app::msa::init_90E6_90E7();
     }
 }
 

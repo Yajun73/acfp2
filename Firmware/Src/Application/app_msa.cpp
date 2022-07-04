@@ -488,6 +488,8 @@ REG_CALLBACK reg_cb[] = {
     {0x90AC, cb_90AC},
     {0x90B3, cb_90B3},
     {0x90DB, cb_90DB},
+    {0x90E6, cb_90E6},
+    {0x90E7, cb_90E7},
     // {0x9074, cb_9074},
 /*0x9200 - 0x9400*/
     {0x9302, cb_9302},
@@ -2885,6 +2887,35 @@ err:
 success:
     sys_msa.internal_write_bitx(0x90DB, 1, 0, 1); //cmd success
     sys_msa.internal_write_bitx(0x90DB, 3, 2, 0); //clear action
+    return true;
+
+}
+void init_90E6_90E7() {
+    int16_t rxlos_assert = (int16_t)(100.0f * sys_ddm.ddm_other_inram.rxLosAssert); 
+    int16_t rxlos_deassert = (int16_t)(100.0f * sys_ddm.ddm_other_inram.rxLosDeassert); 
+    sys_msa.internal_write(0x90e6, rxlos_assert);
+    sys_msa.internal_write(0x90e7, rxlos_deassert);
+}
+bool cb_90E6(uint16_t val, uint16_t oldVal) {
+
+    int16_t rxlos_assert = (int16_t)val;
+    if(rxlos_assert <= 0) {
+        sys_ddm.ddm_other_inram.rxLosAssert = rxlos_assert * 0.01;
+        sys_ddm.ddm_other_inram.rxLosDeassert = rxlos_assert * 0.01 + 1;
+    }
+    init_90E6_90E7();
+    return true;
+
+}
+
+bool cb_90E7(uint16_t val, uint16_t oldVal) {
+
+    int16_t rxlos_deassert = (int16_t)val;
+    int16_t rxlos_deassert_limit = (int16_t)((sys_ddm.ddm_other_inram.rxLosAssert+ 0.5)*100.0f);
+    if(rxlos_deassert <= 0 && rxlos_deassert >= rxlos_deassert_limit ) {
+        sys_ddm.ddm_other_inram.rxLosDeassert = rxlos_deassert * 0.01;
+    }
+    init_90E6_90E7();
     return true;
 
 }

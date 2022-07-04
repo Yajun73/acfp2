@@ -759,10 +759,10 @@ class Flash:
     def enter_usernvr_password(self):
         self._b.enter_user_password(self.read_user_password())
         time.sleep(2)
-        if (self._b.mdio_read(0x9000) & 0x1):
+        if self._b.mdio_read(0x9000) & 0x1:
             print("user password verified successfully")
         else:
-            print("password unkown error")
+            print("password unknown error")
 
     @property
     def hw_version_id(self):
