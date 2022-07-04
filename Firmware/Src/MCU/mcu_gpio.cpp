@@ -327,7 +327,7 @@ void EXT_INT_Initialize() {
     // EXTINT8: //MCU_INT_SLAVE,      // P3.0
     DioCfgPin(pADI_GPIO3,PIN0,P3_0_GPIO_IRQ8);  //MCU_INT_SLAVE,      // P3.0
     DioIenPin(pADI_GPIO3,PIN0,1);               //enable input 
-    EiCfg(EXTINT8, INT_EN, INT_FALL);           //MCU_INT_SLAVE,      // P3.0
+    EiCfg(EXTINT8, INT_EN, INT_EDGES);           //MCU_INT_SLAVE,      // P3.0
     NVIC_EnableIRQ(EINT8_IRQn);
     // NVIC_SetPriority(EINT8_IRQn, 1);    //move to main-abc
 
@@ -514,9 +514,12 @@ void GPIO_INTA_Int_Handler(void) {
 #elif defined(MCU_ABC)
 //MCU_INT1
 void Ext_Int8_Handler(void) {
-    // i2cs0.reset();
-    // sys_ddbg.initialize();
-    // sys_ddbg.restart();
+    mcu::gpio::Pin mcu_int_abc(mcu::gpio::ID::MCU_INT_SLAVE);
+    if (mcu::gpio::State::LOW == mcu_int_abc.state()) { //imc recovery notify
+        i2cs0.reset();
+        // sys_ddbg.initialize();
+        // sys_ddbg.restart();
+    }
 }
 // MOD_LOWPWR
 void GPIO_INTA_Int_Handler(void) {

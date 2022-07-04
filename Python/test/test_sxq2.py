@@ -264,11 +264,23 @@ def test_b01d_b023(cycle):
         b.wait_register_bit(0xb023,2,1,2,0.1,True)
         print("b01d.bit2={}\tb023.bit2={}".format(1&(b.mdio_read(0xb01d)>>2),1&(b.mdio_read(0xb023)>>2)))
 
+
 def gen_key():
     keyvalue = []
     for i in range(32):
         keyvalue.append(random.randint(0, 255))
     return keyvalue
+
+
+def encrypt_config(mode=2, sw_mode=1):
+    for framer in [0,1,2,3]:
+        for dir in [1,2]:
+            print(cb.cb90A7_SetEncryptionConfig(framer,dir,mode,sw_mode,0xffffffffffffffff,1))
+
+
+def encrypt_config_spi_key(dir,key):
+    for i in [0, 1, 2, 3]:
+        print(cb.cb90AC_SetEncryptionKeySwitch(i, dir,key,1,0))
 
 
 def test_encryption_dual(port1='COM3', port2='COM4', avail_chan=range(4),mode=Encryption_Modes.ENCR_AUTH, sw_mode=0,key=None):
@@ -398,7 +410,12 @@ def test_encryption_single(port1='COM3', avail_chan=range(4),mode=Encryption_Mod
         print(cb1.cb90B3_ClearEncryptionReplayAttackAlarm(channel=channel))
         print(cb1.cb90B3_GetDecryptorStatus(channel=channel))
         print(cb1.cb90B3_GetEncryptorStatus(channel=channel))
-
+def get_all_regs():
+    while True:
+        for reg in [0xB3A0, 0xB3B0, 0xB3C0, 0xB3D0, 0xB3E0, 0xB3F0]:
+            print("{:#x},{:#x},".format(reg,b.mdio_read(reg)),end='')
+        print()
+        time.sleep(0.5)
 
 def get_all_demod():
     for i in range(6):

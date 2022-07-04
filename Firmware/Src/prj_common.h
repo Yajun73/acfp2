@@ -95,7 +95,8 @@
 #define REDEFINE_9008           1
 #define REDEFINE_9012           1
 #define HAS_DSP_FW_TYPE_CHECK   1
-#define HAS_WDT_BREATH          1
+#define HAS_WDT_BREATH          0
+#define HAS_IMC_NOTIFY          1
 
 #if defined(MCU_MAIN)
 #define HAS_DSP_DELAY           1
@@ -148,7 +149,7 @@ struct hitless_t {
     uint32_t magic_version;
 };
 constexpr uint32_t HITLESS_MAGIC_WORD = 0xfdfdfdfd;
-constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220622;
+constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220701;
 
 
 extern bool hitless_flag;

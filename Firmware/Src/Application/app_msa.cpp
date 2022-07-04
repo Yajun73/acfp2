@@ -1106,6 +1106,8 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         sys_cdb._regs[2] = remain_count;   //0xac02
         sys_cdb._regs[1] = count *10 + 1; //0xac01
     }
+    sys_msa.internal_write_bit(0x900a, 3, (val >> 3) & 1);
+
     return true;
 }
 
@@ -3740,6 +3742,10 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
         utils::rtos::delay(1000 * 60);
     }
 #endif
+    if ((val >> 1 & 1) == 1) { // bit 1  recovery ddb          
+        sys_ddbg.restart();
+        sys_ddbg.initialize();
+    }
 #if 0
     if ((val >> 1 & 1) != (oldVal >> 1 & 1)) {
         if ((val >> 1 & 1) == 1) { // bit 1

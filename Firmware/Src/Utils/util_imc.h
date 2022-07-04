@@ -87,6 +87,7 @@ class IMC_Master {
     bool forward_to_slave(uint16_t _9c00);
     void crc_insert();
     bool crc_check();
+    void resetImcSlave();
     utils::rtos::mutex &_mutex;
 
     void mutex_acquire() {
