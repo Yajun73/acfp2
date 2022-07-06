@@ -6,7 +6,7 @@
 #                Marvell Confidential                 #
 #######################################################
 */
-/*	V1.22.2.0 */
+/*	V1.25.2.0 */
 #pragma once
 
 #include <stdint.h>
@@ -5312,8 +5312,8 @@ typedef struct __attribute__ ((__packed__))
 	int32_t	Stored_Error_4[4];
 	int32_t	Stored_Error_5[4];
 	int32_t	Stored_Error_6[4];
-	uint8_t	Stored_Spreads_1[3];
-	uint8_t	Stored_Spreads_2[3];
+	uint8_t	Stored_Spreads_1[12];
+	uint8_t	Stored_Spreads_2[12];
 } IPHI_GetExtLrxPrefs_rsp_t;
 
 void IPHI_GetExtLrxPrefs (IPHI_GetExtLrxPrefs_arg_t *arg);
@@ -5369,8 +5369,8 @@ typedef struct __attribute__ ((__packed__))
 	uint8_t	ch_rms_lvl_low[4];
 	uint32_t	ch_pk_hi[4];
 	uint32_t	ch_pk_lo[4];
-	uint8_t	Spreads_1[3];
-	uint8_t	Spreads_2[3];
+	uint8_t	Spreads_1[12];
+	uint8_t	Spreads_2[12];
 } IPHI_GetExtLrxStatus_rsp_t;
 
 void IPHI_GetExtLrxStatus (IPHI_GetExtLrxStatus_arg_t *arg);

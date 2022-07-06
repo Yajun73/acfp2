@@ -2693,7 +2693,7 @@ void IPHI_GetExtLrxPrefs (IPHI_GetExtLrxPrefs_arg_t *arg)
 	arg->header.Length = 8;
 	arg->header.Command = 0x2C3;
 	arg->header.Tag = 0;
-	arg->header.MaxResponse = 128;
+	arg->header.MaxResponse = 144;
 	arg->header.Reserved = 0;
 }
 
@@ -2711,7 +2711,7 @@ void IPHI_GetExtLrxStatus (IPHI_GetExtLrxStatus_arg_t *arg)
 	arg->header.Length = 8;
 	arg->header.Command = 0x2C2;
 	arg->header.Tag = 0;
-	arg->header.MaxResponse = 224;
+	arg->header.MaxResponse = 244;
 	arg->header.Reserved = 0;
 }
 
