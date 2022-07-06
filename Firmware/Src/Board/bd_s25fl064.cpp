@@ -447,7 +447,11 @@ uint32_t S25FL064::get_dsp_fw_encrypt_type(uint16_t id) {
 bool S25FL064::dsp_fw_is_encrypt(uint16_t id) {
     return DSP_ENCRYPT_FLAG_VAL == get_dsp_fw_encrypt_type(id);
 }
-
+bool S25FL064::dsp_AB_encrypt_type_is_diff() {
+    bool imgA_is_encrypt = s25fl064.dsp_fw_is_encrypt(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+    bool imgB_is_encrypt = s25fl064.dsp_fw_is_encrypt(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+    return imgA_is_encrypt != imgB_is_encrypt;
+}
 bool S25FL064::dsp_fw_is_valid(uint16_t id) {
     if(0xffffffff == get_dsp_fw_image_ver(id)) {
         return false;

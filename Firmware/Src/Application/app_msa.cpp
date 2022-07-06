@@ -4799,6 +4799,7 @@ MSA::MSA() {
     check_itla_isReady_en = false;
     check_abc_isReady_en = false;
     upgrade_with_itla = false;
+    upgrade_between_encrrypt_unencrypt_dsp = false;
 
     memset(&val_97dd,0,sizeof(val_97dd));
     memset(&val_97e0,0,sizeof(val_97e0));
@@ -5202,6 +5203,7 @@ uint8_t MSA::fw_download_start() {
     //initialize upgrade_variables
     memset(&npsbf, 0, sizeof(npsbf));
     upgrade_with_itla =false;
+    upgrade_between_encrrypt_unencrypt_dsp = false;
 
     imc_upgrade.upgrade_start();
     mcu_flash.erase_standby_all();
@@ -5424,6 +5426,7 @@ err:
     // npsbf.format_is_valid = 0;
     memset(&npsbf, 0, sizeof(npsbf));
     upgrade_with_itla = false;
+    upgrade_between_encrrypt_unencrypt_dsp = false;
     // sys_msa.internal_write(0x90B9, error_code);
     internal_bits_write(0xb051, 0x7f, (uint16_t)UPGRADE_FAILURE_REASON::BAD_IMAGE_ERROR);
     internal_bits_write(0xb051, 0b11 << 14, (uint16_t)UPGRADE_COMMAND_STATUS::FAILED << 14);
@@ -5484,6 +5487,7 @@ uint8_t MSA::fw_download_complete() {
                 init_9027_902A();  //dsp fw version
                 init_D817();  //dsp encryption type             
             }
+            // upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff(); //moved to RUN()
             CrcCheck &= dspFwCrc;
         }
         //itla
@@ -5549,10 +5553,13 @@ uint8_t MSA::run_image_A() {
 #ifdef DEBUG
         utils::debug::printf("run_image_A() from SB3 \n");
 #endif
-        if(upgrade_with_itla) {
+        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
+        
+        if(upgrade_with_itla || upgrade_between_encrrypt_unencrypt_dsp) {
             imc_upgrade.run_image_A_force_no_hitless(); //mcu-abc: force no hitless
             a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
             upgrade_with_itla =false;
+            upgrade_between_encrrypt_unencrypt_dsp =false;
         }else {
             imc_upgrade.run_image_A();
         }
@@ -5567,10 +5574,12 @@ uint8_t MSA::run_image_A() {
 #ifdef DEBUG
         utils::debug::printf("run_image_A() from SA4 \n");
 #endif
-        if(upgrade_with_itla) {
+        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
+        if(upgrade_with_itla || upgrade_between_encrrypt_unencrypt_dsp) {
             imc_upgrade.run_image_A_force_no_hitless(); //mcu-abc: force no hitless
             a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
             upgrade_with_itla =false;
+            upgrade_between_encrrypt_unencrypt_dsp =false;
         }else {
             imc_upgrade.run_image_A();
         }
@@ -5609,11 +5618,13 @@ uint8_t MSA::run_image_B() {
 #ifdef DEBUG
         utils::debug::printf("run_image_B() from SA3 \n");
 #endif
+        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
         // utils::imc::IMC_UPGRADE imc_upgrade;
-        if(upgrade_with_itla) {
+        if(upgrade_with_itla || upgrade_between_encrrypt_unencrypt_dsp) {
             imc_upgrade.run_image_B_force_no_hitless(); //mcu-abc: force no hitless
             a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
             upgrade_with_itla =false;
+            upgrade_between_encrrypt_unencrypt_dsp = false;
         }else {
             imc_upgrade.run_image_B();
         }
@@ -5628,10 +5639,12 @@ uint8_t MSA::run_image_B() {
 #ifdef DEBUG
         utils::debug::printf("run_image_B() from SB4 \n");
 #endif
-        if(upgrade_with_itla) {
+        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
+        if(upgrade_with_itla || upgrade_between_encrrypt_unencrypt_dsp) {
             imc_upgrade.run_image_B_force_no_hitless(); //mcu-abc: force no hitless
             a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
             upgrade_with_itla =false;
+            upgrade_between_encrrypt_unencrypt_dsp = false;
         }else {
             imc_upgrade.run_image_B();
         }
@@ -5797,6 +5810,7 @@ uint8_t MSA::fw_download_abort() {
 
     memset(&npsbf, 0, sizeof(npsbf));
     upgrade_with_itla =false;
+    upgrade_between_encrrypt_unencrypt_dsp = false;
 
     if (IMAGE_STATE::SA2 == image_state()) {
         image_state(IMAGE_STATE::SA1);

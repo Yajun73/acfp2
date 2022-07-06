@@ -423,7 +423,7 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     // if(0xffffffff == s25fl064.get_dsp_fw_image_ver(image_id)) {
     //     return false;
     // }
-    if(!s25fl064.dsp_fw_is_valid(image_id)) {
+    if(!s25fl064.dsp_fw_is_valid(image_id) || s25fl064.dsp_AB_encrypt_type_is_diff()) { //unsupport hitless upgrade between encrypt and unencrypt fw
         return false;
     }
     uint32_t dspBaseAddr;

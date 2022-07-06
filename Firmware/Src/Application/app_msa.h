@@ -1121,6 +1121,7 @@ class MSA {
     bool check_itla_isReady_en;
     bool check_abc_isReady_en;
     bool upgrade_with_itla;
+    bool upgrade_between_encrrypt_unencrypt_dsp;
     
     VAL97DD val_97dd; //ethernet alarm
     VAL97E0 val_97e0; //OTUCn/OTU4 Alarm
