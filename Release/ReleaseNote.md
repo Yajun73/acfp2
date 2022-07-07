@@ -1,5 +1,18 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-07-06
+    Release 01010C00(v0.1.1.12.0), customer version (1.1.12), hitless_magic_version = 0x20220701
+    1.added 0x90DE-0x90E5 for module type and running info, details in MIS
+    2.redefined 0x97E0 for OTUCn/OTU4 alarm
+    3.added 0x90E6/0x90E7 for RXLOS threshold value config
+    4.optimized TxPower Control(APC) to be compatible with second-source TXVOA
+    5.disabled DriverGainLoopControl in low temperature(<50 degrees Celsius)
+    6.supported OSNR calibration based on EVM
+    7.fixed bug in upgrade between encryption and unencryption dsp fw, FW would force to do hitful upgrade between different encryption type DSP FW in image A and B. 
+    8.removed 0x9BF0~0x9BFF (OtnOhpPmCounters), replaced by ODCC CDB command 4(0x0F03)
+    9.updated DSP lib to 1.25.2
+
+
 ### 2022-06-14
     Release 01010B02(v0.1.1.11.2), customer version (1.1.11), hitless_magic_version = 0x20220527
     1.fixed hardfault bug by deleting (2.optimized I2C communication procedure with LTC3884, FW will get IC busy status before writting registers)

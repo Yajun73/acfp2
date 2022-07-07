@@ -27,7 +27,7 @@ class CanopusApi:
         self.com = com
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
-        self.api_hash = [0xd4,0x83,0xbd,0xa3,0xed,0x23,0xa9,0xc9,0x89,0xfc,0x81,0xa1]    # d483bda3ed23a9c989fc81a18107397e3818c19b
+        self.api_hash = [0xf9,0x3f,0x41,0xc,0x88,0x6f,0x71,0xde,0xd4,0x95,0x4f,0xcd]    # f93f410c886f71ded4954fcd750cef6086cb6b2c
     
     def SetSnrGaussianNoiseGeneratorConfig (self, enable, snr1, snr2, scale_factor):
         #Default header
@@ -19419,7 +19419,7 @@ class CanopusApi:
         header.Length = 8
         header.Command = 0x2C3
         header.Tag = 0
-        header.MaxResponse = 128
+        header.MaxResponse = 144
         header.Reserved = 0
 
         #Command stream
@@ -19480,10 +19480,28 @@ class CanopusApi:
              'Stored_Spreads_1' : [                          (response[120] & 0xFF),
                           (response[121] & 0xFF),
                           (response[122] & 0xFF),
-                          ],
-             'Stored_Spreads_2' : [                          (response[123] & 0xFF),
+                          (response[123] & 0xFF),
                           (response[124] & 0xFF),
                           (response[125] & 0xFF),
+                          (response[126] & 0xFF),
+                          (response[127] & 0xFF),
+                          (response[128] & 0xFF),
+                          (response[129] & 0xFF),
+                          (response[130] & 0xFF),
+                          (response[131] & 0xFF),
+                          ],
+             'Stored_Spreads_2' : [                          (response[132] & 0xFF),
+                          (response[133] & 0xFF),
+                          (response[134] & 0xFF),
+                          (response[135] & 0xFF),
+                          (response[136] & 0xFF),
+                          (response[137] & 0xFF),
+                          (response[138] & 0xFF),
+                          (response[139] & 0xFF),
+                          (response[140] & 0xFF),
+                          (response[141] & 0xFF),
+                          (response[142] & 0xFF),
+                          (response[143] & 0xFF),
                           ],
         }
         self.check_response(apiResponse, CanopusApi.GetExtLrxPrefs)
@@ -19537,7 +19555,7 @@ class CanopusApi:
         header.Length = 8
         header.Command = 0x2C2
         header.Tag = 0
-        header.MaxResponse = 224
+        header.MaxResponse = 244
         header.Reserved = 0
 
         #Command stream
@@ -19647,10 +19665,28 @@ class CanopusApi:
              'Spreads_1' : [                          (response[217] & 0xFF),
                           (response[218] & 0xFF),
                           (response[219] & 0xFF),
-                          ],
-             'Spreads_2' : [                          (response[220] & 0xFF),
+                          (response[220] & 0xFF),
                           (response[221] & 0xFF),
                           (response[222] & 0xFF),
+                          (response[223] & 0xFF),
+                          (response[224] & 0xFF),
+                          (response[225] & 0xFF),
+                          (response[226] & 0xFF),
+                          (response[227] & 0xFF),
+                          (response[228] & 0xFF),
+                          ],
+             'Spreads_2' : [                          (response[229] & 0xFF),
+                          (response[230] & 0xFF),
+                          (response[231] & 0xFF),
+                          (response[232] & 0xFF),
+                          (response[233] & 0xFF),
+                          (response[234] & 0xFF),
+                          (response[235] & 0xFF),
+                          (response[236] & 0xFF),
+                          (response[237] & 0xFF),
+                          (response[238] & 0xFF),
+                          (response[239] & 0xFF),
+                          (response[240] & 0xFF),
                           ],
         }
         self.check_response(apiResponse, CanopusApi.GetExtLrxStatus)

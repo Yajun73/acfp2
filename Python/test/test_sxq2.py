@@ -178,6 +178,7 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+
 def txvoa_sweep():
     b.MOD_LOPWR = 0
     b.TX_DIS = 0
@@ -554,19 +555,22 @@ def high_powerup_test_log(mode=0):
             b.btn_set_cfpwroff(0)
             time.sleep(2)
             b.MOD_LOPWR = 0
+            b.TX_DIS = 0
             time.sleep(2)
         if 1 == mode_cycle:
             b.MOD_LOPWR = 1
             time.sleep(2)
             b.MOD_LOPWR = 0
+            b.TX_DIS = 0
             time.sleep(2)
         time_start = time.time()
+        b.enter_vendor_password()
         log_file = open(
             os.path.join(test_dir, "cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
         log_file.write('time, '
                        'fsm_point, '
                        '0xd809,'
-                       '0x9322,'
+                       # '0x9322,'
                        '0xb016, '
                        '0x9008, '
                        '0x9007, '
@@ -576,11 +580,11 @@ def high_powerup_test_log(mode=0):
         loop_timeout = 300
         while b.mdio_read(0xb016) != 0x40 and b.mdio_read(0xb016) != 0x20:  # loop record until ready oR fault
 
-            log_file.write('{:.1f},{},{},{},{},{},{}\n'.format(
+            log_file.write('{:.1f},{},{},{},{},{}\n'.format(
                 (time.time() - time_start),
                 b.mdio_read(0xd80b),
                 hex(b.mdio_read(0xd809)),
-                hex(b.mdio_read(0x9322)),
+                # hex(b.mdio_read(0x9322)),
                 hex(b.mdio_read(0xb016)),
                 hex(b.mdio_read(0x9008)),
                 hex(b.mdio_read(0x9007)),
@@ -1301,9 +1305,9 @@ if __name__ == '__main__':
     # eventlog_test()
     # eq_balance_test()
     # test_adc()
-    # high_powerup_test_log(mode=3)
+    high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
-    test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
+    # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     # txvoa_sweep()
     apc_tuning_enable = 0
