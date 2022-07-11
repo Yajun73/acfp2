@@ -48,6 +48,7 @@
 
 #include "mcu_gpio.h"
 #include "mcu_spi.h"
+#include "util_rtos.h"
 #include <stdint.h>
 
 namespace bd {
@@ -67,6 +68,7 @@ class AD5668 {
 
     AD5668(mcu::spi::SPI_BasicMaster &, mcu::gpio::ID);
     ~AD5668() = default;
+    utils::rtos::mutex mutex_;
 
   protected:
     static constexpr F32 AD5668VREF = 2.5f;

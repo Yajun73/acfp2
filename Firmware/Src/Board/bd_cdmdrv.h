@@ -43,6 +43,7 @@
 
 #include "mcu_gpio.h"
 #include "mcu_spi.h"
+#include "util_rtos.h"
 
 namespace bd {
 namespace cdm {
@@ -79,6 +80,7 @@ public:
     uint16_t peak_detector(uint16_t ch);
     
     uint16_t temperature();
+    utils::rtos::mutex mutex_;
 
 private:
     static constexpr F32 VREF = 3.3f;

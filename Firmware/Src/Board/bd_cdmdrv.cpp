@@ -48,7 +48,14 @@
 namespace bd {
 namespace cdm {
 
-Driver::Driver(mcu::spi::SPI_BasicMaster &spi, mcu::gpio::ID cs_id) : _spi{spi}, _cs{cs_id} {
+const osMutexAttr_t CDMDRV_MUTEX_ATTR = {
+    "CDMDRV",                                // human readable mutex name
+    osMutexRecursive | osMutexPrioInherit, // attr_bits
+    NULL,                                  // memory for control block
+    0U                                     // size for control block
+};
+
+Driver::Driver(mcu::spi::SPI_BasicMaster &spi, mcu::gpio::ID cs_id) : _spi{spi}, _cs{cs_id}, mutex_{&CDMDRV_MUTEX_ATTR} {
     #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;
@@ -77,6 +84,7 @@ void Driver::xic(const uint8_t *tx_datap, uint8_t *rx_datap, size_t len) {
 }
 
 void Driver::regw(uint32_t regv) {
+    mutex_.acquire(osWaitForever);
     uint8_t buf[4];
     buf[0] = regv >> 24;
     buf[1] = regv >> 16;
@@ -85,9 +93,11 @@ void Driver::regw(uint32_t regv) {
     _cs.state(mcu::gpio::State::LOW);
     tx(buf, 4);
     _cs.state(mcu::gpio::State::HIGH);
+    mutex_.release();
 }
 
 uint16_t Driver::regr(uint16_t regaddr) {
+    mutex_.acquire(osWaitForever);
     uint8_t buf[2];
     buf[0] = regaddr >> 8;
     buf[1] = regaddr >> 0;
@@ -95,17 +105,22 @@ uint16_t Driver::regr(uint16_t regaddr) {
     tx(buf, 2);
     rx(buf, 2);
     _cs.state(mcu::gpio::State::HIGH);
+    mutex_.release();
     return buf[0] << 8 | buf[1];
 }
 
 uint32_t Driver::spi(uint32_t msg) {
+    mutex_.acquire(osWaitForever);
     uint32_t tx, rx;
     tx = msg;
     xic((uint8_t *)&tx, (uint8_t *)&rx, sizeof(tx));
+    mutex_.release();
     return rx;
 }
 
 void Driver::otp(void) {
+    mutex_.acquire(osWaitForever);
+
     uint32_t buf;
 
     // OTP
@@ -119,9 +134,12 @@ void Driver::otp(void) {
     tx((uint8_t *)&buf, sizeof(buf));
     buf = 0x04341818;
     tx((uint8_t *)&buf, sizeof(buf));
+    mutex_.release();
 }
 
 void Driver::trim(void) {
+    mutex_.acquire(osWaitForever);
+
     uint32_t buf;
 
     // trim
@@ -135,24 +153,34 @@ void Driver::trim(void) {
     tx((uint8_t *)&buf, sizeof(buf));
     buf = 0x0728e000;
     tx((uint8_t *)&buf, sizeof(buf));
+    mutex_.release();
 }
 
 void Driver::reset(void) {
+    mutex_.acquire(osWaitForever);
+
     uint32_t buf;
     buf = 0x040a0001;
     tx((uint8_t *)&buf, sizeof(buf));
+    mutex_.release();
 }
 
 void Driver::unblock_digital(void) {
+    mutex_.acquire(osWaitForever);
+
     uint32_t buf;
     buf = 0x04340000;
     tx((uint8_t *)&buf, sizeof(buf));
+    mutex_.release();
 }
 
 void Driver::set_digital(void) {
+    mutex_.acquire(osWaitForever);
+
     uint32_t buf;
     buf = 0x040eff02;
     tx((uint8_t *)&buf, sizeof(buf));
+    mutex_.release();
 }
 
 uint16_t Driver::drv_type() {

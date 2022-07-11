@@ -50,6 +50,8 @@
 #include "ec_dsp_deneb.h"
 #include "util_log.h"
 #include "oc_itla.h"
+#include "bd_cdmdrv.h"
+#include "bd_ad5668.h"
 #include "wrap_s25fl064.h"
 namespace utils {
 namespace rtos {
@@ -104,6 +106,12 @@ void thread::threadStartReleaseMutex(){
     if (a_cfp2::abc_i2c2_mutex.owner().id() == this_thread::id()) {
         a_cfp2::abc_i2c2_mutex.reCreate();
     }
+    if (cdm_driver.mutex_.owner().id() == this_thread::id()) {
+        cdm_driver.mutex_.reCreate();
+    }
+    if (ad5668.mutex_.owner().id() == this_thread::id()) {
+        ad5668.mutex_.reCreate();
+    }
 #endif
 
 }
@@ -152,6 +160,14 @@ void thread::waitThreadReleaseMutex(){
     if (a_cfp2::abc_i2c2_mutex.owner().id() == this_thread::id()) {
         a_cfp2::abc_i2c2_mutex.acquire(osWaitForever);
         a_cfp2::abc_i2c2_mutex.release();
+    }
+    if (cdm_driver.mutex_.owner().id() == this_thread::id()) {
+        cdm_driver.mutex_.acquire(osWaitForever);
+        cdm_driver.mutex_.release();
+    }
+    if (ad5668.mutex_.owner().id() == this_thread::id()) {
+        ad5668.mutex_.acquire(osWaitForever);
+        ad5668.mutex_.release();
     }
 #endif
 }
