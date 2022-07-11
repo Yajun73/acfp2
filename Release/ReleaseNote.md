@@ -1,5 +1,9 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-07-11
+    Release 01010D00(v0.1.1.13.0), customer version (1.1.13), hitless_magic_version = 0x20220711
+    1.fixed potential bug of internal SPI design, which may cause module mcu crash in long-term run
+
 ### 2022-07-06
     Release 01010C00(v0.1.1.12.0), customer version (1.1.12), hitless_magic_version = 0x20220701
     1.added 0x90DE-0x90E5 for module type and running info, details in MIS
