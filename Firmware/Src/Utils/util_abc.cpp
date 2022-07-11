@@ -987,6 +987,9 @@ void ABC_polling::adjust_cdm_drv_gain() {
         }
         int16_t step = diff > 0? 1: -1;
         abc_polling.gain[ch] = cdm_driver.gain(ch);
+        if(abc_polling.gain[ch] < 50 ){ //limit gain
+            continue;
+        }
         cdm_driver.gain(ch, abc_polling.gain[ch] + step);
     }
     // }
