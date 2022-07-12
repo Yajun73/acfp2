@@ -64,6 +64,7 @@
 #include "util_trace_tone.h"
 #include "app_cdb.h"
 #elif defined(MCU_ABC)
+#include "app_debug.h"
 #include "bd_cdmdrv.h"
 #include "bd_ad5668.h"
 #include "util_abc.h"
@@ -116,8 +117,9 @@ void WDT::init() {
 }
 void WDT::spin() {
     utils::debug::printf("WDT Start.\n");
-    vTaskDelay(10); //wait other task breath
-    while (true) {     
+    // vTaskDelay(10); //wait other task breath
+    while (true) {  
+        vTaskDelay((uint32_t)(_delay * 1000));   
         if (_wdg_feed_en) {
             WdtReload(); // feed watchdog 
         }
@@ -188,8 +190,9 @@ void WDT::spin() {
             }      
         }
         _breath_ticks++;
-//        utils::rtos::delay((uint32_t)_delay * 1000); 
-        vTaskDelay((uint32_t)(_delay * 1000));
+        if(_breath_ticks >=11) {
+            _breath_ticks = 0;
+        }       
               
     }
 }
@@ -202,7 +205,7 @@ WDT::WDT()
     _wdg_feed_en = true;
     _delay = 5; // 5/10s feed interval
     _time_out = 20; //20/30s feed max interval
-    _task_check_en = 0x3; //0b11
+    _task_check_en = 0x7; //0b111
     _tasks_breath_ticks[16] = {0};
     _no_breath_count[16] = {0}; 
    }
@@ -217,20 +220,25 @@ void WDT::init() {
     WdtEnable(_wdg_en);   
 }
 void WDT::spin() {
-    vTaskDelay(10); //wait other task breath
-    while (true) {     
+    // vTaskDelay(10); //wait other task breath
+    while (true) {   
+        vTaskDelay((uint32_t)(_delay * 1000));  
         if (_wdg_feed_en) {
             WdtReload(); // feed watchdog 
         }
         if (_task_check_en) {  
             uint8_t index = _breath_ticks % 11;  
             uint16_t ticks = 0;
+            
             switch(index) {
                 case 0: { //  ABC_CTRL task
                     ticks = abc_control.breath_ticks();
                 } break;
                 case 1: { //  ABC_POLL task
                     ticks = abc_polling.breath_ticks();
+                } break;
+                case 2: { // DDB task
+                    ticks = sys_ddbg.breath_ticks();
                 } break;
                 default: break;
             }
@@ -249,8 +257,9 @@ void WDT::spin() {
    
         }
         _breath_ticks++;
-
-        vTaskDelay((uint32_t)(_delay * 1000));
+        if(_breath_ticks >=11) {
+            _breath_ticks = 0;
+        }      
               
     }
 }

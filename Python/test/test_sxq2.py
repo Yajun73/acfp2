@@ -179,6 +179,36 @@ XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
 
+def cdm_monitor():
+    check_module_ready()
+    data_gain = []
+    data_pkd = []
+    for i in range(4):
+        data_gain.append(deque(maxlen=50))
+        data_pkd.append(deque(maxlen=50))
+    while True:
+        plt.clf()
+        gain =[]
+        pkd = []
+        for ch in range(4):
+            gain.append(cdm.drv.gain_get(ch))
+            pkd.append(cdm.drv.peak_detector(ch))
+            data_gain[ch].append(gain[ch])
+            data_pkd[ch].append(pkd[ch])
+        print("gain={}, \tpeakdetector={}".format(gain,pkd))
+        color_list = ['-r','-b','-y', '-g']
+        plt.subplot(1, 2, 1)
+        for i in range(4):
+            plt.plot(data_gain[i], color_list[i])
+
+        plt.title('gain')
+
+        plt.subplot(1, 2, 2)
+        for i in range(4):
+            plt.plot(data_pkd[i], color_list[i])
+        plt.title('peakdetector')
+        plt.pause(0.01)
+
 def txvoa_sweep():
     b.MOD_LOPWR = 0
     b.TX_DIS = 0
@@ -1305,8 +1335,9 @@ if __name__ == '__main__':
     # eventlog_test()
     # eq_balance_test()
     # test_adc()
-    high_powerup_test_log(mode=3)
+    # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
+    cdm_monitor()
     # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     # txvoa_sweep()
