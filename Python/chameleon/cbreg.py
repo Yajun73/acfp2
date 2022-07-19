@@ -427,3 +427,53 @@ class CBREG:
             return ret
         else:
             return status
+
+    def cb9615_SetOtuServerTestPatternGeneratorConfig(self, channel, signal_type, enable):
+        if channel > 4:
+            print("invalid channel(0~4)")
+            return
+        framer_idx = channel
+        print("Channel = {}".format(self.FRAMER_LIST[framer_idx]))
+        return self.cb_action_t1(0x9615, 1, (channel << 5) | (enable << 8) | (signal_type << 9))
+
+    def cb9615_GetOtuServerTestPatternGeneratorConfig(self, channel):
+        if channel > 4:
+            print("invalid channel(0~4)")
+            return
+        framer_idx = channel
+        print("Channel = {}".format(self.FRAMER_LIST[framer_idx]))
+        status = self.cb_action_t1(0x9615, 2, (channel << 4) )
+        if status == "Success":
+            ret ={}
+            val_reg = self._b.mdio_read(0x9615)
+            ret["signal_type"] = (val_reg >> 9) & 0x3f
+            ret["enable"] = (val_reg >> 8) & 0b1
+
+            return ret
+        else:
+            return status
+
+    def cb9615_SetOtuServerTestPatternCheckerConfig(self, channel, signal_type, enable):
+        if channel > 4:
+            print("invalid channel(0~4)")
+            return
+        framer_idx = channel
+        print("Channel = {}".format(self.FRAMER_LIST[framer_idx]))
+        return self.cb_action_t1(0x9615, 3, (channel << 5) | (enable << 8) | (signal_type << 9))
+
+    def cb9615_GetOtuServerTestPatternCheckerConfig(self, channel):
+        if channel > 4:
+            print("invalid channel(0~4)")
+            return
+        framer_idx = channel
+        print("Channel = {}".format(self.FRAMER_LIST[framer_idx]))
+        status = self.cb_action_t1(0x9615, 4, (channel << 4) )
+        if status == "Success":
+            ret ={}
+            val_reg = self._b.mdio_read(0x9615)
+            ret["signal_type"] = (val_reg >> 9) & 0x3f
+            ret["enable"] = (val_reg >> 8) & 0b1
+
+            return ret
+        else:
+            return status

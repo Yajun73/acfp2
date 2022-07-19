@@ -557,6 +557,7 @@ REG_CALLBACK reg_cb[] = {
     {0x9612, cb_9612},
     {0x9613, cb_9613},
     {0x9614, cb_9614},
+    {0x9615, cb_9615},
 
 /*0x9700 - 0x9800 */
 
@@ -3676,6 +3677,67 @@ success:
     return true;
 }
 
+bool cb_9615(uint16_t val, uint16_t oldVal) {
+
+    uint8_t action = BITS(val, 4, 2);
+    uint8_t channel = BITS(val, 7, 5);
+    uint8_t enable = (val>> 8)&0b1;
+    uint8_t signal_type = BITS(val, 15, 9);
+   
+    canopus::IPHI_GetOtuServerTestPatternGeneratorConfig_rsp_t* gen_rsp, gen_buf;
+    canopus::IPHI_GetOtuServerTestPatternCheckerConfig_rsp_t * chk_rsp, chk_buf;
+
+    if(channel >4 || action > 5 ||(!ec::dsp::dsp_is_ready())) {
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    sys_msa.internal_write_bitx(0x9615, 1, 0, 2); //cip
+    if(action == 1) { //SetOtuServerTestPatternGeneratorConfig
+        
+        if(dsp_canopus.SetOtuServerTestPatternGeneratorConfig(channel, signal_type, enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetOtuServerTestPatternGeneratorConfig
+        gen_rsp = dsp_canopus.GetOtuServerTestPatternGeneratorConfig(channel, &gen_buf);
+        if(gen_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x9615, 15, 9, gen_rsp->signal_type); //type1 == type2
+            sys_msa.internal_write_bit(0x9615, 8, gen_rsp->enable);
+            goto success;
+        }
+    }else if(action == 3) { //SetOtuServerTestPatternCheckerConfig
+        
+        if(dsp_canopus.SetOtuServerTestPatternCheckerConfig(channel, signal_type, enable)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 4) {  //GetOtuServerTestPatternCheckerConfig
+        chk_rsp = dsp_canopus.GetOtuServerTestPatternCheckerConfig(channel, &chk_buf);
+        if(chk_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_bitx(0x9615, 15, 9, chk_rsp->signal_type);
+            sys_msa.internal_write_bit(0x9615, 8, chk_rsp->enable);
+            goto success;
+        }
+    } else {
+        goto err;
+    }
+err:
+    sys_msa.internal_write_bitx(0x9615, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x9615, 4, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x9615, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x9615, 4, 2, 0); //clear action
+    return true;
+}
 /*0x9700 - 0x9800 */
 /*0x9800 - 0x9C00 */
 

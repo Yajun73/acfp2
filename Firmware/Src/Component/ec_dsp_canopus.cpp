@@ -3134,6 +3134,17 @@ bool Canopus_DSP::SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint8_
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
 }
 
+canopus::IPHI_GetOtuServerTestPatternGeneratorConfig_rsp_t *Canopus_DSP::GetOtuServerTestPatternGeneratorConfig(uint8_t channel, canopus::IPHI_GetOtuServerTestPatternGeneratorConfig_rsp_t *data){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtuServerTestPatternGeneratorConfig_arg_t *arg = (canopus::IPHI_GetOtuServerTestPatternGeneratorConfig_arg_t *)&arg_;
+    canopus::IPHI_GetOtuServerTestPatternGeneratorConfig(arg);
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 bool Canopus_DSP::SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint8_t signal_type, uint8_t enable) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
@@ -3149,6 +3160,17 @@ bool Canopus_DSP::SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint8_t 
     uint8_t status = api(arg->header.Length, (uint8_t *)arg);
     res_release();
     return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetOtuServerTestPatternCheckerConfig_rsp_t *Canopus_DSP::GetOtuServerTestPatternCheckerConfig(uint8_t channel, canopus::IPHI_GetOtuServerTestPatternCheckerConfig_rsp_t *data){
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtuServerTestPatternCheckerConfig_arg_t *arg = (canopus::IPHI_GetOtuServerTestPatternCheckerConfig_arg_t *)&arg_;
+    canopus::IPHI_GetOtuServerTestPatternCheckerConfig(arg);
+    arg->channel = channel;
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
 }
 
 bool Canopus_DSP::SetCoreCfecTestPatternCheckerConfig(uint8_t signal_type, uint8_t enable) {

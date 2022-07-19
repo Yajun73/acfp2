@@ -317,7 +317,10 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t *GetPcsTestPatternCheckerConfig(uint8_t channel, uint8_t direction,  canopus::IPHI_GetPcsTestPatternCheckerConfig_rsp_t *data);
 
     bool SetOtuServerTestPatternGeneratorConfig(uint8_t channel, uint8_t signal_type, uint8_t enable);
+    canopus::IPHI_GetOtuServerTestPatternGeneratorConfig_rsp_t *GetOtuServerTestPatternGeneratorConfig(uint8_t channel, canopus::IPHI_GetOtuServerTestPatternGeneratorConfig_rsp_t *data);
+
     bool SetOtuServerTestPatternCheckerConfig(uint8_t channel, uint8_t signal_type, uint8_t enable);
+    canopus::IPHI_GetOtuServerTestPatternCheckerConfig_rsp_t *GetOtuServerTestPatternCheckerConfig(uint8_t channel, canopus::IPHI_GetOtuServerTestPatternCheckerConfig_rsp_t *data);
 
     bool SetCoreCfecTestPatternCheckerConfig(uint8_t signal_type, uint8_t enable);
     bool SetCoreCfecTestPatternGeneratorConfig(uint8_t signal_type, uint8_t enable);
