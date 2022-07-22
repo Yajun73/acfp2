@@ -394,6 +394,7 @@ COMMON_PARAMETERS = [
     ('eq_y[29]', 692, 4, '<f', IS_FLOAT, '', '(V)', 'D15A'),
     ('eq_x[29]', 696, 4, '<f', IS_FLOAT, '', '(V)', 'D15C'),
     ('cdm_type', 700, 2, '<h', IS_INT, 'cdm type', '0: aCDM; 1:CDM', 'D15E'),
+    ('module_case_overtemp', 702, 2, '<h', IS_INT, 'short term case_overtemp', 'celsius degree', 'D15F'),
 
 ]
 

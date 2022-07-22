@@ -1124,6 +1124,15 @@ class MSA {
     bool upgrade_with_itla;
     bool upgrade_between_encrrypt_unencrypt_dsp;
     
+    uint32_t overtemp_sec_start;
+    uint32_t overtemp_sec_current;
+    // uint32_t overtemp_sec_end;
+    // uint32_t overtemp_hour_current;
+    uint32_t overtemp_hour_keep_current;
+    uint32_t overtemp_hour_keep;
+    uint32_t overtemp_hour_accum;
+    // uint32_t overtemp_hour_keep_max;
+
     VAL97DD val_97dd; //ethernet alarm
     VAL97E0 val_97e0; //OTUCn/OTU4 Alarm
     B01DVAL val_b01d;   //Module General Status

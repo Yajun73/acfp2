@@ -420,7 +420,9 @@ class EventLog:
             # result["info"]["oldval"] = "{:#x}".format(struct.unpack('<H', elog_recordraw[4:6])[0])
         elif 'HTP' == result["type"]:
             result["id"] = self.HTP_ID[elog_id]
-            result["info"] = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+            temp = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+            count = struct.unpack('<H', elog_recordraw[4:6])[0]
+            result["info"] = "temp = {:.02f}; count = {};".format(temp,count)
         elif 'CTRL' == result["type"]:
             result["id"] = self.CTRL_ID[elog_id]
             action_type = self.CTRL_INFO[struct.unpack('<H', elog_recordraw[0:2])[0]]
@@ -589,7 +591,9 @@ class EventLog:
             # result["info"]["oldval"] = "{:#x}".format(struct.unpack('<H', elog_recordraw[4:6])[0])
         elif 'HTP' == result["type"]:
             result["id"] = self.HTP_ID[elog_id]
-            result["info"] = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+            temp = round(struct.unpack('<f', elog_recordraw[0:4])[0], 2)
+            count = struct.unpack('<H', elog_recordraw[4:6])[0]
+            result["info"] = "temp = {:.02f}; count = {};".format(temp, count)
         elif 'CTRL' == result["type"]:
             result["id"] = self.CTRL_ID[elog_id]
             action_type = self.CTRL_INFO[struct.unpack('<H', elog_recordraw[0:2])[0]]

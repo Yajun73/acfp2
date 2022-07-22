@@ -3959,6 +3959,7 @@ bool cb_D816(uint16_t val, uint16_t oldVal) {
     }
     if((val>>15) & 1) {
         logger.clear_all_log();
+        s25fl064.erase_sector(bd::flash::S25FL064::MODULE_STATUS_BASEADDR / bd::flash::S25FL064::SECTOR_SIZE); // clear module running status
     }
 
     logger.enable(disable==0);
@@ -4863,6 +4864,11 @@ MSA::MSA() {
     upgrade_with_itla = false;
     upgrade_between_encrrypt_unencrypt_dsp = false;
 
+    overtemp_sec_start = 0;
+    overtemp_sec_current = 0;
+    overtemp_hour_keep_current = 0;
+    overtemp_hour_keep = 0;
+    overtemp_hour_accum = 0;
     memset(&val_97dd,0,sizeof(val_97dd));
     memset(&val_97e0,0,sizeof(val_97e0));
 
@@ -5022,6 +5028,9 @@ void MSA::regs_init() {
 
     init_D814();
     init_D817();
+    internal_word_write_sub(0xD818, 110, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD819, 24, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD81A, 3600, REG_TYPE::VENDOR_0xD800);
     #if HAS_ODCC
     internal_write_bit(0x9459,8,1);
     #endif
@@ -6395,7 +6404,9 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
         if(sys_msa.vendorNvrPasswordVerified) {
-            if (addr >= 0xD800 && addr <= 0xD8FF) { //RO
+            if(addr == 0xd818 || addr == 0xd819 || addr == 0xd81A) {
+                regMask = 0x0000;    //RW
+            } else if (addr >= 0xD800 && addr <= 0xD8FF) { //RO
                 regMask = 0xFFFF;
             } else {
                 regMask = 0x0000;    //RW
@@ -6712,7 +6723,9 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
             return mcu_flash.dsp_encryption_type(); //DSP Encryption Type
         } else if(0x90e5 == addr) {
             return _vendor_0xD800[0xd817 - VENDOR_0xD800_BASEADDR]; // Copy of 0xD817
-        }  
+        } else if(0x90e9 == addr) {
+            return (uint16_t)(sys_msa.overtemp_hour_keep & 0xffff);
+        }
         sys_msa.set_multi_word_flag(addr);
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;

@@ -59,6 +59,7 @@ class PIN_DIP : public utils::ActiveObject {
     void fault_int();
     void notify_set_alm_pin(bool en);
     void update_operation_time();
+    void update_module_alarm_temp_time();
     void breath_trigger();
     uint16_t breath_ticks(void) { return _breath_ticks; }
 
@@ -67,6 +68,7 @@ class PIN_DIP : public utils::ActiveObject {
     static constexpr int SET_ALM_PIN_ACTION = 3;
     static constexpr int UPDATE_OP_TIME_ACTION = 4;
     static constexpr int BREATH_TRIGGER_ACTION = 5;
+    static constexpr int UPDATE_ALRM_TEMP_TIME_ACTION = 6;
     static constexpr int PIN_DIP_STACKSIZE = 4 * 256;
     void spin(void);
     utils::rtos::message_queue _mq;

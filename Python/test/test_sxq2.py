@@ -178,6 +178,17 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def temp_test():
+    b.mdio_write(0xb000, 34661)
+    b.mdio_write(0xb001, 17185)
+    b.mdio_write(0xd058, 110)
+    b.mdio_write(0xd05a, 80)
+    b.mdio_write(0x9000, 5)
+    time.sleep(5)
+    # please power reset module after 5 seconds
+    b.btn_set_cfpwroff(1)
+    time.sleep(2)
+    b.btn_set_cfpwroff(0)
 
 def cdm_monitor():
     check_module_ready()
@@ -1337,7 +1348,8 @@ if __name__ == '__main__':
     # test_adc()
     # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
-    cdm_monitor()
+    temp_test()
+    # cdm_monitor()
     # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     # txvoa_sweep()

@@ -273,6 +273,18 @@ bool Recorder::log_HTP(uint8_t type_id, float aval) {
     info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_ERROR, utils::log::TYPE_HTP, type_id, &info, osWaitForever);
 }
+bool Recorder::log_HTP(uint8_t type_id, float aval, uint16_t count) {
+    struct {
+        float aval;
+        uint16_t count;
+        uint8_t rsvd2;
+        uint8_t fsm_state;
+    } info;
+    info.aval = aval;
+    info.count = count;
+    info.fsm_state = sys_msa.msm_cur_state;
+    return log(utils::log::LEVEL_ERROR, utils::log::TYPE_HTP, type_id, &info, osWaitForever);
+}
 
 bool Recorder::log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_val) {
     struct {

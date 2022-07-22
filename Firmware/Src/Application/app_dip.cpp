@@ -223,6 +223,15 @@ void PIN_DIP::breath_trigger() {
     _mq.put(data, 0, 0);    
 }
 
+void PIN_DIP::update_module_alarm_temp_time() {
+    uint16_t data[4];
+    data[0] = UPDATE_ALRM_TEMP_TIME_ACTION;
+    data[1] = 0;
+    data[2] = 0;
+    data[3] = 0;
+    _mq.put(data, 0, 0);
+}
+
 void PIN_DIP::spin() {
 
     utils::rtos::thread::threadStartReleaseMutex();
@@ -289,6 +298,9 @@ void PIN_DIP::spin() {
                 _breath_ticks++;
             }            
             #endif
+            if (UPDATE_ALRM_TEMP_TIME_ACTION == data[0]) {
+                sys_ddm.update_module_alarm_temp_time();
+            }
         }
     }
 }

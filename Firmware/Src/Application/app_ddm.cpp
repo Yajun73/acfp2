@@ -160,6 +160,8 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     //EQ compensation
     .num_of_EQ_freq = 0,
     .eq_balance ={{0,0,0}},
+    .cdm_type = 0,
+    .module_case_overtemp = 77,
 
 };
 
@@ -467,9 +469,12 @@ void DDM::initializeCommon() {
     utils::debug::printf("DDM::initialize Common\n");
 #endif
     load_cfg_common_to_mcu_ram();
-   
+    if(-1 == ddm_common_inram.module_case_overtemp) {
+        ddm_common_inram.module_case_overtemp = 77;
+    }
     tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
     rxLosEn = true;
+
 
 }
 
@@ -1432,6 +1437,78 @@ float DDM::getDDMCaseTemperature() {
 #endif
     return floatValue;
 
+}
+void DDM::checkCaseOverTemperature(float temp_case, int16_t overtemp_th) {
+    if(temp_case >= overtemp_th) { //over temp
+        if(sys_msa.overtemp_sec_start == 0) { //initialize
+            sys_msa.overtemp_sec_start = sys_hrc.current()/utils::clock::hrc::SEC_TICKS; //record only if first enter
+        }
+        sys_msa.overtemp_sec_current = sys_hrc.current()/utils::clock::hrc::SEC_TICKS;
+        uint16_t sec_count = sys_msa.internal_read(0xd81A)==0? 3600: sys_msa.internal_read(0xd81A);
+        uint32_t overtemp_hour_keep_current = (sys_msa.overtemp_sec_current - sys_msa.overtemp_sec_start) /sec_count;
+        if(overtemp_hour_keep_current > sys_msa.overtemp_hour_keep_current) {
+            sys_msa.overtemp_hour_keep_current = overtemp_hour_keep_current;
+            sys_msa.overtemp_hour_keep ++;
+            sys_msa.overtemp_hour_accum ++;
+            if(sys_msa.overtemp_hour_accum >=sys_msa.internal_read(0xd819)) { //24
+                //flash record
+                pin_dip.update_module_alarm_temp_time();
+                sys_msa.overtemp_hour_accum = 0;
+            }
+            //elog here
+            #if HAS_LOGGER
+            logger.log_HTP(utils::log::HTP_ID::HTP_CASE, temp_case, sys_msa.overtemp_hour_keep);
+            #endif
+        }
+        if(sys_msa.overtemp_hour_keep >= sys_msa.internal_read(0xd818)) { //110
+        
+            if (sys_ddm.ddm_common_inram.temp_protect_en != 1) {
+                return;
+            }
+
+            #if HAS_LOGGER
+            // logger.log_HTP(utils::log::HTP_ID::HTP_CASE, temp_case, sys_msa.overtemp_hour_keep);
+            logger.log_FAULT(utils::log::FAULT_CASE_TEMP, 0);
+            #endif
+            sys_msa.overtemp_hour_keep_current = 0;
+            sys_msa.overtemp_hour_keep = 0;
+            sys_msa.overtemp_sec_start = 0;
+            // utils::debug::write_log("case temp ot,%d,%d", (int)(temp), (int)sys_ddm.ddm_common_inram.max_module_case_temp);
+            app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_CASE_TEMP, 0xB024, app::msa::FAULT_CASE_TEMP, 1, false);
+            task_fsm.goto_fault();
+        }      
+
+    } else { //interrupt but not terminate time counting when (overtemp_th-2) <= temp_case < overtemp_th
+        sys_msa.overtemp_sec_start = 0;
+        sys_msa.overtemp_hour_keep_current = 0;
+        if (temp_case < (overtemp_th - 2)){  //temp_case < (overtemp_th-2)
+            sys_msa.overtemp_hour_keep = 0;  //terminate time counting
+        }
+    }    
+}
+//update time in flash
+void DDM::update_module_alarm_temp_time() {
+    uint16_t alarm_temp_days;
+    s25fl064.read(bd::flash::S25FL064::MODULE_STATUS_BASEADDR + bd::flash::S25FL064::MODULE_ALARM_TEMP_DAYS, (uint8_t *)&alarm_temp_days, 2);
+    if (alarm_temp_days == 0xffff) {
+        alarm_temp_days = 0;
+    }
+    alarm_temp_days++;
+    s25fl064.sector_flags_write(bd::flash::S25FL064::MODULE_ALARM_TEMP_DAYS,
+                                (uint8_t *)&alarm_temp_days,
+                                2,
+                                bd::flash::S25FL064::MODULE_STATUS_BASEADDR,
+                                bd::flash::S25FL064::STA_BUF_NUM);
+}
+
+//refresh register by reading flash
+void DDM::refresh_module_alarm_temp_time() {
+    uint16_t alarm_temp_days;
+    s25fl064.read(bd::flash::S25FL064::MODULE_STATUS_BASEADDR + bd::flash::S25FL064::MODULE_ALARM_TEMP_DAYS, (uint8_t *)&alarm_temp_days, 2);
+    if (alarm_temp_days == 0xffff) {
+        alarm_temp_days = 0;
+    }
+    sys_msa.internal_write(0x90E8, alarm_temp_days);
 }
 
 void DDM::checkCaseTemperature(float temp) {

@@ -798,18 +798,18 @@ void check_alarm_module_temperature_a() {
     lowWarningTh = (int16_t)MSA::read_nvr_word(0x8084);
     lowAlarmTh = (int16_t)MSA::read_nvr_word(0x8086);
 
-    int16Value = (int16_t)(sys_ddm.getDDMCaseTemperature() * 256.0f);
+    // int16Value = (int16_t)(sys_ddm.getDDMCaseTemperature() * 256.0f);
+    float case_temp = sys_ddm.getDDMCaseTemperature();
+    int16Value = (int16_t)(case_temp * 256.0f);
     sys_msa.internal_write(0xB02F, int16Value);
 
     if (!task_fsm.is_Fault()) {
-        sys_ddm.checkCaseTemperature((float)(int16Value / 256.0f));
+        sys_ddm.checkCaseTemperature(case_temp);
     }
-
-    // if (task_fsm.is_Ready() && (sys_msa.internal_read(0x9016) & (1 << 15))) {
-    //   static uint64_t last_time_adjust_macom_cdm_drv_gain = 0;
-    //   app::msa::call_every(&last_time_adjust_macom_cdm_drv_gain, 60.0f, adjust_macom_cdm_drv_gain);
-    // }
-
+    if(!task_fsm.is_Fault()) {
+        sys_ddm.checkCaseOverTemperature(case_temp, sys_ddm.ddm_common_inram.module_case_overtemp);
+    }
+    sys_ddm.refresh_module_alarm_temp_time();
     handle_alarm_warning_int(int16Value, highAlarmTh, highWarningTh, lowWarningTh, lowAlarmTh,
                              0xB01F, 11, 10, 9, 8,
                              0xB025, 11, 10, 9, 8);

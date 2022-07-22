@@ -105,6 +105,10 @@ class Flash:
     VENDOR_NVR_PASSWORD_VALUE = 0x87654321
     USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100
 
+    MODULE_STATUS_BASEADDR = 0x447000  # reserve 1 sector
+    MODULE_OPERATION_TIME = MODULE_STATUS_BASEADDR + 0  # MODULE_OPERATION_TIME, offset = 0 len = 2
+    MODULE_ALARM_TEMP_DAYS = MODULE_OPERATION_TIME + 2  # MODULE_ALARM_TEMP_DAYS, offset = 2 len = 2
+
     # new cfg-canopus
     CFG_ADDR_COMMON = 0x500000  # common parameters, 1 sectors, from 0x500000 ~ 0x501000
     CFG_ADDR_C_200G_QPSK = 0x501000  # Canopus_200G_QPSK, 1 sectors, from 0x501000 ~ 0x502000
@@ -131,7 +135,6 @@ class Flash:
     LOG_BOOT_COUNT = 0x00781000
     LOG_DATA_BASE = 0x00782000
     LOG_DATA_SIZE = 0x8000
-
 
     availModes = [
         # old format
@@ -189,7 +192,7 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    def read_byte(self, addr, len): # byte read
+    def read_byte(self, addr, len):  # byte read
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x09)
@@ -208,7 +211,7 @@ class Flash:
             # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
-    def rb2(self, addr, len):
+    def rb2(self, addr, len): # byte read ,return bytearray
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x09)
@@ -242,7 +245,7 @@ class Flash:
             # print(data)
         return data
 
-    def read(self, addr, len): # page read, addr should be n*256
+    def read(self, addr, len):  # page read, addr should be n*256
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x03)
@@ -278,7 +281,7 @@ class Flash:
             # data = data + format(self._b.mdio_read(0x9c02 + i), '04x')
         return data
 
-    def rb_bulk(self, addr, len): # addr should be n*256
+    def rb_bulk(self, addr, len):  # addr should be n*256
         data = bytearray()
         block_size = 3 * self.PAGE_SIZE
         while len > block_size:  # ddb length: 512, reg[2] ~reg[511]: 510(uint16_t), 1020(uint8_t)(max len),768 =3*self.PAGE_SIZE
@@ -333,7 +336,7 @@ class Flash:
         self._b.mdio_write(0x9c02, 0x04)
         self._b.mdio_write(0x9c03, addr // self.PAGE_SIZE)
         length = len(block_data) // 2
-        data_bigendian =[]
+        data_bigendian = []
         for i in range(length):
             data_bigendian.append(block_data[2 * i + 1])
             data_bigendian.append(block_data[2 * i])
@@ -349,14 +352,14 @@ class Flash:
         len_data = len(data)
         block_size = self.PAGE_SIZE  # sw only support 256 bytes block
         i = 0
-        total_block_num = len_data//block_size
+        total_block_num = len_data // block_size
         while len_data > block_size:  # 768 =3*self.PAGE_SIZE
             data_send = data[block_size * i: block_size * (i + 1)]
             self.program_sw(addr, data_send)
             addr += block_size
             len_data -= block_size
             i += 1
-            print("\rProgram bulk data ({:05d}/{:05d})... ".format(i,total_block_num), end='', flush=True)
+            print("\rProgram bulk data ({:05d}/{:05d})... ".format(i, total_block_num), end='', flush=True)
         if len_data > 0:
             data_send = data[block_size * i: block_size * i + len_data]
             self.program_sw(addr, data_send)
@@ -652,7 +655,7 @@ class Flash:
         dsp_header['revision'] = struct.unpack('<I', dsp_header_arr[8:12])[0]
         dsp_header['length'] = struct.unpack('<I', dsp_header_arr[0:4])[0]
         dsp_header['crc'] = struct.unpack('<I', dsp_header_arr[4:8])[0]
-        dsp_header['encrypt_flag'] = struct.unpack('<I', dsp_header_arr[12:16])[0]  #added in revision>=2
+        dsp_header['encrypt_flag'] = struct.unpack('<I', dsp_header_arr[12:16])[0]  # added in revision>=2
         # if dsp_header['revision'] >= 0x0 or dsp_header['revision'] == 0x1:
         #     # dsp_header['length'] = struct.unpack('>I', dsp_header_arr[0:4])[0]
         #     # dsp_header['crc'] = struct.unpack('>I', dsp_header_arr[4:8])[0]
@@ -771,22 +774,29 @@ class Flash:
 
     @hw_version_id.setter
     def hw_version_id(self, id):
-        self.write_flash_page_item(Flash.ACTIVE_LAST_2nd_PAGE_ADDRESS, Flash.PAGE_L2nd_ID_HW_VERSION, id, Flash.PAGE_L2nd_ID_ID_MAX)
+        self.write_flash_page_item(Flash.ACTIVE_LAST_2nd_PAGE_ADDRESS, Flash.PAGE_L2nd_ID_HW_VERSION, id,
+                                   Flash.PAGE_L2nd_ID_ID_MAX)
 
     def write_flash_page_item(self, page_base_addr, item_id, item_val, max_id):
         item_arr = []
         item_arr_bytearray = []
         for i in range(max_id):
-            item_arr.append(struct.unpack('<q', self.mem_read(page_base_addr+i*8, 4))[0])
-            item_arr_bytearray.append(self.mem_read(page_base_addr+i*8, 4))
+            item_arr.append(struct.unpack('<q', self.mem_read(page_base_addr + i * 8, 4))[0])
+            item_arr_bytearray.append(self.mem_read(page_base_addr + i * 8, 4))
         # print(item_arr)
         # print(item_arr_bytearray)
         self.mem_erase(page_base_addr)
 
         for i in range(max_id):
             if item_id == i:
-                self.mem_write(page_base_addr+i*8, struct.pack('<q', item_val))
+                self.mem_write(page_base_addr + i * 8, struct.pack('<q', item_val))
             else:
                 self.mem_write(page_base_addr + i * 8, item_arr_bytearray[i])
 
+    def operation_days(self):
+        operation_days = struct.unpack('<H', self.rb2(Flash.MODULE_OPERATION_TIME, 2))[0]
+        return operation_days
 
+    def overtemp_days(self):
+        overtemp_days = struct.unpack('<H', self.rb2(Flash.MODULE_ALARM_TEMP_DAYS, 2))[0]
+        return overtemp_days

@@ -120,10 +120,11 @@ class S25FL064 {
     static constexpr U32 USER_NVR_PASSWORD_ADDR = 0x446000;      // reserve 1 sector, 4 bytes
     static constexpr U32 USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100;
     static constexpr U32 VENDOR_NVR_PASSWORD_VALUE = 0x87654321;
-    // module_running_status_buffer
-    static constexpr U32 STA_BUF_NUM = 2;                           // total bytes
+    // module_running_status_buffer, clear by 0xd816.bit15
+    static constexpr U32 STA_BUF_NUM = 4;                           // total bytes
     static constexpr U32 MODULE_STATUS_BASEADDR = 0x447000;         // reserve 1 sector
     static constexpr U32 MODULE_OPERATION_TIME = 0;          // MODULE_OPERATION_TIME, offset = 0 len = 2
+    static constexpr U32 MODULE_ALARM_TEMP_DAYS = MODULE_OPERATION_TIME + 2;          // MODULE_ALARM_TEMP_DAYS, offset = 2 len = 2
 
     // new cfg-common
     static constexpr U32 CFG_ADDR_COMMON = 0x500000;      // common parameters, 1 sectors, from 0x500000 ~ 0x501000  

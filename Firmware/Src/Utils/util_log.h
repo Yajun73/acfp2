@@ -268,6 +268,7 @@ class Recorder {
     bool log_FSM(uint8_t type_id, uint16_t action);
     bool log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal);
     bool log_HTP(uint8_t type_id, float aval);
+    bool log_HTP(uint8_t type_id, float aval, uint16_t count);
     bool log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_val);
     bool log_AIN(uint8_t id, float aval);
     bool log_AOUT(uint8_t id, float aval);

@@ -123,6 +123,7 @@ typedef struct __attribute__((__packed__)) {
     int16_t num_of_EQ_freq;
     DDM_EQ_BALANCE eq_balance[30];
     uint16_t cdm_type;
+    int16_t module_case_overtemp;
 }DDM_COMMON_V1;
 
 
@@ -420,6 +421,9 @@ class DDM {
 
     #define TEMP_AVER_CNT   64
     float getDDMCaseTemperature();
+    void checkCaseOverTemperature(float temp_case, int16_t overtemp_th);
+    void update_module_alarm_temp_time();
+    static void refresh_module_alarm_temp_time();
     void checkCaseTemperature(float temp);
     void checkLaserTemperature(float temp);
     static void getDSPTemperature();
