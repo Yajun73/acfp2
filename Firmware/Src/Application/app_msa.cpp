@@ -5900,8 +5900,8 @@ void MSA::refresh_user_nvr_crc(uint16_t len) {
     if(len > (256-2)) return;
     uint16_t crcAccum = DEFAULT_CRC16_INIT_VALUE;
     crcAccum = Crc16(crcAccum, _user_nvr, len, true);
-    _user_nvr[len] = (crcAccum >> 0) & 0xff;    //little-endian
-    _user_nvr[len + 1] = (crcAccum >> 8) & 0xff;
+    _user_nvr[len] = (crcAccum >> 8) & 0xff;    //modified as Big-endian
+    _user_nvr[len + 1] = (crcAccum >> 0) & 0xff;
 }
 
 void MSA::save_user_nvr() {

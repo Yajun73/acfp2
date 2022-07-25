@@ -205,8 +205,8 @@ def downloadUserNVRFile(flash, filename):
     sheetDataStream_user = bytearray()
     for i,value in enumerate(User_NVR):
         sheetDataStream_user.extend(struct.pack('<B', value))
+    sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 8) & 0xff)) # modified as Big-endian
     sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 0) & 0xff))
-    sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 8) & 0xff))
 
     user_nvr_data_sector = int(Flash.USER_NVR_ADDR / Flash.SECTOR_SIZE)
     print("erased user_nvr_data_sector:{:#x}".format(user_nvr_data_sector))
@@ -284,8 +284,8 @@ def downloadAllNVRFile(flash, filename):
     sheetDataStream_user = bytearray()
     for i,value in enumerate(User_NVR):
         sheetDataStream_user.extend(struct.pack('<B', value))
+    sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 8) & 0xff)) # modified as Big-endian
     sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 0) & 0xff))
-    sheetDataStream_user.extend(struct.pack('<B', (crcAccum_user >> 8) & 0xff))
 
     nvrdataSector = int(Flash.NVR1_2_TABLE_START_ADDR / Flash.SECTOR_SIZE)
     print("erased nvr sector:{:#x}".format(nvrdataSector))
