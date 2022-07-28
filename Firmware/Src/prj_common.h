@@ -116,6 +116,7 @@
 #define HAS_SOA_PW_CTRL_LOOP    1
 #define HAS_DSP_HLU_Upgrade     1
 #define HAS_OHA                 1
+#define SEPARATE_PRBS_PCS       1
 #endif
 
 #define VGA_RATIO  5

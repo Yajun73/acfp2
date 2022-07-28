@@ -2801,7 +2801,70 @@ void DDM::network_rx_prbs_clear(void) {
     sys_msa.internal_write_uint64(0xB5D0, 0, pdBIG_ENDIAN);
     sys_msa.internal_write_uint64(0xB5D4, 0, pdBIG_ENDIAN);    
 }
-
+#if SEPARATE_PRBS_PCS
+void DDM::GetOtuTestPatternCheckerStatistics() {
+    if (!ec::dsp::dsp_is_ready() || sys_ddm.is_ZR_Mode()) {
+        return;
+    }
+    if(is_canopus()) /*CANOPUS DSP*/{
+        canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t buf;
+        canopus::IPHI_GetOtuTestPatternCheckerStatistics_rsp_t *rsp;
+        uint64_t accum_prbs_bit_count = 0;
+        uint64_t accum_prbs_error_count = 0;
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++){
+            for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
+                rsp = dsp_canopus.GetOtuTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
+                if (rsp != NULL) {
+                    #if HAS_ODCC
+                    if(0 != otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
+                    // if(4 == framer_idx && 0==direct_idx) {//x00ge, ingress
+                        memcpy(&sys_odcc.OtuTestPattern_buf, &buf, sizeof(buf));
+                    }
+                    #endif
+                    sys_msa.internal_write_uint64(0x9630 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_bit_count, pdBIG_ENDIAN);     //0x9630-0x9633  
+                    sys_msa.internal_write_uint64(0x9634 + direct_idx*8 +framer_idx*8*2, rsp->accum_prbs_error_count, pdBIG_ENDIAN);   //0x9634-0x9637
+                    if(direct_idx == 0) {//Ingress
+                        total_network_rx_prbs.accum_prbs_bit_count += rsp->accum_prbs_bit_count;
+                        accum_prbs_bit_count += rsp->accum_prbs_bit_count;
+                        accum_prbs_error_count += rsp->accum_prbs_error_count;
+                    } 
+                }
+                utils::rtos::delay(10); // DSP_DELAY
+            }
+        }
+        sys_msa.internal_write(0xB038, sys_msa.convert_to_AH_HOC_type(total_network_rx_prbs.accum_prbs_bit_count));
+        sys_msa.internal_write(0xB310, sys_msa.convert_to_AH_HOC_type(total_network_rx_prbs.accum_prbs_error_count));
+        sys_msa.internal_write_uint64(0xB5D0, accum_prbs_bit_count, pdBIG_ENDIAN); // 0xB5D0, 0xB5D1, 0x90D2, 0x90D3
+        sys_msa.internal_write_uint64(0xB5D4, accum_prbs_error_count, pdBIG_ENDIAN); // 0xB5D4, 0xB5D5, 0xB5D6, 0xB5D7
+    } else /*DENEB DSP*/{ 
+    }
+}
+void DDM::GetPcsTestPatternCheckerStatistics() {
+    if (!ec::dsp::dsp_is_ready()) {
+        return;
+    }
+    if(is_canopus()) /*CANOPUS DSP*/{
+        canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t buf;
+        canopus::IPHI_GetPcsTestPatternCheckerStatistics_rsp_t *rsp; 
+        for(int framer_idx =0; framer_idx < 5; framer_idx ++) {
+            for(int direct_idx =0; direct_idx < 2; direct_idx ++) {
+                rsp = dsp_canopus.GetPcsTestPatternCheckerStatistics(C_Idx2Frm[framer_idx], C_Idx2Dir[direct_idx], &buf);
+                if (rsp != NULL) {
+                    #if HAS_ODCC
+                    if (0 != pcs_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {
+                        memcpy(&sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx], &buf, sizeof(buf));
+                    }
+                    #endif
+                    sys_msa.internal_write_uint64(0x969B + direct_idx*8 +framer_idx*8*2, rsp->accum_bit_count, pdBIG_ENDIAN);     //0x969B-0x969E 
+                    sys_msa.internal_write_uint64(0x969F + direct_idx*8 +framer_idx*8*2, rsp->accum_error_count, pdBIG_ENDIAN);   //0x969F-0x96A2 
+                }
+                utils::rtos::delay(10); // DSP_DELAY
+            }
+        }
+    } else /*DENEB DSP*/{ 
+    }    
+}
+#else
 void DDM::GetOtuTestPatternCheckerStatistics() {
     if (!ec::dsp::dsp_is_ready()) {
         return;
@@ -2876,6 +2939,7 @@ void DDM::GetPcsTestPatternCheckerStatistics() {
     } else /*DENEB DSP*/{ 
     }    
 }
+#endif
 
 void DDM::GetCoreCfecTestPatternCheckerStatistics() {
     if (!ec::dsp::dsp_is_ready()) {

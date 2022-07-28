@@ -412,7 +412,7 @@ int CDB::oh_cnt() {
         canopus::IPHI_GetOtnOhpPmCounters_rsp_t *rsp;
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){ //A/B/C/D/X00GE
             for(int map_idx =0; map_idx < 2; map_idx ++) {      //0:host-map(0)  1:line-map(3)
-                for(int layer_idx =0; map_idx < 2; map_idx ++) {  //0:PM, 1:SM
+                for(int layer_idx =0; layer_idx < 2; layer_idx ++) {  //0:PM, 1:SM
                     uint8_t map_idx_ddm = map_idx ==0? 0: 3;    //0:host-map(0)  1:line-map(3)
                     if(0 != sys_ddm.otn_ohp_pm_cnt_frm_map[framer_idx][map_idx_ddm]) { 
                         rsp = &sys_odcc.OtnOhpPmCounter_buf[framer_idx][map_idx][layer_idx]; //map-level:host, lay_level:OH_PM

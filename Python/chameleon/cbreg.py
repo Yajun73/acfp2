@@ -50,8 +50,8 @@ class CBREG:
         :param config_val:
         :return:
         '''
-        while 2 == self._b.mdio_read_bitx(addr, 1, 0):
-            time.sleep(1)
+        # while 2 == self._b.mdio_read_bitx(addr, 1, 0):
+        #     time.sleep(1)
         self._b.mdio_write(addr, (action << 2) | config_val)
         while 2 == self._b.mdio_read_bitx(addr, 1, 0):
             time.sleep(1)
