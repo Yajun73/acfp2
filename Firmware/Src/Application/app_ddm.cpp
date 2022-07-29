@@ -161,7 +161,7 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     .num_of_EQ_freq = 0,
     .eq_balance ={{0,0,0}},
     .cdm_type = 0,
-    .module_case_overtemp = 77,
+    .module_case_overtemp = 75,
 
 };
 
@@ -470,7 +470,7 @@ void DDM::initializeCommon() {
 #endif
     load_cfg_common_to_mcu_ram();
     if(-1 == ddm_common_inram.module_case_overtemp) {
-        ddm_common_inram.module_case_overtemp = 77;
+        ddm_common_inram.module_case_overtemp = 75;
     }
     tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
     rxLosEn = true;
