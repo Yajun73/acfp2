@@ -289,21 +289,27 @@ uint16_t Driver::peak_detector(uint16_t ch) {
     }
 }
 
-uint16_t Driver::temperature() {
+float Driver::temperature() {
 #if !HAS_CDM
     return 0;
 #endif
     if (oc::cdm::CDM::MACOM_DRV == drv_type()) {
-        return regr(0x0423);        // 0x0211<<1|1
+        uint16_t register_code = regr(0x0423);        // 0x0211<<1|1
+        float temp = -314.58+ register_code*0.2706;
+        return temp;        // 0x0211<<1|1
     } else if (oc::cdm::CDM::INPHI_DRV == drv_type()) {
         uint16_t regv = regr(0x0419);
         regv = regr(0x0419); //read twice
-        return regv >> 8;
+        uint16_t register_code = regv >> 8;
+        float temp = 300.0 - register_code*1.76;
+        return temp;
     } else if (oc::cdm::CDM::NEOSEMI_DRV == drv_type()) {
         uint16_t regaddrs[4] = {0x041d, 0x051d, 0x61d, 0x71d};
         regw(0x04100080 | 4);   //ADCEN ADSEL = 0b100(Temp-sensor)
         uint16_t regv = regr(0x041F);
-        return regv >> 6;
+        uint16_t register_code = regv >> 6;
+        float temp = 512.42 - register_code*1.0302;
+        return temp;
     }
 }
 void Driver::initialize(void) {

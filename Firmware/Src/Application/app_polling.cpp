@@ -752,7 +752,7 @@ void monitor_components_main() {
 
 void monitor_components_abc() {
     move_msa_from_abc(0xB3A0, 0xB3F0, 0x10); // 0xB3A0, 0xB3B0, 0xB3C0, 0xB3D0, 0xB3E0, 0xB3F0
-    move_msa_from_abc(0x9214, 0x921D, 1);    // 
+    move_msa_from_abc(0x9214, 0x921E, 1);    // 
     move_msa_from_abc(0x922A, 0x922A, 1);
     move_msa_from_abc(0x9302, 0x9304, 1);
     if(!sys_msa.check_abc_isReady_en) {

@@ -914,6 +914,10 @@ void ABC_polling::abc_collect_cdm_gain_peak() {
     app::vio::AIN mcu_slave(app::vio::AIN::ID::MCU2INTERNAL_TEMP_SNS);
     abc_polling.write_msa(0x921d, (uint16_t)(mcu_slave.aval()*256));
     
+    float cdm_temp;
+    if((cdm_temp = cdm_driver.temperature()) < 100.0f) {
+        abc_polling.write_msa(0x921e, (uint16_t)(cdm_temp * 256.0f));
+    }
     // abc_polling.write_msa(0x921e, (uint16_t)(cdm_driver.temperature()*256));//error val
 }
  

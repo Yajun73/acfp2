@@ -79,7 +79,7 @@ public:
     uint16_t peakctl(uint16_t ch);
     uint16_t peak_detector(uint16_t ch);
     
-    uint16_t temperature();
+    float temperature();
     utils::rtos::mutex mutex_;
 
 private:
