@@ -6923,8 +6923,8 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         }
         break;
     case REG_TYPE::USER_NVR /* value */:
-        ret = sys_msa.anyNvrPasswordIsVerified() ?  _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0xffff;
-        // ret = _user_nvr[addr - CFP_USER_NVR_BASEADDR];
+        // ret = sys_msa.anyNvrPasswordIsVerified() ?  _user_nvr[addr - CFP_USER_NVR_BASEADDR] : 0xffff;//remove read password
+        ret = _user_nvr[addr - CFP_USER_NVR_BASEADDR];
         break;
     case REG_TYPE::VENDOR_NVR /* value */:
         // ret = _vendor_nvr[addr - CFP_VENDOR_NVR_BASEADDR];
