@@ -229,6 +229,7 @@ bool Recorder::log_FAULT(uint8_t type_id, uint16_t detail) {
         uint8_t rsvd3;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.detail = detail;
     info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_ASSERT, utils::log::TYPE_FAULT, type_id, &info, osWaitForever); 
@@ -242,6 +243,7 @@ bool Recorder::log_FSM(uint8_t type_id, uint16_t action) {
         uint8_t rsvd3;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.action = action;
     info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_DEBUG, utils::log::TYPE_FSM, type_id, &info, osWaitForever);  
@@ -255,6 +257,7 @@ bool Recorder::log_MSA(uint16_t addr, uint16_t val, uint16_t oldVal) {
         uint8_t rsvd1;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.addr = addr;
     info.val = val;
     info.oldVal = oldVal;
@@ -269,6 +272,7 @@ bool Recorder::log_HTP(uint8_t type_id, float aval) {
         uint8_t rsvd2;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.aval = aval;
     info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_ERROR, utils::log::TYPE_HTP, type_id, &info, osWaitForever);
@@ -280,6 +284,7 @@ bool Recorder::log_HTP(uint8_t type_id, float aval, uint16_t count) {
         uint8_t rsvd2;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.aval = aval;
     info.count = count;
     info.fsm_state = sys_msa.msm_cur_state;
@@ -294,6 +299,7 @@ bool Recorder::log_CTRL(uint8_t type_id, uint16_t action_type, uint16_t action_v
         uint8_t rsvd2;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.action_type = action_type;
     info.action_val = action_val;
     info.fsm_state = sys_msa.msm_cur_state;
@@ -307,6 +313,7 @@ bool Recorder::log_AIN(uint8_t id, float aval) {
         uint8_t rsvd2;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.aval = aval;
     info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_AIN, id, &info, osWaitForever); 
@@ -319,6 +326,7 @@ bool Recorder::log_AOUT(uint8_t id, float aval) {
         uint8_t rsvd2;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.aval = aval;
     info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_AOUT, id, &info, osWaitForever);
@@ -332,6 +340,7 @@ bool Recorder::log_DIO(uint8_t id, uint16_t val) {
         uint8_t rsvd3;
         uint8_t fsm_state;
     } info;
+    memset(&info, 0, sizeof(info));
     info.val = val;
     info.fsm_state = sys_msa.msm_cur_state;
     return log(utils::log::LEVEL_WARNING, utils::log::TYPE_DIO, id, &info, osWaitForever);
@@ -345,6 +354,7 @@ bool Recorder::log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::
         uint8_t rsp_status;
         uint8_t rsp_info;
     } info;
+    memset(&info, 0, sizeof(info));
     info.arg_length = argHeader->Length;
     info.arg_command = argHeader->Command;
     info.rsp_length = rspHeader->Length;
@@ -370,6 +380,7 @@ bool Recorder::log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::dene
         uint8_t rsp_status;
         uint8_t rsp_info;
     } info;
+    memset(&info, 0, sizeof(info));
     info.arg_length = argHeader->Length;
     info.arg_command = argHeader->Command;
     info.rsp_length = rspHeader->Length;
