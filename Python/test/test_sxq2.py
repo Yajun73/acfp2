@@ -178,6 +178,13 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def temp():
+    while True:
+        print("cdm tie:{},cdm tec:{},case:{}".format( b.mdio_read(0x921e)/256.0,
+                                                      b.mdio_read(0x921F)/256.0,
+                                                      b.mdio_read(0xb02f)/256.0))
+        time.sleep(1)
+
 def temp_test():
     b.mdio_write(0xb000, 34661)
     b.mdio_write(0xb001, 17185)

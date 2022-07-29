@@ -485,7 +485,7 @@ if __name__ == '__main__':
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_21_2_0_S.bin': '0x01150200', # FW version bug
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_22_2_0_N.bin': '0x01160200', # iADC bug
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_22_2_0_S.bin': '0x01160200', # iADC bug
-                        # '../../Release/dsp_bin/canopus/flash_image_normal_v1_24_2_0_N.bin': '0x01180200', # iADC bug
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_24_2_0_N.bin': '0x01180200', # iADC bug
                         '../../Release/dsp_bin/canopus/flash_image_normal_v1_25_2_0_N.bin': '0x01190200',
                         '../../Release/dsp_bin/canopus/flash_image_normal_v1_25_2_0_S.bin': '0x01190200',
                             }

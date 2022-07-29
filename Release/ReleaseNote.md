@@ -1,5 +1,15 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-07-29
+    Release 01010E00(v0.1.1.14.0), customer version (1.1.14), hitless_magic_version = 0x20220729
+    1.added WatchDog to monitor FW tasks running status
+    2.added 0x9615 for OtuServerTestPattern configuration
+    3.redefined 0x9630~0x967f as buffer of GetOtuTestPatternCheckerStatistics(PRBS)
+    4.added 0x969B~0x96EA as buffer of GetPcsTestPatternCheckerStatistics(PCS)
+    5.changed UserNvr CRC16 byte order to Big-endian, removed UserNvr read password
+    6.added short-term overtemp protect of case temperature, module will enter Fault if continuous high temperature(default 75) operation for 110 hours
+    7.added 0x921E as CDM Tie Temperature
+
 ### 2022-07-11
     Release 01010D00(v0.1.1.13.0), customer version (1.1.13), hitless_magic_version = 0x20220711
     1.fixed potential bug of internal SPI design, which may cause module mcu crash in long-term run
