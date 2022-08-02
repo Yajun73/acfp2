@@ -183,7 +183,7 @@ bool Recorder::log(uint8_t level, uint8_t type, uint8_t type_id, void *info, uin
 
 bool Recorder::clear_all_log() {
     s25fl064.erase_sector(bd::flash::S25FL064::LOG_INDEX_BASE / bd::flash::S25FL064::SECTOR_SIZE);
-    s25fl064.erase_sector(bd::flash::S25FL064::LOG_BOOT_COUNT / bd::flash::S25FL064::SECTOR_SIZE);
+    s25fl064.erase_sector(bd::flash::S25FL064::LOG_STATUS_BASEADDR / bd::flash::S25FL064::SECTOR_SIZE);
     uint16_t data_sector_cnt = bd::flash::S25FL064::LOG_DATA_SIZE / bd::flash::S25FL064::SECTOR_SIZE;
     for(uint8_t idx=0; idx < data_sector_cnt; idx++) {
         s25fl064.erase_sector(bd::flash::S25FL064::LOG_DATA_BASE / bd::flash::S25FL064::SECTOR_SIZE + idx);
