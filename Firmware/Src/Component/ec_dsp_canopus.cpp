@@ -230,12 +230,12 @@ uint16_t Canopus_DSP::api_sub(int len, uint8_t *tx, uint8_t *rsp_ptr, uint8_t *s
 
     if (rspHeader->Length > rsize || rspHeader->Status != DSP_API_COMMAND_SUCCESS) { // rspHeader->Length is real length, rsize is the max limit
 #ifdef DEBUG
-        utils::debug::printf("dsp, req[len]=0x%x, req[cmd]=0x%x, rsp[len]=0x%x, rsp[status]=0x%x, rsp[info]=0x%x \n",
-                             argHeader->Length,
-                             argHeader->Command,
-                             rspHeader->Length,
-                             rspHeader->Status,
-                             rspHeader->Info);
+        // utils::debug::printf("dsp, req[len]=0x%x, req[cmd]=0x%x, rsp[len]=0x%x, rsp[status]=0x%x, rsp[info]=0x%x \n",
+        //                      argHeader->Length,
+        //                      argHeader->Command,
+        //                      rspHeader->Length,
+        //                      rspHeader->Status,
+        //                      rspHeader->Info);
 #endif
         // if (rsize == 4) { // if response len = 4, it must be a Set Function
         //     logger.log_DSP(argHeader, rspHeader);

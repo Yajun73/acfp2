@@ -1517,7 +1517,7 @@ void DDM::checkCaseTemperature(float temp) {
         return;
     if (temp > sys_ddm.ddm_common_inram.max_module_case_temp) {
         retry_time++;
-        if (retry_time > 3) {
+        if (retry_time > 20) { //20*0.5s
             #if HAS_LOGGER
             logger.log_HTP(utils::log::HTP_ID::HTP_CASE, temp);
             logger.log_FAULT(utils::log::FAULT_CASE_TEMP, 0);
