@@ -1308,9 +1308,10 @@ float DDM::siopCalTotal() {
     float ret = siopCal();
     app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
     float rx_power = getDDMRxPower();
-    // if (rx_power < -29.0f) {
-    //     return -30;
-    // }
+
+    if (rx_power < -34.0f) {
+        return -40;
+    }
     // if (GA_XI.aval() < 0.2f) {
     //     return 0;
     // } else if (GA_XI.aval() > 1.6f) {
