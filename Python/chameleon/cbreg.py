@@ -21,8 +21,9 @@ class CBREG:
     DIRECTION_LIST = ["Ingress", "Egress"]
     DUAL_LIST = ["Host_Dual_0","Host_Dual_1","Host_Dual_2","Host_Dual_3"]
 
-    prbs_sync_egress_regs = [0x84801284, 0x85001284, 0x85801284, 0x86001284]
-    prbs_sync_ingress_regs = [0x84805058, 0x85005058, 0x85805058, 0x86005058]
+    otuclient_prbs_sync_egress_regs = [0x84801284, 0x85001284, 0x85801284, 0x86001284]
+    otuclient_prbs_sync_ingress_regs = [0x84805058, 0x85005058, 0x85805058, 0x86005058]
+    otuserver_prbs_sync_ingress_regs = [0x848030c4, 0x850030c4, 0x858030c4, 0x860030c4, 0x98000cc0]
     MAP_LIST_DSP = ["Host", "Map1", "Map2", "Line"]
     LAYER_LIST = ["TCM1", "TCM2", "TCM3", "TCM4", "TCM5", "TCM6", "PM", "SM", ]
 
@@ -35,13 +36,17 @@ class CBREG:
         if (self._b.mdio_read(0x900b) & 0xff) == 5:  # unsupport in ZR
             print("Unsupported in ZR Mode")
             return
-        print("PRBS SYNC EGRESS")
-        for reg in self.prbs_sync_egress_regs:
-            print(self._ca.ReadRegister(reg))
-        print("PRBS SYNC INGRESS")
-        for reg in self.prbs_sync_ingress_regs:
-            print(self._ca.ReadRegister(reg))
+        print("OtuClient PRBS SYNC EGRESS")
+        for idx,reg in enumerate(self.otuclient_prbs_sync_egress_regs):
+            print(self.FRAMER_LIST[idx], self._ca.ReadRegister(reg))
+        print("OtuClient PRBS SYNC INGRESS")
+        for idx,reg in enumerate(self.otuclient_prbs_sync_ingress_regs):
+            print(self.FRAMER_LIST[idx], self._ca.ReadRegister(reg))
         print("val_90a6:{:#018b}".format(self._b.mdio_read(0x90a6)))
+        print("OtuServer PRBS SYNC INGRESS")
+        for idx,reg in enumerate(self.otuserver_prbs_sync_ingress_regs):
+            print(self.FRAMER_LIST[idx], self._ca.ReadRegister(reg))
+        print("val_90EA:{:#018b}".format(self._b.mdio_read(0x90EA)))
 
 
     def cb_action_t1(self, addr, action, config_val):
@@ -442,7 +447,7 @@ class CBREG:
             return
         framer_idx = channel
         print("Channel = {}".format(self.FRAMER_LIST[framer_idx]))
-        status = self.cb_action_t1(0x9615, 2, (channel << 4) )
+        status = self.cb_action_t1(0x9615, 2, (channel << 5) )
         if status == "Success":
             ret ={}
             val_reg = self._b.mdio_read(0x9615)
@@ -467,7 +472,7 @@ class CBREG:
             return
         framer_idx = channel
         print("Channel = {}".format(self.FRAMER_LIST[framer_idx]))
-        status = self.cb_action_t1(0x9615, 4, (channel << 4) )
+        status = self.cb_action_t1(0x9615, 4, (channel << 5) )
         if status == "Success":
             ret ={}
             val_reg = self._b.mdio_read(0x9615)
