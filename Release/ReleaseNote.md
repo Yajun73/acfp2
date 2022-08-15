@@ -1,5 +1,14 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-08-15
+    Release 01010F00(v0.1.1.15.0), customer version (1.1.15), hitless_magic_version = 0x20220729
+    1.added 0x90EA as OtuServerTestPatternChecker PRBS sync status
+    2.added 0x9100~0x91AE as Alarms latch registers
+    3.fixed bug that erasing eventlog via 0xD816.BIT15 would erase DSP Image A fw
+    4.redesigned case temperature fault condition from 1s to 10s continuous high temperature
+    5.0xB5CF(SIOP) will report -40dBm if ultra low Rxpower (< -34dBm)
+    6.fixed bug that 400GE mode did not report OtnOhpAlarm in framer A/B/C/D
+
 ### 2022-07-29
     Release 01010E00(v0.1.1.14.0), customer version (1.1.14), hitless_magic_version = 0x20220729
     1.added WatchDog to monitor FW tasks running status
