@@ -1734,6 +1734,11 @@ void DDM::get_PM_Framer_flag() {
                 && !is_ZR_Mode()
                 ) /*400GE*/{
                 //GetOtnOhpAlarms
+                otn_ohp_alm_frm_map[i][0] = 0;   //Host(0) 
+                otn_ohp_alm_frm_map[i][1] = 1;   //MAP1(1) 
+                otn_ohp_alm_frm_map[i][2] = 1;   //MAP2(2) 
+                otn_ohp_alm_frm_map[i][3] = 1;   //LINE(3)
+                
                 otn_ohp_alm_frm_map[4][0] = 1;   //Host(0) 
                 otn_ohp_alm_frm_map[4][1] = 0;   //MAP1(1) 
                 otn_ohp_alm_frm_map[4][2] = 0;   //MAP2(2) 
