@@ -906,7 +906,9 @@ class MSA {
     static void internal_write(uint16_t addr, uint16_t val);
     static void internal_write_latch(uint16_t addr, uint16_t val);
     static void internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val);
+    static void internal_bits_write_latch(uint16_t addr, uint16_t bits, uint16_t val);
     static inline void internal_write_bits(uint16_t addr, uint16_t bits, uint16_t val) { internal_bits_write(addr, bits, val); }
+    static inline void internal_write_bits_latch(uint16_t addr, uint16_t bits, uint16_t val) { internal_bits_write_latch(addr, bits, val); }
     static void internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val);
     static void internal_write_bit_latch(uint16_t addr, uint8_t idx, uint8_t val);
     static void internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);

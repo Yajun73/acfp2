@@ -6294,13 +6294,23 @@ void MSA::internal_write_latch(uint16_t addr, uint16_t val) {
     uint16_t oldval = internal_read(addr);
     uint16_t newval = oldval | val;
     if(oldval != newval) {
-        internal_word_write(addr, val);
+        internal_word_write(addr, newval);
     }
 }
 
 void MSA::internal_bits_write(uint16_t addr, uint16_t bits, uint16_t val) { // bits 1 for write
     val = (internal_read(addr) & (~bits)) | val;
     internal_word_write(addr, val);
+}
+
+void MSA::internal_bits_write_latch(uint16_t addr, uint16_t bits, uint16_t val) { // bits 1 for write
+    // val = (internal_read(addr) & (~bits)) | val;
+    // internal_write_latch(addr, val);
+    uint16_t oldval = internal_read(addr);
+    uint16_t newval = oldval | (val & bits);
+    if(oldval != newval) {
+        internal_word_write(addr, newval);
+    }
 }
 
 void MSA::internal_write_bit(uint16_t addr, uint8_t idx, uint8_t val) { // idx: 0-15, val:0-1
@@ -7152,6 +7162,11 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
             ((addr >= 0xB6A0) && (addr <= 0xB6AF)) ||
             ((addr >= 0xB710) && (addr <= 0xB71F))) {
             _host_vr1[addr - HOST_VR1_BASEADDR] = 0;
+        }
+        break;
+    case REG_TYPE::VENDOR_PRIVATE:
+        if ((addr >=0x9100) && (addr <=0x91ae)) {
+            _vendor_private[addr - VENDOR_PRIVATE_BASEADDR] = 0;
         }
         break;
     case REG_TYPE::EXT_VENDOR_PRIVATE:
