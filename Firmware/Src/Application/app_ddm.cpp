@@ -1758,7 +1758,15 @@ void DDM::get_PM_Framer_flag() {
                 flexe_alm_frm_dir[i][0] = 0;
                 flexe_alm_frm_dir[i][1] = 0;
                 //GetOtnOhpPmCounters
+                otn_ohp_pm_cnt_frm_map[i][0] = 0;   //Host(0) 
+                otn_ohp_pm_cnt_frm_map[i][1] = 1;   //MAP1(1) 
+                otn_ohp_pm_cnt_frm_map[i][2] = 1;   //MAP2(2) 
+                otn_ohp_pm_cnt_frm_map[i][3] = 1;   //LINE(3)
+
                 otn_ohp_pm_cnt_frm_map[4][0] = 1;   //Framer X00GE Host(0) 
+                otn_ohp_pm_cnt_frm_map[4][1] = 1;   //Framer X00GE MAP1(1) 
+                otn_ohp_pm_cnt_frm_map[4][2] = 1;   //Framer X00GE MAP2(2) 
+                otn_ohp_pm_cnt_frm_map[4][3] = 1;   //Framer X00GE LINE(3)
 
                 //GetErrorCorrectionStatistics
                 err_corr_stat_frm_dir[i][0] = 1;
@@ -2784,14 +2792,14 @@ void DDM::GetOtnOhpPmCounters(){
                 if(0 != otn_ohp_pm_cnt_frm_map[framer_idx][map_idx]) { 
                     rsp = dsp_canopus.GetOtnOhpPmCounters(C_Idx2Frm[framer_idx], C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_SM, &buf); //lay_level:OH_SM
                     if (rsp != NULL) {
+                        sys_msa.internal_write_uint64(0x9EB4 + framer_idx*9 + map_idx*9*5, rsp->near_ebc_count, pdBIG_ENDIAN);          
+                        sys_msa.internal_write_uint64(0x9EB8 + framer_idx*9 + map_idx*9*5, rsp->far_ebc_count, pdBIG_ENDIAN);          
+                        sys_msa.internal_write_bit(0x9EBC + framer_idx*9 + map_idx*9*5, 1, rsp->near_ds ? 1 : 0);
+                        sys_msa.internal_write_bit(0x9EBC + framer_idx*9 + map_idx*9*5, 0, rsp->far_ds ? 1 : 0);
                         if(0==map_idx) {    //host-map, SM-Layer
                             #if HAS_ODCC
                             memcpy(&sys_odcc.OtnOhpPmCounter_buf[framer_idx][0][1], &buf, sizeof(buf));
                             #endif
-                            // sys_msa.internal_write_uint64(0x9BF0 + framer_idx*9, rsp->near_ebc_count, pdBIG_ENDIAN);          // 0x9BF0 -0x9BF3
-                            // sys_msa.internal_write_uint64(0x9BF4 + framer_idx*9, rsp->far_ebc_count, pdBIG_ENDIAN);          // 0x9BF0 -0x9BF3
-                            // sys_msa.internal_write_bit(0x9BF8 + framer_idx*9, 1, rsp->near_ds ? 1 : 0);
-                            // sys_msa.internal_write_bit(0x9BF8 + framer_idx*9, 0, rsp->far_ds ? 1 : 0);
                             host_sm_bip8_count += (uint32_t)rsp->near_ebc_count;
                             host_sm_bei_count += (uint32_t)rsp->far_ebc_count;
                         }
@@ -2809,6 +2817,10 @@ void DDM::GetOtnOhpPmCounters(){
                     
                     rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_PM, &buf); //map-level:host, lay_level:OH_PM
                     if(rsp != NULL) {
+                        sys_msa.internal_write_uint64(0x9E00 + framer_idx*9 + map_idx*9*5, rsp->near_ebc_count, pdBIG_ENDIAN);          
+                        sys_msa.internal_write_uint64(0x9E04 + framer_idx*9 + map_idx*9*5, rsp->far_ebc_count, pdBIG_ENDIAN);          
+                        sys_msa.internal_write_bit(0x9E08 + framer_idx*9 + map_idx*9*5, 1, rsp->near_ds ? 1 : 0);
+                        sys_msa.internal_write_bit(0x9E08 + framer_idx*9 + map_idx*9*5, 0, rsp->far_ds ? 1 : 0);
                         if(map_idx ==0) { //host-map, PM-Layer
                             #if HAS_ODCC
                             memcpy(&sys_odcc.OtnOhpPmCounter_buf[framer_idx][0][0], &buf, sizeof(buf));

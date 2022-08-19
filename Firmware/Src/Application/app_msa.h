@@ -753,6 +753,7 @@ class MSA {
         VENDOR_0x9600,      //Test Function
         VENDOR_0x9700,      //Alarms&OpticalMons
         VENDOR_0x9800,      //PerformanceMons_PMCycle
+        VENDOR_0x9E00,      //PerformanceMons_PMCycle
         CFG_COMMON_PRIVATE,
         CFG_OTHER_PRIVATE,
         VENDOR_0xD800,
@@ -823,6 +824,9 @@ class MSA {
 
     static constexpr int VENDOR_0x9800_BASEADDR = 0x9800;   //PerformanceMons_PMCycle
     static constexpr int VENDOR_0x9800_SIZE = 0x400; // 0x9800 - 0x9C00  
+
+    static constexpr int VENDOR_0x9E00_BASEADDR = 0x9E00;   //PerformanceMons
+    static constexpr int VENDOR_0x9E00_SIZE = 0x200; // 0x9E00 - 0x9FFF
 
     // static constexpr int CDB_REGS_BASEADDR = 0xAC00;   //Common Data Block Registers
     // static constexpr int CDB_REGS_SIZE = 0x400;       // 0xAC00 - 0xB000 
@@ -1161,6 +1165,7 @@ class MSA {
     static uint16_t _vendor_0x9600[VENDOR_0x9600_SIZE];
     static uint16_t _vendor_0x9700[VENDOR_0x9700_SIZE];
     static uint16_t _vendor_0x9800[VENDOR_0x9800_SIZE];
+    static uint16_t _vendor_0x9E00[VENDOR_0x9E00_SIZE];
     // static uint16_t _cdb_regs[CDB_REGS_SIZE];
     uint16_t *_cfp_cfg_common_ptr;
     uint16_t *_cfp_cfg_other_ptr;

@@ -5104,7 +5104,7 @@ uint16_t MSA::_odcc_private[ODCC_PRIVATE_SIZE] __attribute__((section(".state_hi
 uint16_t MSA::_vendor_0x9600[VENDOR_0x9600_SIZE] __attribute__((section(".state_hitless")));
 uint16_t MSA::_vendor_0x9700[VENDOR_0x9700_SIZE] __attribute__((section(".state_hitless")));
 uint16_t MSA::_vendor_0x9800[VENDOR_0x9800_SIZE] __attribute__((section(".state_hitless")));
-
+uint16_t MSA::_vendor_0x9E00[VENDOR_0x9E00_SIZE] __attribute__((section(".state_hitless")));
 uint16_t MSA::_vendor_0xD800[VENDOR_0xD800_SIZE] __attribute__((section(".state_hitless")));
 
 uint8_t MSA::_v807f __attribute__((section(".state_hitless")));
@@ -6274,6 +6274,8 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
         return REG_TYPE::VENDOR_0x9700;
     } else if ((addr >= VENDOR_0x9800_BASEADDR && addr < VENDOR_0x9800_BASEADDR + VENDOR_0x9800_SIZE)) {
         return REG_TYPE::VENDOR_0x9800;
+    } else if ((addr >= VENDOR_0x9E00_BASEADDR && addr < VENDOR_0x9E00_BASEADDR + VENDOR_0x9E00_SIZE)) {
+        return REG_TYPE::VENDOR_0x9E00;
     } else if ((addr >= CFG_COMMON_BASEADDR && addr < CFG_COMMON_BASEADDR + CFG_COMMON_SIZE)) {
         return REG_TYPE::CFG_COMMON_PRIVATE;
     } else if ((addr >= CFG_OTHER_BASEADDR && addr < CFG_OTHER_BASEADDR + CFG_OTHER_SIZE)) {
@@ -6515,6 +6517,9 @@ void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType)
         case REG_TYPE::VENDOR_0x9800 /* value */:
             _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR] = val;
             break;
+        case REG_TYPE::VENDOR_0x9E00 /* value */:
+            _vendor_0x9E00[addr - VENDOR_0x9E00_BASEADDR] = val;
+            break;
         case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
             sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] = val;
             break;
@@ -6667,6 +6672,12 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         finalVal = _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR];
         finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
         _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR] = finalVal;
+        break;
+    case REG_TYPE::VENDOR_0x9E00 /* value */:
+        regMask = 0x0000; 
+        finalVal = _vendor_0x9E00[addr - VENDOR_0x9E00_BASEADDR];
+        finalVal = (val & (~regMask)) /* get RW bit*/ | (finalVal & regMask);  /*mask RO bit*/
+        _vendor_0x9E00[addr - VENDOR_0x9E00_BASEADDR] = finalVal;
         break;
     case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
         regMask = sys_msa.vendorNvrPasswordVerified ? 0x0000 : 0xffff; 
@@ -6852,6 +6863,9 @@ uint16_t MSA::internal_read_sub(uint16_t addr, REG_TYPE regType) { // internal r
             break;
         case REG_TYPE::VENDOR_0x9800 /* value */:
             ret = _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR];
+            break;
+        case REG_TYPE::VENDOR_0x9E00 /* value */:
+            ret = _vendor_0x9E00[addr - VENDOR_0x9E00_BASEADDR];
             break;
         case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
             ret = sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR];
@@ -7048,6 +7062,9 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         break;
     case REG_TYPE::VENDOR_0x9800 /* value */:
         ret = _vendor_0x9800[addr - VENDOR_0x9800_BASEADDR];
+        break;
+    case REG_TYPE::VENDOR_0x9E00 /* value */:
+        ret = _vendor_0x9E00[addr - VENDOR_0x9E00_BASEADDR];
         break;
     case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
         ret = sys_msa.vendorNvrPasswordVerified ? sys_msa._cfp_cfg_common_ptr[addr - CFG_COMMON_BASEADDR] : 0xffff;
