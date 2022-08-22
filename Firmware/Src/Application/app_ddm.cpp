@@ -2623,7 +2623,7 @@ void DDM::GetErrorCorrectionStatistics(){
                         }
                     }
 
-                    utils::rtos::delay(10);  // DSP_DELAY
+                    utils::rtos::delay(5);  // DSP_DELAY
                 }
             }
         }
@@ -2706,7 +2706,7 @@ void DDM::GetPcsErrorStatistics(){
                         sys_msa.internal_write_uint64(0x98AC + direct_idx*16 + framer_idx*16*2, rsp->accum_sh_error_count, pdBIG_ENDIAN); // 0x98AC-0x98AF
                         alm_pcs_bip |= (rsp->accum_bip8_error_count != 0);
                     }
-                    utils::rtos::delay(10);  // DSP_DELAY
+                    utils::rtos::delay(5);  // DSP_DELAY
                 }
             }
         }
@@ -2767,7 +2767,7 @@ void DDM::GetEthernetCounters(){
                         sys_msa.internal_write_uint64(0x9980 + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_fragments, pdBIG_ENDIAN);               // 0x9980 -0x9984
                         sys_msa.internal_write_uint64(0x9984 + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_crcalignerrors, pdBIG_ENDIAN);          // 0x9984 -0x9987
                         sys_msa.internal_write_uint64(0x9988 + direct_idx * 68 + framer_idx*68*2, rsp->ether_stats_packet_trap, pdBIG_ENDIAN);             // 0x9988 -0x998B
-                        utils::rtos::delay(10); //HAS_DSP_DELAY
+                        utils::rtos::delay(5); //HAS_DSP_DELAY
                     }
                 }
             }
@@ -2813,7 +2813,7 @@ void DDM::GetOtnOhpPmCounters(){
                         }
                         
                     }
-                    utils::rtos::delay(10);  // DSP_DELAY
+                    utils::rtos::delay(5);  // DSP_DELAY
                     
                     rsp = dsp_canopus.GetOtnOhpPmCounters(app::ddm::C_Idx2Frm[framer_idx], app::ddm::C_Idx2Map[map_idx], CANOPUS_IPHI_OH_LAYER_LEVEL_FRAMER_OH_PM, &buf); //map-level:host, lay_level:OH_PM
                     if(rsp != NULL) {
@@ -2832,7 +2832,7 @@ void DDM::GetOtnOhpPmCounters(){
                             #endif
                         }          
                     }
-                    utils::rtos::delay(10);  // DSP_DELAY
+                    utils::rtos::delay(5);  // DSP_DELAY
                     
                 }  
             }
@@ -2862,14 +2862,14 @@ void DDM::GetPrbsSyncStatus() {
         } else {
             sys_msa.internal_write_bit(0x90A6, framer, 0);
         }
-        utils::rtos::delay(10);  // DSP_DELAY
+        utils::rtos::delay(5);  // DSP_DELAY
         rsp = dsp_canopus.ReadRegister(otuclient_network_ingress_PRBS_sync_addr[framer], &buf);
         if(rsp){
             sys_msa.internal_write_bit(0x90A6, framer+8, rsp->value &0b1);
         } else {
             sys_msa.internal_write_bit(0x90A6, framer+8, 0);
         }
-        utils::rtos::delay(10);  // DSP_DELAY
+        utils::rtos::delay(5);  // DSP_DELAY
 
         rsp = dsp_canopus.ReadRegister(otuserver_network_ingress_PRBS_sync_addr[framer], &buf);
         if(rsp){
@@ -2877,7 +2877,7 @@ void DDM::GetPrbsSyncStatus() {
         } else {
             sys_msa.internal_write_bit(0x90EA, framer+8, 0);
         }
-        utils::rtos::delay(10);  // DSP_DELAY
+        utils::rtos::delay(5);  // DSP_DELAY
     }
     rsp = dsp_canopus.ReadRegister(otuserver_network_ingress_PRBS_sync_addr[4], &buf);
     if(rsp){
