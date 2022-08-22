@@ -763,6 +763,7 @@ void monitor_components_abc() {
 void monitor_components_dsp() {
     sys_ddm.GetLineIngressDspStatus();
     sys_ddm.GetLineIngressAgcStatus();
+    sys_ddm.GetPrbsSyncStatus();
 }
 
 

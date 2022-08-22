@@ -2848,7 +2848,7 @@ void DDM::GetOtnOhpPmCounters(){
 }
 
 void DDM::GetPrbsSyncStatus() {
-    if(is_ZR_Mode()) { //unsupported in ZR MODE
+    if(is_ZR_Mode() || !ec::dsp::dsp_is_ready()) { //unsupported in ZR MODE
         return;
     }
     uint32_t otuclient_host_egress_PRBS_sync_addr[] = {0x84801284, 0x85001284, 0x85801284, 0x86001284}; //A/B/C/D
@@ -3235,7 +3235,7 @@ void DDM::PerformanceMonitor() {
         sys_ddm.GetEthernetCounters();
     #endif
 
-    sys_ddm.GetPrbsSyncStatus();
+    // sys_ddm.GetPrbsSyncStatus(); //move to polling
 
 }
 
