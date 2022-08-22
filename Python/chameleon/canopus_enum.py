@@ -55,6 +55,7 @@ class Line_Fec:
     SDFEC_HP_DC = 9
     SDFEC_LP4_DC = 14
     SDFEC_DC_2 = 15
+    SDFEC_HP1_DC = 16
 
 class Line_Modulation:
     LM_QPSK = 4
@@ -74,6 +75,7 @@ class Signal_Type:
     ST_100GEBJLR = 5
     ST_400GE = 6
     ST_FLEXO_LITE = 7
+    ST_OTLC = 8
 
 class Line_Mapping:
     GMP_NONE = 0
@@ -519,6 +521,7 @@ class Error_Code_Info:
     ERROR_CODE_INFO__OHA_CRC_FAIL_TIMETOUT = 66
     ERROR_CODE_INFO__OHA_CRC_FAIL_INVALID = 67
     ERROR_CODE_INFO__OHA_CRC_FAIL_NOT_AVAILABLE = 68
+    ERROR_CODE_INFO__RESERVED_1 = 69
 
 class Hardware_Pins:
     HARDWARE_PINS__SSD = 0
@@ -1034,8 +1037,8 @@ class Chip_ID:
     INDM400_S02_13 = 3
     INDM400S_S02_13 = 4
     INDM400_S02_13_ZR = 5
-    CHIP_ID_RESERVED1 = 6
-    CHIP_ID_RESERVED2 = 7
+    INDM400_S03_13 = 6
+    INDM400S_S03_13 = 7
 
 class Los_Pin_Mode:
     LOS_PIN_MODE__LATCH = 0

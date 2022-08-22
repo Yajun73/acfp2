@@ -486,8 +486,10 @@ if __name__ == '__main__':
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_22_2_0_N.bin': '0x01160200', # iADC bug
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_22_2_0_S.bin': '0x01160200', # iADC bug
                         '../../Release/dsp_bin/canopus/flash_image_normal_v1_24_2_0_N.bin': '0x01180200', # iADC bug
-                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_25_2_0_N.bin': '0x01190200',
-                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_25_2_0_S.bin': '0x01190200',
+                        # '../../Release/dsp_bin/canopus/flash_image_normal_v1_25_2_0_N.bin': '0x01190200',
+                        # '../../Release/dsp_bin/canopus/flash_image_normal_v1_25_2_0_S.bin': '0x01190200',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_28_0_1_N.bin': '0x011C0001',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_28_0_1_S.bin': '0x011C0001',
                             }
 
         itla_bin2ver_dict = {'None': 'None',    # without itla

@@ -27,8 +27,7 @@ class CanopusApi:
         self.com = com
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
-        self.api_hash = [0xf9,0x3f,0x41,0xc,0x88,0x6f,0x71,0xde,0xd4,0x95,0x4f,0xcd]    # f93f410c886f71ded4954fcd750cef6086cb6b2c
-    
+        self.api_hash = [0x5e,0x60,0xec,0x3d,0x29,0xd5,0xdf,0xec,0xb5,0xaa,0x1a,0x6b]    # 5e60ec3d29d5dfecb5aa1a6b2ffcdd2ffc72827f
     def SetSnrGaussianNoiseGeneratorConfig (self, enable, snr1, snr2, scale_factor):
         #Default header
         header=ArgHeader()
@@ -1905,7 +1904,7 @@ class CanopusApi:
         command_array[8] = reserved_0>>0
         # assert: (x >= 0 && x <= 2) || (x >= 4 && x <= 9)
         command_array[9] = line_fec>>0
-        # assert: (x >= 0 && x <= 9) || (x == 14) || (x == 15)
+        # assert: (x >= 0 && x <= 9) || (x >= 14 && x <= 16)
         command_array[10] = pilot_symbol_separation>>0
         command_array[11] = line_shaping>>0
         command_array[12] = line_modulation>>0
@@ -1923,13 +1922,13 @@ class CanopusApi:
         command_array[21] = reserved_1>>16
         command_array[22] = reserved_1>>24
         command_array[23] = signal_type[0]>>0
-        # assert: (x >= 0 && x <= 7)
+        # assert: (x >= 0 && x <= 8)
         command_array[24] = signal_type[1]>>0
-        # assert: (x >= 0 && x <= 7)
+        # assert: (x >= 0 && x <= 8)
         command_array[25] = signal_type[2]>>0
-        # assert: (x >= 0 && x <= 7)
+        # assert: (x >= 0 && x <= 8)
         command_array[26] = signal_type[3]>>0
-        # assert: (x >= 0 && x <= 7)
+        # assert: (x >= 0 && x <= 8)
         command_array[27] = line_mapping[0]>>0
         # assert: (x >= 0 && x <= 7)
         command_array[28] = line_mapping[1]>>0
@@ -2102,7 +2101,7 @@ class CanopusApi:
         command_array[8] = channel>>0
         # assert: (x >= 0 && x <= 3)
         command_array[9] = signal_type>>0
-        # assert: (x >= 0 && x <= 7)
+        # assert: (x >= 0 && x <= 8)
 
         #Do the call
         response = self.com.send_command( command_array )
