@@ -28,6 +28,8 @@ class CanopusApi:
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
         self.api_hash = [0x5e,0x60,0xec,0x3d,0x29,0xd5,0xdf,0xec,0xb5,0xaa,0x1a,0x6b]    # 5e60ec3d29d5dfecb5aa1a6b2ffcdd2ffc72827f
+
+    #ca.SetSnrGaussianNoiseGeneratorConfig(1, 32*2**16, 32*2**16, 0)
     def SetSnrGaussianNoiseGeneratorConfig (self, enable, snr1, snr2, scale_factor):
         #Default header
         header=ArgHeader()

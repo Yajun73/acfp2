@@ -1,5 +1,11 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-08-22
+    Release 01011000(v0.1.1.16.0), customer version (1.1.16), hitless_magic_version = 0x20220822
+    1.added 0x9E00~0x9F67 for OtnOhpPmCounters
+    2.supported 0x90EA&0x90A6 in Txoff-State 
+    3.optimized DSP api delay time of performance monitor task
+    4.updated c/python dsp lib to version 1.28.0.1
 ### 2022-08-15
     Release 01010F00(v0.1.1.15.0), customer version (1.1.15), hitless_magic_version = 0x20220729
     1.added 0x90EA as OtuServerTestPatternChecker PRBS sync status
