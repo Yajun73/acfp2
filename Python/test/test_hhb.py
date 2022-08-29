@@ -840,7 +840,7 @@ class cfpTest(unittest.TestCase):
                 self.assertNotEqual(b.wait_register(0x9007, 0xff, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)
                 self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180, 1), Broker.WAIT_REGISTER_TIMEOUT)                
                     
-    def test_itla_extern_status(self):        
+    def est_itla_extern_status(self):
         import itla_x99_decode as x99
         from chameleon.uart import UART
         b.enter_vendor_password()
@@ -1411,7 +1411,7 @@ class cfpTest(unittest.TestCase):
             result.append(elapsed_time)
         print(result, max(result), min(result), sum(result) / len(result))            
 
-    def test_0x9445_lldp(self):
+    def est_0x9445_lldp(self):
         b.MOD_LOPWR = 0
         b.TX_DIS = 0
         self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), Broker.WAIT_REGISTER_TIMEOUT) # wait to ready        
@@ -5689,7 +5689,7 @@ class cfpTest(unittest.TestCase):
         print(bytes_arr)
         return
 
-    def est_mdio_write_stress(self):  
+    def test_mdio_write_stress(self):
         print('current mdio_speed=', b.mdio_speed)
         if (b.mdio_speed != 2):
             print('set mdio_speed = 2')
@@ -5706,7 +5706,8 @@ class cfpTest(unittest.TestCase):
         limit = 10
         for index in range(limit):
             print('index=', index)
-            self.assertEqual(b.mdioy_stress_test(0xbd00, 256, random.randint(0, 0x100)), 'pass')
+            self.assertEqual(b.mdioy_stress_test(0xbd00, 0x40, random.randint(0, 0x100)), 'pass')
+            self.assertEqual(b.mdioy_stress_test(0xbd40, 0x40, random.randint(0, 0x100)), 'pass')
             # self.assertEqual(b.mdioy_stress_test(0xbc00, 512, index), 'pass')
 
     def est_timing_module_ready(self):  
@@ -7385,7 +7386,7 @@ if __name__ == '__main__':
     
     nvr = NVR(b)
     imc = IMC(b)
-    cfg.load()
+    # cfg.load()
     b.enter_vendor_password()
 
     b1 = Broker()

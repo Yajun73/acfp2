@@ -178,6 +178,30 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+
+# Below is the Python code to dump ECID info on the modules in Neo manufacture line, please be noted and once you get the registers dump value please send to us,
+def read_ECID(ca, row = 219):
+    ca.UpdateOneRegister(0x96821008, 1<<23, 1<<23)
+    ca.UpdateOneRegister(0x96821004, 0x1E<<16, 0x7FF<<16)
+    ca.UpdateOneRegister(0x96821004, 0x32<<0, 0x7FF<<0)
+    ca.UpdateOneRegister(0x96821000, 1<<1, 1<<1 )
+    ca.UpdateOneRegister(0x96821000, 0<<17, 7<<17 )
+    reg = (ca.ReadRegister(0x96821000)['value'] >> 4) &(0x1FFF)
+    reg = ((reg & 0xFF00) |  row)
+    ca.UpdateOneRegister(0x96821000, reg<<4, 0x1fff<<4)
+    ca.UpdateOneRegister(0x96821000, 2<<17, 7<<17)
+    ca.UpdateOneRegister(0x96821000, 0<<1, 1<<1 )
+    pgm_done = 0
+    t_out = 0
+    while ((pgm_done == 0) and (t_out<500)):
+        pgm_done = ca.ReadRegister(0x9682100c)['value'] & 1
+        t_out += 1
+        print("pgm in process, t_out={}".format(t_out))
+    assert(t_out<500)
+    value = (ca.ReadRegister(0x96821010)['value'])
+    print(value)
+    return value
+
 def temp():
     while True:
         print("cdm tie:{},cdm tec:{},case:{}".format( b.mdio_read(0x921e)/256.0,
@@ -1289,6 +1313,57 @@ def ABC_Tuning(p_set=3e-6, i_set=5e-6, para_cfg=True, port='COM3', plot_num=100,
         b.wait_register(0x9008, 0x3f, 180)
         b.wait_register(0x9007, 0xff, 120, 1)
 
+def TEC_Tuning(p_set=0.11, i_set=0.01, para_cfg=True, port='COM3', plot_num=100, plot_num_trans=50, trans=True,
+               jpg_dir='./'):
+    print(port)
+    b.port = port
+    dsp = Canopus(b)
+    ca = CanopusApi(dsp)
+    abc = ABC(b)
+    itla = ITLA(b)
+    ltc = LTC(b)
+    cdm = CDM(b)
+    ddm = DDM(b)
+    apc = APC(b)
+    log = Log(b)
+    flash = Flash(b)
+
+    check_module_ready()
+    cdm.tec.service = 0  # close tec pid
+    tec_dac = Aout2(b, 'TEC_DAC')
+
+    if para_cfg:
+        cdm.tec.pid = (p_set, i_set, 0, -100.0, 100.0)
+    data_axis = np.zeros((6, plot_num), float)
+
+    tec_target = cdm.tec.target
+
+    tec_p,tec_i, _, _, _ = cdm.tec.pid
+    if trans:  # 暂态测试
+        tec_dac.aval_sett(1.25)
+    time.sleep(0.01)
+    cdm.tec.service = 1
+    time_start = time.time()
+    print("p={:.3f},i={:.3f},{}".format(tec_p, tec_i, b.port))
+    for i in range(plot_num):
+        data_axis[0][i] = (time.time() - time_start) * 1000
+        data_axis[1][i] = (tec_target - b.mdio_read(0x921F)/256) # error
+        data_axis[2][i] = b.mdio_read(0x921F)/256
+        print('{}\t{}'.format(data_axis[0][i], data_axis[1][i]))
+    # print(np.min(data_axis[1]), np.min(data_axis[2]))
+    result_tuning['({},{},{})'.format(p_set, i_set, b.port)] = np.min(data_axis[1])
+    plt.figure(1)
+
+    plt.subplot(2, 1, 1)
+    plt.plot(data_axis[0][50:plot_num_trans], data_axis[2][50:plot_num_trans])
+    plt.title('P({:.3f}) I({:.3f}) {}'.format(tec_p, tec_i, b.port))
+    plt.subplot(2, 1, 2)
+    plt.plot(data_axis[0][plot_num_trans:], data_axis[2][plot_num_trans:])
+    # plt.title('Steady err P({:.3f}) I({:.3f}) {}'.format(tec_p, apc_i, b.port))
+    plt.savefig(os.path.join(jpg_dir, 'P({:.3f})_I({:.3f})_{}_[{}]_{}.jpg'.format(tec_p, tec_i, b.port,
+                                                                                  hex(run_ver.val['active']),
+                                                                                  time.strftime("%Y%m%d%H%M%S"))))
+    plt.clf()
 
 def eq_balance_test():
     b.MOD_LOPWR = 0
@@ -1355,13 +1430,14 @@ if __name__ == '__main__':
     # test_adc()
     # high_powerup_test_log(mode=3)
     # ltc.reset_mdio()
-    temp_test()
+    # temp_test()
     # cdm_monitor()
     # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     # txvoa_sweep()
     apc_tuning_enable = 0
     abc_tuning_enable = 0
+    tec_tuning_enable = 1
 
     if apc_tuning_enable:
         # ######## APC ########
@@ -1406,4 +1482,22 @@ if __name__ == '__main__':
             ABC_Tuning(param[0], param[1], para_cfg=False, port='COM3', plot_num=150, plot_num_trans=50, trans=True,
                        jpg_dir=abc_test_dir)
         # ######## ABC ########
+    if tec_tuning_enable:
+        # ######## TEC ########
+        run_ver = Version(b)
+        tec_test_dir = 'C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/TEC_Tuning/record_SN({})_FW({})'.format(
+            get_module_sn(), hex(run_ver.val['active']))
+        if not (os.path.exists(tec_test_dir)):
+            os.makedirs(tec_test_dir)
+        p_i_list = [
+            # (0.11, 0.01),
+            (0.11, 0.01),
+        ]
+        tuning_target = [50]
+        for param in p_i_list:
+            # for target in tuning_target:
+            TEC_Tuning(param[0], param[1], True,'COM3', 500, 300, trans=True, jpg_dir=tec_test_dir)
+        print(result_tuning)
+
+
     sys.exit(0)

@@ -5,7 +5,8 @@ Step1: merge dsp bin in local directory
 python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v0_17_4_1_N.bin -dr 0x00110401 -p COM3
 python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v1_5_0_0_N.bin -dr 0x01050000 -p COM13
 python dsp_move.py --merge ../../Release/dsp_bin/canopus/canopus_image_normal_v1_6_0_0_N.bin -dr 0x01060000 -p COM3
-
+python dsp_move.py --merge ../../Release/dsp_bin/canopus/flash_image_normal_v1_28_0_1_N.bin -dr 0x011C0001 -p COM3
+python dsp_move.py --merge ../../Release/dsp_bin/canopus/flash_image_normal_v1_28_0_1_S.bin -dr 0x011C0001 -p COM3
 
 Step2: move merged dsp_bin to host
 python dsp_move.py --tohost -p COM13
@@ -60,7 +61,7 @@ if __name__ == '__main__':
                         '--download2',
                         action='store',
                         default=False,
-                        help='Download the Binary(MERGED_DSP_TMP_FILE).')
+                        help='Download the Binary(dsp fw bin).')
 
     parser.add_argument('-v',
                         '--verify',
@@ -491,6 +492,8 @@ if __name__ == '__main__':
         # crc_in_file = str(hex(struct.unpack('>I', da[4:])[0]))
         len_in_file = struct.unpack('<I',da[:4])[0]
         crc_in_file = str(hex(struct.unpack('<I', da[4:])[0]))
+        crc_in_file_1 = struct.unpack('<I', da[4:])[0]
+        print("len_in_file:{:#x},crc_in_file:{:#x}".format(len_in_file,crc_in_file_1))
         addr = '0x10100'
         tx1 = ("*s25fl -v " + str(addr) + " " + str(len_in_file) + " \r\n").encode()
         ser.write(tx1)

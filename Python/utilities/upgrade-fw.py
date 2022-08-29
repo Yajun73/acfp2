@@ -835,6 +835,7 @@ if __name__ == '__main__':
                                                                             arguments.dsprevision,
                                                                             arguments.dspimg,
                                                                             arguments.port)
+        # print(cmd)
         os.system(cmd)
         '''
         # Step1: merge dsp bin in local directory
