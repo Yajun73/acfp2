@@ -1703,27 +1703,28 @@ class Canopus:
         return n / ( 1 << precision)
 
     # Below is the Python code to dump ECID info on the modules in Neo manufacture line, please be noted and once you get the registers dump value please send to us,
-def read_ECID(self, row=219):
-    from .canopus_api import CanopusApi
-    ca = CanopusApi(self)
-    ca.UpdateOneRegister(0x96821008, 1 << 23, 1 << 23)
-    ca.UpdateOneRegister(0x96821004, 0x1E << 16, 0x7FF << 16)
-    ca.UpdateOneRegister(0x96821004, 0x32 << 0, 0x7FF << 0)
-    ca.UpdateOneRegister(0x96821000, 1 << 1, 1 << 1)
-    ca.UpdateOneRegister(0x96821000, 0 << 17, 7 << 17)
-    reg = (ca.ReadRegister(0x96821000)['value'] >> 4) & (0x1FFF)
-    reg = ((reg & 0xFF00) | row)
-    ca.UpdateOneRegister(0x96821000, reg << 4, 0x1fff << 4)
-    ca.UpdateOneRegister(0x96821000, 2 << 17, 7 << 17)
-    ca.UpdateOneRegister(0x96821000, 0 << 1, 1 << 1)
-    pgm_done = 0
-    t_out = 0
-    while ((pgm_done == 0) and (t_out < 500)):
-        pgm_done = ca.ReadRegister(0x9682100c)['value'] & 1
-        t_out += 1
-        print("pgm in process, t_out={}".format(t_out))
-    assert (t_out < 500)
-    value = (ca.ReadRegister(0x96821010)['value'])
-    print(value)
-    return value
+    # available in fw <=1.18.1, in fw>1.28.x, replaced by api GetSerialNumberInformation
+    def read_ECID(self, row=219):
+        from .canopus_api import CanopusApi
+        ca = CanopusApi(self)
+        ca.UpdateOneRegister(0x96821008, 1 << 23, 1 << 23)
+        ca.UpdateOneRegister(0x96821004, 0x1E << 16, 0x7FF << 16)
+        ca.UpdateOneRegister(0x96821004, 0x32 << 0, 0x7FF << 0)
+        ca.UpdateOneRegister(0x96821000, 1 << 1, 1 << 1)
+        ca.UpdateOneRegister(0x96821000, 0 << 17, 7 << 17)
+        reg = (ca.ReadRegister(0x96821000)['value'] >> 4) & (0x1FFF)
+        reg = ((reg & 0xFF00) | row)
+        ca.UpdateOneRegister(0x96821000, reg << 4, 0x1fff << 4)
+        ca.UpdateOneRegister(0x96821000, 2 << 17, 7 << 17)
+        ca.UpdateOneRegister(0x96821000, 0 << 1, 1 << 1)
+        pgm_done = 0
+        t_out = 0
+        while ((pgm_done == 0) and (t_out < 500)):
+            pgm_done = ca.ReadRegister(0x9682100c)['value'] & 1
+            t_out += 1
+            print("pgm in process, t_out={}".format(t_out))
+        assert (t_out < 500)
+        value = (ca.ReadRegister(0x96821010)['value'])
+        print(value)
+        return value
 

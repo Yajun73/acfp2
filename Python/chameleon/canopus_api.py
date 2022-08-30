@@ -27,8 +27,7 @@ class CanopusApi:
         self.com = com
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
-        self.api_hash = [0x5e,0x60,0xec,0x3d,0x29,0xd5,0xdf,0xec,0xb5,0xaa,0x1a,0x6b]    # 5e60ec3d29d5dfecb5aa1a6b2ffcdd2ffc72827f
-
+        self.api_hash = [0x29,0x2,0x99,0x39,0xf8,0x8f,0xc2,0x2f,0x16,0xf7,0x28,0xdc]    # 29029939f88fc22f16f728dc84bf2aeec724fde3
     #ca.SetSnrGaussianNoiseGeneratorConfig(1, 32*2**16, 32*2**16, 0)
     def SetSnrGaussianNoiseGeneratorConfig (self, enable, snr1, snr2, scale_factor):
         #Default header
@@ -1884,6 +1883,40 @@ class CanopusApi:
         self.add_api_exec_cb()
         return apiResponse
 
+    def GetSerialNumberInformation (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2D0
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'serial_number' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8))|((response[6]<<16) & (0xFF<<16))|((response[7]<<24) & (0xFF<<24)),
+        }
+        self.check_response(apiResponse, CanopusApi.GetSerialNumberInformation)
+        self.add_api_exec_cb()
+        return apiResponse
+
     def SetTransceiverMode (self, reserved_0, line_fec, pilot_symbol_separation, line_shaping, line_modulation, bcd_mode, ltx_osr, lrx_osr, reserved_1, signal_type, line_mapping, host_modulation):
         #Default header
         header=ArgHeader()
@@ -1906,7 +1939,7 @@ class CanopusApi:
         command_array[8] = reserved_0>>0
         # assert: (x >= 0 && x <= 2) || (x >= 4 && x <= 9)
         command_array[9] = line_fec>>0
-        # assert: (x >= 0 && x <= 9) || (x >= 14 && x <= 16)
+        # assert: (x >= 0 && x <= 9) || (x == 14) || (x == 15)
         command_array[10] = pilot_symbol_separation>>0
         command_array[11] = line_shaping>>0
         command_array[12] = line_modulation>>0
@@ -1924,13 +1957,13 @@ class CanopusApi:
         command_array[21] = reserved_1>>16
         command_array[22] = reserved_1>>24
         command_array[23] = signal_type[0]>>0
-        # assert: (x >= 0 && x <= 8)
+        # assert: (x >= 0 && x <= 7)
         command_array[24] = signal_type[1]>>0
-        # assert: (x >= 0 && x <= 8)
+        # assert: (x >= 0 && x <= 7)
         command_array[25] = signal_type[2]>>0
-        # assert: (x >= 0 && x <= 8)
+        # assert: (x >= 0 && x <= 7)
         command_array[26] = signal_type[3]>>0
-        # assert: (x >= 0 && x <= 8)
+        # assert: (x >= 0 && x <= 7)
         command_array[27] = line_mapping[0]>>0
         # assert: (x >= 0 && x <= 7)
         command_array[28] = line_mapping[1]>>0
@@ -2103,7 +2136,7 @@ class CanopusApi:
         command_array[8] = channel>>0
         # assert: (x >= 0 && x <= 3)
         command_array[9] = signal_type>>0
-        # assert: (x >= 0 && x <= 8)
+        # assert: (x >= 0 && x <= 7)
 
         #Do the call
         response = self.com.send_command( command_array )
