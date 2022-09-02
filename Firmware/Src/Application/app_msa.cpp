@@ -5895,8 +5895,11 @@ uint8_t MSA::run_image_A() {
         utils::debug::printf("run_image_A() from SB3 \n");
 #endif
         upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
-        
-        if(upgrade_with_itla || upgrade_between_encrrypt_unencrypt_dsp) {
+        bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+        if(upgrade_with_itla 
+            || upgrade_between_encrrypt_unencrypt_dsp   //unsupport hitless upgrade between encrypt and unencrypt fw
+            || (degrade_dsp_fw && !sys_msa.ENABLE_DSP_HITLESS_DOWNGRADE())) { //if disable DSP_HITLESS_DOWNGRADE
+
             imc_upgrade.run_image_A_force_no_hitless(); //mcu-abc: force no hitless
             a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
             upgrade_with_itla =false;
@@ -5916,7 +5919,12 @@ uint8_t MSA::run_image_A() {
         utils::debug::printf("run_image_A() from SA4 \n");
 #endif
         upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
-        if(upgrade_with_itla || upgrade_between_encrrypt_unencrypt_dsp) {
+        bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+        
+        if(upgrade_with_itla 
+            || upgrade_between_encrrypt_unencrypt_dsp   //unsupport hitless upgrade between encrypt and unencrypt fw
+            || (degrade_dsp_fw && !sys_msa.ENABLE_DSP_HITLESS_DOWNGRADE())) { //if disable DSP_HITLESS_DOWNGRADE
+
             imc_upgrade.run_image_A_force_no_hitless(); //mcu-abc: force no hitless
             a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
             upgrade_with_itla =false;
@@ -5960,8 +5968,12 @@ uint8_t MSA::run_image_B() {
         utils::debug::printf("run_image_B() from SA3 \n");
 #endif
         upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
-        // utils::imc::IMC_UPGRADE imc_upgrade;
-        if(upgrade_with_itla || upgrade_between_encrrypt_unencrypt_dsp) {
+        bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+        
+        if(upgrade_with_itla 
+            || upgrade_between_encrrypt_unencrypt_dsp   //unsupport hitless upgrade between encrypt and unencrypt fw
+            || (degrade_dsp_fw && !sys_msa.ENABLE_DSP_HITLESS_DOWNGRADE())) { //if disable DSP_HITLESS_DOWNGRADE
+
             imc_upgrade.run_image_B_force_no_hitless(); //mcu-abc: force no hitless
             a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
             upgrade_with_itla =false;
@@ -5981,7 +5993,12 @@ uint8_t MSA::run_image_B() {
         utils::debug::printf("run_image_B() from SB4 \n");
 #endif
         upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
-        if(upgrade_with_itla || upgrade_between_encrrypt_unencrypt_dsp) {
+        bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+        
+        if(upgrade_with_itla 
+            || upgrade_between_encrrypt_unencrypt_dsp   //unsupport hitless upgrade between encrypt and unencrypt fw
+            || (degrade_dsp_fw && !sys_msa.ENABLE_DSP_HITLESS_DOWNGRADE())) { //if disable DSP_HITLESS_DOWNGRADE
+
             imc_upgrade.run_image_B_force_no_hitless(); //mcu-abc: force no hitless
             a_cfp2::hitless_state.magic_word = 0;  //mcu-main: force no hitless
             upgrade_with_itla =false;

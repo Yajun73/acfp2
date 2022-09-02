@@ -423,9 +423,16 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     // if(0xffffffff == s25fl064.get_dsp_fw_image_ver(image_id)) {
     //     return false;
     // }
-    if(!s25fl064.dsp_fw_is_valid(image_id) || s25fl064.dsp_AB_encrypt_type_is_diff()) { //unsupport hitless upgrade between encrypt and unencrypt fw
+    uint16_t image_id_old = bd::flash::S25FL064::DSP_IMAGE_ID_A == image_id? bd::flash::S25FL064::DSP_IMAGE_ID_B: bd::flash::S25FL064::DSP_IMAGE_ID_A;
+    bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(image_id) < s25fl064.get_dsp_fw_image_ver(image_id_old);
+
+    if(!s25fl064.dsp_fw_is_valid(image_id) 
+        || s25fl064.dsp_AB_encrypt_type_is_diff()   //unsupport hitless upgrade between encrypt and unencrypt fw
+        || (degrade_dsp_fw && !sys_msa.ENABLE_DSP_HITLESS_DOWNGRADE())) { //if disable DSP_HITLESS_DOWNGRADE
+
         return false;
     }
+
     uint32_t dspBaseAddr;
     if (bd::flash::S25FL064::DSP_IMAGE_ID_A ==image_id) { //image A
         dspBaseAddr = bd::flash::S25FL064::DSP_FW_START_ADDR + bd::flash::S25FL064::DSP_HEADER_LEN;
@@ -435,7 +442,7 @@ bool Canopus_DSP::fw_hitless_upgrade(uint16_t image_id) {
     // int32_t dsp_ver_a = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
     // int32_t dsp_ver_b = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
     int32_t dsp_ver_new = s25fl064.get_dsp_fw_image_ver(image_id);
-    uint16_t image_id_old = bd::flash::S25FL064::DSP_IMAGE_ID_A == image_id? bd::flash::S25FL064::DSP_IMAGE_ID_B: bd::flash::S25FL064::DSP_IMAGE_ID_A;
+    // uint16_t image_id_old = bd::flash::S25FL064::DSP_IMAGE_ID_A == image_id? bd::flash::S25FL064::DSP_IMAGE_ID_B: bd::flash::S25FL064::DSP_IMAGE_ID_A;
     int32_t dsp_ver_old = s25fl064.get_dsp_fw_image_ver(image_id_old);
     if(dsp_ver_new == dsp_ver_old) {
         return true;

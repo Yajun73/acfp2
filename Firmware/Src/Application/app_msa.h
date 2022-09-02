@@ -68,13 +68,13 @@ static constexpr uint8_t Bit_9008_ApcLock = 5;          //Tx Automatic Power Con
 //0xD801, old is 0x9016
 static constexpr uint8_t Bit_D801_DisDmaAbc = 0;        //DISABLE_ABC_DMA_MODE, disabled, reserved
 static constexpr uint8_t Bit_D801_DisSiopCtrl = 1;      //DISABLE_SIOP_CTRL_LOOP
-static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_SLAVE
-static constexpr uint8_t Bit_D801_NoHitless = 3;        //FORCE_UPGRADE_WITHOUT_HITLESS, disabled, reserved
+static constexpr uint8_t Bit_D801_DisMonSlave = 2;      //DISABLE_MONITOR_COMPONENTS
+static constexpr uint8_t Bit_D801_EnHitlessDowngrade = 3;        //Enable DSP hitless Downgrade, 
 static constexpr uint8_t Bit_D801_DisSoaPWCtrl = 4;     //DISABLE_SOA_PW_CTRL
 static constexpr uint8_t Bit_D801_DisEthAlrm = 5;       //DISABLE_ETHERNET_ALARMS
 static constexpr uint8_t Bit_D801_DisIcrLoop = 6;       //DISABLE_DDM_ICR_PI_LOOP
 static constexpr uint8_t Bit_D801_DisOtnAlrm = 7;       //DISABLE_OTN_ALARMS
-static constexpr uint8_t Bit_D801_DisOtnPm = 8;         //DISABLE_OTN_PM
+static constexpr uint8_t Bit_D801_DisOtnPm = 8;         //DISABLE_OTN_PM, not used, reserved
 static constexpr uint8_t Bit_D801_DisDspTemp = 9;       //DISABLE_DSP_TEMP
 static constexpr uint8_t Bit_D801_DisPm = 10;           //DISABLE_PM
 static constexpr uint8_t Bit_D801_DisAvs = 11;          //DISABLE_AVS
@@ -1039,8 +1039,8 @@ class MSA {
         return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_DisSoaPWCtrl);
     }
 
-    static inline bool FORCE_UPGRADE_WITHOUT_HITLESS() {
-        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_NoHitless); 
+    static inline bool ENABLE_DSP_HITLESS_DOWNGRADE() {
+        return MSA::internal_read_sub(0xD801, REG_TYPE::VENDOR_0xD800) & (1 << Bit_D801_EnHitlessDowngrade); 
     }
 
     static inline bool DISABLE_MONITOR_COMPONENTS() {
