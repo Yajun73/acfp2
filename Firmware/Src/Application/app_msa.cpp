@@ -490,6 +490,7 @@ REG_CALLBACK reg_cb[] = {
     {0x90DB, cb_90DB},
     {0x90E6, cb_90E6},
     {0x90E7, cb_90E7},
+    {0x90EB, cb_90EB},
     // {0x9074, cb_9074},
 /*0x9200 - 0x9400*/
     {0x9302, cb_9302},
@@ -2126,11 +2127,11 @@ bool cb_902C(uint16_t val, uint16_t oldVal) {
     }
 err:
     sys_msa.internal_write_bitx(0x902C, 1, 0, 3);  //Command failed
-    sys_msa.internal_write_bitx(0x902C, 4, 2, 0);   //clear action
+    sys_msa.internal_write_bitx(0x902C, 3, 2, 0);   //clear action
     return false;
 success:
     sys_msa.internal_write_bitx(0x902C, 1, 0, 1); //cmd success
-    sys_msa.internal_write_bitx(0x902C, 4, 2, 0); //clear action
+    sys_msa.internal_write_bitx(0x902C, 3, 2, 0); //clear action
     return true;
 }
 
@@ -2617,11 +2618,11 @@ bool cb_9045(uint16_t val, uint16_t oldVal) {
     }
 err:
     sys_msa.internal_write_bitx(0x9045, 1, 0, 3);  //Command failed
-    sys_msa.internal_write_bitx(0x9045, 4, 2, 0);   //clear action
+    sys_msa.internal_write_bitx(0x9045, 3, 2, 0);   //clear action
     return false;
 success:
     sys_msa.internal_write_bitx(0x9045, 1, 0, 1); //cmd success
-    sys_msa.internal_write_bitx(0x9045, 4, 2, 0); //clear action
+    sys_msa.internal_write_bitx(0x9045, 3, 2, 0); //clear action
     return true;
 }
 
@@ -2919,6 +2920,61 @@ bool cb_90E7(uint16_t val, uint16_t oldVal) {
     init_90E6_90E7();
     return true;
 
+}
+
+bool cb_90EB(uint16_t val, uint16_t oldVal) {
+
+    uint8_t action = BITS(val, 3, 2);
+    uint8_t channel = BITS(val, 6, 4);
+    uint8_t map_level = BITS(val, 8, 7);
+    uint8_t layer_level = BITS(val, 11, 9);
+    uint32_t degraded_threshold = sys_msa.internal_read_uint32(0x90EC, pdBIG_ENDIAN);
+    uint8_t accum_good_seconds = sys_msa.internal_read(0x90ee) >> 8;
+    uint8_t accum_bad_seconds = sys_msa.internal_read(0x90ee) & 0xff;
+
+    canopus::IPHI_GetOtnOhpSinkDdegThreshold_rsp_t *_rsp, _buf;
+
+    if (!ec::dsp::dsp_is_ready()) {
+        goto err;
+    }
+    if(channel !=4 && sys_ddm.is_ZR_Mode()) { //ZR mode only support x00ge
+        goto err;
+    }
+    if (action == 0) {//idle
+        return true;
+    }
+    if((channel > 4) || (action > 2)) {
+        goto err;
+    }
+    sys_msa.internal_write_bitx(0x90EB, 1, 0, 2); //cip
+    if (action == 1) {  //SetOtnOhpSinkDdegThreshold
+
+        if(dsp_canopus.SetOtnOhpSinkDdegThreshold(channel, map_level, layer_level, degraded_threshold, accum_good_seconds, accum_bad_seconds)) {
+            goto success;
+        } else {
+            goto err;
+        }
+    } else if (action == 2) {  //GetOtnOhpSinkDdegThreshold
+        _rsp = dsp_canopus.GetOtnOhpSinkDdegThreshold(channel, map_level, layer_level, &_buf);
+        if(_rsp == NULL) {
+            goto err;
+        } else {
+            sys_msa.internal_write_uint32(0x90EC, _rsp->degraded_threshold, pdBIG_ENDIAN);
+            sys_msa.internal_write(0x90EE, (_rsp ->accum_good_seconds << 8) | _rsp ->accum_bad_seconds);
+            goto success;
+        }
+    } else {
+        //unsupported action
+        goto err;        
+    }
+err:
+    sys_msa.internal_write_bitx(0x90EB, 1, 0, 3);  //Command failed
+    sys_msa.internal_write_bitx(0x90EB, 3, 2, 0);   //clear action
+    return false;
+success:
+    sys_msa.internal_write_bitx(0x90EB, 1, 0, 1); //cmd success
+    sys_msa.internal_write_bitx(0x90EB, 3, 2, 0); //clear action
+    return true;
 }
 
 /*0x9200 - 0x9400*/
@@ -6627,9 +6683,12 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
                 regMask = 0xff83; //0b1111111110000011
             } else if (addr == 0x90DB) {
                 regMask = 0xf0C3; //0b1111000011000011
+            } else if (addr == 0x90EB) {
+                regMask = 0xf003; //0b1111000000000011
             } else if ((addr >= 0x90A8 && addr <= 0x90AB)
                         || (addr >= 0x90AD && addr <= 0x90B2)
-                        || (addr >= 0x90D4 && addr <= 0x90DA)) {
+                        || (addr >= 0x90D4 && addr <= 0x90DA)
+                        || (addr >= 0x90EC && addr <= 0x90EE)) {
                 regMask = 0;
             } else {
                 regMask = 0xffff;

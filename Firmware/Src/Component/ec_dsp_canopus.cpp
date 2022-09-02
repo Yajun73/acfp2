@@ -1706,6 +1706,35 @@ canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t *Canopus_DSP::GetFlexOMainte
 
 
     // 6.2 Framer - Overhead Processor
+bool Canopus_DSP::SetOtnOhpSinkDdegThreshold(uint8_t channel, uint8_t map_level, uint8_t layer_level, uint32_t degraded_threshold, uint8_t accum_good_seconds, uint8_t accum_bad_seconds) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_SetOtnOhpSinkDdegThreshold_arg_t *arg = (canopus::IPHI_SetOtnOhpSinkDdegThreshold_arg_t *)&arg_;
+    canopus::IPHI_SetOtnOhpSinkDdegThreshold(arg); 
+    arg -> channel = channel;
+    arg -> map_level = map_level;
+    arg -> layer_level = layer_level;
+    arg -> degraded_threshold = degraded_threshold;
+    arg->accum_good_seconds = accum_good_seconds;
+    arg->accum_bad_seconds = accum_bad_seconds;
+    uint8_t status = api(arg->header.Length, (uint8_t *)arg);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? true : false;
+}
+
+canopus::IPHI_GetOtnOhpSinkDdegThreshold_rsp_t *Canopus_DSP::GetOtnOhpSinkDdegThreshold(uint8_t channel, uint8_t map_level, uint8_t layer_level, canopus::IPHI_GetOtnOhpSinkDdegThreshold_rsp_t *data) {
+    res_acquire(WAIT);
+    memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));
+    canopus::IPHI_GetOtnOhpSinkDdegThreshold_arg_t *arg = (canopus::IPHI_GetOtnOhpSinkDdegThreshold_arg_t *)&arg_;
+    canopus::IPHI_GetOtnOhpSinkDdegThreshold(arg);
+    arg -> channel = channel;
+    arg -> map_level = map_level;
+    arg -> layer_level = layer_level;    
+    uint8_t status = api1(arg->header.Length, (uint8_t *)arg, (uint8_t *)data);
+    res_release();
+    return status == DSP_API_COMMAND_SUCCESS ? data : NULL;
+}
+
 canopus::IPHI_GetOtnOhpDmMode_rsp_t *Canopus_DSP::GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data) {
     res_acquire(WAIT);
     memset(&arg_, 0, sizeof(canopus::CanopusApi_arg_t));

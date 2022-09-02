@@ -186,6 +186,8 @@ class Canopus_DSP : public DSP {
     canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t *GetFlexOMaintenanceSignalConfig(uint8_t channel, canopus::IPHI_GetFlexOMaintenanceSignalConfig_rsp_t *data);
 
     // 6.2 Framer - Overhead Processor
+    bool SetOtnOhpSinkDdegThreshold(uint8_t channel, uint8_t map_level, uint8_t layer_level, uint32_t degraded_threshold, uint8_t accum_good_seconds, uint8_t accum_bad_seconds);
+    canopus::IPHI_GetOtnOhpSinkDdegThreshold_rsp_t *GetOtnOhpSinkDdegThreshold(uint8_t channel, uint8_t map_level, uint8_t layer_level, canopus::IPHI_GetOtnOhpSinkDdegThreshold_rsp_t *data);
     canopus::IPHI_GetOtnOhpDmMode_rsp_t *GetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, canopus::IPHI_GetOtnOhpDmMode_rsp_t *data);
     bool SetOtnOhpDmMode(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_mode);
     canopus::IPHI_RunOtnOhpDm_rsp_t *RunOtnOhpDm(uint8_t channel, uint8_t map_level, uint8_t dm_subfield, uint8_t dm_action, canopus::IPHI_RunOtnOhpDm_rsp_t *data);

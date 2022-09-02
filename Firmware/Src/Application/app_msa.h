@@ -219,7 +219,7 @@ bool cb_90B3(uint16_t val, uint16_t oldVal);
 bool cb_90DB(uint16_t val, uint16_t oldVal);
 bool cb_90E6(uint16_t val, uint16_t oldVal);
 bool cb_90E7(uint16_t val, uint16_t oldVal);
-
+bool cb_90EB(uint16_t val, uint16_t oldVal);
 // bool cb_9074(uint16_t val, uint16_t oldVal);
 /*0x9200 - 0x9400*/
 

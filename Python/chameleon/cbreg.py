@@ -482,3 +482,30 @@ class CBREG:
             return ret
         else:
             return status
+
+    def cb90EB_SetOtnOhpSinkDdegThreshold(self, channel, map_level, layer_level, degraded_threshold, accum_good_seconds, accum_bad_seconds):
+        if channel > 4:
+            print("invalid channel(0~4)")
+            return
+        framer_idx = channel
+        print("Channel = {}".format(self.FRAMER_LIST[framer_idx]))
+        self._b.mdio_write_uint32(0x90EC, degraded_threshold, 1)
+        self._b.mdio_write(0x90EE, (accum_good_seconds<<8) | accum_bad_seconds)
+        return self.cb_action_t1(0x90EB, 1, (channel << 4) | (map_level << 7) | (layer_level << 9))
+
+    def cb90EB_GetOtnOhpSinkDdegThreshold(self, channel, map_level, layer_level):
+        if channel > 4:
+            print("invalid channel(0~4)")
+            return
+        framer_idx = channel
+        print("Channel = {}".format(self.FRAMER_LIST[framer_idx]))
+        status = self.cb_action_t1(0x90EB, 2, (channel << 4) | (map_level << 7) | (layer_level << 9) )
+        if status == "Success":
+            ret ={}
+            ret["degraded_threshold"] = self._b.mdio_read_uint32(0x90ec, 1)
+            val_reg = self._b.mdio_read(0x90EE)
+            ret["accum_good_seconds"] = (val_reg >> 8) & 0xff
+            ret["accum_bad_seconds"] = val_reg & 0xff
+            return ret
+        else:
+            return status
