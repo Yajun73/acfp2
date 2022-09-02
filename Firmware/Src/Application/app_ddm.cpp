@@ -462,6 +462,10 @@ void DDM::initializeGlobal() {
         // GetHostPulseResponse
         sys_ddm.host_pulse_resp_hostlane[i] = i==dsp_lane_egress? 1:0;
     }
+    #if HAS_CASETEMP_AVERAGE
+    temp_index = 0;
+    memset(temperature_case, 0, sizeof(temperature_case));
+    #endif
 }
 
 void DDM::initializeCommon() {
@@ -1397,10 +1401,10 @@ float DDM::getDDMVcc() {
     return (float)(ddm_common_inram.vccK * (double)mon_3v3.aval() + ddm_common_inram.vccB); // unit: V
 }
 
-#if HAS_CASETEMP_AVERAGE
-static uint8_t temp_index = 0;
-static float temperature_case[TEMP_AVER_CNT] = {0.0f};
-#endif
+// #if HAS_CASETEMP_AVERAGE
+// static uint8_t temp_index = 0;
+// static float temperature_case[TEMP_AVER_CNT] = {0.0f};
+// #endif
 
 float DDM::getDDMCaseTemperature() {
     float temperature, floatValue;
@@ -1426,14 +1430,16 @@ float DDM::getDDMCaseTemperature() {
 
     float sum =0;
     uint8_t count = 0;
+    uint8_t avail_count = 0;
     for(count = 0; count < TEMP_AVER_CNT; count++) { 
         if(temperature_case[count] !=0){
             sum +=temperature_case[count];
+            avail_count ++;
         }
     }
 
-    if(count !=0) {
-        floatValue = sum/count;
+    if(avail_count !=0) {
+        floatValue = sum/avail_count;
     }
 #endif
     return floatValue;

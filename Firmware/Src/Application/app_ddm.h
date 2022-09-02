@@ -549,6 +549,10 @@ class DDM {
     void clear_all_pm_regs();
 //   private:
 //     uint32_t ddm_pow10(uint8_t n);
+    #if HAS_CASETEMP_AVERAGE
+    uint8_t temp_index;
+    float temperature_case[TEMP_AVER_CNT];
+    #endif
 };
 
 } // namespace ddm
