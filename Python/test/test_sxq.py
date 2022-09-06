@@ -70,7 +70,7 @@ class cfpTest(unittest.TestCase):
             b.mdio_write(0xb010, 0)
         self.assertNotEqual(b.wait_register(0xb016, 0x20, timeout, 0.01), b.WAIT_REGISTER_TIMEOUT)
         self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180), b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock in 180s
-        self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
+        # self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
 
     def readInput(self, timeout=5.):
         time_start = time.time()
@@ -109,7 +109,7 @@ class cfpTest(unittest.TestCase):
                 print("press q to break")
                 break
 
-    def test_5v_tx(self, log_en=True):
+    def est_5v_tx(self, log_en=True):
         test_dir = None
         log_file = None
         if log_en:
@@ -553,6 +553,108 @@ class cfpTest(unittest.TestCase):
                 hex(b.mdio_read(0x9008)),
                 hex(b.mdio_read(0x9007)),
                 final_err,
+            ))
+            log_sum_file.flush()
+            cycle += 1
+        log_sum_file.close()
+
+    #Laser power stable check at ready state after setting power and channel at LOW-POWER state.
+    def test_FVT0102001(self):
+        b.btn_set_cfpwroff(1)
+        time.sleep(1)
+        b.btn_set_cfpwroff(0)
+        self.check_module_ready()
+        channel_count = itla.channels_count
+        print("channel_count: {}, {}".format(channel_count, hex(channel_count)))
+        cycle = 0
+        run_ver = Version(b)
+        # test_dir = "./logs/test_pid/record_{}".format(time.strftime("%Y%m%d%H%M%S"))
+        test_dir = "C:/Users/xianqing.shao62/Documents/Private documents/Test_Records/aCFP2/FVT0102001/record_FW({})_{}".format(
+            hex(run_ver.val['active']), time.strftime("%Y%m%d%H%M%S"))
+
+        print(test_dir)
+        if not (os.path.exists(test_dir)):
+            os.makedirs(test_dir)
+        log_sum_file = open(os.path.join(test_dir, "log_summary_{}.csv".format(time.strftime("%Y%m%d%H%M%S"))), 'w')
+        log_sum_file.write('cycle, PreChannel, DestChannel, 0x9008_final, 0x9007_final, txpower_tar, max_err\n')
+        final_err = 0
+        while True:  # loop of sw_channel
+            # assert MOD_LOPWR
+            b.MOD_LOPWR = 1
+            # wait for state-machine
+            self.assertNotEqual(b.wait_register(0xb016, 0x02, 10, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to lOW POWER
+            # set tx_power target
+            setting_power = random.randint(-15, -2)
+            self.assertNotEqual(b.wait_register_bit(0xb050, 15, 1, 80, 1), b.WAIT_REGISTER_TIMEOUT)
+            b.mdio_write(0xb410, setting_power * 100)
+            # set tx channel
+            chan_src = b.mdio_read(0xb400)
+            chan_dest = 0xa001 + random.randint(0, channel_count)  # 随机切波
+            # chan_dest = chan_max if chan_src == chan_min else chan_min # 最大幅度切波
+            b.mdio_write(0xb400, chan_dest)  # switch channel, auto disable polling
+            # deassert MOD_LOPWR
+            b.MOD_LOPWR = 0
+            # wait for ready
+            self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to ready
+            # wait for lock
+            self.assertNotEqual(b.wait_register(0x9008, 0x3f, 61),
+                                b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock in 180s
+            # log
+            sys.stdout.write("cycle: {}\tPreChannel={}\tDestChannel={}".format(cycle, hex(chan_src), hex(chan_dest)))
+            sys.stdout.flush()
+
+            time_start = time.time()
+
+            log_file = open(
+                os.path.join(test_dir, "cycle{}-{}.csv".format(cycle, time.strftime("%Y%m%d%H%M%S"))), 'w')
+            log_file.write('Time,'
+                           'TX_Power,'
+                           'Target,'
+                           'Error,'
+                           '\n')
+            i = 0
+            loop_period = 0.005
+            loop_timeout = 10
+            # time_begin = time.time()
+            max_err = 0
+            while True:  # check tx power stability
+                tx_power_real = ctypes.c_int16(b.mdio_read(0xb4a0)).value/100
+                curr_err = abs(setting_power - tx_power_real)
+                max_err = curr_err if curr_err > max_err else max_err
+                log_file.write(
+                    '{},{:.03f},{:.03f},{:.03f}\n'.format(
+                        datetime.datetime.now().strftime("%H:%M:%S:%f"),
+                        tx_power_real,  # TX_Power
+                        setting_power,  # TX_Power target
+                        max_err,  # error
+                    ))
+                log_file.flush()
+                time.sleep(loop_period)
+                i += 1
+                if time.time() - time_start > loop_timeout:  # 10s
+                    break
+            # time_lock = time.time() - time_start
+            time.sleep(loop_period)
+            log_file.write(
+                '{},{:.03f},{:.03f},{:.03f}\n'.format(
+                    datetime.datetime.now().strftime("%H:%M:%S:%f"),
+                    tx_power_real,  # TX_Power
+                    setting_power,  # TX_Power target
+                    final_err,  # error
+                ))
+            log_file.flush()
+            log_file.close()
+
+            sys.stdout.write("\tmax_err = {}\n".format(max_err))
+            sys.stdout.flush()
+            log_sum_file.write('{},{},{},{},{},{:.03f},{:.03f}\n'.format(
+                cycle,
+                hex(chan_src),
+                hex(chan_dest),
+                hex(b.mdio_read(0x9008)),
+                hex(b.mdio_read(0x9007)),
+                setting_power,
+                max_err,
             ))
             log_sum_file.flush()
             cycle += 1
@@ -1612,11 +1714,11 @@ if __name__ == '__main__':
     import configparser
 
     cf = configparser.ConfigParser()
-    if os.path.exists("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-        cf.read("C:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    if os.path.exists("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+        cf.read("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
         SER_PORT = cf.get("device", "port")
-    elif os.path.exists("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini"):
-        cf.read("D:/NEO-GUI-Runtime-Win64/CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    elif os.path.exists("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+        cf.read("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
         SER_PORT = cf.get("device", "port")
     elif os.path.exists("../Webview/python/settings.ini"):
         cf.read("../Webview/python/settings.ini")

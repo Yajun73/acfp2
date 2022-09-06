@@ -95,7 +95,7 @@ WDT::WDT()
     _wdg_feed_en = true;
     _delay = 5; // 5/10s feed interval
     _time_out = 20; //20/30s feed max interval limit
-    _task_check_en = 0x7ff; //0b11111111111
+    _task_check_en = 0x3f7; //all enable:0b11111111111(0x7ff), dis fsm&pdip: 0b01111110111(0x3f7)
     _tasks_breath_ticks[16] = {0};
     _no_breath_count[16] = {0}; 
    }

@@ -1,5 +1,15 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-09-06
+    Release 01011101(v0.1.1.17.1), customer version (1.1.17)
+    1.fixed potential bug in watchdog, it may cause mdio read return 0xffff while repeated switching of state machine
+
+### 2022-09-02
+    Release 01011100(v0.1.1.17.0), customer version (1.1.17), hitless_magic_version = 0x20220902
+    1.added 0x90EB~0x90EE for OtnOhpSinkDdegThreshold
+    2.disabled DSP hitless downgrade(backwards upgrade from higher version to lower), module will auto reset if trial run from higher dsp version image to lower one, due to upgrade notes of canopus dsp.
+    3.fixed bug that case temperature was temporarily abnormal(close to 0) when just poweron or soft-reset  
+
 ### 2022-08-22
     Release 01011000(v0.1.1.16.0), customer version (1.1.16), hitless_magic_version = 0x20220822
     1.added 0x9E00~0x9F67 for OtnOhpPmCounters
