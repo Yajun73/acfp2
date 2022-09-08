@@ -62,12 +62,6 @@
 namespace utils {
 namespace abc {
 
-#define ABC_DEBUG  1
-#define ADC_TABLE ABC_DEBUG
-
-
-constexpr int MAXLENGTH = 70;   //prevalue 256
-constexpr int IIRMAXLENGTH = 700;
 
 class Timer {
   public:
@@ -145,7 +139,7 @@ class Servo {
     bool dma_done;
     uint8_t _dma_phase;
     bool dma_inprocess =false;
-    #if 1
+    #if 0
      /*Method_GPT IIR*/
     uint16_t _dithers[2][MAXLENGTH];
     int _d1_phase, _d1_idx, _d1_freq;
@@ -248,7 +242,7 @@ class MZ_Controller_PID : public utils::PID {
     virtual void active(bool state) override;
     virtual bool active(void) { return utils::PID::active(); }
     int get_ph() { return _ph; }
-
+    uint16_t vgar() {return ucVgaSet; }
     float fFineStepThreshold;
     float fCoarStepThreshold;
     float fFineTuneStep;
@@ -291,6 +285,69 @@ class ABC_Controller : public utils::ActiveObject {
     virtual void spin(void);
     uint16_t _breath_ticks = 0;
 };
+
+#if ABC_DEBUG
+
+typedef struct __attribute__((__packed__)){
+    float time_tick;
+    float phase_bias;
+    float sine_demod;
+    float cosine_demod;
+    float curr_demod;
+    uint16_t loop_id;
+    uint8_t phase_id;
+    uint8_t converged;
+    uint16_t vgar;
+    uint16_t reserved0;
+    uint32_t reserved1;
+} log_struct;
+
+constexpr int DEMOD_LENGTH = 648;  //ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1])*ABC_LCM_LEN
+constexpr int LOG_MAXLENGTH = (8*1024)/sizeof(log_struct);  //8*1024/32=256
+
+class ABC_Debug {
+  public:
+    enum {FREEZE, FREEZED, RECOVER};
+    ABC_Debug();
+    ~ABC_Debug();
+
+    void logging(uint8_t ph);
+    void log_clear(void);
+    void log_en(bool en) { _log_enabled = en; }
+    bool log_en() { return _log_enabled; }
+
+    bool logging(void) { return _logging; }
+
+    uint8_t * log_data() { return ((uint8_t *)_log_buf);}
+
+    uint16_t log_length() { return _log_id; }
+
+    void demod_tab_clear(void);
+
+    uint16_t export_abc_log(uint8_t *buf, size_t buf_size, uint16_t index_offset, uint16_t export_log_count, uint16_t *remain_count); 
+    uint16_t export_abc_tab(uint8_t *buf, size_t buf_size, uint16_t index_offset, uint16_t export_data_count, uint16_t *remain_count, uint8_t data_type); 
+    
+    void demod_tab_ph(uint16_t ph) { _demod_tab_ph = ph; }
+    uint16_t demod_tab_ph() { return _demod_tab_ph; }
+
+    uint16_t demods_adc[DEMOD_LENGTH];       //ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1])*ABC_LCM_LEN
+    float filtered_demod_adc[DEMOD_LENGTH];  //ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1])*ABC_LCM_LEN
+
+    volatile bool en_demod_copy = false;
+
+  private:
+    bool _log_enabled = false;
+    uint16_t _demod_tab_ph = 0;
+    log_struct _log_buf[LOG_MAXLENGTH];
+    uint16_t _log_id = 0;
+    uint16_t _loop_id = 0;
+    bool _log_clear = true;
+    bool _logging = false;
+      
+};
+
+// extern ABC_Debug abc_debug;
+#endif
 
 class ABC_polling : public utils::ActiveObject {
   public:
@@ -363,3 +420,6 @@ extern utils::abc::MZ_Controller_PID abc_mzms[];
 
 extern utils::abc::ABC_Controller abc_control;
 extern utils::abc::ABC_polling abc_polling;
+#if ABC_DEBUG
+extern utils::abc::ABC_Debug abc_debug;
+#endif

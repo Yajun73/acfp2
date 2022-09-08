@@ -1559,6 +1559,83 @@ int DDB::abc(uint16_t _9c00) {
         }
         _regs[1] = length;
     } break;
+#if ABC_DEBUG
+    case 0x17: /* clear abc log */ { 
+        abc_debug.log_clear();
+        _regs[1] = 0;
+    } break;
+    case 0x18: /* clear abc demod tab */ { 
+        abc_debug.demod_tab_clear();
+        _regs[1] = 0;
+    } break;
+    case 0x19 /* read abc Log */: {
+        if(3==_regs[1]) {
+            uint16_t index_offset = _regs[3];
+            uint16_t log_count = _regs[4];
+            uint16_t remain_count = 0;
+            uint16_t count = abc_debug.export_abc_log(  (uint8_t *)(&_regs[3]), 2*(DDB_SIZE-5), index_offset, log_count, &remain_count); //_regs[510,511] reserved for CRC
+            _regs[2] = remain_count;
+            _regs[1] = count *16 + 1; //sizeof log / sizeof(uint16_t)= 16
+        }        
+    } break;
+    case 0x1a /*enable abc log*/ :{
+        if (_regs[1] == 2) { //set
+            bool en = 0 != _regs[3];
+            abc_debug.log_en(en);
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { //get
+            _regs[2] = abc_debug.log_en();
+            _regs[1] = 1;
+        }
+
+    } break;
+    case 0x1b /*abc log length*/ :{
+        if (_regs[1] == 1) { //get
+            _regs[2] = abc_debug.log_length();
+            _regs[1] = 1;
+        }
+    } break;
+    case 0x1c /* read abc demod raw data */: {
+        if(4==_regs[1]) {
+            uint16_t index_offset = _regs[3];
+            uint16_t data_count = _regs[4];
+            uint16_t data_type = _regs[5]; //type:0 raw data uint16, 1:iir data float
+            uint16_t remain_count, count = 0;
+            if(0 == data_type)  {//type:0 raw data uint16
+                count = abc_debug.export_abc_tab(  (uint8_t *)(&_regs[3]), 2*(DDB_SIZE-5), index_offset, data_count, &remain_count, 0); //_regs[510,511] reserved for CRC
+            } else { //1:iir data float
+                count = abc_debug.export_abc_tab(  (uint8_t *)(&_regs[3]), 2*(DDB_SIZE-5), index_offset, data_count, &remain_count, 1); //_regs[510,511] reserved for CRC
+            }
+            _regs[2] = remain_count;
+            if(0 == data_type)  {//type:0 raw data uint16
+                _regs[1] = count + 1; //sizeof (uint16_t) / sizeof(uint16_t)= 1
+            } else { //1:iir data float
+                _regs[1] = count*2 + 1; //sizeof (float&uint32_t) / sizeof(uint16_t)= 2
+            }
+        }        
+    } break;
+    case 0x1d /*enable abc demod record*/ :{
+        if (_regs[1] == 2) { //set
+            bool en = 0 != _regs[3];
+            abc_debug.en_demod_copy = en;
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { //get
+            _regs[2] = abc_debug.en_demod_copy? 1: 0;
+            _regs[1] = 1;
+        }
+
+    } break;
+    case 0x1e /*abc demod phase*/ :{
+        if (_regs[1] == 2) { //set
+            abc_debug.demod_tab_ph(_regs[3]);
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { //get
+            _regs[2] = abc_debug.demod_tab_ph();
+            _regs[1] = 1;
+        }
+
+    } break;
+#endif
     }; //end of switch
     return 0;
 }

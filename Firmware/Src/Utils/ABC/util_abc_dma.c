@@ -262,7 +262,20 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     {
         fCalcTempSine = fCalcTempSine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoSineTab[i % ABC_LCM_LEN];
         fCalcTempCosine = fCalcTempCosine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoCosineTab[i % ABC_LCM_LEN];
+        #if ABC_DEBUG
+        if(demod_copy_get() && ucAbcChan == demod_tab_ph_get()) {
+            uint16_t temp = gAbcDataBuf.uAdcDataTab[i];
+            memcpy(demod_copy_adc_buff() + 2*(i-gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN), &temp, 2);
+            memcpy(demod_copy_filter_buff() + 4*(i-gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN), &gAbcDataBuf.fAdcCalcTab[i], 4);
+        }
+        #endif
+
     }
+    #if ABC_DEBUG
+    if(demod_copy_get() && ucAbcChan == demod_tab_ph_get()) {
+        demod_copy_set(false);
+    }
+    #endif
     pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN);
     pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN);
 }

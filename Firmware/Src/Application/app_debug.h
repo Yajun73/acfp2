@@ -70,7 +70,7 @@ namespace debug {
 #define DDB_CMD_DECODE_ERR 1
 
 #define DDB_LEN0_CRC_VAL    0x4a4a5a5a
-#define DDB_CRC_MAX_LEN     150
+#define DDB_CRC_MAX_LEN     508 //0x200 -4
 
 class DDB : public utils::ActiveObject {
   public:

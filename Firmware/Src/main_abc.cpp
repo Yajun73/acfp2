@@ -111,6 +111,10 @@ app::debug::DDB sys_ddbg __attribute__((section(".state_hitless")));
 app::wdt::WDT wdt_task;
 #endif
 
+#if ABC_DEBUG
+utils::abc::ABC_Debug abc_debug __attribute__((section(".buffer")));
+#endif
+
 const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xffffffff;
 
 int main(int argc, char *argv[]) {

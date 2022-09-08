@@ -1,6 +1,8 @@
 from .broker import Broker
 import struct
-import math 
+import math
+import time
+import os
 
 class ABC:
     def __init__(self, broker):
@@ -53,7 +55,7 @@ class ABC:
         b.append(val1 >> 8)
         b.append(val2 & 0xff)
         b.append(val2 >> 8)
-        p = struct.unpack('<1f', b)[0]  
+        p = struct.unpack('<1f', b)[0]
 
         val1 = self._b.mdio_read(0x9c04)
         val2 = self._b.mdio_read(0x9c05)
@@ -71,7 +73,7 @@ class ABC:
         b.append(val1 >> 8)
         b.append(val2 & 0xff)
         b.append(val2 >> 8)
-        d = struct.unpack('<1f', b)[0] 
+        d = struct.unpack('<1f', b)[0]
 
         val1 = self._b.mdio_read(0x9c08)
         val2 = self._b.mdio_read(0x9c09)
@@ -146,7 +148,7 @@ class ABC:
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
             pass
-    
+
     @property
     def enDacSet(self):
         while not self._b.ddb_idle():
@@ -265,8 +267,8 @@ class ABC:
         self._b.mdio_write(0x9c01, 2)
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
-            pass            
-        
+            pass
+
     def stage_get_all(self):
         while not self._b.ddb_idle():
             pass
@@ -276,7 +278,7 @@ class ABC:
         while self._b.ddb_cip():
             pass
         return self._b.mdio_read(0x9c02)
-        
+
     def range_set(self, ph, vals):
         min, max = vals
         while not self._b.ddb_idle():
@@ -314,7 +316,7 @@ class ABC:
         b.append(val1 >> 8)
         b.append(val2 & 0xff)
         b.append(val2 >> 8)
-        min = struct.unpack('<1f', b)[0]  
+        min = struct.unpack('<1f', b)[0]
 
         val1 = self._b.mdio_read(0x9c04)
         val2 = self._b.mdio_read(0x9c05)
@@ -397,7 +399,7 @@ class ABC:
     #     self._b.mdio_write(0x9c00, 0x0f08)
     #     while self._b.ddb_cip():
     #         pass
-    
+
     # def dither_get(self, ch):
     #     while not self._b.ddb_idle():
     #         pass
@@ -502,7 +504,7 @@ class ABC:
         b.append(val1 >> 8)
         b.append(val2 & 0xff)
         b.append(val2 >> 8)
-        return struct.unpack('<1f', b)[0] 
+        return struct.unpack('<1f', b)[0]
 
     def dma_demod_table(self, ph):
         while not self._b.ddb_idle():
@@ -517,10 +519,9 @@ class ABC:
         data = []
         length = self._b.mdio_read(0x9c01)
         for i in range(length):
-            val1 = self._b.mdio_read(0x9c02 + i)            
-            data.append(val1)        
+            val1 = self._b.mdio_read(0x9c02 + i)
+            data.append(val1)
         return data
-    
 
     def target_get(self, ph):
         while not self._b.ddb_idle():
@@ -555,5 +556,397 @@ class ABC:
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
             pass
+    #  ABC DEBUG 
+    MAX_LOG_COUNT_1CYCLE = 2 * (512 - 5) // 32  # _regs[3]~_regs[509], _regs[510,511] reserved for CRC
+    LOG_SIZE = 32
+    MAX_DATA_COUNT_1CYCLE = [2 * (512 - 5) // 2, 2 * (512 - 5) // 4]  # _regs[3]~_regs[509], _regs[510,511] reserved for CRC
+    DEMOD_DATA_SIZE = [2,4]
 
+    def refresh_log(self):
+        self.log_clear()
+        self.log_enable = 1
+        while 0 != self.log_enable:
+            time.sleep(1)
+        print("finished, log_length = {}".format(self.log_length()))
 
+    def refresh_demod_tab(self):
+        self.demod_tab_clear()
+        self.demod_copy_enable = 1
+        while 0 != self.demod_copy_enable:
+            time.sleep(1)
+        print("finished")
+
+    def log_clear(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x17)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    def demod_tab_clear(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x18)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    # abc.exportAlllog(log_dir='../Release/ABC_Debug')
+    def exportAlllog(self, log_dir=None):
+        time_start = time.time()
+        result_list = self.read_all_log()
+        if log_dir == None:
+            log_dir = "../../Release/ABC_Debug"
+        # print(log_dir)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        from .version import Version
+        run_ver = Version(self._b)
+        log_file = open(os.path.join(log_dir, "abc_log_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+                                                                                 hex(run_ver.active_fw_version()),
+                                                                                 time.strftime("%Y%m%d-%H-%M-%S"))),
+                        'w')
+        log_file.write('time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
+                       'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
+                       'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
+                       'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
+                       'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
+                       'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,\n')
+        #sort the result in phase
+        # for ph in range(6):
+        idx = 0
+        for result in result_list:
+            log_file.write('{},{},{},{},{},{},{},{},'.format(
+                result["time_tick"],
+                result["loop_id"],
+                result["phase_id"],
+                result["phase_bias"],
+                result["sine_demod"],
+                result["cosine_demod"],
+                result["curr_demod"],
+                result["converged"]
+            ))
+            log_file.flush()
+            idx +=1
+            if 6==idx:
+                log_file.write('\n')
+                idx = 0
+        log_file.close()
+        print("Export finished, time used = {:.3f} s".format(time.time() - time_start))
+
+    def read_all_log(self):
+        log_info = []
+        log_idx = 0
+        log_count = self.MAX_LOG_COUNT_1CYCLE
+        ret = self.read_log(log_idx, log_count)
+        remain_count = ret["remain_count"]
+        log_count = ret["log_count"]
+        log_info += (ret["log_info"])
+        print("remain_count:{} ".format(remain_count))
+        while remain_count > 0:
+            log_idx += log_count
+            ret = self.read_log(log_idx, log_count)
+            remain_count = ret["remain_count"]
+            log_info += (ret["log_info"])
+            print("remain_count:{} ".format(remain_count))
+        return log_info
+
+    def read_count_log(self, count):
+        log_info = []
+        log_idx = 0
+        log_count = self.MAX_LOG_COUNT_1CYCLE if count > self.MAX_LOG_COUNT_1CYCLE else count
+        ret = self.read_log(log_idx, log_count)
+        remain_count = ret["remain_count"]
+        log_count = ret["log_count"]
+        log_info += (ret["log_info"])
+        count -= log_count
+        print("left:{},remain_count:{} ".format(count, remain_count))
+        while remain_count > 0 and count > 0:
+            log_idx += log_count
+            log_count = self.MAX_LOG_COUNT_1CYCLE if count > self.MAX_LOG_COUNT_1CYCLE else count
+            ret = self.read_log(log_idx, log_count)
+            remain_count = ret["remain_count"]
+            log_count = ret["log_count"]
+            log_info += (ret["log_info"])
+            count -= log_count
+            print("left:{},remain_count:{} ".format(count, remain_count))
+
+        return log_info
+
+    def read_log(self, idx_offset, count):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x19)
+        self._b.mdio_write(0x9c03, idx_offset)
+        self._b.mdio_write(0x9c04, count)
+        self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        result = {}
+        data_len = self._b.mdio_read(0x9c01)
+        if data_len < 1:
+            print("command error")
+            return
+        log_reg_size = self.LOG_SIZE//2
+        log_count = (data_len - 1) // log_reg_size  # 1 log record using 32bytes(16 regs)
+        result["log_count"] = log_count
+        result["remain_count"] = self._b.mdio_read(0x9c02)
+        ret = []
+        for i in range(log_count):
+            data = self._b.mdio_read_bytearray(0x9c03 + i * log_reg_size, log_reg_size)  # 1 log record using 32bytes(16 regs)
+            ret.append(self.get_log_info(data))
+        # for item in ret:
+        #     print(item)
+        result["log_info"] = ret
+        return result
+
+    def get_log_info(self, data):  # data: bytearray(),len = 32
+        result = {}
+        time_tick = struct.unpack('<f', data[0:4])[0]
+        phase_bias = struct.unpack('<f', data[4:8])[0]
+        sine_demod = struct.unpack('<f', data[8:12])[0]
+        cosine_demod = struct.unpack('<f', data[12:16])[0]
+        curr_demod = struct.unpack('<f', data[16:20])[0]
+        loop_id = struct.unpack('<H', data[20:22])[0]
+        phase_id = struct.unpack('<B', data[22:23])[0]
+        converged = struct.unpack('<B', data[23:24])[0]
+        vgar = struct.unpack('<H', data[24:26])[0]
+        result['time_tick'] = time_tick
+        result['phase_bias'] = phase_bias
+        result['sine_demod'] = sine_demod
+        result['cosine_demod'] = cosine_demod
+        result['curr_demod'] = curr_demod
+        result['loop_id'] = loop_id
+        result['phase_id'] = phase_id
+        result['converged'] = converged
+        result['vgar'] = vgar
+        # print(result)
+        return result
+
+    @property
+    def log_enable(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1a)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
+    @log_enable.setter
+    def log_enable(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1a)
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    def log_length(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1b)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        if 1 != self._b.mdio_read(0x9c01):
+            print("read error")
+            return
+        return self._b.mdio_read(0x9c02)
+
+    # abc.exportAlldemod(log_dir='../Release/ABC_Debug')
+    def exportAlldemod(self, log_dir=None):
+        time_start = time.time()
+        ph_name = ['XP','XI','XQ','YP','YI','YQ']
+        demod_ph = self.demod_tab_phase
+        print("get phase({}) demod adc data".format(demod_ph))
+        result_list0 = self.read_all_demod(0)
+        print("get phase({}) demod filter data".format(demod_ph))
+        result_list1 = self.read_all_demod(1)
+        if log_dir == None:
+            log_dir = "../../Release/ABC_Debug"
+        # print(log_dir)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        from .version import Version
+        run_ver = Version(self._b)
+        log_file = open(os.path.join(log_dir, "abc_demod_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+                                                                                    hex(
+                                                                                        run_ver.active_fw_version()),
+                                                                                    time.strftime(
+                                                                                        "%Y%m%d-%H-%M-%S"))),
+                        'w')
+        log_file.write('phase, demod_adc({}), demod_filter({}),\n'.format(ph_name[demod_ph], ph_name[demod_ph]))
+        len0 = len(result_list0)
+        len1 = len(result_list1)
+        if len0 != len1:
+            print("data length error")
+            return
+        for idx in range(len0):
+            log_file.write('{},{},{},\n'.format(
+                demod_ph,
+                result_list0[idx],
+                result_list1[idx],
+            ))
+            log_file.flush()
+        log_file.close()
+        print("Export finished, time used = {:.3f} s".format(time.time() - time_start))
+
+    def read_all_demod(self, type):
+        data_info = []
+        data_idx = 0
+        data_count = self.MAX_DATA_COUNT_1CYCLE[type]
+        ret = self.read_demod(data_idx, data_count,type)
+        remain_count = ret["remain_count"]
+        data_count = ret["data_count"]
+        data_info += (ret["data_info"])
+        print("remain_count:{} ".format(remain_count))
+        while remain_count > 0:
+            data_idx += data_count
+            ret = self.read_demod(data_idx, data_count,type)
+            remain_count = ret["remain_count"]
+            data_info += (ret["data_info"])
+            print("remain_count:{} ".format(remain_count))
+        return data_info
+
+    def read_count_demod(self, count, type):
+        data_info = []
+        data_idx = 0
+        data_count = self.MAX_DATA_COUNT_1CYCLE[type] if count > self.MAX_DATA_COUNT_1CYCLE[type] else count
+        ret = self.read_demod(data_idx, data_count,type)
+        remain_count = ret["remain_count"]
+        data_count = ret["data_count"]
+        data_info += (ret["data_info"])
+        count -= data_count
+        print("left:{},remain_count:{} ".format(count, remain_count))
+        while remain_count > 0 and count > 0:
+            data_idx += data_count
+            data_count = self.MAX_DATA_COUNT_1CYCLE[type] if count > self.MAX_DATA_COUNT_1CYCLE[type] else count
+            ret = self.read_demod(data_idx, data_count,type)
+            remain_count = ret["remain_count"]
+            data_count = ret["data_count"]
+            data_info += (ret["data_info"])
+            count -= data_count
+            print("left:{},remain_count:{} ".format(count, remain_count))
+
+        return data_info
+
+    def read_demod(self, idx_offset, count, data_type):
+        # if count > self.MAX_DATA_COUNT_1CYCLE[type]:
+        #     print("error count")
+        #     return 0
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1c)
+        self._b.mdio_write(0x9c03, idx_offset)
+        self._b.mdio_write(0x9c04, count)
+        self._b.mdio_write(0x9c05, data_type)
+        self._b.mdio_write(0x9c01, 4)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        result = {}
+        data_len = self._b.mdio_read(0x9c01)
+        if data_len < 1:
+            print("command error")
+            return
+        data_reg_size = [self.DEMOD_DATA_SIZE[0]//2, self.DEMOD_DATA_SIZE[1]//2]  # type0, uint16_t, 16bits(1reg); type1, float 32bits(2reg)
+        data_count = (data_len - 1) // data_reg_size[data_type]  # 1 data record using 4bytes(2 regs)
+        result["data_count"] = data_count
+        result["remain_count"] = self._b.mdio_read(0x9c02)
+        ret = []
+        for i in range(data_count):
+            data = self._b.mdio_read_bytearray(0x9c03 + i * data_reg_size[data_type], data_reg_size[data_type])
+            ret.append(self.get_demod_data_info(data, data_type))
+        # for item in ret:
+        #     print(item)
+        result["data_info"] = ret
+        return result
+
+    def get_demod_data_info(self, data, data_type):  # data: type 0: uint16_t, type1: float
+        if(data_type > 1):
+            print("error type")
+            return 0
+        unpack_type = ['<H','<f']
+        ret = struct.unpack(unpack_type[data_type], data)[0]
+
+        return ret
+
+    @property
+    def demod_copy_enable(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1d)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
+    @demod_copy_enable.setter
+    def demod_copy_enable(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1d)
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    @property
+    def demod_tab_phase(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1e)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
+    @demod_tab_phase.setter
+    def demod_tab_phase(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1e)
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    def export_transient_demod_tab(self, ph, offset=0.1):
+        self.demod_tab_phase = ph
+        bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
+        from .aout import Aout
+        bias_aout = Aout(self._b, bias_list[ph])
+        bias_aout.aval = bias_aout.aval + offset # 0.1v offset
+        self.refresh_demod_tab()
+        self.exportAlldemod(log_dir='../Release/ABC_Debug')
+
+    def export_transient_log(self, ph, offset=0.1):
+        # self.demod_tab_phase = ph
+        bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
+        from .aout import Aout
+        bias_aout = Aout(self._b, bias_list[ph])
+        bias_aout.aval = bias_aout.aval + offset #
+        self.refresh_log()
+        self.exportAlllog(log_dir='../Release/ABC_Debug')
+
+    def export_stabe_demod_tab(self, ph):
+        self.demod_tab_phase = ph
+        self.refresh_demod_tab()
+        self.exportAlldemod(log_dir='../Release/ABC_Debug')
+
+    def export_stabe_log(self):
+        self.refresh_log()
+        self.exportAlllog(log_dir='../Release/ABC_Debug')

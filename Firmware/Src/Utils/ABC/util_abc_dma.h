@@ -26,7 +26,7 @@ typedef struct{
 }ADI_ADC_DEF;
 #define pADC_DATA   ((ADI_ADC_DEF *) ADI_ADC_BASE)    
 
-
+#define ABC_DEBUG   1
 enum
 {
     PH_XP = 0,
@@ -47,7 +47,7 @@ enum
 
 #define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz
 #define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz
-#define ABC_P_DIV           13.5    //period Q, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz
+#define ABC_P_DIV           13.5    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz
 #define ABC_LCM_LEN         108
 #define ABC_DATA_LEN        1080       
 
@@ -100,6 +100,14 @@ void AbcDma_DitherConfig(uint8_t ucAbcChan);
 void AbcDma_Trigger(uint8_t ucAbcChan);
 void dmadone_set(bool done);
 bool dmadone_get();
+#if ABC_DEBUG
+void demod_copy_set(bool en);
+bool demod_copy_get();
+uint8_t * demod_copy_adc_buff();
+uint8_t * demod_copy_filter_buff();
+void demod_tab_ph_set(uint16_t ph);
+uint16_t demod_tab_ph_get();
+#endif
 
 void AbcDma_DitherAmpSet(uint8_t ucChan, uint16_t usAmp_aval);
 uint16_t  AbcDma_DitherAmpGet(uint8_t ucChan);

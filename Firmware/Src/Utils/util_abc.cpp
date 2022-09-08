@@ -770,6 +770,136 @@ F32 MZ_Controller_PID::y(void) {
     return _curr_y; 
 }
 
+#if ABC_DEBUG
+
+ABC_Debug::ABC_Debug() {}
+
+ABC_Debug::~ABC_Debug() {}
+
+void ABC_Debug::log_clear(void) {
+    _log_enabled = false;
+    _log_id = 0;
+    memset(_log_buf,0,sizeof(_log_buf));
+
+    _loop_id = 0;
+}
+
+void ABC_Debug::logging(uint8_t ph) {
+    uint8_t fine = 0;
+   
+    _logging = true; // log starting
+
+    if (_log_enabled) {
+        if(LOG_MAXLENGTH > _log_id) {
+            log_struct * buf = &_log_buf[_log_id++];
+
+            buf->loop_id = _loop_id;
+            buf->time_tick = (float)sys_hrc.current()/sys_hrc.SEC_TICKS;
+            buf->phase_id = ph;
+
+            for (uint8_t i = 0; i < 6; i++) {
+                buf->phase_bias = 1.991f * ad5668.aval(PH2DCCH_5668[ph]);
+                if(abc_mzms[i].stage()) {
+                    fine |= (1 << i);
+                } 
+            
+            }
+            buf->vgar = abc_mzms[ph].vgar();
+            buf->converged = fine;
+            float sine,cosine;
+            abc_mzms[ph].demod_now(sine,cosine);
+            buf->sine_demod = sine;
+            buf->cosine_demod = cosine;
+            buf->curr_demod = abc_mzms[ph].curr_demod();
+        } else {
+            _log_enabled = false;
+        }
+    }
+    _loop_id++;
+    _logging = false; // log ending
+}
+
+uint16_t ABC_Debug::export_abc_log(uint8_t *buf, size_t buf_size, uint16_t index_offset, uint16_t export_log_count, uint16_t *remain_count) {
+
+    uint16_t count = 0;
+    if((32*export_log_count)>buf_size) {  //sizeof(log_struct) = 32
+        *remain_count = 0;
+        count = 0;
+        return count;
+    }
+    // uint64_t startTime = sys_hrc.current();
+    // while(_logging) {
+    //     if(sys_hrc.gettime_diff(startTime) > 2*sys_hrc.SEC_TICKS) {
+    //         return 0;
+    //     }
+    // }
+    
+    
+    uint16_t total_log_count = _log_id; //total log count from _log_id
+    if(index_offset >= total_log_count) {
+        *remain_count = 0;
+        count = 0;
+        return count;
+    }
+    uint16_t left_count = total_log_count - index_offset;
+    count = export_log_count>left_count? left_count: export_log_count;
+    memset(buf, 0, buf_size);
+    memcpy(buf, (uint8_t *)_log_buf + index_offset*sizeof(log_struct), count*sizeof(log_struct));
+    *remain_count = left_count - count;
+    return count;
+}
+
+void ABC_Debug::demod_tab_clear(void) {
+    en_demod_copy =false;
+    memset(demods_adc,0,sizeof(demods_adc));
+    memset(filtered_demod_adc,0,sizeof(filtered_demod_adc));
+}
+
+uint16_t ABC_Debug::export_abc_tab(uint8_t *buf, size_t buf_size, uint16_t index_offset, uint16_t export_data_count, uint16_t *remain_count, uint8_t data_type) {
+
+    uint16_t count = 0;
+    uint8_t data_size[] = {2,4};
+
+    if(data_type >2) {
+       *remain_count = 0;
+        count = 0;
+        return count; 
+    } 
+    if((data_size[data_type]*export_data_count)>buf_size) {
+        *remain_count = 0;
+        count = 0;
+        return count;
+    }
+    uint64_t startTime = sys_hrc.current();
+    while(!abc_servo.dmadone()) {
+        if(sys_hrc.gettime_diff(startTime) > 2*sys_hrc.SEC_TICKS) {
+            *remain_count = 0;
+            count = 0;
+            return count;
+        }
+        utils::rtos::delay(1);
+    }
+    
+    
+    uint16_t total_data_count = DEMOD_LENGTH; //total log count from DEMOD_LENGTH
+    if(index_offset >= total_data_count) {
+        *remain_count = 0;
+        count = 0;
+        return count;
+    }
+    uint16_t left_count = total_data_count - index_offset;
+    count = export_data_count>left_count? left_count: export_data_count;
+    memset(buf, 0, buf_size);
+    if(0 == data_type)/*demod raw data, uint16_t*/ {
+        memcpy(buf, (uint8_t *)demods_adc + index_offset*2, count*2);
+    } else /*demod filter data, float*/{
+        memcpy(buf, (uint8_t *)filtered_demod_adc + index_offset*4, count*4);
+    }
+    
+    *remain_count = left_count - count;
+    return count;
+}
+#endif
 
 ABC_Controller::ABC_Controller()
     : utils::ActiveObject{"ABC_CTRL", osPriorityNormal, ABC_CTRL_STACKSIZE}
@@ -821,7 +951,12 @@ void ABC_Controller::spin(void) {
         {
             utils::rtos::delay(20);
             _breath_ticks ++;            
-            abc_mzms[i].service_incremental();        
+            abc_mzms[i].service_incremental();
+            #if ABC_DEBUG
+                if (abc_mzms[i].active()){ // log
+                    abc_debug.logging(i);
+                }
+            #endif        
         }
          
     }
@@ -1159,4 +1294,12 @@ void GP_Tmr1_Int_Handler(void) { abc_tmr.isr1(); }
 extern "C" {
 void dmadone_set(bool done){ abc_servo.dmadone(done); }
 bool dmadone_get(){ return abc_servo.dmadone(); }
+#if ABC_DEBUG
+void demod_copy_set(bool en){ abc_debug.en_demod_copy = en; }
+bool demod_copy_get(){ return abc_debug.en_demod_copy; }
+uint8_t * demod_copy_adc_buff() {return (uint8_t *)(abc_debug.demods_adc);} //gAbcDataBuf.uAdcDataTab,gAbcDataBuf.fAdcCalcTab
+uint8_t * demod_copy_filter_buff() {return (uint8_t *)(abc_debug.filtered_demod_adc);}
+void demod_tab_ph_set(uint16_t ph) { abc_debug.demod_tab_ph(ph); }
+uint16_t demod_tab_ph_get() { return abc_debug.demod_tab_ph(); }
+#endif
 }
