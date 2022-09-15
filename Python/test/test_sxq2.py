@@ -8,6 +8,7 @@ from collections import deque
 import numpy as np
 import random
 import struct
+import csv
 
 sys.path.append('..')
 
@@ -178,6 +179,96 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def freq_plot():
+    Fs = 256  # 采样频率 要大于信号频率的两倍可恢复信号
+    t = np.arange(0, 1, 1.0 / Fs)  # 1s采样Fs个点
+
+    F1 = 50  # 信号1的频率
+    F2 = 75  # 信号2的频率
+    y = 2 + 3 * np.cos(2 * np.pi * F1 * t) + 1.5 * np.cos(2 * np.pi * F2 * t)
+
+    N = len(t)  # 采样点数
+
+    freq = np.arange(N) / N * Fs
+    Y1 = np.fft.fft(y)  # 复数
+    print('Y[0]', Y1[0])
+    print('Y[128]', abs(Y1)[120:137])
+    Y = Y1 / (N / 2)  # 换算成实际的振幅
+    Y[0] = Y[0] / 2
+
+    freq_half = freq[range(int(N / 2))]
+    Y_half = Y[range(int(N / 2))]
+
+    fig, ax = plt.subplots(4, 1, figsize=(12, 12))
+    ax[0].plot(t, y)
+    ax[0].set_xlabel('Time (s)')
+    ax[0].set_ylabel('Amplitude')
+
+    ax[1].plot(freq, abs(Y1), 'r', label='no normalization')
+    ax[1].set_xlabel('Freq (Hz)')
+    ax[1].set_ylabel('Amplitude')
+    ax[1].legend()
+
+    ax[2].plot(freq, abs(Y), 'r', label='normalization')
+    ax[2].set_xlabel('Freq (Hz)')
+    ax[2].set_ylabel('Amplitude')
+    ax[2].set_yticks(np.arange(0, 3))
+    ax[2].legend()
+
+    ax[3].plot(freq_half, abs(Y_half), 'b', label='normalization')
+    ax[3].set_xlabel('Freq (Hz)')
+    ax[3].set_ylabel('Amplitude')
+    ax[3].set_yticks(np.arange(0, 3))
+    ax[3].legend()
+
+    plt.show()
+    plt.savefig('a.png')
+    plt.close()
+
+def freq_domain(csv_path,fs):
+    data_adc = []
+    data_filter = []
+    with open(csv_path) as f:
+        f_csv = csv.reader(f)
+        header = next(f_csv)
+        for row in f_csv:
+            data_adc.append(int(row[1]))
+            data_filter.append(float(row[2]))
+    # print(data_filter)
+    # return
+    data_adc_np = np.array(data_adc)
+    mean_data = np.mean(data_adc_np)
+    data_adc1 = []
+    for data in data_adc:
+        data_adc1.append(data - mean_data)
+    freq_adc = np.fft.fft(data_adc1)
+    freq_adc = abs(freq_adc[0:int(len(freq_adc) / 2)])
+    freq_adc_normalization = freq_adc/(648/2)
+    xfF1 = np.linspace(0, fs / 2, len(freq_adc))
+    plt.figure(1)
+    plt.plot(xfF1, np.real(freq_adc_normalization))
+    plt.xlabel("Frequency [Hz]")
+    plt.ylabel("Amplitude")
+    plt.title("data adc [frequency domain]")
+
+    freq_filter = np.fft.fft(data_filter)
+    # t = np.arange(0, 648/fs, 1 / fs) # total time: 648/fs, sampling frequency: fs
+    # trange = np.linspace(0, fs, len(t))
+    # plt.figure(2)
+    # plt.plot(trange, np.abs(freq_filter))
+    # plt.xlabel("Frequency [Hz]")
+    # plt.ylabel("Amplitude")
+    # plt.title("data [frequency domain]")
+    # plt.show()
+    freq_filter = abs(freq_filter[0:int(len(freq_filter) / 2)])
+    freq_normalization = freq_filter/(648/2)
+    xfF = np.linspace(0, fs / 2, len(freq_filter))
+    plt.figure(3)
+    plt.plot(xfF, np.real(freq_normalization))
+    plt.xlabel("Frequency [Hz]")
+    plt.ylabel("Amplitude")
+    plt.title("data filter [frequency domain]")
+    plt.show()
 
 # Below is the Python code to dump ECID info on the modules in Neo manufacture line, please be noted and once you get the registers dump value please send to us,
 def read_ECID(ca, row = 219):
@@ -1435,9 +1526,10 @@ if __name__ == '__main__':
     # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     # txvoa_sweep()
+    freq_domain('./abc_demod_SN(A0322600058)_FW(0x1011101)_20220913-17-20-05.csv', 160e6/4/283/2)
     apc_tuning_enable = 0
     abc_tuning_enable = 0
-    tec_tuning_enable = 1
+    tec_tuning_enable = 0
 
     if apc_tuning_enable:
         # ######## APC ########

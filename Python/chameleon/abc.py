@@ -931,7 +931,7 @@ class ABC:
         bias_aout = Aout(self._b, bias_list[ph])
         bias_aout.aval = bias_aout.aval + offset # 0.1v offset
         self.refresh_demod_tab()
-        self.exportAlldemod(log_dir='../Release/ABC_Debug')
+        self.exportAlldemod(log_dir='../Release/ABC_Debug/Trans')
 
     def export_transient_log(self, ph, offset=0.1):
         # self.demod_tab_phase = ph
@@ -940,13 +940,13 @@ class ABC:
         bias_aout = Aout(self._b, bias_list[ph])
         bias_aout.aval = bias_aout.aval + offset #
         self.refresh_log()
-        self.exportAlllog(log_dir='../Release/ABC_Debug')
+        self.exportAlllog(log_dir='../Release/ABC_Debug/Trans')
 
-    def export_stabe_demod_tab(self, ph):
+    def export_stable_demod_tab(self, ph):
         self.demod_tab_phase = ph
         self.refresh_demod_tab()
-        self.exportAlldemod(log_dir='../Release/ABC_Debug')
+        self.exportAlldemod(log_dir='../Release/ABC_Debug/Stable')
 
-    def export_stabe_log(self):
+    def export_stable_log(self):
         self.refresh_log()
-        self.exportAlllog(log_dir='../Release/ABC_Debug')
+        self.exportAlllog(log_dir='../Release/ABC_Debug/Stable')
