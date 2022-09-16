@@ -26,7 +26,7 @@ typedef struct{
 }ADI_ADC_DEF;
 #define pADC_DATA   ((ADI_ADC_DEF *) ADI_ADC_BASE)    
 
-#define ABC_DEBUG   1
+#define ABC_DEBUG   0
 enum
 {
     PH_XP = 0,
