@@ -48,7 +48,7 @@
 
 #define ITLA_MUTEX_EN 1
 #define ITLA_RETURN_ERROR  0xDEADDEAD
-
+#define ITLA_RETRY_TIMES_BEFORE_RESET  2
 namespace oc {
 namespace itla {
 

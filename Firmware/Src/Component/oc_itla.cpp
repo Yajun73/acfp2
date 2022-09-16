@@ -159,7 +159,10 @@ loop:
         }
 
         retry_times ++;
-        if(!_ITLA_FW_START) {
+        if(!_ITLA_FW_START && retry_times>ITLA_RETRY_TIMES_BEFORE_RESET) {
+            #ifdef DEBUG
+                utils::debug::printf("itla::reset");
+            #endif
             reset();
         }
         goto loop;
@@ -221,7 +224,10 @@ loop:
 
         retry_times ++;
 
-        if(!_ITLA_FW_START) {
+        if(!_ITLA_FW_START && retry_times>ITLA_RETRY_TIMES_BEFORE_RESET) {
+            #ifdef DEBUG
+                utils::debug::printf("itla::reset");
+            #endif
             reset();
         }
         goto loop;
