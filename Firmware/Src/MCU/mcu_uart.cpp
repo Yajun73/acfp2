@@ -146,7 +146,7 @@ int UART::write(const uint8_t *datap, size_t len) {
     uint32_t delay = len * 1000000; // 1 * 1000000 is about 0.5s
 
     uint64_t lastTime = sys_hrc.current();
-    uint32_t timeout_ms = len * 500; //500ms per byte
+    uint32_t timeout_ms = len * 200; //500ms per byte, 200ms/byte could reduce polling period
 
 
     UrtTx(_uart, _txp[_txi++]);
@@ -157,6 +157,8 @@ int UART::write(const uint8_t *datap, size_t len) {
                 break;
             }
         }
+        // while ((!_state) && delay--)
+        // ;
     } else {
         while (!_state)
             ;
@@ -177,9 +179,9 @@ int UART::read(uint8_t *datap, size_t len) {
     _rxl = len;
     _rxi = 0;
     _state = 0;
-    // uint32_t delay = len * 1000000;
+    uint32_t delay = len * 1000000;
     uint64_t lastTime = sys_hrc.current();
-    uint32_t timeout_ms = len * 500; //500ms per byte
+    uint32_t timeout_ms = len * 200; //500ms per byte, 200ms/byte could reduce polling period
 
     UrtIntCfg(_uart, COMIEN_ERBFI);  // COMIEN_ERBFI to enable UART RX IRQ.
                                      // COMIEN_ETBEI to enable UART TX IRQ.
@@ -190,6 +192,8 @@ int UART::read(uint8_t *datap, size_t len) {
                 break;
             }
         }
+        // while ((!_state) && delay--)
+        // ;
     } else {
         while (!_state)
             ;
