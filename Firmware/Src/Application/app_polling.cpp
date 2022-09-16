@@ -306,7 +306,8 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
     if (task_fsm.is_faws_type_A_state()) {
         // Module Temperature
         static uint64_t last_time_check_alarm_module_temperature_a = 0;
-        app::msa::call_every(&last_time_check_alarm_module_temperature_a, 0.2f, check_alarm_module_temperature_a); 
+        float period = (float)sys_msa.internal_read(0xd81B)/1000.0f;
+        app::msa::call_every(&last_time_check_alarm_module_temperature_a, (float)sys_msa.internal_read(0xd81B)/1000.0f, check_alarm_module_temperature_a); 
     }
 
     if(task_fsm.is_faws_type_B_state() && !task_fsm.is_Fault()) {   

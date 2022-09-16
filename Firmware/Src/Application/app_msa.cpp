@@ -5250,7 +5250,9 @@ void MSA::regs_init() {
 
     // vendor NVR Init
     init_vendor_nvr();
-
+    
+    //TODO:move to after hitless under next magic version
+    internal_word_write_sub(0xD81B, 200, REG_TYPE::VENDOR_0xD800);
 #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;
@@ -5356,7 +5358,7 @@ void MSA::regs_init() {
     init_D817();
     internal_word_write_sub(0xD818, 110, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0xD819, 24, REG_TYPE::VENDOR_0xD800);
-    internal_word_write_sub(0xD81A, 3600, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD81A, 3600, REG_TYPE::VENDOR_0xD800);  
     #if HAS_ODCC
     internal_write_bit(0x9459,8,1);
     #endif
@@ -6771,9 +6773,9 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
         if(sys_msa.vendorNvrPasswordVerified) {
-            if(addr == 0xd818 || addr == 0xd819 || addr == 0xd81A) {
+            if(addr == 0xd818 || addr == 0xd819 || addr == 0xd81A|| addr == 0xd81B) {
                 regMask = 0x0000;    //RW
-            } else if (addr >= 0xD800 && addr <= 0xD8FF) { //RO
+            } else if (addr >= 0xD800 && addr <= 0xD8FF) { //RO, Call back regs using 0xffff
                 regMask = 0xFFFF;
             } else {
                 regMask = 0x0000;    //RW
