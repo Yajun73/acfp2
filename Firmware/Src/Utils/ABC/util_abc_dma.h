@@ -27,7 +27,8 @@ typedef struct{
 #define pADC_DATA   ((ADI_ADC_DEF *) ADI_ADC_BASE)    
 
 #define ABC_DEBUG   1
-#define IIR_ORDER   1
+#define IIR_ORDER   0
+#define GRAB_ABNORMAL_DEMOD  1
 enum
 {
     PH_XP = 0,

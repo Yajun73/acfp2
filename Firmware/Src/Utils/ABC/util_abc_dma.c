@@ -327,8 +327,16 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
 
     pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN);
     pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN);
+
     #if ABC_DEBUG
+
+    #if GRAB_ABNORMAL_DEMOD
+    bool abnomal_demod = abs(pDemodBuff[TYPE_SINE])>500 || abs(pDemodBuff[TYPE_COSINE])>500;
+
+    if(demod_copy_get() && ucAbcChan == demod_tab_ph_get() && abnomal_demod) {
+    #else
     if(demod_copy_get() && ucAbcChan == demod_tab_ph_get()) {
+    #endif
         memcpy(demod_copy_filter_buff(), &pDemodBuff[TYPE_SINE], 4);
         memcpy(demod_copy_filter_buff()+4, &pDemodBuff[TYPE_COSINE], 4);
         demod_copy_set(false);
