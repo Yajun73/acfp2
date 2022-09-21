@@ -40,7 +40,23 @@ ADC_SETUP_t gDmaAdcSetup =
    .refBufPwrDown = 0,  //reference buffer power up
 };
 
-
+#if IIR_ORDER
+ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
+{
+    {1,0,-1,0,0},	
+    {1,-1.92383563,0.97699557,0,0},
+    0.01150221,
+};
+ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
+{
+    // {1,0,-1},	
+    // {1,-1.76682737,0.97699557},
+    // 0.01150221,
+    {1,0,-2,0,1},
+    {1.0, -3.79293508,  5.55582752, -3.71570323,  0.95969474},
+    0.00020728,
+};
+#else
 ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
 {
     {1,0,-1},
@@ -57,6 +73,7 @@ ABC_FILTER_COEFF_t gParentDemodFilterCoeff =
     {1,-1.92383563,0.97699557},
     0.01150221,
 };
+#endif
 
 ADI_DACx_TypeDef *PHASE_VDACs[6] = {
     pADI_DAC9,  // PH_XP_AC_DAC,   //DAC9/P5.1
@@ -208,7 +225,9 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
 {
     uint32_t i = 0;
     uint32_t j = 0;
-    
+    #if IIR_ORDER
+    uint8_t order = 5;
+    #endif
     float fCalcTempSine = 0.0;
     float fCalcTempCosine = 0.0;    
     float fLoSignalDiv = 0.0;
@@ -221,26 +240,44 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_XP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
             fLoSignalDiv = ABC_P_DIV;
+            #if IIR_ORDER
+            order =3;
+            #endif
             break;           
         case PH_YP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
             fLoSignalDiv = ABC_P_DIV;
+            #if IIR_ORDER
+            order =3;
+            #endif
             break;
         case PH_XI:
             fLoSignalDiv = ABC_I_DIV;
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;
+            #if IIR_ORDER
+            order =5;
+            #endif
             break;            
         case PH_XQ: 
             fLoSignalDiv = ABC_I_DIV; 
-            pAbcFilterCoeff_t = &gChildDemodFilterCoeff;         
+            pAbcFilterCoeff_t = &gChildDemodFilterCoeff; 
+            #if IIR_ORDER
+            order =5;
+            #endif       
             break;  
         case PH_YI: 
             fLoSignalDiv = ABC_I_DIV;
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;           
+            #if IIR_ORDER
+            order =5;
+            #endif
             break;  
         case PH_YQ:
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;
             fLoSignalDiv = ABC_I_DIV;
+            #if IIR_ORDER
+            order =5;
+            #endif
             break;           
     }
 
@@ -256,13 +293,29 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
             j = j + 1;
         }
     }
+    #if IIR_ORDER
+    AbcDma_Filter_order(pAbcFilterCoeff_t,gAbcDataBuf.uAdcDataTab,gAbcDataBuf.fAdcCalcTab,ABC_DATA_LEN, order);
+    #else
     AbcDma_Filter(pAbcFilterCoeff_t,gAbcDataBuf.uAdcDataTab,gAbcDataBuf.fAdcCalcTab,ABC_DATA_LEN);
+    #endif
+
+    #if ABC_DEBUG //tab 1080 points
+    for (uint16_t j =0; j< ABC_DATA_LEN; j++) {
+        
+        if(demod_copy_get() && ucAbcChan == demod_tab_ph_get()) {
+            uint16_t temp = gAbcDataBuf.uAdcDataTab[j];
+            memcpy(demod_copy_adc_buff() + 2*j, &temp, 2);
+            memcpy(demod_copy_filter_buff() + 4*j, &gAbcDataBuf.fAdcCalcTab[j], 4);
+        }
+        
+    }
+    #endif
 
     for(i = gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN; i < (ABC_DATA_LEN - gAbcCtrlPara.ucDemodFilterDiscardIndex[1] * ABC_LCM_LEN); i++)
     {
         fCalcTempSine = fCalcTempSine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoSineTab[i % ABC_LCM_LEN];
         fCalcTempCosine = fCalcTempCosine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoCosineTab[i % ABC_LCM_LEN];
-        #if ABC_DEBUG
+        #if ABC_DEBUG & 0 //tab only 648 points
         if(demod_copy_get() && ucAbcChan == demod_tab_ph_get()) {
             uint16_t temp = gAbcDataBuf.uAdcDataTab[i];
             memcpy(demod_copy_adc_buff() + 2*(i-gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN), &temp, 2);
@@ -271,16 +324,54 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         #endif
 
     }
+
+    pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN);
+    pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN);
     #if ABC_DEBUG
     if(demod_copy_get() && ucAbcChan == demod_tab_ph_get()) {
+        memcpy(demod_copy_filter_buff(), &pDemodBuff[TYPE_SINE], 4);
+        memcpy(demod_copy_filter_buff()+4, &pDemodBuff[TYPE_COSINE], 4);
         demod_copy_set(false);
     }
     #endif
-    pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN);
-    pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN);
 }
 
+#if IIR_ORDER
+void AbcDma_Filter_order(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,volatile float *pDst,uint16_t usLen, uint8_t order)
+{
+    uint16_t i = 0;
 
+    if( order ==3 ) {
+        pDst[0] = 0;
+        pDst[1] = 0;
+
+    } else {
+        pDst[0] = 0;
+        pDst[1] = 0;
+        pDst[2] = 0;
+        pDst[3] = 0;
+
+    }
+
+
+    float *pfNum = pAbcFilterCoeff_t->fNum;
+    float *pfDen = pAbcFilterCoeff_t->fDen;
+    float *pfGain = &pAbcFilterCoeff_t->fGain;
+    if( order ==3 ) {
+        for(i = 2; i < usLen; i++)
+        {
+            pDst[i] = ((*pfGain) * (pfNum[0] * pSrc[i] + pfNum[1] * pSrc[i-1] + pfNum[2] * pSrc[i-2])
+                        - pfDen[1]*pDst[i-1] - pfDen[2] * pDst[i-2])/pfDen[0];
+        }
+    } else {
+        for(i=4 ; i < usLen; i++)
+        {
+            pDst[i] = ((*pfGain) * (pfNum[0] * pSrc[i] + pfNum[1] * pSrc[i-1] + pfNum[2] * pSrc[i-2]+ pfNum[3] * pSrc[i-3]+ pfNum[4] * pSrc[i-4])
+                        - pfDen[1]*pDst[i-1] - pfDen[2] * pDst[i-2]- pfDen[3] * pDst[i-3]- pfDen[4] * pDst[i-4])/pfDen[0];
+        }
+    }
+}
+#else
 //2nd order IIR bandpass filter
 void AbcDma_Filter(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,volatile float *pDst,uint16_t usLen)
 {
@@ -299,7 +390,7 @@ void AbcDma_Filter(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,volatile
                     - pfDen[1]*pDst[i-1] - pfDen[2] * pDst[i-2])/pfDen[0];
     }
 }
-
+#endif
 
 
 void AbcDma_DacSingleInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,uint16_t usDacDataLen)
@@ -331,10 +422,10 @@ void AbcDma_DacSingleInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,u
     // DioCfgPin(pADI_GPIO0,PIN5,P0_5_PLA3_OUT);
     pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN0;//channel 0 eanbled
 
-    //element 3 setup
+    //element 3 setup, e3 = not e1 & PLA_CLK
     pADI_PLA->PLA_ELEM3 = (ENUM_PLA_PLA_ELEM_N__MUX1_ELEM1<<BITP_PLA_PLA_ELEM_N__MUX1) \
                                                     |(ENUM_PLA_PLA_ELEM_N__MUX3_ODD<<BITP_PLA_PLA_ELEM_N__MUX3) \
-                                                    |(ENUM_PLA_PLA_ELEM_N__MUX4_FF<<BITP_PLA_PLA_ELEM_N__MUX4)  \
+                                                    |(ENUM_PLA_PLA_ELEM_N__MUX4_FF<<BITP_PLA_PLA_ELEM_N__MUX4)  \  
                                                     |(ENUM_PLA_PLA_ELEM_N__TBL_NOTB<<BITP_PLA_PLA_ELEM_N__TBL);
     pADI_PLA->PLA_CLK |= ENUM_PLA_PLA_CLK_BLOCK0_T0<<BITP_PLA_PLA_CLK_BLOCK0;
     //element 1 setup, assign element 1 output = element 3 output

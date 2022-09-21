@@ -88,6 +88,7 @@
 #include "bd_cdmdrv.h"
 #include "bd_ad5668.h"
 #include "util_abc.h"
+#include "util_abc_dma.h"
 #endif
 
 #ifdef DEBUG_RTOS
@@ -1635,7 +1636,34 @@ int DDB::abc(uint16_t _9c00) {
         }
 
     } break;
+
 #endif
+    case 0x1f /*gParentDemodFilterCoeff*/ :{
+        if (_regs[1] == 7) { //set
+            memcpy(&gParentDemodFilterCoeff.fDen[1], &_regs[3], sizeof(float));
+            memcpy(&gParentDemodFilterCoeff.fDen[2], &_regs[5], sizeof(float));
+            memcpy(&gParentDemodFilterCoeff.fGain, &_regs[7], sizeof(float));
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { //get
+            memcpy(&_regs[2], &gParentDemodFilterCoeff.fDen[1],sizeof(float));
+            memcpy(&_regs[4], &gParentDemodFilterCoeff.fDen[2],sizeof(float));
+            memcpy(&_regs[6], &gParentDemodFilterCoeff.fGain,sizeof(float));
+            _regs[1] = 6;
+        }
+    } break;
+    case 0x20 /*gChildDemodFilterCoeff*/ :{
+        if (_regs[1] == 7) { //set
+            memcpy(&gChildDemodFilterCoeff.fDen[1], &_regs[3], sizeof(float));
+            memcpy(&gChildDemodFilterCoeff.fDen[2], &_regs[5], sizeof(float));
+            memcpy(&gChildDemodFilterCoeff.fGain, &_regs[7], sizeof(float));
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { //get
+            memcpy(&_regs[2], &gChildDemodFilterCoeff.fDen[1],sizeof(float));
+            memcpy(&_regs[4], &gChildDemodFilterCoeff.fDen[2],sizeof(float));
+            memcpy(&_regs[6], &gChildDemodFilterCoeff.fGain,sizeof(float));
+            _regs[1] = 6;
+        }
+    } break;
     }; //end of switch
     return 0;
 }

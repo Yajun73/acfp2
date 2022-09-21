@@ -42,8 +42,23 @@ from chameleon.eventlog import EventLog
 from chameleon.odcc import ODCC
 from chameleon.oha import OHA
 from chameleon.cbreg import CBREG
+import configparser
+from sk_dsp_comm.iir_design_helper import *
+from scipy import signal
 
-SER_PORT = 'COM3'
+cf = configparser.ConfigParser()
+if os.path.exists("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+    cf.read("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    SER_PORT = cf.get("device", "port")
+elif os.path.exists("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
+    cf.read("D:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini")
+    SER_PORT = cf.get("device", "port")
+elif os.path.exists("../Webview/python/settings.ini"):
+    cf.read("../Webview/python/settings.ini")
+    SER_PORT = cf.get("device", "port")
+else:
+    SER_PORT = 'COM3'
+# SER_PORT = 'COM3'
 
 b = Broker()
 b.port = SER_PORT
@@ -179,6 +194,161 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def sweep_demod():
+    xi = Aout(b, 'PH_XI_DAC')
+    while 1:
+        xi.aval = xi.aval+0.001
+        print("xi={}, demod={}".format(xi.aval, abc.curr_demod(1)))
+def get_demod():
+     while 1:
+        for i in range(6):
+            print('{}={}'.format(i, abc.curr_demod(i)), end='\t')
+        print()
+
+def demod_filter_compare(csv_path,f_low,f_high,fs,phase):
+    phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
+    demod_adc_raw = []
+    demod_adc_filter = []
+    demod_adc_filter_origin = []
+    with open(csv_path) as f:
+        f_csv = csv.reader(f)
+        header = next(f_csv)
+        for idx,row in enumerate(f_csv):
+            demod_adc_raw.append(int(row[7]))
+            demod_adc_filter_origin.append(float(row[5]))
+    b, a = signal.butter(2, [2 * f_low / fs, 2 * f_high / fs], 'bandpass', analog=False, output='ba')
+    print(b, a)
+    # data_adc_filter = signal.filtfilt(b, a, data_adc)
+    # data_adc_filter = sos_filter_cascade(sos,data_adc)
+    # data_adc_filter = filtfilt_FW(b,a,data_adc)
+    demod_adc_filter = filtfilt_FW_order(b, a, demod_adc_raw)
+
+
+    fig, ax = plt.subplots(4, 1, figsize=(12, 12))
+    # plot data adc
+    data_adc_np = np.array(demod_adc_raw)
+    mean_data = np.mean(data_adc_np)
+    data_adc_ac = []
+    for data in demod_adc_raw:
+        data_adc_ac.append(data - mean_data)  # except dc
+    freq_adc_ac = np.fft.fft(data_adc_ac)
+    freq_adc_ac = abs(freq_adc_ac[0:int(len(freq_adc_ac) / 2)])  # only select 1/2 data(0: fs/2)
+    freq_adc_normalization = freq_adc_ac / (648 / 2)  # normalization
+    xfF1 = np.linspace(0, fs / 2, len(freq_adc_ac))  # only select 1/2 data(0: fs/2)
+
+    # data_adc_filter = sos_filter_cascade(sos,data_adc_ac)
+
+    fig, ax = plt.subplots(5, 1, figsize=(12, 12))
+    ax[0].plot(xfF1, np.real(freq_adc_normalization), 'r', label='adc normalization')
+    ax[0].set_xlabel("Frequency [Hz]")
+    ax[0].set_ylabel("Amplitude(adc)")
+    # ax[0].set_title(phase_name[phase])
+
+    freq_filter = np.fft.fft(demod_adc_filter)
+    freq_filter = abs(freq_filter[0:int(len(freq_filter) / 2)])  # only select 1/2 data(0: fs/2)
+    freq_normalization = freq_filter / (648 / 2)  # normalization
+    xfF = np.linspace(0, fs / 2, len(freq_filter))  # only select 1/2 data(0: fs/2)
+    ax[1].plot(xfF, np.real(freq_normalization), 'r', label='filter normalization')
+    ax[1].set_xlabel("Frequency [Hz]")
+    ax[1].set_ylabel("Amplitude(filter)")
+    # ax[1].set_title(phase_name[phase])
+    # plt.show()
+    # plot data adc
+    x_data = np.arange(len(demod_adc_raw))
+    ax[2].plot(x_data, demod_adc_raw, 'r')
+    ax[2].set_xlabel("Time ")
+    ax[2].set_ylabel("Amplitude(adc)")
+    ax[2].set_title(phase_name[phase])
+
+    ax[3].plot(x_data, demod_adc_filter, 'r')
+    ax[3].set_xlabel("Time ")
+    ax[3].set_ylabel("Amplitude(design_filter)")
+    ax[3].set_title(phase_name[phase])
+
+    ax[4].plot(x_data, demod_adc_filter_origin, 'r')
+    ax[4].set_xlabel("Time ")
+    ax[4].set_ylabel("Amplitude(orgin_filter)")
+    # ax[4].set_title(phase_name[phase])
+
+    plt.savefig(csv_path.replace('.csv', '_filter_compare.png'))
+    plt.close()
+
+
+def calc_demod(csv_path,ph):
+    PI= 3.1415926
+    ABC_P_DIV = 13.5
+    ABC_I_DIV = 21.6
+    div_list = [ABC_P_DIV,ABC_I_DIV,ABC_I_DIV,ABC_P_DIV,ABC_I_DIV,ABC_I_DIV,]
+    theta_p = 160
+    theta_c = 55
+    theta_list = [theta_p,theta_c,theta_c,theta_p,theta_c,theta_c]
+
+    fDivlen = div_list[ph]
+    usTheta = theta_list[ph]
+    amp = 0x800
+    sin_wave_gen = [0]* 108
+    cos_wave_gen = [0] * 108
+    for i in range(108 + 1):
+        sin_wave_gen[i - 1] = int(sin(2 * PI * i / fDivlen + PI * usTheta /180.0) * amp)
+        cos_wave_gen[i - 1] = int(cos(2 * PI * i / fDivlen + PI * usTheta / 180.0) * amp)
+
+    sin_wave = []
+    cos_wave = []
+    demod_filter = []
+
+    with open(csv_path) as f:
+        f_csv = csv.reader(f)
+        header = next(f_csv)
+        for idx,row in enumerate(f_csv):
+            if idx < 108:
+                sin_wave.append(int(row[1]))
+                cos_wave.append(int(row[3]))
+            demod_filter.append(float(row[5]))
+
+    print(len(sin_wave),len(cos_wave), len(demod_filter))
+    print(sin_wave)
+    print(sin_wave_gen)
+    print(cos_wave)
+    print(cos_wave_gen)
+    discard_idx1 = 3
+    discard_idx2 = 1
+    fCalcTempSine = 0
+    fCalcTempCosine = 0
+    fDemodDivisor = 5.0 / 65535 * 1000
+    ABC_DATA_LEN = 1080
+    ABC_LCM_LEN = 108
+
+    for i in range(discard_idx1*ABC_LCM_LEN, ABC_DATA_LEN-discard_idx2*ABC_LCM_LEN):
+        fCalcTempSine += demod_filter[i] * sin_wave[i%ABC_LCM_LEN]
+        fCalcTempCosine += demod_filter[i] * cos_wave[i%ABC_LCM_LEN]
+    pDemodBuff_sine = fCalcTempSine*fDemodDivisor/(ABC_DATA_LEN-(discard_idx1+discard_idx2)*ABC_LCM_LEN)
+    pDemodBuff_cosine = fCalcTempCosine * fDemodDivisor / (ABC_DATA_LEN - (discard_idx1 + discard_idx2) * ABC_LCM_LEN)
+    print(pDemodBuff_sine, pDemodBuff_cosine)
+
+    #plot
+    fig, ax = plt.subplots(3, 1, figsize=(12, 12))
+    x_data1 = np.arange(len(sin_wave))
+    ax[0].plot(x_data1, sin_wave, 'r')
+    # ax[0].set_xlabel("Time ")
+    ax[0].set_ylabel("Amplitude(sin)")
+
+    ax[1].plot(x_data1, cos_wave, 'r')
+    # ax[1].set_xlabel("Time ")
+    ax[1].set_ylabel("Amplitude(cos)")
+
+    demod_filter_calc = demod_filter[discard_idx1*ABC_LCM_LEN: ABC_DATA_LEN-discard_idx2*ABC_LCM_LEN]
+    x_data2 = np.arange(len(demod_filter_calc))
+    ax[2].plot(x_data2, demod_filter_calc, 'r')
+    # ax[2].set_xlabel("Time ")
+    ax[2].set_ylabel("Amplitude(filter)")
+
+    ax[2].set_title("sin_demod={}, cos_demod={}".format(pDemodBuff_sine, pDemodBuff_cosine))
+    plt.savefig(csv_path.replace('.csv', '_demod_calc.png'))
+
+    plt.close()
+
+    return pDemodBuff_sine, pDemodBuff_cosine
+
 def freq_plot():
     Fs = 256  # 采样频率 要大于信号频率的两倍可恢复信号
     t = np.arange(0, 1, 1.0 / Fs)  # 1s采样Fs个点
@@ -225,15 +395,154 @@ def freq_plot():
     plt.savefig('a.png')
     plt.close()
 
+def filtfilt_FW(b,a,pSrc): #b: fNum, a: fDen, 1 order butter filter
+    pDst =[0]*len(pSrc)
+    pDst[0] = 0
+    pDst[1] = 0
+
+    pfNum = b
+    pfDen = a
+    for i in range(2, len(pSrc)):
+
+        pDst[i] = ((pfNum[0] * pSrc[i] + pfNum[1] * pSrc[i - 1] + pfNum[2] * pSrc[i - 2])
+                   - pfDen[1] * pDst[i - 1] - pfDen[2] * pDst[i - 2]) / pfDen[0]
+    return pDst
+
+
+def filtfilt_FW_order(b, a, pSrc):  # b: fNum, a: fDen, 1 order butter filter
+    order = len(b)
+    pDst = [0] * len(pSrc)
+    pDst[0] = 0
+    pDst[1] = 0
+    pDst[2] = 0
+    pDst[3] = 0
+
+    pfNum = b
+    pfDen = a
+    for i in range(4, len(pSrc)):
+        b_sum = 0
+        a_sum = 0
+        for j in range(order):
+            b_sum += pfNum[j] * pSrc[i - j]
+        for k in range(1, order):
+            a_sum += pfDen[k] * pDst[i - k]
+        pDst[i] = (b_sum - a_sum) / pfDen[0]
+
+    return pDst
+
+
+def sos_filter(sos,input_array):
+    numerator0 = sos[0]
+    numerator1 = sos[1]
+    numerator2 = sos[2]
+    denominator1 = sos[4]
+    denominator2 = sos[5]
+    buffer1 = 0
+    buffer2 = 0
+    filter_output = [0]*len(input_array)
+    for i in range(len(input_array)):
+        input = input_array[i] - (denominator1 * buffer1) - (denominator2 * buffer2)
+        filter_output[i] = (numerator1 * buffer1) + (numerator2 * buffer2) + input * numerator0
+        buffer2 = buffer1
+        buffer1 = input
+    return filter_output
+
+def sos_filter_cascade(sos,v):
+    for s in sos:
+        v = sos_filter(s,v)
+    return v
+
+def filter_design(csv_path,f_low, f_high, fs,sig_src=0):
+
+    b, a = signal.butter(2, [2 * f_low / fs, 2 * f_high / fs], 'bandpass', analog=False, output='ba')
+    print(b,a)
+    # cutoff = [f_low, f_high]
+    # if fs:
+    #     for i in range(len(cutoff)):
+    #         cutoff[i] = cutoff[i] / fs * 2
+    # ecgFiltered = np.zeros(len(ecg))
+    # sos = signal.cheby1(3, 0.01, cutoff, 'bandpass', output='sos')
+    # sos = signal.butter(3, cutoff, 'bandpass', analog=False, output='sos')
+    # print(sos)
+
+
+    data_adc = []
+    data_filter_origin = []
+    phase = 0
+    phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
+    if 0 == sig_src:
+        with open(csv_path) as f:
+            f_csv = csv.reader(f)
+            header = next(f_csv)
+            for idx,row in enumerate(f_csv):
+                data_adc.append(int(row[1]))
+                # data_filter_origin.append(float(row[2]))
+                if idx == 0:
+                    phase = int(row[0])
+    else:
+        pass
+    # data_adc_filter = signal.filtfilt(b, a, data_adc)
+    # data_adc_filter = sos_filter_cascade(sos,data_adc)
+    # data_adc_filter = filtfilt_FW(b,a,data_adc)
+    data_adc_filter = filtfilt_FW_order(b, a, data_adc)
+    # data_adc_np_input=np.array(data_adc)
+    # data_adc_filter = signal.sosfiltfilt(sos, data_adc_np_input)
+
+    fig, ax = plt.subplots(4, 1, figsize=(12, 12))
+    # plot data adc
+    data_adc_np = np.array(data_adc)
+    mean_data = np.mean(data_adc_np)
+    data_adc_ac = []
+    for data in data_adc:
+        data_adc_ac.append(data - mean_data) # except dc
+    freq_adc_ac = np.fft.fft(data_adc_ac)
+    freq_adc_ac = abs(freq_adc_ac[0:int(len(freq_adc_ac) / 2)])  # only select 1/2 data(0: fs/2)
+    freq_adc_normalization = freq_adc_ac / (648 / 2)  # normalization
+    xfF1 = np.linspace(0, fs / 2, len(freq_adc_ac))  # only select 1/2 data(0: fs/2)
+
+    # data_adc_filter = sos_filter_cascade(sos,data_adc_ac)
+
+    fig, ax = plt.subplots(4, 1, figsize=(12, 12))
+    ax[0].plot(xfF1, np.real(freq_adc_normalization), 'r', label='adc normalization')
+    ax[0].set_xlabel("Frequency [Hz]")
+    ax[0].set_ylabel("Amplitude(adc)")
+    ax[0].set_title(phase_name[phase])
+
+    freq_filter = np.fft.fft(data_adc_filter)
+    freq_filter = abs(freq_filter[0:int(len(freq_filter) / 2)])  # only select 1/2 data(0: fs/2)
+    freq_normalization = freq_filter / (648 / 2)  # normalization
+    xfF = np.linspace(0, fs / 2, len(freq_filter))  # only select 1/2 data(0: fs/2)
+    ax[1].plot(xfF, np.real(freq_normalization), 'r', label='filter normalization')
+    ax[1].set_xlabel("Frequency [Hz]")
+    ax[1].set_ylabel("Amplitude(filter)")
+    ax[1].set_title(phase_name[phase])
+    # plt.show()
+    # plot data adc
+    x_data = np.arange(len(data_adc))
+    ax[2].plot(x_data, data_adc, 'r')
+    ax[2].set_xlabel("Time ")
+    ax[2].set_ylabel("Amplitude(adc)")
+    ax[2].set_title(phase_name[phase])
+
+    ax[3].plot(x_data, data_adc_filter, 'r')
+    ax[3].set_xlabel("Time ")
+    ax[3].set_ylabel("Amplitude(filter)")
+    ax[3].set_title(phase_name[phase])
+    plt.savefig(csv_path.replace('.csv', 'filter_test.png'))
+    plt.close()
+
 def freq_domain(csv_path,fs):
     data_adc = []
     data_filter = []
+    phase = 0
+    phase_name = ['XP','XI', 'XQ', 'YP','YI','YQ']
     with open(csv_path) as f:
         f_csv = csv.reader(f)
         header = next(f_csv)
         for row in f_csv:
             data_adc.append(int(row[1]))
             data_filter.append(float(row[2]))
+            phase = int(row[0])
     # print(data_filter)
     # return
     data_adc_np = np.array(data_adc)
@@ -242,33 +551,48 @@ def freq_domain(csv_path,fs):
     for data in data_adc:
         data_adc1.append(data - mean_data)
     freq_adc = np.fft.fft(data_adc1)
-    freq_adc = abs(freq_adc[0:int(len(freq_adc) / 2)])
-    freq_adc_normalization = freq_adc/(648/2)
-    xfF1 = np.linspace(0, fs / 2, len(freq_adc))
-    plt.figure(1)
-    plt.plot(xfF1, np.real(freq_adc_normalization))
-    plt.xlabel("Frequency [Hz]")
-    plt.ylabel("Amplitude")
-    plt.title("data adc [frequency domain]")
+    freq_adc = abs(freq_adc[0:int(len(freq_adc) / 2)]) # only select 1/2 data(0: fs/2)
+    freq_adc_normalization = freq_adc/(648/2)  # normalization
+    xfF1 = np.linspace(0, fs / 2, len(freq_adc)) # only select 1/2 data(0: fs/2)
+
+    fig, ax = plt.subplots(5, 1, figsize=(12, 12))
+    ax[0].plot(xfF1, np.real(freq_adc_normalization), 'r', label='adc normalization')
+    ax[0].set_xlabel("Frequency [Hz]")
+    ax[0].set_ylabel("Amplitude(adc)")
+    ax[0].set_title(phase_name[phase])
 
     freq_filter = np.fft.fft(data_filter)
-    # t = np.arange(0, 648/fs, 1 / fs) # total time: 648/fs, sampling frequency: fs
-    # trange = np.linspace(0, fs, len(t))
-    # plt.figure(2)
-    # plt.plot(trange, np.abs(freq_filter))
-    # plt.xlabel("Frequency [Hz]")
-    # plt.ylabel("Amplitude")
-    # plt.title("data [frequency domain]")
+    freq_filter = abs(freq_filter[0:int(len(freq_filter) / 2)]) # only select 1/2 data(0: fs/2)
+    freq_normalization = freq_filter/(648/2)                # normalization
+    xfF = np.linspace(0, fs / 2, len(freq_filter))          # only select 1/2 data(0: fs/2)
+    ax[1].plot(xfF, np.real(freq_normalization), 'r', label='filter normalization')
+    ax[1].set_xlabel("Frequency [Hz]")
+    ax[1].set_ylabel("Amplitude(filter)")
+    ax[1].set_title(phase_name[phase])
     # plt.show()
-    freq_filter = abs(freq_filter[0:int(len(freq_filter) / 2)])
-    freq_normalization = freq_filter/(648/2)
-    xfF = np.linspace(0, fs / 2, len(freq_filter))
-    plt.figure(3)
-    plt.plot(xfF, np.real(freq_normalization))
-    plt.xlabel("Frequency [Hz]")
-    plt.ylabel("Amplitude")
-    plt.title("data filter [frequency domain]")
-    plt.show()
+    #plot data adc
+    x_data = np.arange(len(data_adc))
+    ax[2].plot(x_data, data_adc, 'r')
+    ax[2].set_xlabel("Time ")
+    ax[2].set_ylabel("Amplitude")
+    ax[2].set_title(phase_name[phase])
+
+    x_data = np.arange(len(data_filter))
+    ax[3].plot(x_data, data_filter, 'r')
+    ax[3].set_xlabel("Time ")
+    ax[3].set_ylabel("Amplitude")
+    ax[3].set_title(phase_name[phase])
+    f_target = 3272
+    f_target_low = f_target*0.90
+    f_target_high = f_target*1.10
+    b,a = signal.butter(1,[2*f_target_low/fs, 2*f_target_high/fs], 'bandpass', analog=False, output='ba')
+    data_adc_filter = signal.filtfilt(b, a, data_adc)
+    ax[4].plot(x_data, data_adc_filter, 'r')
+    ax[4].set_xlabel("Time ")
+    ax[4].set_ylabel("Amplitude")
+    ax[4].set_title(phase_name[phase])
+    plt.savefig(csv_path.replace('csv', 'png'))
+    plt.close()
 
 # Below is the Python code to dump ECID info on the modules in Neo manufacture line, please be noted and once you get the registers dump value please send to us,
 def read_ECID(ca, row = 219):
@@ -1526,7 +1850,23 @@ if __name__ == '__main__':
     # test_encryption_single(port1='COM3', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1,key=[1]*32)
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     # txvoa_sweep()
-    freq_domain('./abc_demod_SN(A0322600058)_FW(0x1011101)_20220913-17-20-05.csv', 160e6/4/283/2)
+
+    calc_demod('../../Release/ABC_Debug/demod_calc/demod_calc.csv',2)
+    fs = 160e6/4/283/2
+    f_parent = 5235
+    f_child = 3272
+    csv_path = '../../Release/ABC_Debug/Stable/demod_calc2.csv'
+    phase = 2
+    if phase in [0,3]:
+        f_low = f_parent*0.95
+        f_high = f_parent*1.05
+    else:
+        f_low = f_child * 0.95
+        f_high = f_child * 1.05
+
+    # demod_filter_compare(csv_path, f_low, f_high, fs, phase)
+    # freq_domain(csv_path, fs)
+    # filter_design(csv_path, f_low, f_high, fs)
     apc_tuning_enable = 0
     abc_tuning_enable = 0
     tec_tuning_enable = 0

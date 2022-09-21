@@ -26,7 +26,8 @@ typedef struct{
 }ADI_ADC_DEF;
 #define pADC_DATA   ((ADI_ADC_DEF *) ADI_ADC_BASE)    
 
-#define ABC_DEBUG   0
+#define ABC_DEBUG   1
+#define IIR_ORDER   1
 enum
 {
     PH_XP = 0,
@@ -86,13 +87,21 @@ typedef struct
     volatile uint8_t     ucDmaAdcDone;          // flag of demod adc sample done
     
 }ABC_DMA_CTRL_PARA_t;
-
+#if IIR_ORDER
+typedef struct
+{
+	float fNum[5];
+	float fDen[5];
+	float fGain;
+}ABC_FILTER_COEFF_t;
+#else
 typedef struct
 {
 	float fNum[3];
 	float fDen[3];
 	float fGain;
 }ABC_FILTER_COEFF_t;
+#endif
 
 void AbcDma_ParamsInit(void);
 // void AbcDma_Start(uint8_t ucAdcChl);
@@ -114,7 +123,11 @@ uint16_t  AbcDma_DitherAmpGet(uint8_t ucChan);
 
 void AbcDma_SinWaveData(int16_t *pssDataTab, uint16_t usDatalen, float fDivlen, uint16_t usDitherAmp_dval,uint16_t usTheta);
 void AbcDma_CosineWaveData(int16_t *pssDataTab, uint16_t usDatalen, float fDivlen, uint16_t usDitherAmp_dval,uint16_t usTheta);
+#if IIR_ORDER
+void AbcDma_Filter_order(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,volatile float *pDst,uint16_t usLen, uint8_t order);
+#else
 void AbcDma_Filter(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,volatile float *pDst,uint16_t usLen);
+#endif
 void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff);
 
 
@@ -128,13 +141,14 @@ void AbcDma_AdcInit(uint8_t ucAdcChl, uint32_t *pAdcDataBuff, uint16_t usAdcData
 extern ABC_DATA_BUF_t gAbcDataBuf;
 extern ABC_CTRL_PARA_t gAbcCtrlPara;
 extern ABC_FILTER_COEFF_t gChildDemodFilterCoeff;
-extern ABC_FILTER_COEFF_t gPairentDemodFilterCoeff;
+extern ABC_FILTER_COEFF_t gParentDemodFilterCoeff;
 extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
 
 
 
+
+#endif
+
 #ifdef __cplusplus
 }
 #endif 
-
-#endif

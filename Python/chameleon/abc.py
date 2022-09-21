@@ -950,3 +950,77 @@ class ABC:
     def export_stable_log(self):
         self.refresh_log()
         self.exportAlllog(log_dir='../Release/ABC_Debug/Stable')
+
+    @property
+    def gParentDemodFilterCoeff(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1f)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+        reg_len = self._b.mdio_read(0x9c01)
+        if(reg_len !=6):
+            print("read error")
+            return
+        result = {}
+        fDen_1 = self._b.mdio_read_float(0x9c02, 0)
+        fDen_2 = self._b.mdio_read_float(0x9c04, 0)
+        fGain = self._b.mdio_read_float(0x9c06, 0)
+        result['fNum'] = [1.0, 0.0, -1.0]
+        result['fDen'] = [1.0, fDen_1, fDen_2]
+        result['fGain'] = fGain
+        print(result)
+        return [fDen_1, fDen_2, fGain]
+
+    @gParentDemodFilterCoeff.setter
+    def gParentDemodFilterCoeff(self,val): # val format:[-1.9238356351852417, 0.976995587348938, 0.011502210050821304]
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x1f)
+        self._b.mdio_write_float(0x9c03, val[0],0)
+        self._b.mdio_write_float(0x9c05, val[1], 0)
+        self._b.mdio_write_float(0x9c07, val[2], 0)
+        self._b.mdio_write(0x9c01, 7)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    @property
+    def gChildDemodFilterCoeff(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x20)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+        reg_len = self._b.mdio_read(0x9c01)
+        if (reg_len != 6):
+            print("read error")
+            return
+        result = {}
+        fDen_1 = self._b.mdio_read_float(0x9c02, 0)
+        fDen_2 = self._b.mdio_read_float(0x9c04, 0)
+        fGain = self._b.mdio_read_float(0x9c06, 0)
+        result['fNum'] = [1.0, 0.0, -1.0]
+        result['fDen'] = [1.0, fDen_1, fDen_2]
+        result['fGain'] = fGain
+        print(result)
+        return [fDen_1, fDen_2, fGain]
+
+    @gChildDemodFilterCoeff.setter
+    def gChildDemodFilterCoeff(self, val):  # val format:[-1.9238356351852417, 0.976995587348938, 0.011502210050821304]
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x20)
+        self._b.mdio_write_float(0x9c03, val[0], 0)
+        self._b.mdio_write_float(0x9c05, val[1], 0)
+        self._b.mdio_write_float(0x9c07, val[2], 0)
+        self._b.mdio_write(0x9c01, 7)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
