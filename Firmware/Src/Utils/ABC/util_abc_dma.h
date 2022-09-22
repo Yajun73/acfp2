@@ -28,7 +28,7 @@ typedef struct{
 
 #define ABC_DEBUG   1
 #define IIR_ORDER   0
-#define GRAB_ABNORMAL_DEMOD  1
+#define GRAB_ABNORMAL_DEMOD  0
 enum
 {
     PH_XP = 0,
@@ -47,9 +47,9 @@ enum
 
 
 
-#define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz
-#define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz
-#define ABC_P_DIV           13.5    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz
+#define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz, 18=3.926K 
+#define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz, 21.6 = 3.272kHz
+#define ABC_P_DIV           13.5    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz, 9.82=7.197K
 #define ABC_LCM_LEN         108
 #define ABC_DATA_LEN        1080       
 

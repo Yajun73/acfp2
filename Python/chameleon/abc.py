@@ -1024,3 +1024,27 @@ class ABC:
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
             pass
+
+    def dither_amp_get(self, ph):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x21)
+        self._b.mdio_write(0x9c03, ph)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+        return self._b.mdio_read(0x9c02)
+
+    def dither_amp_set(self, ph, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x21)
+        self._b.mdio_write(0x9c03, ph)
+        self._b.mdio_write(0x9c04, val)
+
+        self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass

@@ -458,8 +458,8 @@ def filter_design(csv_path,plot_en=False):
 
     # design filter or use b,a in FW
     fs = 160e6 / 4 / 283 / 2
-    f_parent = 5235
-    f_child = 3272
+    f_parent = 5235  #5235 [ 0.03101163  0.         -0.03101163] [ 1.         -1.55539604  0.93797674]
+    f_child =   3272  #3272  [ 0.01715481  0.         -0.01715481] [ 1.         -1.84743732  0.96569039]
     if phase in [0, 3]:
         f_low = f_parent * 0.95
         f_high = f_parent * 1.05
@@ -469,6 +469,7 @@ def filter_design(csv_path,plot_en=False):
 
     b, a = signal.butter(2, [2 * f_low / fs, 2 * f_high / fs], 'bandpass', analog=False, output='ba')
     print(b,a)
+    phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
     # cutoff = [f_low, f_high]
     # if fs:
     #     for i in range(len(cutoff)):
@@ -479,7 +480,7 @@ def filter_design(csv_path,plot_en=False):
     # print(sos)
 
 
-    phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
+
 
     # data_adc_filter = signal.filtfilt(b, a, data_adc)
     # data_adc_filter = sos_filter_cascade(sos,data_adc)
@@ -488,6 +489,21 @@ def filter_design(csv_path,plot_en=False):
     # data_adc_np_input=np.array(data_adc)
     # data_adc_filter = signal.sosfiltfilt(sos, data_adc_np_input)
 
+    demod_sin_py, demod_cos_py, sin_wave, cos_wave = demod_calc(demod_adc_filter_origin, phase)
+    sin_wave_1080=[0]*1080
+    cos_wave_1080 = [0] * 1080
+    for i in range(1080):
+        sin_wave_1080[i] = sin_wave[i%108]/(0x800//20)
+        cos_wave_1080[i] = cos_wave[i%108]/(0x800//20)
+    '''
+    >>> plt.figure
+    >>> plt.plot(t, xn, 'b', alpha=0.75)
+    >>> plt.plot(t, z, 'r--', t, z2, 'r', t, y, 'k')
+    >>> plt.legend(('noisy signal', 'lfilter, once', 'lfilter, twice',
+    ...             'filtfilt'), loc='best')
+    >>> plt.grid(True)
+    >>> plt.show()
+    '''
     if plot_en:
         # plot data adc
         gain = 648 / 2
@@ -495,10 +511,59 @@ def filter_design(csv_path,plot_en=False):
         mean_data = np.mean(data_adc_np)
         data_adc_ac = []
         for data in demod_adc_raw:
-            data_adc_ac.append(data - mean_data) # except dc
+            data_adc_ac.append((data - mean_data)//5) # except dc
 
-        xfF_adc_raw, freq_adc_raw = get_freq_domain(data_adc_ac, fs, gain)
+        xfF_adc_ac_raw, freq_adc_ac_raw = get_freq_domain(data_adc_ac, fs, gain)
+        xfF_adc_filter, freq_adc_filter = get_freq_domain(data_adc_filter, fs, gain)
+        xfF_adc_filter_fw, freq_adc_filter_fw = get_freq_domain(demod_adc_filter_origin, fs, gain)
 
+        x_time = np.arange(len(data_adc_ac))
+
+
+        color_list = ['-r','-b','-y', '-g']
+        plt.subplot(4, 1, 1)
+        plt.plot(xfF_adc_ac_raw, freq_adc_ac_raw, 'b', xfF_adc_filter, freq_adc_filter, 'r', xfF_adc_filter_fw, freq_adc_filter_fw, 'k')
+        plt.legend(('adc_ac_raw', 'designed_filter', 'fw_filter'), loc='upper right',fontsize=7)
+        plt.tick_params(labelsize=5)  # 调整坐标轴数字大小
+        plt.title('freq domain_{}'.format(phase_name[phase]))
+
+        plot_len = 108*2
+        time_len_start = [108*3,108*5,108*7]
+        time_len_end = [time_len_start[0]+plot_len,time_len_start[1]+plot_len,time_len_start[2]+plot_len]
+        x_time_plot =[0]*len(time_len_start)
+        data_adc_ac_plot =[0]*len(time_len_start)
+        data_adc_filter_plot=[0]*len(time_len_start)
+        demod_adc_filter_origin_plot=[0]*len(time_len_start)
+        sin_wave_1080_plot = [0]*len(time_len_start)
+        cos_wave_1080_plot = [0] * len(time_len_start)
+        for i in range(len(time_len_start)):
+            x_time_plot[i] = x_time[time_len_start[i]:time_len_end[i]]
+            data_adc_ac_plot[i] = (data_adc_ac[time_len_start[i]:time_len_end[i]])
+            data_adc_filter_plot[i] = (data_adc_filter[time_len_start[i]:time_len_end[i]])
+            demod_adc_filter_origin_plot[i] = (demod_adc_filter_origin[time_len_start[i]:time_len_end[i]])
+            sin_wave_1080_plot[i] = (sin_wave_1080[time_len_start[i]:time_len_end[i]])
+
+        plt.subplot(4, 1, 2)
+        plt.plot(x_time_plot[0], data_adc_ac_plot[0], 'b', x_time_plot[0], data_adc_filter_plot[0], 'r', x_time_plot[0],
+                 demod_adc_filter_origin_plot[0], 'k', x_time_plot[0],sin_wave_1080_plot[0], 'y')
+        plt.legend(('adc_ac_raw', 'designed_filter', 'fw_filter','sin_refer'), loc='upper right',fontsize=7)
+        plt.tick_params(labelsize=5)  # 调整坐标轴数字大小
+        plt.title('time domain_{}'.format(phase_name[phase]))
+        plt.subplot(4, 1, 3)
+        plt.plot(x_time_plot[1], data_adc_ac_plot[1], 'b', x_time_plot[1], data_adc_filter_plot[1], 'r', x_time_plot[1],
+                 demod_adc_filter_origin_plot[1], 'k', x_time_plot[1],sin_wave_1080_plot[1], 'y')
+        plt.legend(('adc_ac_raw', 'designed_filter', 'fw_filter','sin_refer'), loc='upper right',fontsize=7)
+        plt.tick_params(labelsize=5)  # 调整坐标轴数字大小
+
+        plt.subplot(4, 1, 4)
+        plt.plot(x_time_plot[2], data_adc_ac_plot[2], 'b', x_time_plot[2], data_adc_filter_plot[2], 'r', x_time_plot[2],
+                 demod_adc_filter_origin_plot[2], 'k', x_time_plot[2],sin_wave_1080_plot[2], 'y')
+        plt.legend(('adc_ac_raw', 'designed_filter', 'fw_filter','sin_refer'), loc='upper right',fontsize=7)
+        plt.tick_params(labelsize=5)  # 调整坐标轴数字大小
+
+        plt.savefig(csv_path.replace('.csv', '_filter_design.png'))
+        plt.close()
+        '''
         fig, ax = plt.subplots(4, 1, figsize=(12, 12))
         ax[0].plot(xfF_adc_raw, np.real(freq_adc_raw), 'r', label='adc normalization')
         ax[0].set_xlabel("Frequency [Hz]")
@@ -526,6 +591,7 @@ def filter_design(csv_path,plot_en=False):
         ax[3].set_title(phase_name[phase])
         plt.savefig(csv_path.replace('.csv', 'filter_test.png'))
         plt.close()
+        '''
 
 def freq_domain(csv_path,fs):
     data_adc = []
@@ -1847,12 +1913,15 @@ if __name__ == '__main__':
     # test_encryption_dual(port1='COM3', port2='COM29', avail_chan=range(4), mode=Encryption_Modes.ENCR_AUTH, sw_mode=1)
     # txvoa_sweep()
 
-    calc_demod_compare('../../Release/ABC_Debug/Stable/abc_demod_SN(A0322600058)_FW(0x1011103)_20220921-12-21-26.csv')
+    # calc_demod_compare('../../Release/ABC_Debug/Stable/abc_demod_SN(A0322600058)_FW(0x1011103)_20220921-12-21-26.csv')
 
     # demod_filter_compare(csv_path, f_low, f_high, fs, phase)
     # demod_filter_compare(csv_path)
     # freq_domain(csv_path, fs)
-    # filter_design('../../Release/ABC_Debug/Stable/demod_calc2.csv')
+    # csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0322600058)_FW(0x1011104)_20220922-12-42-00.csv'
+    csv_path ='//neophotonics.com/nwh\Wuhan Shared Folder/to Xianqing Shao/demod tab/Stable/#10/abc_demod_SN(A0522600010)_FW(0x1011105)_20220922-12-33-21.csv'
+    filter_design(csv_path,plot_en=True)
+
 
     apc_tuning_enable = 0
     abc_tuning_enable = 0

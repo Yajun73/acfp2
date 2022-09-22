@@ -1664,6 +1664,17 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 6;
         }
     } break;
+    case 0x21: /* dither amp */ {
+        if (_regs[1] == 3) { //set
+            int ph = _regs[3];
+            abc_mzms[ph].DitherAmp(_regs[4]);
+            _regs[1] = 0;
+        } else if (_regs[1] == 2) {     //get
+            int ph = _regs[3];
+            _regs[2] = abc_mzms[ph].DitherAmp();
+            _regs[1] = 1;
+        }
+    } break;
     }; //end of switch
     return 0;
 }
