@@ -119,7 +119,7 @@
 #define SEPARATE_PRBS_PCS       1
 #endif
 
-#define VGA_RATIO  5
+#define VGA_RATIO  1
 
 namespace a_cfp2 {
     

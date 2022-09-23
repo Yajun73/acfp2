@@ -4,7 +4,7 @@
 ABC_DATA_BUF_t gAbcDataBuf __attribute__((section(".state_hitless"))) = {0};
 ABC_CTRL_PARA_t gAbcCtrlPara __attribute__((section(".state_hitless"))) = {0};
 ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara __attribute__((section(".state_hitless"))) = {0};
-uint16_t vga_debug_gain = 1;
+uint16_t vga_debug_gain = 16;
 uint16_t parent_sin_freq_div = 1;
 
 DMA_SETUP_t gDmaSetup =
@@ -80,19 +80,16 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
     {1,0,-1},
     {1,-1.89406924,0.97699557},
     0.01150221,
-    // {1,0,-1},
-    // {1.0, -1.84743732,  0.96569039},
-    // 0.01715481,
 };
 
 ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
 {
-    {1,0,-1},	
-    {1,-1.92383563,0.97699557},
-    0.01150221,
     // {1,0,-1},	
-    // {1, -1.55539604, 0.93797674}, 
-    // 0.03101163,
+    // {1,-1.92383563,0.97699557},
+    // 0.01150221,
+    {1,0,-1},	
+    {1, -1.7668205,  0.97699521}, 
+    0.01150239,
 };
 #endif
 #endif
@@ -261,14 +258,14 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     {
         case PH_XP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
-            fLoSignalDiv = ABC_P_DIV/parent_sin_freq_div;
+            fLoSignalDiv = ABC_P_DIV*parent_sin_freq_div;
             #if IIR_ORDER
             order =3;
             #endif
             break;           
         case PH_YP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
-            fLoSignalDiv = ABC_P_DIV/parent_sin_freq_div;
+            fLoSignalDiv = ABC_P_DIV*parent_sin_freq_div;
             #if IIR_ORDER
             order =3;
             #endif

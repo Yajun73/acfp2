@@ -370,7 +370,7 @@ def read_demod_tab(csv_path):
     demod_filter[1] = 0
     return demod_adc, demod_filter, phase,demod_sin_fw,demod_cos_fw
 
-def demod_calc(demod_filter_data,phase,ABC_P_DIV=13.5,ABC_I_DIV=21.6,theta_p=160,theta_c=55):
+def demod_calc(demod_filter_data,phase,ABC_P_DIV=13.5,ABC_I_DIV=21.6,theta_p=160,theta_c=55,parent_f_div=1,vga_gain=1):
     '''
     :param demod_filter_data:  ABC_DATA_LEN(1080) points list
     :param phase:
@@ -385,7 +385,9 @@ def demod_calc(demod_filter_data,phase,ABC_P_DIV=13.5,ABC_I_DIV=21.6,theta_p=160
 
     fDivlen = div_list[phase]
     usTheta = theta_list[phase]
-    amp = 0x800
+    if phase in[0,3]:
+        fDivlen = fDivlen*parent_f_div
+    amp = 0x800/vga_gain
     sin_wave = [0] * 108
     cos_wave = [0] * 108
     for i in range(108 + 1):
@@ -506,7 +508,22 @@ def sos_filter_cascade(sos,v):
         v = sos_filter(s,v)
     return v
 
-def filter_design(csv_path,plot_en=False,fs = 160e6 / 4 / 283 / 2,f_parent = 5235,f_child =   3272):
+def filter_design_butter(phase, parent_f_div =1, fs = 160e6 / 4 / 283 / 2,f_parent = 5235,f_child =   3272):
+    from scipy import signal
+    if phase in [0, 3]:
+        if parent_f_div == 1:
+            f_low = f_parent * 0.975
+            f_high = f_parent * 1.025
+        else:
+            f_low = f_parent * 0.46
+            f_high = f_parent * 0.51
+    else:
+        f_low = f_child * 0.95
+        f_high = f_child * 1.05
+    b, a = signal.butter(1, [2 * f_low / fs, 2 * f_high / fs], 'bandpass', analog=False, output='ba')
+    print(b,a)
+
+def filter_design(csv_path,plot_en=False,parent_f_div =2,fs = 160e6 / 4 / 283 / 2,f_parent = 5235,f_child =   3272):
 
     demod_adc_raw, demod_adc_filter_origin, phase, demod_sin_fw, demod_cos_fw = read_demod_tab(csv_path)
 
@@ -515,8 +532,12 @@ def filter_design(csv_path,plot_en=False,fs = 160e6 / 4 / 283 / 2,f_parent = 523
     # f_parent = 5235  #5235 [ 0.03101163  0.         -0.03101163] [ 1.         -1.55539604  0.93797674]
     # f_child =   3272  #3272  [ 0.01715481  0.         -0.01715481] [ 1.         -1.84743732  0.96569039]
     if phase in [0, 3]:
-        f_low = f_parent * 0.46
-        f_high = f_parent * 0.51
+        if parent_f_div == 1:
+            f_low = f_parent * 0.975
+            f_high = f_parent * 1.025
+        else:
+            f_low = f_parent * 0.46
+            f_high = f_parent * 0.51
     else:
         f_low = f_child * 0.95
         f_high = f_child * 1.05
@@ -534,24 +555,25 @@ def filter_design(csv_path,plot_en=False,fs = 160e6 / 4 / 283 / 2,f_parent = 523
     # print(sos)
 
 
+    b = [0.01150239,0,-0.01150239]
+    a = [1,-1.92383563,0.97699557]
 
-
-    # data_adc_filter = signal.filtfilt(b, a, data_adc)
+    # data_adc_filter = signal.filtfilt(b, a, demod_adc_raw)
     # data_adc_filter = sos_filter_cascade(sos,data_adc)
     # data_adc_filter = filtfilt_FW(b,a,data_adc)
     data_adc_filter = filtfilt_FW_order(b, a, demod_adc_raw)
     # data_adc_np_input=np.array(data_adc)
     # data_adc_filter = signal.sosfiltfilt(sos, data_adc_np_input)
 
-    demod_sin_design_filter, demod_cos_design_filter, sin_wave, cos_wave = demod_calc(data_adc_filter, phase,fs/f_parent,fs/f_child,theta_p=160,theta_c=55)
-    demod_sin_design_filter_fw, demod_cos_design_filter_fw, sin_wave, cos_wave = demod_calc(demod_adc_filter_origin, phase,fs/f_parent,fs/f_child,theta_p=160,theta_c=55)
+    demod_sin_design_filter, demod_cos_design_filter, sin_wave, cos_wave = demod_calc(data_adc_filter, phase,fs/f_parent,fs/f_child,theta_p=160,theta_c=55,parent_f_div=parent_f_div)
+    demod_sin_origin_py, demod_cos_origin_py, sin_wave, cos_wave = demod_calc(demod_adc_filter_origin, phase,fs/f_parent,fs/f_child,theta_p=160,theta_c=55,parent_f_div=parent_f_div)
 
-    print("demod_sin_design_filter ={:.2f}\tdemod_cos_design_filter={:.2f}\ndemod_sin_fw ={:.2f}\tdemod_cos_fw={:.2f}\ndemod_cos_fw={:.2f}\tdemod_cos_fw={:.2f},".format(demod_sin_design_filter,
+    print("demod_sin_design_filter ={:.2f}\tdemod_cos_design_filter={:.2f}\ndemod_sin_fw ={:.2f}\tdemod_cos_fw={:.2f}\ndemod_sin_origin_py={:.2f}\tdemod_cos_origin_py={:.2f},".format(demod_sin_design_filter,
                                                                       demod_cos_design_filter,
                                                                       demod_sin_fw,
                                                                       demod_cos_fw,
-                                                                      demod_sin_design_filter_fw,
-                                                                                                            demod_cos_design_filter_fw))
+                                                                      demod_sin_origin_py,
+                                                                                                            demod_cos_origin_py))
     sin_wave_1080=[0]*1080
     cos_wave_1080 = [0] * 1080
     for i in range(1080):
@@ -588,7 +610,7 @@ def filter_design(csv_path,plot_en=False,fs = 160e6 / 4 / 283 / 2,f_parent = 523
         color_list = ['-r','-b','-y', '-g']
         plt.subplot(4, 1, 1)
         from matplotlib.pyplot import MultipleLocator
-        plt.plot(xfF_adc_ac_raw, freq_adc_ac_raw, 'b', xfF_adc_filter, freq_adc_filter, 'r', xfF_adc_filter_fw, freq_adc_filter_fw, 'k')
+        plt.plot(xfF_adc_ac_raw, freq_adc_ac_raw, 'y', xfF_adc_filter, freq_adc_filter, 'r', xfF_adc_filter_fw, freq_adc_filter_fw, 'b')
         plt.legend(('adc_ac_raw', 'designed_filter', 'fw_filter'), loc='upper right',fontsize=7)
         plt.tick_params(labelsize=5)  # 调整坐标轴数字大小
         x_major_locator = MultipleLocator(2000)
@@ -613,9 +635,18 @@ def filter_design(csv_path,plot_en=False,fs = 160e6 / 4 / 283 / 2,f_parent = 523
             sin_wave_1080_plot[i] = (sin_wave_1080[time_len_start[i]:time_len_end[i]])
 
         plt.subplot(4, 1, 2)
-        plt.plot(x_time_plot[0], data_adc_ac_plot[0], 'b', x_time_plot[0], data_adc_filter_plot[0], 'r', x_time_plot[0],
-                 demod_adc_filter_origin_plot[0], 'k', x_time_plot[0],sin_wave_1080_plot[0], 'y')
-        plt.legend(('adc_ac_raw', 'designed_filter', 'fw_filter','sin_refer'), loc='upper right',fontsize=7)
+        plt.plot(
+                # x_time_plot[0], data_adc_ac_plot[0], 'b',
+                x_time_plot[0], data_adc_filter_plot[0], 'r',
+                x_time_plot[0], demod_adc_filter_origin_plot[0], 'k',
+                x_time_plot[0], sin_wave_1080_plot[0], 'y'
+        )
+        plt.legend((
+            # 'adc_ac_raw',
+            'designed_filter',
+            'fw_filter',
+            'sin_refer'
+        ), loc='upper right',fontsize=7)
         plt.tick_params(labelsize=5)  # 调整坐标轴数字大小
         plt.title('time domain_{}'.format(phase_name[phase]))
         plt.subplot(4, 1, 3)
@@ -1960,11 +1991,11 @@ if __name__ == '__main__':
     # demod_filter_compare(csv_path)
     # freq_domain(csv_path, fs)
     # sweep_vga(vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
-    csv_dir = '../../Release/ABC_Debug/VGA_Sweep/Trans/SN(A0322600058)_FW(0x01011106)_20220923-10-57-41'
-    analysis_multi_vga(csv_dir=csv_dir,vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
-    # csv_path = '../../Release/ABC_Debug/Stable/abc_demod_SN(A0322600058)_FW(0x1011106)_20220923-08-48-13.csv'
+    # csv_dir = '../../Release/ABC_Debug/VGA_Sweep/Trans/SN(A0322600058)_FW(0x01011106)_20220923-10-57-41'
+    # analysis_multi_vga(csv_dir=csv_dir,vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
+    csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0322600058)_FW(0x1011108)_20220923-18-44-55.csv'
     # # csv_path ='//neophotonics.com/nwh\Wuhan Shared Folder/to Xianqing Shao/demod tab/Stable/abc_demod_SN(A0522600007)_FW(0x1011107)_20220922-19-17-44.csv'
-    # # filter_design(csv_path,plot_en=True)
+    filter_design(csv_path,plot_en=True,parent_f_div=1)
     #
     # filter_design(csv_path, plot_en=True, fs=160e6 / 4 / 283 / 2, f_parent=5889, f_child=3926)
     # demod_filter_compare(csv_path,b=[0.01150221,0,-0.01150221],a=[1,-1.92383563,0.97699557],plot_en=True, fs=160e6/4/283/2,f_parent=5235,f_child=3272)
