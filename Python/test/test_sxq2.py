@@ -555,8 +555,8 @@ def filter_design(csv_path,plot_en=False,parent_f_div =2,fs = 160e6 / 4 / 283 / 
     # print(sos)
 
 
-    b = [0.01150239,0,-0.01150239]
-    a = [1,-1.92383563,0.97699557]
+    # b = [0.01150239,0,-0.01150239]
+    # a = [1,-1.92383563,0.97699557]
 
     # data_adc_filter = signal.filtfilt(b, a, demod_adc_raw)
     # data_adc_filter = sos_filter_cascade(sos,data_adc)
@@ -565,8 +565,8 @@ def filter_design(csv_path,plot_en=False,parent_f_div =2,fs = 160e6 / 4 / 283 / 
     # data_adc_np_input=np.array(data_adc)
     # data_adc_filter = signal.sosfiltfilt(sos, data_adc_np_input)
 
-    demod_sin_design_filter, demod_cos_design_filter, sin_wave, cos_wave = demod_calc(data_adc_filter, phase,fs/f_parent,fs/f_child,theta_p=160,theta_c=55,parent_f_div=parent_f_div)
-    demod_sin_origin_py, demod_cos_origin_py, sin_wave, cos_wave = demod_calc(demod_adc_filter_origin, phase,fs/f_parent,fs/f_child,theta_p=160,theta_c=55,parent_f_div=parent_f_div)
+    demod_sin_design_filter, demod_cos_design_filter, sin_wave, cos_wave = demod_calc(data_adc_filter, phase,fs/f_parent,fs/f_child,theta_p=230,theta_c=55,parent_f_div=parent_f_div)
+    demod_sin_origin_py, demod_cos_origin_py, sin_wave, cos_wave = demod_calc(demod_adc_filter_origin, phase,fs/f_parent,fs/f_child,theta_p=230,theta_c=55,parent_f_div=parent_f_div)
 
     print("demod_sin_design_filter ={:.2f}\tdemod_cos_design_filter={:.2f}\ndemod_sin_fw ={:.2f}\tdemod_cos_fw={:.2f}\ndemod_sin_origin_py={:.2f}\tdemod_cos_origin_py={:.2f},".format(demod_sin_design_filter,
                                                                       demod_cos_design_filter,
@@ -1993,7 +1993,7 @@ if __name__ == '__main__':
     # sweep_vga(vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
     # csv_dir = '../../Release/ABC_Debug/VGA_Sweep/Trans/SN(A0322600058)_FW(0x01011106)_20220923-10-57-41'
     # analysis_multi_vga(csv_dir=csv_dir,vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
-    csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0322600058)_FW(0x1011108)_20220923-18-44-55.csv'
+    csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0522600007)_FW(0x1011109)_20220923-19-39-00.csv'
     # # csv_path ='//neophotonics.com/nwh\Wuhan Shared Folder/to Xianqing Shao/demod tab/Stable/abc_demod_SN(A0522600007)_FW(0x1011107)_20220922-19-17-44.csv'
     filter_design(csv_path,plot_en=True,parent_f_div=1)
     #

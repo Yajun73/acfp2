@@ -922,11 +922,11 @@ void ABC_Controller::initialize_default() {
     {
        if (0 == i || 3 == i) //parent
        {            
-           abc_mzms[i].theta(160);
+           abc_mzms[i].theta(230);
            abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
            abc_mzms[i].polarity(1);
            abc_mzms[i].gain(2e-5, 3.3e-5, 0);
-           abc_mzms[i].integral_range(-500.0f, 500.0f);
+           abc_mzms[i].integral_range(-2500.0f, 2500.0f);
        } 
        else    //child
        {            
