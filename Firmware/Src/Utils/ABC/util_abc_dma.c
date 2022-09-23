@@ -4,7 +4,8 @@
 ABC_DATA_BUF_t gAbcDataBuf __attribute__((section(".state_hitless"))) = {0};
 ABC_CTRL_PARA_t gAbcCtrlPara __attribute__((section(".state_hitless"))) = {0};
 ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara __attribute__((section(".state_hitless"))) = {0};
-
+uint16_t vga_debug_gain = 1;
+uint16_t parent_sin_freq_div = 1;
 
 DMA_SETUP_t gDmaSetup =
 {
@@ -57,6 +58,23 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
     0.00020728,
 };
 #else
+#if NEW_DITHER_FREQ
+ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
+{
+    {1,0,-1},
+    {1,-1.84743732,0.96569039},
+    0.01715481,
+
+};
+
+ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
+{
+    {1,0,-1},	
+    {1,-1.91101415,0.97415809},
+    0.01292095,
+
+};
+#else
 ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
 {
     {1,0,-1},
@@ -76,6 +94,7 @@ ABC_FILTER_COEFF_t gParentDemodFilterCoeff =
     // {1, -1.55539604, 0.93797674}, 
     // 0.03101163,
 };
+#endif
 #endif
 
 ADI_DACx_TypeDef *PHASE_VDACs[6] = {
@@ -242,14 +261,14 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     {
         case PH_XP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
-            fLoSignalDiv = ABC_P_DIV;
+            fLoSignalDiv = ABC_P_DIV/parent_sin_freq_div;
             #if IIR_ORDER
             order =3;
             #endif
             break;           
         case PH_YP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
-            fLoSignalDiv = ABC_P_DIV;
+            fLoSignalDiv = ABC_P_DIV/parent_sin_freq_div;
             #if IIR_ORDER
             order =3;
             #endif
@@ -284,8 +303,8 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
             break;           
     }
 
-    AbcDma_SinWaveData(gAbcDataBuf.ssLoSineTab,ABC_LCM_LEN,fLoSignalDiv,0x800,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
-    AbcDma_CosineWaveData(gAbcDataBuf.ssLoCosineTab,ABC_LCM_LEN,fLoSignalDiv,0x800,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
+    AbcDma_SinWaveData(gAbcDataBuf.ssLoSineTab,ABC_LCM_LEN,fLoSignalDiv,0x800/vga_debug_gain,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
+    AbcDma_CosineWaveData(gAbcDataBuf.ssLoCosineTab,ABC_LCM_LEN,fLoSignalDiv,0x800/vga_debug_gain,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
 
     for(i = 0; i < ABC_DATA_LEN; i++)
     {		

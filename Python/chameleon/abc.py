@@ -763,7 +763,7 @@ class ABC:
         return self._b.mdio_read(0x9c02)
 
     # abc.exportAlldemod(log_dir='../Release/ABC_Debug')
-    def exportAlldemod(self, log_dir=None):
+    def exportAlldemod(self, log_dir=None,log_file_name=None):
         time_start = time.time()
         ph_name = ['XP','XI','XQ','YP','YI','YQ']
         demod_ph = self.demod_tab_phase
@@ -778,12 +778,11 @@ class ABC:
             os.makedirs(log_dir)
         from .version import Version
         run_ver = Version(self._b)
-        log_file = open(os.path.join(log_dir, "abc_demod_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
-                                                                                    hex(
-                                                                                        run_ver.active_fw_version()),
-                                                                                    time.strftime(
-                                                                                        "%Y%m%d-%H-%M-%S"))),
-                        'w')
+        if log_file_name == None:
+            log_file_name="abc_demod_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+                                                                                    hex(run_ver.active_fw_version()),
+                                                                                    time.strftime("%Y%m%d-%H-%M-%S"))
+        log_file = open(os.path.join(log_dir, log_file_name),'w')
         log_file.write('phase, demod_adc({}), demod_filter({}),\n'.format(ph_name[demod_ph], ph_name[demod_ph]))
         len0 = len(result_list0)
         len1 = len(result_list1)
@@ -924,32 +923,32 @@ class ABC:
         while self._b.ddb_cip():
             pass
 
-    def export_transient_demod_tab(self, ph, offset=0.1):
+    def export_transient_demod_tab(self, ph, offset=0.1,log_dir='../Release/ABC_Debug/Trans',log_file_name=None):
         self.demod_tab_phase = ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
         from .aout import Aout
         bias_aout = Aout(self._b, bias_list[ph])
         bias_aout.aval = bias_aout.aval + offset # 0.1v offset
         self.refresh_demod_tab()
-        self.exportAlldemod(log_dir='../Release/ABC_Debug/Trans')
+        self.exportAlldemod(log_dir=log_dir,log_file_name=log_file_name)
 
-    def export_transient_log(self, ph, offset=0.1):
+    def export_transient_log(self, ph, offset=0.1,log_dir='../Release/ABC_Debug/Trans'):
         # self.demod_tab_phase = ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
         from .aout import Aout
         bias_aout = Aout(self._b, bias_list[ph])
         bias_aout.aval = bias_aout.aval + offset #
         self.refresh_log()
-        self.exportAlllog(log_dir='../Release/ABC_Debug/Trans')
+        self.exportAlllog(log_dir=log_dir)
 
-    def export_stable_demod_tab(self, ph):
+    def export_stable_demod_tab(self, ph, log_dir='../Release/ABC_Debug/Stable',log_file_name=None):
         self.demod_tab_phase = ph
         self.refresh_demod_tab()
-        self.exportAlldemod(log_dir='../Release/ABC_Debug/Stable')
+        self.exportAlldemod(log_dir=log_dir,log_file_name=log_file_name)
 
-    def export_stable_log(self):
+    def export_stable_log(self,log_dir='../Release/ABC_Debug/Stable'):
         self.refresh_log()
-        self.exportAlllog(log_dir='../Release/ABC_Debug/Stable')
+        self.exportAlllog(log_dir=log_dir)
 
     @property
     def gParentDemodFilterCoeff(self):
@@ -1045,6 +1044,72 @@ class ABC:
         self._b.mdio_write(0x9c04, val)
 
         self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    @property
+    def vga_debug_gain(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x22)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
+    @vga_debug_gain.setter
+    def vga_debug_gain(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x22)
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    @property
+    def vga_base(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x12)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
+    @vga_base.setter
+    def vga_base(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x12)
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    @property
+    def parent_sin_freq_div(self):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x23)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
+    @parent_sin_freq_div.setter
+    def parent_sin_freq_div(self, val):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x23)
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c01, 2)
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
             pass

@@ -1139,6 +1139,10 @@ int DDB::abc(uint16_t _9c00) {
         logger.log_CTRL(utils::log::CTRL_ID::ABC, utils::log::CTRL_INFO::SERVICE, _regs[3]==0x3f ? 1 : 0);
         #endif
     }
+    if(_regs[2] == 0x12 && _regs[1] == 2) { //vga_base set
+        uint16_t vga_base = _regs[3];
+        sys_msa.internal_write(0xD44B, (uint16_t)(vga_base*100000.0f/0xff));
+    }
     imc_master.forward_to_slave(_9c00);
     return 0;
 }
@@ -1672,6 +1676,24 @@ int DDB::abc(uint16_t _9c00) {
         } else if (_regs[1] == 2) {     //get
             int ph = _regs[3];
             _regs[2] = abc_mzms[ph].DitherAmp();
+            _regs[1] = 1;
+        }
+    } break;
+    case 0x22: /* vga_debug_gain */ {
+        if (_regs[1] == 2) { //set
+            vga_debug_gain = _regs[3];
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) {     //get
+            _regs[2] = vga_debug_gain;
+            _regs[1] = 1;
+        }
+    } break;
+    case 0x23: /* parent_sin_freq_div */ {
+        if (_regs[1] == 2) { //set
+            parent_sin_freq_div = _regs[3];
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) {     //get
+            _regs[2] = parent_sin_freq_div;
             _regs[1] = 1;
         }
     } break;
