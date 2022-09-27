@@ -1995,9 +1995,10 @@ if __name__ == '__main__':
     # sweep_vga(vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
     # csv_dir = '../../Release/ABC_Debug/VGA_Sweep/Trans/SN(A0322600058)_FW(0x01011106)_20220923-10-57-41'
     # analysis_multi_vga(csv_dir=csv_dir,vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
-    csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0522600007)_FW(0x1011109)_20220923-19-39-00.csv'
+    csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0322600058)_FW(0x1011108)_20220927-10-53-53.csv'
     # # csv_path ='//neophotonics.com/nwh\Wuhan Shared Folder/to Xianqing Shao/demod tab/Stable/abc_demod_SN(A0522600007)_FW(0x1011107)_20220922-19-17-44.csv'
-    filter_design(csv_path,plot_en=True,parent_f_div=1)
+    # filter_design(csv_path,plot_en=True,parent_f_div=1)
+    filter_design(csv_path, plot_en=True, parent_f_div=1,fs=160e6 / 4 / 283 / 2, f_parent=1208, f_child=707)
     #
     # filter_design(csv_path, plot_en=True, fs=160e6 / 4 / 283 / 2, f_parent=5889, f_child=3926)
     # demod_filter_compare(csv_path,b=[0.01150221,0,-0.01150221],a=[1,-1.92383563,0.97699557],plot_en=True, fs=160e6/4/283/2,f_parent=5235,f_child=3272)

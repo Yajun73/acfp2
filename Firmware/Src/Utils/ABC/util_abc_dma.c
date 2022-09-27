@@ -59,6 +59,54 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
 };
 #else
 #if NEW_DITHER_FREQ
+// ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
+// {
+//     {1,0,-1},
+//     {1,-1.84743732,0.96569039},
+//     0.01715481,
+
+// };
+
+// ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
+// {
+//     {1,0,-1},	
+//     {1,-1.91101415,0.97415809},
+//     0.01292095,
+
+// };
+
+// ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
+// {
+//     {1,0,-1},
+//     {1,-1.48133859,  0.93251821},
+//     0.0337409,
+
+// };
+
+// ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
+// {
+//     {1,0,-1},	
+//     {1,-0.974902, 0.94896695},
+//     0.02551653,
+
+// };
+
+// ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
+// {
+//     {1,0,-1},
+//     {1,-1.98980641, 0.99373394},
+//     0.00313303,
+
+// };
+
+// ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
+// {
+//     {1,0,-1},	
+//     {1, -1.98315876, 0.99464438},
+//     0.00267781,
+
+// };
+
 ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
 {
     {1,0,-1},
@@ -70,8 +118,8 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
 ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
 {
     {1,0,-1},	
-    {1,-1.91101415,0.97415809},
-    0.01292095,
+    {1, -1.5792935, 0.96850787},
+    0.01574606,
 
 };
 #else

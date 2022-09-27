@@ -698,6 +698,17 @@ void MZ_Controller_PID::y(F32 out) {
         }
     }
     #endif
+    if(_curr_demod >0) {
+        if(_demod_positive_cnt < 12){
+            _demod_positive_cnt ++;
+        }
+        _demod_negative_cnt = 0;
+    } else {
+        if(_demod_negative_cnt < 12){
+            _demod_negative_cnt ++;
+        }
+        _demod_positive_cnt = 0;
+    }
     if (FINE_STAGE == _stage)  /*FINE_STAGE*/
     {
         if (fabs(_curr_demod) > fFineStageThresh) {
@@ -710,7 +721,7 @@ void MZ_Controller_PID::y(F32 out) {
             _stage_cnt = 0;
         } 
 
-        if (fabs(_curr_demod) > fFineStageThresh) 
+        if (fabs(_curr_demod) > fFineStageThresh || _demod_positive_cnt >=12  || _demod_negative_cnt >=12) 
         {
             fFineTuneStep = fCoarStepThreshold;
         } 
