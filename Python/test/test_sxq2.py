@@ -80,6 +80,8 @@ cb = CBREG(b)
 result_tuning = {}
 
 """
+SNR = 32.5
+ca.SetSnrGaussianNoiseGeneratorConfig(1,snr1=int(SNR*2**16),snr2=int(SNR*2**16),scale_factor=0)
 import sys
 import math
 import os

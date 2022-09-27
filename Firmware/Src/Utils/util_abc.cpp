@@ -757,6 +757,12 @@ void MZ_Controller_PID::y(F32 out) {
     if(abc_servo.enDacSet())
     {
         ad5668.aval(_ch, last_out / 1.991f); 
+        #if ABC_DEBUG & Grab_Abnomal_Bias
+        float abs_out = fabs(out);
+        if(abs_out > (fCoarStepThreshold + 0.0001)) {
+            abc_debug.logging(_ph);
+        }
+        #endif
     }
 
     if(_ph == ucTestPh)
@@ -952,7 +958,7 @@ void ABC_Controller::spin(void) {
             utils::rtos::delay(20);
             _breath_ticks ++;            
             abc_mzms[i].service_incremental();
-            #if ABC_DEBUG
+            #if ABC_DEBUG & !Grab_Abnomal_Bias
                 if (abc_mzms[i].active()){ // log
                     abc_debug.logging(i);
                 }

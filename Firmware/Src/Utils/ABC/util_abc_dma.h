@@ -30,6 +30,7 @@ typedef struct{
 #define IIR_ORDER   0
 #define GRAB_ABNORMAL_DEMOD  0
 #define NEW_DITHER_FREQ      0
+#define Grab_Abnomal_Bias       1
 enum
 {
     PH_XP = 0,

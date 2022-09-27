@@ -605,10 +605,13 @@ class ABC:
             os.makedirs(log_dir)
         from .version import Version
         run_ver = Version(self._b)
-        log_file = open(os.path.join(log_dir, "abc_log_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+        file_name = "abc_log_SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
                                                                                  hex(run_ver.active_fw_version()),
-                                                                                 time.strftime("%Y%m%d-%H-%M-%S"))),
-                        'w')
+                                                                                 time.strftime("%Y%m%d-%H-%M-%S"))
+        # print(file_name)
+        file_path = os.path.join(log_dir, file_name)
+        print(file_path)
+        log_file = open(file_path,'w')
         log_file.write('time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
                        'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
                        'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
@@ -616,26 +619,61 @@ class ABC:
                        'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,'
                        'time_tick, loop_id, phase_id, phase_bias, sine_demod, cosine_demod, curr_demod, converged,\n')
         #sort the result in phase
-        # for ph in range(6):
-        idx = 0
+        result_ph_dict = {}
+        for ph in range(6):
+            result_ph_dict[ph] =[]
         for result in result_list:
-            log_file.write('{},{},{},{},{},{},{},{},'.format(
-                result["time_tick"],
-                result["loop_id"],
-                result["phase_id"],
-                result["phase_bias"],
-                result["sine_demod"],
-                result["cosine_demod"],
-                result["curr_demod"],
-                result["converged"]
-            ))
+            ph = result["phase_id"]
+            result_ph_dict[ph].append(result)
+        max_ph_len = len(result_ph_dict[0])
+        for ph in range(6):
+            print("ph:{},length:{}".format(ph,len(result_ph_dict[ph])))
+            if max_ph_len < len(result_ph_dict[ph]):
+                max_ph_len = len(result_ph_dict[ph])
+        for line_idx in range(max_ph_len):
+            line=''
+            for ph in range(6):
+                if line_idx < len(result_ph_dict[ph]):
+                    info_ph = result_ph_dict[ph][line_idx]
+                    if {} != info_ph:
+                        line += '{},{},{},{},{},{},{},{},'.format(
+                        info_ph["time_tick"],
+                        info_ph["loop_id"],
+                        info_ph["phase_id"],
+                        info_ph["phase_bias"],
+                        info_ph["sine_demod"],
+                        info_ph["cosine_demod"],
+                        info_ph["curr_demod"],
+                        info_ph["converged"])
+                    else:
+                        line += ' , , , , , , , ,'
+                else:
+                    line += ' , , , , , , , ,'
+            line +='\n'
+            log_file.write(line)
             log_file.flush()
-            idx +=1
-            if 6==idx:
-                log_file.write('\n')
-                idx = 0
         log_file.close()
         print("Export finished, time used = {:.3f} s".format(time.time() - time_start))
+
+        # idx = 0
+        # for result in result_list:
+        #     log_file.write('{},{},{},{},{},{},{},{},'.format(
+        #         result["time_tick"],
+        #         result["loop_id"],
+        #         result["phase_id"],
+        #         result["phase_bias"],
+        #         result["sine_demod"],
+        #         result["cosine_demod"],
+        #         result["curr_demod"],
+        #         result["converged"]
+        #     ))
+        #     log_file.flush()
+        #     idx +=1
+        #     if 6==idx:
+        #         log_file.write('\n')
+        #         idx = 0
+        # log_file.close()
+        # print("Export finished, time used = {:.3f} s".format(time.time() - time_start))
 
     def read_all_log(self):
         log_info = []
