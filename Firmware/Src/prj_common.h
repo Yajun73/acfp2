@@ -58,6 +58,7 @@
 #include "task.h"
 #include "GptLib.h"
 #include "util_rtos.h"
+#include "util_abc_dma.h"
 
 #define ITLA_RST_LOWPWR 1   //1:ReSeT Itla in lowpwr  0: only DIS itla in lowpwr
 #define HAS_ODCC        1
@@ -117,9 +118,10 @@
 #define HAS_DSP_HLU_Upgrade     1
 #define HAS_OHA                 1
 #define SEPARATE_PRBS_PCS       1
+
 #endif
 
-#define VGA_RATIO  1
+
 
 namespace a_cfp2 {
     
@@ -150,7 +152,7 @@ struct hitless_t {
     uint32_t magic_version;
 };
 constexpr uint32_t HITLESS_MAGIC_WORD = 0xfdfdfdfd;
-constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220908;
+constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20220928;
 
 
 extern bool hitless_flag;

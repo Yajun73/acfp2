@@ -196,6 +196,14 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def abc_dither_amp_set_all(vals):
+    for i in range(6):
+        abc.dither_amp_set(i, vals[i])
+def abc_dither_amp_get_all():
+    vals=[]
+    for i in range(6):
+        vals.append(abc.dither_amp_get(i))
+    return vals
 vga_base_dval_init = abc.vga_base
 def set_vga_gain(gain):
     abc.vga_base = vga_base_dval_init*gain
@@ -514,14 +522,14 @@ def filter_design_butter(phase, parent_f_div =1, fs = 160e6 / 4 / 283 / 2,f_pare
     from scipy import signal
     if phase in [0, 3]:
         if parent_f_div == 1:
-            f_low = f_parent * 0.975
-            f_high = f_parent * 1.025
+            f_low = f_parent * 0.97
+            f_high = f_parent * 1.03
         else:
             f_low = f_parent * 0.46
             f_high = f_parent * 0.51
     else:
-        f_low = f_child * 0.95
-        f_high = f_child * 1.05
+        f_low = f_child * 0.96
+        f_high = f_child * 1.04
     b, a = signal.butter(1, [2 * f_low / fs, 2 * f_high / fs], 'bandpass', analog=False, output='ba')
     print(b,a)
 
@@ -535,14 +543,14 @@ def filter_design(csv_path,plot_en=False,parent_f_div =2,fs = 160e6 / 4 / 283 / 
     # f_child =   3272  #3272  [ 0.01715481  0.         -0.01715481] [ 1.         -1.84743732  0.96569039]
     if phase in [0, 3]:
         if parent_f_div == 1:
-            f_low = f_parent * 0.975
-            f_high = f_parent * 1.025
+            f_low = f_parent * 0.97
+            f_high = f_parent * 1.03
         else:
             f_low = f_parent * 0.46
             f_high = f_parent * 0.51
     else:
-        f_low = f_child * 0.95
-        f_high = f_child * 1.05
+        f_low = f_child * 0.96
+        f_high = f_child * 1.04
 
     b, a = signal.butter(1, [2 * f_low / fs, 2 * f_high / fs], 'bandpass', analog=False, output='ba')
     print(b,a)
@@ -1995,10 +2003,10 @@ if __name__ == '__main__':
     # sweep_vga(vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
     # csv_dir = '../../Release/ABC_Debug/VGA_Sweep/Trans/SN(A0322600058)_FW(0x01011106)_20220923-10-57-41'
     # analysis_multi_vga(csv_dir=csv_dir,vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
-    csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0322600058)_FW(0x1011108)_20220927-10-53-53.csv'
+    csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0322600058)_FW(0x101110a)_20220928-16-43-15.csv'
     # # csv_path ='//neophotonics.com/nwh\Wuhan Shared Folder/to Xianqing Shao/demod tab/Stable/abc_demod_SN(A0522600007)_FW(0x1011107)_20220922-19-17-44.csv'
     # filter_design(csv_path,plot_en=True,parent_f_div=1)
-    filter_design(csv_path, plot_en=True, parent_f_div=1,fs=160e6 / 4 / 283 / 2, f_parent=1208, f_child=707)
+    filter_design(csv_path, plot_en=True, parent_f_div=1,fs=160e6 / 4 / 283 / 2, f_parent=5889, f_child=3926)
     #
     # filter_design(csv_path, plot_en=True, fs=160e6 / 4 / 283 / 2, f_parent=5889, f_child=3926)
     # demod_filter_compare(csv_path,b=[0.01150221,0,-0.01150221],a=[1,-1.92383563,0.97699557],plot_en=True, fs=160e6/4/283/2,f_parent=5235,f_child=3272)

@@ -1086,6 +1086,16 @@ class ABC:
         while self._b.ddb_cip():
             pass
 
+    def dither_amp_set_all(self, vals):
+        for i in range(6):
+            self.dither_amp_set(i, vals[i])
+
+    def dither_amp_get_all(self):
+        vals = []
+        for i in range(6):
+            vals.append(self.dither_amp_get(i))
+        return vals
+
     @property
     def vga_debug_gain(self):
         while not self._b.ddb_idle():

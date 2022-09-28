@@ -74,22 +74,22 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
 //     0.01292095,
 
 // };
+//3.926kHz, 1.963kHz, 5.889kHz
+ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
+{
+    {1,0,-1},
+    {1,-1.85369691,  0.97245881},
+    0.0137706,
 
-// ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
-// {
-//     {1,0,-1},
-//     {1,-1.48133859,  0.93251821},
-//     0.0337409,
+};
 
-// };
+ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
+{
+    {1,0,-1},	
+    {1,-1.70549869, 0.96906887},
+    0.01546556,
 
-// ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
-// {
-//     {1,0,-1},	
-//     {1,-0.974902, 0.94896695},
-//     0.02551653,
-
-// };
+};
 
 // ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
 // {
@@ -107,21 +107,22 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
 
 // };
 
-ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
-{
-    {1,0,-1},
-    {1,-1.84743732,0.96569039},
-    0.01715481,
+// 3.272kHz 0.982kHz 4.257K
+// ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
+// {
+//     {1,0,-1},
+//     {1,-1.89405915, 0.97699434},
+//     0.01150283,
 
-};
+// };
 
-ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
-{
-    {1,0,-1},	
-    {1, -1.5792935, 0.96850787},
-    0.01574606,
+// ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
+// {
+//     {1,0,-1},	
+//     {1, -1.8377096, 0.97754535},
+//     0.01122733,
 
-};
+// };
 #else
 ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
 {
@@ -301,12 +302,13 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     float fDemodDivisor = 5.0f / 65535 * 1000;
 
     ABC_FILTER_COEFF_t *pAbcFilterCoeff_t;
-
+    uint16_t vga_gain;
     switch(ucAbcChan)
     {
         case PH_XP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
             fLoSignalDiv = ABC_P_DIV*parent_sin_freq_div;
+            vga_gain = vga_debug_gain*VGA_RATIO;
             #if IIR_ORDER
             order =3;
             #endif
@@ -314,6 +316,7 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_YP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
             fLoSignalDiv = ABC_P_DIV*parent_sin_freq_div;
+            vga_gain = vga_debug_gain*VGA_RATIO;
             #if IIR_ORDER
             order =3;
             #endif
@@ -321,6 +324,7 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_XI:
             fLoSignalDiv = ABC_I_DIV;
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;
+            vga_gain = vga_debug_gain;
             #if IIR_ORDER
             order =5;
             #endif
@@ -328,13 +332,15 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_XQ: 
             fLoSignalDiv = ABC_I_DIV; 
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff; 
+            vga_gain = vga_debug_gain;
             #if IIR_ORDER
             order =5;
             #endif       
             break;  
         case PH_YI: 
             fLoSignalDiv = ABC_I_DIV;
-            pAbcFilterCoeff_t = &gChildDemodFilterCoeff;           
+            pAbcFilterCoeff_t = &gChildDemodFilterCoeff;  
+            vga_gain = vga_debug_gain;         
             #if IIR_ORDER
             order =5;
             #endif
@@ -342,14 +348,15 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_YQ:
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;
             fLoSignalDiv = ABC_I_DIV;
+            vga_gain = vga_debug_gain;
             #if IIR_ORDER
             order =5;
             #endif
             break;           
     }
 
-    AbcDma_SinWaveData(gAbcDataBuf.ssLoSineTab,ABC_LCM_LEN,fLoSignalDiv,0x800/vga_debug_gain,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
-    AbcDma_CosineWaveData(gAbcDataBuf.ssLoCosineTab,ABC_LCM_LEN,fLoSignalDiv,0x800/vga_debug_gain,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
+    AbcDma_SinWaveData(gAbcDataBuf.ssLoSineTab,ABC_LCM_LEN,fLoSignalDiv,0x800/vga_gain,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
+    AbcDma_CosineWaveData(gAbcDataBuf.ssLoCosineTab,ABC_LCM_LEN,fLoSignalDiv,0x800/vga_gain,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
 
     for(i = 0; i < ABC_DATA_LEN; i++)
     {		

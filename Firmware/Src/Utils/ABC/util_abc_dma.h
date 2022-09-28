@@ -26,11 +26,13 @@ typedef struct{
 }ADI_ADC_DEF;
 #define pADC_DATA   ((ADI_ADC_DEF *) ADI_ADC_BASE)    
 
-#define ABC_DEBUG   1
-#define IIR_ORDER   0
-#define GRAB_ABNORMAL_DEMOD  0
-#define NEW_DITHER_FREQ      0
+#define ABC_DEBUG               1
+#define IIR_ORDER               0
+#define GRAB_ABNORMAL_DEMOD     0
+#define NEW_DITHER_FREQ         1
 #define Grab_Abnomal_Bias       0
+#define Demod_Polar_Count       0
+#define VGA_RATIO               1
 enum
 {
     PH_XP = 0,
@@ -53,17 +55,17 @@ enum
 // #define ABC_Q_DIV           18      //period Q, Freq_Q = 160M/4/283/2/18=3.926k
 // #define ABC_P_DIV           6    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/6= 11.778k
 
-// #define ABC_I_DIV           18    //period I, Freq_I =160M/4/283/2/18=3.926kHz
-// #define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz
-// #define ABC_P_DIV           12    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/12=5.889kHz
+#define ABC_I_DIV           18    //period I, Freq_I =160M/4/283/2/18=3.926kHz
+#define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz
+#define ABC_P_DIV           12    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/12=5.889kHz
 
 // #define ABC_I_DIV           100    //period I, Freq_I =160M/4/283/2/100 = 707
 // #define ABC_Q_DIV           141      //period Q, Freq_Q = 160M/4/283/2/141 = 501
 // #define ABC_P_DIV           58.5    //{100,141,58.5}, //Freq_P = Freq_I+Freq_Q0=160M/4/283/2/58.5=1208
 
-#define ABC_I_DIV           18    //period I, Freq_I =160M/4/283/2/18 = 3.926kHz
-#define ABC_Q_DIV           21.6      //period Q, Freq_Q = 160M/4/283/2/21.6 = 3.272kHz
-#define ABC_P_DIV           9.82    //{100,141,58.5}, //Freq_P = Freq_I+Freq_Q0=160M/4/283/2/9.82=7.197K
+// #define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz
+// #define ABC_Q_DIV           72      //period Q, Freq_Q = 160M/4/283/2/72 = 0.982kHz
+// #define ABC_P_DIV           16.6    //{100,141,58.5}, //Freq_P = Freq_I+Freq_Q0=160M/4/283/2/16.6=4.257K
 #else
 #define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz, 18=3.926K 
 #define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz, 21.6 = 3.272kHz

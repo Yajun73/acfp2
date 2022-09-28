@@ -698,6 +698,7 @@ void MZ_Controller_PID::y(F32 out) {
         }
     }
     #endif
+    #if Demod_Polar_Count
     if(_curr_demod >0) {
         if(_demod_positive_cnt < 12){
             _demod_positive_cnt ++;
@@ -709,6 +710,7 @@ void MZ_Controller_PID::y(F32 out) {
         }
         _demod_positive_cnt = 0;
     }
+    #endif
     if (FINE_STAGE == _stage)  /*FINE_STAGE*/
     {
         if (fabs(_curr_demod) > fFineStageThresh) {
@@ -720,8 +722,11 @@ void MZ_Controller_PID::y(F32 out) {
         } else {
             _stage_cnt = 0;
         } 
-
+        #if Demod_Polar_Count
         if (fabs(_curr_demod) > fFineStageThresh || _demod_positive_cnt >=12  || _demod_negative_cnt >=12) 
+        #else
+        if (fabs(_curr_demod) > fFineStageThresh)
+        #endif
         {
             fFineTuneStep = fCoarStepThreshold;
         } 
@@ -731,7 +736,7 @@ void MZ_Controller_PID::y(F32 out) {
         }
         
         auto fine_step = fabs(out) > fFineTuneStep ? fFineTuneStep : fabs(out);
-        out = (_target - _curr_demod) > 0 ? fine_step : -fine_step;
+        // out = (_target - _curr_demod) > 0 ? fine_step : -fine_step;
     } 
     else    /*COARSE_STAGE*/
     {        
@@ -942,7 +947,7 @@ void ABC_Controller::initialize_default() {
            abc_mzms[i].theta(230);
            abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
            abc_mzms[i].polarity(1);
-           abc_mzms[i].gain(2e-5, 3.3e-5, 0);
+           abc_mzms[i].gain(0, 1e-5, 0);  //abc_mzms[i].gain(2e-5, 3.3e-5, 0);
            abc_mzms[i].integral_range(-2500.0f, 2500.0f);
        } 
        else    //child

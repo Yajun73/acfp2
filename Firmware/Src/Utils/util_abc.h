@@ -188,15 +188,17 @@ class MZ_Controller_PID : public utils::PID {
         _stage_cnt = 0;
         last_hrc_tick = 0;
         ucTestPh = 6;
+        #if Demod_Polar_Count
         _demod_positive_cnt = 0;
         _demod_negative_cnt = 0;
+        #endif
         if (0 == _ph || 3 == _ph) {
-            fFineStageThresh = 300.0;   //50.0
-            fFineStepThreshold = 0.0001;
+            fFineStageThresh = 200.0;   //50.0
+            fFineStepThreshold = 0.001;
             fCoarStepThreshold = 0.0015;
         } else {
             fFineStageThresh = 500.0;
-            fFineStepThreshold = 0.0001;
+            fFineStepThreshold = 0.001;
             fCoarStepThreshold = 0.0018;
         }
         // fFineStepThreshold = 0.0;
@@ -257,8 +259,10 @@ class MZ_Controller_PID : public utils::PID {
     int _ch;
     int _method; /* method 0-beating, 1-fundamental 1st, 2-fundamental 2nd */
     int _polarity;
+    #if Demod_Polar_Count 
     uint8_t _demod_positive_cnt;
     uint8_t _demod_negative_cnt;
+    #endif
     int _theta;
     float _out_min, _out_max;
     float fDemod[2];             //demod_sine, demod_cosine
