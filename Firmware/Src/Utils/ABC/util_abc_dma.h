@@ -28,7 +28,8 @@ extern "C" {
 #define NEW_DITHER_FREQ         0
 #define Grab_Abnomal_Bias       0
 #define Demod_Polar_Count       0
-#define VGA_RATIO               1
+#define VGA_RATIO               5
+#define DEBUG_VGA_GAIN          1
 
 #define ABC_GPT                 0
 
@@ -172,7 +173,7 @@ extern ABC_CTRL_PARA_t gAbcCtrlPara;
 extern ABC_FILTER_COEFF_t gChildDemodFilterCoeff;
 extern ABC_FILTER_COEFF_t gParentDemodFilterCoeff;
 extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
-// extern uint16_t vga_debug_gain;
+extern uint16_t vga_debug_gain;
 // extern uint16_t parent_sin_freq_div;
 
 #endif

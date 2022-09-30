@@ -714,9 +714,9 @@ F32 MZ_Controller_PID::x(void) {
 
     if(Servo::METHOD_DMA == abc_servo.ServoMethod()){ /*Method_DMA*/
         if( (0 == _ph) || (3 == _ph)) {
-            ucVgaSet = abc_control.vga_base * VGA_RATIO;
+            ucVgaSet = abc_control.vga_base *vga_debug_gain* VGA_RATIO;
         } else {
-            ucVgaSet = abc_control.vga_base;
+            ucVgaSet = abc_control.vga_base*vga_debug_gain;
         }
 
         ad5274.dval(ucVgaSet);
