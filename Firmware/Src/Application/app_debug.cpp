@@ -1141,7 +1141,7 @@ int DDB::abc(uint16_t _9c00) {
     }
     if(_regs[2] == 0x12 && _regs[1] == 2) { //vga_base set
         uint16_t vga_base = _regs[3];
-        sys_msa.internal_write(0xD44B, (uint16_t)(vga_base*100000.0f/0xff));
+        sys_msa.internal_write(0xD44B, (uint16_t)(vga_base*100000.0f/0xff) + 1);
     }
     imc_master.forward_to_slave(_9c00);
     return 0;
