@@ -465,7 +465,7 @@ void State_HighPowerUp::enter(void) {
     // soa_dac.aval((float)sys_ddm.ddm_other_inram.soa_default_current/1000.0f);
     soa_dac.aval(sys_ddm.get_soa_by_frequency(sys_ddm.itla_thz));
 
-    imc_abc.pid_initialize();
+    // imc_abc.pid_initialize();
     utils::rtos::delay(1);
     imc_abc.service(0x3f);
     task_fsm.point(180);
