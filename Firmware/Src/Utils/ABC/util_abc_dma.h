@@ -137,6 +137,7 @@ void AbcDma_DitherConfig(uint8_t ucAbcChan);
 void AbcDma_Trigger(uint8_t ucAbcChan);
 void dmadone_set(bool done);
 bool dmadone_get();
+uint16_t vga_base();
 #if ABC_DEBUG
 void demod_copy_set(bool en);
 bool demod_copy_get();
@@ -171,8 +172,8 @@ extern ABC_CTRL_PARA_t gAbcCtrlPara;
 extern ABC_FILTER_COEFF_t gChildDemodFilterCoeff;
 extern ABC_FILTER_COEFF_t gParentDemodFilterCoeff;
 extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
-extern uint16_t vga_debug_gain;
-extern uint16_t parent_sin_freq_div;
+// extern uint16_t vga_debug_gain;
+// extern uint16_t parent_sin_freq_div;
 
 #endif
 

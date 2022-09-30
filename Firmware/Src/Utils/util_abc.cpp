@@ -1542,6 +1542,7 @@ void GP_Tmr1_Int_Handler(void) { abc_tmr.isr1(); }
 extern "C" {
 void dmadone_set(bool done){ abc_servo.dmadone(done); }
 bool dmadone_get(){ return abc_servo.dmadone(); }
+uint16_t vga_base() {return abc_control.vga_base;}
 #if ABC_DEBUG
 void demod_copy_set(bool en){ abc_debug.en_demod_copy = en; }
 bool demod_copy_get(){ return abc_debug.en_demod_copy; }
