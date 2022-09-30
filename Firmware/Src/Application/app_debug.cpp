@@ -1553,6 +1553,7 @@ int DDB::abc(uint16_t _9c00) {
             return -1;
         }
     } break;
+    #if !ABC_GPT
     case 0x16: /* dma Demodulation Table */ { 
         uint8_t ph = _regs[3];
         uint16_t length;
@@ -1564,6 +1565,7 @@ int DDB::abc(uint16_t _9c00) {
         }
         _regs[1] = length;
     } break;
+    #endif
 #if ABC_DEBUG
     case 0x17: /* clear abc log */ { 
         abc_debug.log_clear();
@@ -1642,6 +1644,7 @@ int DDB::abc(uint16_t _9c00) {
     } break;
 
 #endif
+    #if !ABC_GPT
     case 0x1f /*gParentDemodFilterCoeff*/ :{
         if (_regs[1] == 7) { //set
             memcpy(&gParentDemodFilterCoeff.fDen[1], &_regs[3], sizeof(float));
@@ -1697,6 +1700,7 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
+    #endif
     }; //end of switch
     return 0;
 }

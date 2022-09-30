@@ -135,12 +135,19 @@ int main(int argc, char *argv[]) {
     NVIC_SetPriority(SEQ_IRQn, 3);      //adc               67
     //Timebase
     NVIC_SetPriority(GPT2_IRQn, 4);     // HRC,             14
+    
+    #if ABC_GPT
+    NVIC_SetPriority(GPT1_IRQn, 2);         //  dma-trigger 13
+    
+    #else
     //ABC                                                                                                                               
     NVIC_SetPriority(GPT1_IRQn, 4);         //  dma-trigger
     NVIC_SetPriority(GPT0_IRQn, 1);         // ABC_dither sampling rate    13
     
     NVIC_SetPriority(DMA_TRIG0_IRQn,0);     //DMA DAC
     NVIC_SetPriority(DMA_ADC_IRQn,0);       //DMA ADC
+    
+    #endif
 
     mcu::gpio::EXT_INT_Initialize();
 #if HAS_WDT_BREATH

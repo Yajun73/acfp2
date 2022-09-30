@@ -572,7 +572,8 @@ void DSP::wait_voltage_get_steady(app::vio::AIN::ID id, app::vio::DIO::ID en_id,
             return;
         }
         utils::rtos::delay(1);  
-    } while (times <= 30);
+    // } while (times <= 30);
+    } while (times <= 100);
     app::vio::DIO en_pin(en_id);
     uint8_t en_state = en_pin.state() == app::vio::DIO::State::HIGH? 1: 0;
     #if HAS_LOGGER
@@ -600,7 +601,7 @@ void DSP::dsp_power_up() {
     app::vio::DIO en_dsp_vdd18(app::vio::DIO::ID::EN_DSP_VDD18);
     en_dsp_vdd18.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(30);  
-    task_fsm.point(182);
+
     wait_voltage_get_steady(app::vio::AIN::ID::DSP_VDD18_ADC, app::vio::DIO::ID::EN_DSP_VDD18, 1.76f, 1.84f);
     task_fsm.point(182);
 

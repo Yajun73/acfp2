@@ -1,6 +1,8 @@
 
 #include "util_abc_dma.h"
 
+#if !ABC_GPT
+
 ABC_DATA_BUF_t gAbcDataBuf __attribute__((section(".state_hitless"))) = {0};
 ABC_CTRL_PARA_t gAbcCtrlPara __attribute__((section(".state_hitless"))) = {0};
 ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara __attribute__((section(".state_hitless"))) = {0};
@@ -694,3 +696,4 @@ void DMA_ADC_Int_Handler()
         dmadone_set(true);
     }
 }
+#endif

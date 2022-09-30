@@ -21,18 +21,24 @@ extern "C" {
 #define PI                  3.1415926
 #endif
 
-typedef struct{	
-	volatile const uint32_t ADCDAT[29];
-}ADI_ADC_DEF;
-#define pADC_DATA   ((ADI_ADC_DEF *) ADI_ADC_BASE)    
-
+#define ABC_DITHER_AMP_TO_CODE(x)   (uint16_t)(49.385 * x)
 #define ABC_DEBUG               1
 #define IIR_ORDER               0
 #define GRAB_ABNORMAL_DEMOD     0
-#define NEW_DITHER_FREQ         1
+#define NEW_DITHER_FREQ         0
 #define Grab_Abnomal_Bias       0
 #define Demod_Polar_Count       0
 #define VGA_RATIO               1
+
+#define ABC_GPT                 0
+
+#if !ABC_GPT
+
+typedef struct{	
+	volatile const uint32_t ADCDAT[29];
+}ADI_ADC_DEF;
+#define pADC_DATA   ((ADI_ADC_DEF *) ADI_ADC_BASE) 
+
 enum
 {
     PH_XP = 0,
@@ -168,6 +174,7 @@ extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
 extern uint16_t vga_debug_gain;
 extern uint16_t parent_sin_freq_div;
 
+#endif
 
 #endif
 
