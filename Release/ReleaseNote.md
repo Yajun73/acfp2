@@ -1,5 +1,9 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-09-30
+    Release 01011200(v0.1.1.18.0), customer version (1.1.18), hitless_magic_version = 0x20220928
+    1.optimized Bias Control stability, including demod filter, demod caculation and pid parameters, added several ABC debug interface
+    
 ### 2022-09-06
     Release 01011101(v0.1.1.17.1), customer version (1.1.17)
     1.fixed potential bug in watchdog, it may cause mdio read return 0xffff while repeated switching of state machine
