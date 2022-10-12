@@ -97,14 +97,14 @@ Timer::Timer() {
     
     #else
     //Gpt0 for DMA_PLA CLOCK Source
-    GptLd(pADI_GPT0, 283);//160M/4/283, dma 283, gpt 283*2, abc sampling
+    GptLd(pADI_GPT0, 283);//160M/4/283 = 141.3k, DMA PLA CLK= 141k/2 = 70.7k
     GptCfg(pADI_GPT0,ENUM_TMR_CON_CLK_HCLK, ENUM_TMR_CON_PRE_DIV1OR4,BITM_TMR_CON_MOD); //default stop GPT
     // GptGo(pADI_GPT0);    //GPT
     NVIC_EnableIRQ(GPT0_IRQn);
 
     //Gpt1 for mod&demod
     // if(Servo::METHOD_DMA == abc_servo.ServoMethod()) { /*Method_DMA*/
-    GptLd(pADI_GPT1, 125);//160M/256/283, dma 283, gpt 283*2, abc sampling
+    GptLd(pADI_GPT1, 125);//160M/256/125 = 5K
     GptCfg(pADI_GPT1,ENUM_TMR_CON_CLK_HCLK, ENUM_TMR_CON_PRE_DIV256,BITM_TMR_CON_MOD); //default stop GPT
     GptGo(pADI_GPT1);
     NVIC_EnableIRQ(GPT1_IRQn);
