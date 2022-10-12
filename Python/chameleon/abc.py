@@ -4,6 +4,19 @@ import math
 import time
 import os
 
+def y_update_scale_value(temp, position):
+    # result = temp / 1000
+    # return "{:.1f}k".format(float(result))
+    result = temp // 1000
+    return "{}k".format(int(result))
+
+
+def x_update_scale_value(temp, position):
+    result = temp / 1000
+    return "{:.1f}k".format(float(result))
+    # result = temp // 1000
+    # return "{}k".format(int(result))
+
 class ABC:
     def __init__(self, broker):
         self._b = broker
@@ -1038,9 +1051,15 @@ class ABC:
         phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
         if plot_en:
             import matplotlib.pyplot as plt
+            from matplotlib.ticker import FuncFormatter
+            from matplotlib.pyplot import MultipleLocator
             plt.plot(xfF_raw, yF_raw, 'b', xfF_filter, yF_filter, 'r',)
             plt.legend(('adc_ac_raw', 'fw_filter',), loc='upper right', fontsize=9)
             plt.title('freq domain_{}'.format(phase_name[phase]))
+            plt.tick_params(labelsize=5)  # 调整坐标轴数字大小
+            ax = plt.gca()
+            ax.xaxis.set_major_locator(MultipleLocator(2500))  # 坐标轴间隔
+            ax.xaxis.set_major_formatter(FuncFormatter(x_update_scale_value))  # 坐标轴数字格式
             plt.savefig(csv_path.replace('.csv', '_freq_domain.png'))
             plt.close()
 
