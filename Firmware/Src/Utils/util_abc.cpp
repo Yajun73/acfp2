@@ -143,7 +143,7 @@ void Timer::isr1(void) //GPT1 for DMA Dither trigger(dither mod/demod)
 
 static constexpr int FREQ_DIVISORS[][4] = {{28, 21, 12, 84},
                                            {35, 14, 10, 70},
-                                           {40, 24, 15, 120},       //selected
+                                           {40, 24, 15, 120},       //selected, 100k/40=2.5k, 100k/24=4.167k, 100k/15=6.667k
                                            {45, 30, 18, 90},
                                            {45, 36, 20, 180},
                                            {56, 42, 24, 168},
@@ -539,15 +539,17 @@ F32 MZ_Controller_PID::x(void) {
     // float factor, dither_factor = _dither_factor;
     // abc_servo.setting(&fidx, &amp, &theta, &iter);
     abc_servo.setting(_freq_idx, _amp, _theta, _iter);
+    abc_debug.demod_tab_ph(_ph);
     uint16_t amp_dval = ABC_DITHER_AMP_TO_CODE(_amp);
 
-    //if( (0 == _ph) || (3 == _ph)) {
-    //    ucVgaSet = abc_control.vga_base * VGA_RATIO;
-    //} else {
-    //    ucVgaSet = abc_control.vga_base;
-    //}
-
-    //ad5274.dval(ucVgaSet);
+    // if( (0 == _ph) || (3 == _ph)) {
+    if( (0 == _method)) {
+       ucVgaSet = abc_control.vga_base * VGA_RATIO;
+    } else {
+       ucVgaSet = abc_control.vga_base;
+    }
+    
+    ad5274.dval(ucVgaSet);
     switch (_method) {
         case 0 /* beating */: {
             int d1, d2;
@@ -627,7 +629,7 @@ F32 MZ_Controller_PID::x(void) {
     abc_servo.change_theta(_theta);
     // abc_servo.change_theta(_theta,_ph);
     abc_servo.demod_calc(_method, fDemod[0], fDemod[1]);
-
+    // abc_debug.en_demod_copy = 0;
     auto ret_amp = sqrt(fDemod[0] * fDemod[0] + fDemod[1] * fDemod[1]);
     _curr_demod = ret_amp * _polarity * (fDemod[0] > 0 ? 1 : -1);
     return _curr_demod;   
@@ -638,13 +640,50 @@ void MZ_Controller_PID::y(F32 out) {
     if(_bias_update == false)  {
         return;
     }
-    prev_out = 1.991f * ad5668.aval(_ch); // for debug
-    last_out = last_out + out;
-    if (last_out > _out_max || last_out < _out_min) {
-        last_out = 2.2;  //if out of range, recover to mid value
+    if (FINE_STAGE == _stage)  /*FINE_STAGE*/
+    {
+        if (fabs(_curr_demod) > fFineStageThresh) {
+            _stage_cnt++;
+            if (_stage_cnt >= 12) {
+                _stage = COARSE_STAGE;
+                _stage_cnt = 0;
+            }
+        } else {
+            _stage_cnt = 0;
+        } 
+
+        if (fabs(_curr_demod) > fFineStageThresh)
+        {
+            fFineTuneStep = fCoarStepThreshold;
+        } 
+        else 
+        {
+            fFineTuneStep = fFineStepThreshold;
+        }
+        
+        auto fine_step = fabs(out) > fFineTuneStep ? fFineTuneStep : fabs(out);
+        // out = (_target - _curr_demod) > 0 ? fine_step : -fine_step;
+    } 
+    else    /*COARSE_STAGE*/
+    {        
+        if (fabs(_curr_demod) < fFineStageThresh) {
+            _stage_cnt++;
+            if (_stage_cnt >= 6) {
+                _stage = FINE_STAGE;
+                _stage_cnt = 0;
+            }
+        } else {
+            _stage_cnt = 0;
+        }        
     }
+    prev_out = 1.991f * ad5668.aval(_ch); // for debug
+
     if(abc_servo.enDacSet())
     {
+        last_out = last_out + out;
+        if (last_out > _out_max || last_out < _out_min) {
+            last_out = 2.2;  //if out of range, recover to mid value
+        }
         ad5668.aval(_ch, last_out / 1.991f); 
         #if ABC_DEBUG & Grab_Abnomal_Bias
         float abs_out = fabs(out);
@@ -854,40 +893,6 @@ F32 MZ_Controller_PID::x(void) {
 }
 
 void MZ_Controller_PID::y(F32 out) {    
-    #if 0  //moved to constructor, only init once, overwritten by imc.pid_initialize()
-    if(Servo::METHOD_DMA == abc_servo.ServoMethod())
-    { /*Method_DMA*/
-        if (0 == _ph || 3 == _ph) 
-        {
-            fFineStageThresh = 100.0;   //50.0
-            fFineStepThreshold = 0.001;
-            fCoarStepThreshold = 0.0015;
-        } 
-        else
-        {
-            fFineStageThresh = 1000.0;
-            fFineStepThreshold = 0.001;
-            fCoarStepThreshold = 0.0018;
-        }    
-    }
-    #endif
-    #if 0 
-    else    /*Method_GPT*/
-    {
-        if (0 == _ph || 3 == _ph) 
-        {
-            fFineStageThresh = 7.0;
-            fFineStepThreshold = 0.0008;
-            fCoarStepThreshold = 0.0012;
-        } 
-        else
-        {
-            fFineStageThresh = 15.0;
-            fFineStepThreshold = 0.0008;
-            fCoarStepThreshold = 0.0012;
-        }
-    }
-    #endif
     #if Demod_Polar_Count
     if(_curr_demod >0) {
         if(_demod_positive_cnt < 12){
@@ -926,7 +931,7 @@ void MZ_Controller_PID::y(F32 out) {
         }
         
         auto fine_step = fabs(out) > fFineTuneStep ? fFineTuneStep : fabs(out);
-        // out = (_target - _curr_demod) > 0 ? fine_step : -fine_step;
+        // out = (_target - _curr_demod) > 0 ? fine_step : -fine_step; // limit step or not
     } 
     else    /*COARSE_STAGE*/
     {        
@@ -956,12 +961,13 @@ void MZ_Controller_PID::y(F32 out) {
     }
     #endif
     prev_out = 1.991f * ad5668.aval(_ch); // for debug
-    last_out = last_out + out;
-    if (last_out > _out_max || last_out < _out_min) {
-        last_out = 2.2;  //if out of range, recover to mid value
-    }
+
     if(abc_servo.enDacSet())
     {
+        last_out = last_out + out;
+        if (last_out > _out_max || last_out < _out_min) {
+            last_out = 2.2;  //if out of range, recover to mid value
+        }
         ad5668.aval(_ch, last_out / 1.991f); 
         #if ABC_DEBUG & Grab_Abnomal_Bias
         float abs_out = fabs(out);
@@ -1137,7 +1143,7 @@ void ABC_Controller::initialize_default() {
         {           
             abc_mzms[i].method(0);
             abc_mzms[i].iir_enable(false); 
-            abc_mzms[i].theta(230);
+            abc_mzms[i].theta(200);
             abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
             abc_mzms[i].gain(0, 1e-5, 0);  //abc_mzms[i].gain(2e-5, 3.3e-5, 0);
@@ -1147,7 +1153,7 @@ void ABC_Controller::initialize_default() {
         {   
             abc_mzms[i].method(1);
             abc_mzms[i].iir_enable(true);         
-            abc_mzms[i].theta(55);
+            abc_mzms[i].theta(100);
             abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
             abc_mzms[i].gain(1.5e-6, 2.5e-6, 0);

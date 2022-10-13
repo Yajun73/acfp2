@@ -1276,3 +1276,11 @@ class ABC:
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
             pass
+
+    def get_all_demod(self):
+        result={}
+        for i in range(6):
+            result[i] = self.curr_demod(i)
+        #     print('{}={}'.format(i, result[i]), end='\t')
+        # print()
+        return result

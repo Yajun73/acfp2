@@ -221,6 +221,21 @@ class MZ_Controller_PID : public utils::PID {
         _bias_update = true;
         _iir_enabled = false;
 
+        _stage = COARSE_STAGE;
+        _stage_cnt = 0;
+        last_hrc_tick = 0;
+        ucTestPh = 6;
+
+        if (0 == _ph || 3 == _ph) {
+            fFineStageThresh = 200.0;   //50.0
+            fFineStepThreshold = 0.001;
+            fCoarStepThreshold = 0.0015;
+        } else {
+            fFineStageThresh = 500.0;
+            fFineStepThreshold = 0.001;
+            fCoarStepThreshold = 0.0018;
+        }
+        
         #else
         _ph = ph;
         _ch = PH2DCCH_5668[_ph];

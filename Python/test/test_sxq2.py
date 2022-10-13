@@ -197,18 +197,11 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
-def abc_dither_amp_set_all(vals):
-    for i in range(6):
-        abc.dither_amp_set(i, vals[i])
-def abc_dither_amp_get_all():
-    vals=[]
-    for i in range(6):
-        vals.append(abc.dither_amp_get(i))
-    return vals
+
 # vga_base_dval_init = abc.vga_base
-def set_vga_gain(gain):
-    abc.vga_base = vga_base_dval_init*gain
-    abc.vga_debug_gain = gain
+# def set_vga_gain(gain):
+#     abc.vga_base = vga_base_dval_init*gain
+#     abc.vga_debug_gain = gain
 
 def analysis_multi_vga(csv_dir,vga_dval_list=range(3,30+3,3),ph_list=range(6) ):
 
