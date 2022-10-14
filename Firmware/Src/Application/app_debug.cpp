@@ -1692,7 +1692,6 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
-    #if DEBUG_VGA_GAIN
     case 0x22: /* vga_debug_gain */ {
         if (_regs[1] == 2) { //set
             vga_debug_gain = _regs[3];
@@ -1702,7 +1701,6 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
-    #endif
     // #if 0
     // case 0x23: /* parent_sin_freq_div */ {
     //     if (_regs[1] == 2) { //set

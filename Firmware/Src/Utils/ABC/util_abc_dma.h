@@ -27,9 +27,7 @@ extern "C" {
 #define GRAB_ABNORMAL_DEMOD     0
 #define NEW_DITHER_FREQ         0
 #define Grab_Abnomal_Bias       0
-#define Demod_Polar_Count       0
 #define VGA_RATIO               5
-#define DEBUG_VGA_GAIN          1
 #define PARENT_NON_IIR          0
 #define ABC_GPT                 0
 
@@ -58,21 +56,11 @@ enum
 
 
 #if NEW_DITHER_FREQ
-// #define ABC_I_DIV           9    //period I, Freq_I =160M/4/283/2/9 = 7.852k
-// #define ABC_Q_DIV           18      //period Q, Freq_Q = 160M/4/283/2/18=3.926k
-// #define ABC_P_DIV           6    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/6= 11.778k
 
 #define ABC_I_DIV           18    //period I, Freq_I =160M/4/283/2/18=3.926kHz
 #define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz
 #define ABC_P_DIV           12    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/12=5.889kHz
 
-// #define ABC_I_DIV           100    //period I, Freq_I =160M/4/283/2/100 = 707
-// #define ABC_Q_DIV           141      //period Q, Freq_Q = 160M/4/283/2/141 = 501
-// #define ABC_P_DIV           58.5    //{100,141,58.5}, //Freq_P = Freq_I+Freq_Q0=160M/4/283/2/58.5=1208
-
-// #define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz
-// #define ABC_Q_DIV           72      //period Q, Freq_Q = 160M/4/283/2/72 = 0.982kHz
-// #define ABC_P_DIV           16.6    //{100,141,58.5}, //Freq_P = Freq_I+Freq_Q0=160M/4/283/2/16.6=4.257K
 #else
 #define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz, 18=3.926K 
 #define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz, 21.6 = 3.272kHz
@@ -159,9 +147,8 @@ void AbcDma_Filter_order(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,vo
 #else
 void AbcDma_Filter(ABC_FILTER_COEFF_t *pAbcFilterCoeff_t,uint32_t *pSrc,volatile float *pDst,uint16_t usLen);
 #endif
+
 void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff);
-
-
 
 void AbcDma_DacSingleInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,uint16_t usDacDataLen);
 void AbcDma_DacDualInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,ADI_DACx_TypeDef *pDacPort2, uint32_t *pDac2DataBuff,uint16_t usDacDataLen);

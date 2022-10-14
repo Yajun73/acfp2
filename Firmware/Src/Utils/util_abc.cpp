@@ -127,20 +127,11 @@ void Timer::isr0(void) //Gpt0 for DMA_PLA CLOCK Source
 
 void Timer::isr1(void) //GPT1 for DMA Dither trigger(dither mod/demod)
 {
-    if(Servo::METHOD_DMA == abc_servo.ServoMethod()){ /*Method_DMA*/
-        abc_servo.DmaStart();
-    
-    } 
-    #if 0
-    else {    /*Method_GPT*/
-        abc_servo.mod();
-        abc_servo.demod_iir();
-    }
-    #endif
-
+    abc_servo.DmaStart();
 }
 #endif
 
+#if ABC_GPT
 static constexpr int FREQ_DIVISORS[][4] = {{28, 21, 12, 84},
                                            {35, 14, 10, 70},
                                            {40, 24, 15, 120},       //selected, 100k/40=2.5k, 100k/24=4.167k, 100k/15=6.667k
@@ -160,14 +151,7 @@ static constexpr int FREQ_DIVISORS[][4] = {{28, 21, 12, 84},
                                            // {90, 72, 40, 360},
                                            {99, 22, 18, 198},
                                            {42, 56, 168, 168}};
-static constexpr int FREQ_DIVISORS_LEN =
-    sizeof(FREQ_DIVISORS) / (sizeof(int) * 4);
-
-static constexpr float FREQ_IIR_INDEX[2] = {1.0, 40.0};
-static constexpr int FREQ_IIR_SAMP_CYCLE[2] = {1, 1};
-static constexpr int FREQ_IIR_DIVISORS[3] = {18, 42, 126};   //dither1_freq, dither2_freq, demod_iter, freq actually period
-static constexpr float FREQ_DEMOD_DIV = 12.6;                  //demod_freq
-
+#endif
 
 Servo::Servo() {
 
@@ -751,140 +735,30 @@ void MZ_Controller_PID::active(bool state) {
 
 F32 MZ_Controller_PID::x(void) {
 
-    if(Servo::METHOD_DMA == abc_servo.ServoMethod()){ /*Method_DMA*/
-        if( (0 == _ph) || (3 == _ph)) {
-            ucVgaSet = abc_control.vga_base *vga_debug_gain* VGA_RATIO;
-        } else {
-            ucVgaSet = abc_control.vga_base*vga_debug_gain;
-        }
-
-        ad5274.dval(ucVgaSet);
-
-        abc_servo.dmaPhase(_ph);
-        abc_servo.enable_dither(true);
-
-        for(uint8_t i = 0; i < 100; i++)
-        {
-            utils::rtos::delay(2); 
-            if(abc_servo.dmadone())
-            {
-                i = 100;            
-            }
-        }
-
-        abc_servo.enable_dither(false);
-        abc_servo.dmaInProcess(false);
-
-        AbcDma_DemodCalc(_ph,fDemod);
-    
-    } 
-    #if 0
-    else {    /*Method_GPT*/
-        int fidx, amp, theta, iter;
-        abc_servo.setting(&fidx, &amp, &theta, &iter);
-
-        switch (_method) {
-        case 0 /* beating */: {
-            int d1, d2;
-            switch (_ph) {
-            case 0:
-                d1 = 1, d2 = 2;
-                break;
-            case 1:
-                d1 = 0, d2 = 2;
-                break;
-            case 2:
-                d1 = 0, d2 = 1;
-                break;
-            case 3:
-                d1 = 4, d2 = 5;
-                break;
-            case 4:
-                d1 = 3, d2 = 5;
-                break;
-            case 5:
-                d1 = 3, d2 = 4;
-                break;
-            }
-            abc_servo.dither1(d1, FREQ_IIR_DIVISORS[0], amp);
-            abc_servo.dither2(d2, FREQ_IIR_DIVISORS[1], amp);
-
-            abc_servo.enable_dither(true);
-
-            utils::rtos::delay(BLACKOUT_TIME_IN_MS);
-
-            abc_servo.demod_state(1);
-            while (abc_servo.demod_state())
-                ;
-
-            abc_servo.enable_dither(false);
-        } break;
-
-        case 1 /* fundamental 1st */: {
-            int d1, d2;
-
-            switch (_ph) {
-            case 0:
-                d1 = 1, d2 = 2;
-                abc_servo.dither1(d1, FREQ_IIR_DIVISORS[0], abc_servo.iir_coeff_amp(0));
-                abc_servo.dither2(d2, FREQ_IIR_DIVISORS[1], abc_servo.iir_coeff_amp(0));
-                break;
-            case 1:
-                d1 = 1;
-                abc_servo.dither1(d1, FREQ_IIR_DIVISORS[0], abc_servo.iir_coeff_amp(1));
-                break;
-            case 2:
-                d1 = 2;
-                abc_servo.dither1(d1, FREQ_IIR_DIVISORS[0], abc_servo.iir_coeff_amp(1));
-                break;
-            case 3:
-                d1 = 4, d2 = 5;
-                abc_servo.dither1(d1, FREQ_IIR_DIVISORS[0], abc_servo.iir_coeff_amp(0));
-                abc_servo.dither2(d2, FREQ_IIR_DIVISORS[1], abc_servo.iir_coeff_amp(0));
-                break;
-            case 4:
-                d1 = 4;
-                abc_servo.dither1(d1, FREQ_IIR_DIVISORS[0], abc_servo.iir_coeff_amp(1));
-                break;
-            case 5:
-                d1 = 5;
-                abc_servo.dither1(d1, FREQ_IIR_DIVISORS[0], abc_servo.iir_coeff_amp(1));
-                break;
-            }
-
-            abc_servo.enable_dither(true);
-
-            utils::rtos::delay(BLACKOUT_TIME_IN_MS);
-
-            if (0 == _ph || 3 == _ph)
-                abc_servo.demod_state(1);
-            else
-                abc_servo.demod_state(3);
-
-            while (abc_servo.demod_state())
-                ;
-
-            abc_servo.enable_dither(false);
-        } break;
-
-        case 2 /* fundamental 2nd */: {
-            abc_servo.dither1(_ph, FREQ_IIR_DIVISORS[3] * 2, amp);
-            abc_servo.enable_dither(true);
-
-            utils::rtos::delay(BLACKOUT_TIME_IN_MS);
-
-            abc_servo.demod_state(5);
-            while (abc_servo.demod_state())
-                ;
-            abc_servo.enable_dither(false);
-        } break;
-        }
-
-        float i, q;
-        abc_servo.change_theta_iir(_theta, _ph);
-        abc_servo.demod_calc_iir(_ph, fDemod[0], fDemod[1]);
+    if( (0 == _ph) || (3 == _ph)) {
+        ucVgaSet = abc_control.vga_base *vga_debug_gain* VGA_RATIO;
+    } else {
+        ucVgaSet = abc_control.vga_base*vga_debug_gain;
     }
-    #endif 
+
+    ad5274.dval(ucVgaSet);
+
+    abc_servo.dmaPhase(_ph);
+    abc_servo.enable_dither(true);
+
+    for(uint8_t i = 0; i < 100; i++)
+    {
+        utils::rtos::delay(2); 
+        if(abc_servo.dmadone())
+        {
+            i = 100;            
+        }
+    }
+
+    abc_servo.enable_dither(false);
+    abc_servo.dmaInProcess(false);
+
+    AbcDma_DemodCalc(_ph,fDemod);
 
     auto ret_amp = sqrt(fDemod[0] * fDemod[0] + fDemod[1] * fDemod[1]);
     _curr_demod = ret_amp * _polarity * (fDemod[0] > 0 ? 1 : -1);
@@ -893,19 +767,7 @@ F32 MZ_Controller_PID::x(void) {
 }
 
 void MZ_Controller_PID::y(F32 out) {    
-    #if Demod_Polar_Count
-    if(_curr_demod >0) {
-        if(_demod_positive_cnt < 12){
-            _demod_positive_cnt ++;
-        }
-        _demod_negative_cnt = 0;
-    } else {
-        if(_demod_negative_cnt < 12){
-            _demod_negative_cnt ++;
-        }
-        _demod_positive_cnt = 0;
-    }
-    #endif
+
     if (FINE_STAGE == _stage)  /*FINE_STAGE*/
     {
         if (fabs(_curr_demod) > fFineStageThresh) {
@@ -917,16 +779,10 @@ void MZ_Controller_PID::y(F32 out) {
         } else {
             _stage_cnt = 0;
         } 
-        #if Demod_Polar_Count
-        if (fabs(_curr_demod) > fFineStageThresh || _demod_positive_cnt >=12  || _demod_negative_cnt >=12) 
-        #else
-        if (fabs(_curr_demod) > fFineStageThresh)
-        #endif
-        {
+
+        if (fabs(_curr_demod) > fFineStageThresh) {
             fFineTuneStep = fCoarStepThreshold;
-        } 
-        else 
-        {
+        } else {
             fFineTuneStep = fFineStepThreshold;
         }
         
@@ -945,21 +801,7 @@ void MZ_Controller_PID::y(F32 out) {
             _stage_cnt = 0;
         }        
     }
-    #if 0
-    auto pre_out = 1.991f * ad5668.aval(_ch);
-    auto cur_out = pre_out + out;
-    // cur_out = cur_out > _out_max? _out_max : cur_out;
-    // cur_out = cur_out < _out_min? _out_min : cur_out;
-    if (cur_out > _out_max || cur_out < _out_min) {
-        cur_out = 2.2;  //if out of range, revover to mid value
-    }
 
-    // assert(cur_out >= _out_min && cur_out <= _out_max);
-    if(abc_servo.enDacSet())
-    {
-        ad5668.aval(_ch, cur_out / 1.991f); 
-    }
-    #endif
     prev_out = 1.991f * ad5668.aval(_ch); // for debug
 
     if(abc_servo.enDacSet())
@@ -1163,9 +1005,9 @@ void ABC_Controller::initialize_default() {
     }
 
     #else
-    if(Servo::METHOD_DMA == abc_servo.ServoMethod()) { /*Method_DMA*/  
+    // if(Servo::METHOD_DMA == abc_servo.ServoMethod()) { /*Method_DMA*/  
         AbcDma_ParamsInit();
-    }
+    // }
     for(uint8_t i = 0; i < 6; i++)
     {
        if (0 == i || 3 == i) //parent
@@ -1173,7 +1015,7 @@ void ABC_Controller::initialize_default() {
            abc_mzms[i].theta(230);
            abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
            abc_mzms[i].polarity(1);
-           abc_mzms[i].gain(0, 1e-5, 0);  //abc_mzms[i].gain(2e-5, 3.3e-5, 0);
+           abc_mzms[i].gain(0, 1e-5, 0);  //abc_mzms[i].gain(2e-5, 3.3e-5, 0); abc_mzms[i].gain(6e-7, 5e-6, 0);
            abc_mzms[i].integral_range(-2500.0f, 2500.0f);
        } 
        else    //child
