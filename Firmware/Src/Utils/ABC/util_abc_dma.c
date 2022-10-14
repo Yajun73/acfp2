@@ -1,5 +1,6 @@
 
 #include "util_abc_dma.h"
+#include <arm_math.h>
 
 #if !ABC_GPT
 
@@ -290,18 +291,25 @@ void AbcDma_CosineWaveData(int16_t *pssDataTab, uint16_t usDatalen, float fDivle
     }
 }
 
+void AbcDma_change_theta(float fDivlen, uint16_t usTheta, uint16_t usDatalen) {
+    for(uint8_t j = 1; j < usDatalen + 1; j++)
+    {
+        float angel = 2 * PI * j / fDivlen + 1.0f * usTheta / 360 * 2 * PI;
+        gAbcDataBuf.ssLoSineTab[j-1] = arm_sin_f32(angel);
+        gAbcDataBuf.ssLoCosineTab[j-1] = arm_cos_f32(angel);
+    }
+}
+
 //calculate demod data
 void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
 {
-    uint32_t i = 0;
-    uint32_t j = 0;
     #if IIR_ORDER
     uint8_t order = 5;
     #endif
     float fCalcTempSine = 0.0;
     float fCalcTempCosine = 0.0;    
     float fLoSignalDiv = 0.0;
-    float fDemodDivisor = 5.0f / 65535 * 1000;
+    float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800;
 
     ABC_FILTER_COEFF_t *pAbcFilterCoeff_t;
     uint16_t vga_gain;
@@ -391,18 +399,31 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
             break;           
     }
 
-    AbcDma_SinWaveData(gAbcDataBuf.ssLoSineTab,ABC_LCM_LEN,fLoSignalDiv,0x800,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
-    AbcDma_CosineWaveData(gAbcDataBuf.ssLoCosineTab,ABC_LCM_LEN,fLoSignalDiv,0x800,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
+    // AbcDma_SinWaveData(gAbcDataBuf.ssLoSineTab,ABC_LCM_LEN,fLoSignalDiv,1,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
+    // AbcDma_CosineWaveData(gAbcDataBuf.ssLoCosineTab,ABC_LCM_LEN,fLoSignalDiv,1,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
+    AbcDma_change_theta(fLoSignalDiv, gAbcCtrlPara.usDemodTheta[ucAbcChan], ABC_LCM_LEN);
 
-    for(i = 0; i < ABC_DATA_LEN; i++)
+    for(uint16_t i = 0; i < ABC_DATA_LEN; i++)
     {		
         gAbcDataBuf.uAdcDataTab[i] = gAbcDataBuf.uAdcDataTab[i] >> 4;
-        if((i >= gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN) && (i < (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + 1) * ABC_LCM_LEN))
-        {
-            gAbcDataBuf.usDemodTab[j] = gAbcDataBuf.uAdcDataTab[i];
-            j = j + 1;
-        }
     }
+
+    //calc demod average tab
+    memset(gAbcDataBuf.usDemodTab, 0, sizeof(gAbcDataBuf.usDemodTab));
+    for (uint16_t j =0; j< ABC_DATA_LEN; j++) {
+        gAbcDataBuf.usDemodTab[j % ABC_LCM_LEN] += gAbcDataBuf.uAdcDataTab[j];
+    }
+    
+    float adc_mean;
+    int length = ABC_LCM_LEN;
+    int _demod_iter = ABC_DATA_LEN/ABC_LCM_LEN;
+    arm_mean_f32(gAbcDataBuf.usDemodTab, length, &adc_mean);
+
+    for (uint16_t j = 0; j < length; j++) {
+        gAbcDataBuf.usDemodTab[j] -= adc_mean;
+        gAbcDataBuf.usDemodTab[j] /= _demod_iter;
+    }
+
     #if IIR_ORDER
     AbcDma_Filter_order(pAbcFilterCoeff_t,gAbcDataBuf.uAdcDataTab,gAbcDataBuf.fAdcCalcTab,ABC_DATA_LEN, order);
     #else
@@ -421,15 +442,50 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     }
     #endif
 
-    for(i = gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN; i < (ABC_DATA_LEN - gAbcCtrlPara.ucDemodFilterDiscardIndex[1] * ABC_LCM_LEN); i++)
-    {
-        fCalcTempSine = fCalcTempSine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoSineTab[i % ABC_LCM_LEN];
-        fCalcTempCosine = fCalcTempCosine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoCosineTab[i % ABC_LCM_LEN];
+    #if PARENT_NON_IIR
+
+    static float results[ABC_LCM_LEN];
+    if(0 == ucAbcChan || 3 == ucAbcChan) {
+        //calc demod sine cosine
+        static float results[ABC_LCM_LEN];
+        arm_mult_f32(gAbcDataBuf.usDemodTab, gAbcDataBuf.ssLoSineTab, results, length);
+        for (int i = 0; i < length; i++) {
+            fCalcTempSine += results[i];
+        }
+        arm_mult_f32(gAbcDataBuf.usDemodTab, gAbcDataBuf.ssLoCosineTab, results, length);
+        for (int i = 0; i < length; i++) {
+            fCalcTempCosine += results[i];
+        }
+
+        pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (vga_gain * ABC_LCM_LEN);
+        pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (vga_gain * ABC_LCM_LEN);
+
+    } else {
+    
+    #endif
+        for(uint16_t i = gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN; i < (ABC_DATA_LEN - gAbcCtrlPara.ucDemodFilterDiscardIndex[1] * ABC_LCM_LEN); i++)
+        {
+            fCalcTempSine = fCalcTempSine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoSineTab[i % ABC_LCM_LEN];
+            fCalcTempCosine = fCalcTempCosine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoCosineTab[i % ABC_LCM_LEN];
+        }
+        // static float fbuf[ABC_LCM_LEN];
+        // int start_pos = gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN;
+        // int block_siz = ABC_LCM_LEN;
+        // int block_num = (int)(ABC_DATA_LEN/ABC_LCM_LEN) - gAbcCtrlPara.ucDemodFilterDiscardIndex[0]- gAbcCtrlPara.ucDemodFilterDiscardIndex[1];
+        // for (int block = 0; block < block_num; block++) {
+        //     for (int i = 0; i < block_siz; i++) fbuf[i] = gAbcDataBuf.fAdcCalcTab[start_pos + block*block_siz + i];
+        //     arm_mult_f32(fbuf, gAbcDataBuf.ssLoSineTab, results, block_siz);
+        //     for (int i = 0; i < block_siz; i++) fCalcTempSine += results[i];
+        //     arm_mult_f32(fbuf, gAbcDataBuf.ssLoCosineTab, results, block_siz);
+        //     for (int i = 0; i < block_siz; i++) fCalcTempCosine += results[i];
+        // }
+        pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (vga_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
+        pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (vga_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
+    
+    #if PARENT_NON_IIR
     }
-
-    pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (vga_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
-    pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (vga_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
-
+    #endif
+    
     #if ABC_DEBUG
 
     #if GRAB_ABNORMAL_DEMOD

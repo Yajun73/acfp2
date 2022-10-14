@@ -1555,6 +1555,7 @@ int DDB::abc(uint16_t _9c00) {
     } break;
     #if !ABC_GPT
     case 0x16: /* dma Demodulation Table */ { 
+        #if 0
         uint8_t ph = _regs[3];
         uint16_t length;
         uint16_t *data;
@@ -1564,6 +1565,15 @@ int DDB::abc(uint16_t _9c00) {
             _regs[2 + i] = data[i];            
         }
         _regs[1] = length;
+        #endif
+
+        float *data;
+        uint16_t length;
+        data = abc_servo.Dma_Demod_Table(length);
+        for (int i = 0; i < length; i++) {
+            memcpy(&_regs[2 + i * 2], data + i, 4);
+        }
+        _regs[1] = length * 2;
     } break;
     #endif
 #if ABC_DEBUG

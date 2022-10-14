@@ -148,6 +148,7 @@ class Servo {
     bool dmaInProcess(){return dma_inprocess;}
     void dmaPhase(uint8_t ph) {_dma_phase = ph;}
     uint8_t dmaPhase() {return _dma_phase;}
+    float *Dma_Demod_Table(uint16_t &Length);
     #endif
 
   private:
@@ -357,8 +358,6 @@ class MZ_Controller_PID : public utils::PID {
 
     void demod_now(float &i,float &q) {i = fDemod[0]; q = fDemod[1];}
     float curr_demod(void) { return _curr_demod; }
-    uint16_t *Dma_Demod_Table(uint16_t &Length);
-
 
     float last_y(void) { return last_out; }
     void last_y(float out) { last_out = out; }

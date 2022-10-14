@@ -738,7 +738,7 @@ void Servo::DmaStart(void)
     }
 }
 
-uint16_t *MZ_Controller_PID::Dma_Demod_Table(uint16_t &Length) {
+float *Servo::Dma_Demod_Table(uint16_t &Length) {
     Length = ABC_LCM_LEN;
     return gAbcDataBuf.usDemodTab;
 }

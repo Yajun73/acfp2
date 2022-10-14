@@ -519,21 +519,37 @@ class ABC:
         b.append(val2 >> 8)
         return struct.unpack('<1f', b)[0]
 
-    def dma_demod_table(self, ph):
+    # def dma_demod_table(self, ph):
+    #     while not self._b.ddb_idle():
+    #         pass
+    #     self._b.mdio_write(0x9c02, 0x16)
+    #     self._b.mdio_write(0x9c03, ph)
+    #     self._b.mdio_write(0x9c01, 2)
+    #     self._b.mdio_write(0x9c00, 0x0f08)
+    #     while self._b.ddb_cip():
+    #         pass
+    #
+    #     data = []
+    #     length = self._b.mdio_read(0x9c01)
+    #     for i in range(length):
+    #         val1 = self._b.mdio_read(0x9c02 + i)
+    #         data.append(val1)
+    #     return data
+
+    def dma_demod_table(self):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x16)
-        self._b.mdio_write(0x9c03, ph)
-        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c01, 1)
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
             pass
 
         data = []
-        length = self._b.mdio_read(0x9c01)
-        for i in range(length):
-            val1 = self._b.mdio_read(0x9c02 + i)
-            data.append(val1)
+        demod_data_length = self._b.mdio_read(0x9c01)//2
+        for i in range(demod_data_length):
+            val = self._b.mdio_read_float(0x9c02 + i*2, 0)
+            data.append(val)
         return data
 
     def target_get(self, ph):
@@ -1013,7 +1029,7 @@ class ABC:
             f_csv = csv.reader(f)
             header = next(f_csv)
             for idx, row in enumerate(f_csv):
-                demod_adc.append(int(row[1]))
+                demod_adc.append(float(row[1]))
                 demod_filter.append(float(row[2]))
                 if idx == 0:
                     phase = int(row[0])
@@ -1102,6 +1118,110 @@ class ABC:
         log_path = self.exportAlldemod(log_dir=log_dir,log_file_name=log_file_name)
 
         self.analyse_demod_freq_domain(csv_path=log_path)
+
+
+    def exportDemodTab_iter(self, demod_ph,log_dir=None,log_file_name=None):
+
+        time_start = time.time()
+        ph_name = ['XP','XI','XQ','YP','YI','YQ']
+        result_list = self.dma_demod_table()
+        if log_dir == None:
+            log_dir = "../../Release/ABC_Debug"
+        # print(log_dir)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        from .version import Version
+        run_ver = Version(self._b)
+        if log_file_name == None:
+            log_file_name="abc_demod_SN({})_FW({})_{}_{}.csv".format(self._b.get_module_sn(),
+                                                                         hex(run_ver.active_fw_version()),
+                                                                         ph_name[demod_ph],
+                                                                         time.strftime("%Y%m%d-%H-%M-%S"))
+        file_path = os.path.normpath(os.path.join(log_dir, log_file_name))
+        log_file = open(file_path,'w')
+        log_file.write('phase, demod_adc({}),\n'.format(ph_name[demod_ph]))
+        len0 = len(result_list)
+        for idx in range(len0):
+            log_file.write('{},{}\n'.format(
+                demod_ph,
+                result_list[idx],
+            ))
+            log_file.flush()
+        log_file.close()
+        print("Export finished, ({}), time used = {:.3f} s".format(file_path, time.time() - time_start))
+        return file_path
+
+    def read_demod_tab_iter(self, csv_path):
+        import csv
+        demod_adc = []
+        phase = 0
+        with open(csv_path) as f:
+            f_csv = csv.reader(f)
+            header = next(f_csv)
+            for idx, row in enumerate(f_csv):
+                demod_adc.append(float(row[1]))
+                if idx == 0:
+                    phase = int(row[0])
+
+        return demod_adc, phase
+
+    def analyse_demod_freq_domain_iter(self, csv_path, fs=70.67e3, gain=1, plot_en=True):
+        demod_raw, phase = self.read_demod_tab_iter(csv_path)
+        xfF, yF = self.get_freq_domain(demod_raw, fs, gain)
+        phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
+        if plot_en:
+            import matplotlib.pyplot as plt
+            from matplotlib.ticker import FuncFormatter
+            from matplotlib.pyplot import MultipleLocator
+            plt.plot(xfF, yF, 'b')
+            plt.title('freq domain_{}'.format(phase_name[phase]))
+            plt.tick_params(labelsize=7)  # 调整坐标轴数字大小
+            ax = plt.gca()
+            ax.xaxis.set_major_locator(MultipleLocator(2500))   # 坐标轴间隔
+            ax.xaxis.set_major_formatter(FuncFormatter(x_update_scale_value))   # 坐标轴数字格式
+            plt.savefig(csv_path.replace('.csv', '_freq_domain.png'))
+            plt.close()
+
+    def auto_catch_and_analyse_stable_demod_tab_iter(self, ph, log_dir='../Release/ABC_Debug',log_file_name=None):
+        #Refresh demod tab
+        self.service = 0b1<<ph
+        time.sleep(0.1)
+        self.service = 0
+        from .version import Version
+        run_ver = Version(self._b)
+        ph_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
+        if log_file_name == None:
+            log_file_name="stable_demod_SN({})_FW({})_{}_{}.csv".format(self._b.get_module_sn(),
+                                                                         hex(run_ver.active_fw_version()),
+                                                                         ph_name[ph],
+                                                                         time.strftime("%Y%m%d-%H-%M-%S"))
+        log_path = self.exportDemodTab_iter(ph, log_dir=log_dir,log_file_name=log_file_name)
+        self.service = 0x3f
+
+        self.analyse_demod_freq_domain_iter(csv_path=log_path)
+
+    def auto_catch_and_analyse_trans_demod_tab_iter(self, ph, offset=0.1,log_dir='../Release/ABC_Debug', log_file_name=None):
+        # Refresh demod tab
+        self.service = 0b1<<ph
+        bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
+        from .aout import Aout
+        bias_aout = Aout(self._b, bias_list[ph])
+        bias_aout.aval = bias_aout.aval + offset # 0.1v offset
+        time.sleep(0.1)
+        self.service = 0
+        from .version import Version
+        run_ver = Version(self._b)
+        ph_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
+        if log_file_name == None:
+            log_file_name="trans_demod_SN({})_FW({})_{}_{}v_{}.csv".format(self._b.get_module_sn(),
+                                                                         hex(run_ver.active_fw_version()),
+                                                                         ph_name[ph],
+                                                                         offset,
+                                                                         time.strftime("%Y%m%d-%H-%M-%S"))
+        log_path = self.exportDemodTab_iter(ph, log_dir=log_dir,log_file_name=log_file_name)
+        self.service = 0x3f
+
+        self.analyse_demod_freq_domain_iter(csv_path=log_path)
 
     @property
     def gParentDemodFilterCoeff(self):
