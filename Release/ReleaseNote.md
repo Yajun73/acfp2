@@ -1,6 +1,14 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-10-13
+    Release 01011300(v0.1.1.19.0), customer version (1.1.19), hitless_magic_version = 0x20220928
+    1.special release for hitless test with v1.1.18, with the same hitless_magic_version(0x20220928)
+
 ### 2022-09-30
+    Release 01011200(v0.1.1.18.1), customer version (1.1.18), hitless_magic_version = 0x20220928
+    1.optimized Bias Control stability, including demod filter, demod caculation and pid parameters, added several ABC debug interface
+
+### 2022-09-30(Cancelled)
     Release 01011200(v0.1.1.18.0), customer version (1.1.18), hitless_magic_version = 0x20220928
     1.optimized Bias Control stability, including demod filter, demod caculation and pid parameters, added several ABC debug interface
     
