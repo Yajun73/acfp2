@@ -174,7 +174,6 @@ extern ABC_FILTER_COEFF_t gChildDemodFilterCoeff;
 extern ABC_FILTER_COEFF_t gParentDemodFilterCoeff;
 extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
 extern uint16_t vga_debug_gain;
-// extern uint16_t parent_sin_freq_div;
 
 #endif
 

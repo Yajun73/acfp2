@@ -309,7 +309,6 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     {
         case PH_XP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
-            // fLoSignalDiv = ABC_P_DIV*parent_sin_freq_div;
             fLoSignalDiv = ABC_P_DIV;
             
             #if DEBUG_VGA_GAIN
@@ -324,7 +323,6 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
             break;           
         case PH_YP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
-            // fLoSignalDiv = ABC_P_DIV*parent_sin_freq_div;
             fLoSignalDiv = ABC_P_DIV;
 
             #if DEBUG_VGA_GAIN
@@ -427,14 +425,6 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     {
         fCalcTempSine = fCalcTempSine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoSineTab[i % ABC_LCM_LEN];
         fCalcTempCosine = fCalcTempCosine + gAbcDataBuf.fAdcCalcTab[i] * gAbcDataBuf.ssLoCosineTab[i % ABC_LCM_LEN];
-        #if ABC_DEBUG & 0 //tab only 648 points
-        if(demod_copy_get() && ucAbcChan == demod_tab_ph_get()) {
-            uint16_t temp = gAbcDataBuf.uAdcDataTab[i];
-            memcpy(demod_copy_adc_buff() + 2*(i-gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN), &temp, 2);
-            memcpy(demod_copy_filter_buff() + 4*(i-gAbcCtrlPara.ucDemodFilterDiscardIndex[0] * ABC_LCM_LEN), &gAbcDataBuf.fAdcCalcTab[i], 4);
-        }
-        #endif
-
     }
 
     pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (vga_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
