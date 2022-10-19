@@ -57,17 +57,20 @@ enum
 
 #if NEW_DITHER_FREQ
 
-#define ABC_I_DIV           18    //period I, Freq_I =160M/4/283/2/18=3.926kHz
-#define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz
-#define ABC_P_DIV           12    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/12=5.889kHz
+#define ABC_I_DIV           14    //period I, Freq_I =100/14=7.143kHz
+#define ABC_Q_DIV           35      //period Q, Freq_Q = 100/35 = 2.857kHz
+#define ABC_P_DIV           10    //period P, Freq_P = Freq_I+Freq_Q0=100/10=10kHz
+#define ABC_LCM_LEN         70
+#define ABC_DATA_LEN        700   
 
 #else
-#define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz, 18=3.926K 
-#define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHz, 21.6 = 3.272kHz
-#define ABC_P_DIV           13.5    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz, 9.82=7.197K
-#endif
+#define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz
+#define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHzz
+#define ABC_P_DIV           13.5    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz
+
 #define ABC_LCM_LEN         108
 #define ABC_DATA_LEN        1080       
+#endif
 
 #define ABC_DITHER_OFFSET   0x800
 #define ABC_DITHER_AMP_TO_CODE(x)   (uint16_t)(49.385 * x)

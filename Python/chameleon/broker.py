@@ -8,6 +8,8 @@ import ctypes
 class Broker(serial.Serial):
     DDB_BASEADDR = 0x9C00
     DDB_SIZE = 0x200
+    CDB_BASEADDR = 0xAC00
+    CDB_SIZE = 0x400
     BULK_DATA_VR_BASEADDR = 0xBC00
     BULK_DATA_SIZE = 0x200
     BULK1_DATA_VR_BASEADDR = 0xBE00
@@ -36,6 +38,9 @@ class Broker(serial.Serial):
 
     def is_ddb(self, addr):
         return (addr >= self.DDB_BASEADDR) and (addr < self.DDB_BASEADDR + self.DDB_SIZE)
+
+    def is_cdb(self, addr):
+        return (addr >= self.CDB_BASEADDR) and (addr < self.CDB_BASEADDR + self.CDB_SIZE)
 
     def is_bulk_data(self, addr):
         return (addr >= self.BULK_DATA_VR_BASEADDR) and (addr < self.BULK_DATA_VR_BASEADDR + self.BULK_DATA_SIZE)
@@ -186,15 +191,16 @@ class Broker(serial.Serial):
         # print("mdio_write:addr={:#x} val={:#x}".format(addr,val))
         epoch = time.time()
         epoch1 = time.time()
-        while not self.mdio_write_is_ready():
-            if time.time() - epoch > 3:
-                print('mdio_write({}, {}), waiting...'.format(hex(addr), hex(val)))
-                epoch = time.time()
-            if time.time() - epoch1 > timeout:
-                print('mdio_write({}, {}), timeout...'.format(hex(addr), hex(val)))
-                # return False
-                sys.exit(0)
-            pass
+        if not (self.is_ddb() or self.is_cdb()):
+            while not self.mdio_write_is_ready():
+                if time.time() - epoch > 3:
+                    print('mdio_write({}, {}), waiting...'.format(hex(addr), hex(val)))
+                    epoch = time.time()
+                if time.time() - epoch1 > timeout:
+                    print('mdio_write({}, {}), timeout...'.format(hex(addr), hex(val)))
+                    # return False
+                    sys.exit(0)
+                pass
         self.mdio_write_nowait(addr, val)
 
     # def mdio_write_bitx(self, addr, start, len, val):

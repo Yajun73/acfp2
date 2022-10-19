@@ -467,7 +467,7 @@ typedef struct __attribute__((__packed__)){
 #if   ABC_GPT
 constexpr int DEMOD_LENGTH = 2048;  //ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1])*ABC_LCM_LEN
 #else
-constexpr int DEMOD_LENGTH = 1080;
+constexpr int DEMOD_LENGTH = ABC_DATA_LEN;
 #endif
 constexpr int LOG_MAXLENGTH = (8*1024)/sizeof(log_struct);  //8*1024/32=256
 

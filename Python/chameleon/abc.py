@@ -1041,7 +1041,8 @@ class ABC:
         demod_filter[1] = 0
         return demod_adc, demod_filter, phase, demod_sin_fw, demod_cos_fw
 
-    def get_freq_domain(self, data, fs=70.67e3, gain=1):
+    def get_freq_domain(self, data, fs=70.67e3):
+        gain = len(data)/2
         import numpy as np
         freq_filter = np.fft.fft(data)
         freq_filter = abs(freq_filter[0:int(len(freq_filter) / 2)])  # only select 1/2 data(0: fs/2)
@@ -1050,7 +1051,7 @@ class ABC:
 
         return xfF, freq_normalization
 
-    def analyse_demod_freq_domain(self, csv_path, fs=70.67e3, gain=1, plot_en=True):
+    def analyse_demod_freq_domain(self, csv_path, fs=70.67e3, plot_en=True):
         demod_adc_raw, demod_adc_filter_origin, phase, demod_sin_fw, demod_cos_fw = self.read_demod_tab(csv_path)
         import numpy as np
         # remove dc bias
@@ -1060,9 +1061,9 @@ class ABC:
         for data in demod_adc_raw:
             data_adc_ac.append(data - mean_data)  # except dc
 
-        xfF_raw, yF_raw = self.get_freq_domain(data_adc_ac, fs, gain)
+        xfF_raw, yF_raw = self.get_freq_domain(data_adc_ac, fs)
 
-        xfF_filter, yF_filter = self.get_freq_domain(demod_adc_filter_origin, fs, gain)
+        xfF_filter, yF_filter = self.get_freq_domain(demod_adc_filter_origin, fs)
 
         phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
         if plot_en:
@@ -1079,7 +1080,7 @@ class ABC:
             plt.savefig(csv_path.replace('.csv', '_freq_domain.png'))
             plt.close()
 
-    def auto_catch_and_analyse_stable_demod_tab(self, ph, log_dir='../Release/ABC_Debug',log_file_name=None):
+    def auto_catch_and_analyse_stable_demod_tab(self, ph, fs=70.67e3, log_dir='../Release/ABC_Debug',log_file_name=None):
         #Refresh demod tab
         self.demod_tab_phase = ph
         self.refresh_demod_tab()
@@ -1094,9 +1095,9 @@ class ABC:
                                                                          time.strftime("%Y%m%d-%H-%M-%S"))
         log_path = self.exportAlldemod(log_dir=log_dir, log_file_name=log_file_name)
 
-        self.analyse_demod_freq_domain(csv_path=log_path)
+        self.analyse_demod_freq_domain(csv_path=log_path,fs=fs)
 
-    def auto_catch_and_analyse_trans_demod_tab(self, ph, offset=0.1,log_dir='../Release/ABC_Debug', log_file_name=None):
+    def auto_catch_and_analyse_trans_demod_tab(self, ph, offset=0.1,fs=70.67e3, log_dir='../Release/ABC_Debug', log_file_name=None):
         # Refresh demod tab
         self.demod_tab_phase = ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
@@ -1117,7 +1118,7 @@ class ABC:
 
         log_path = self.exportAlldemod(log_dir=log_dir,log_file_name=log_file_name)
 
-        self.analyse_demod_freq_domain(csv_path=log_path)
+        self.analyse_demod_freq_domain(csv_path=log_path,fs=fs)
 
 
     def exportDemodTab_iter(self, demod_ph,log_dir=None,log_file_name=None):
@@ -1165,9 +1166,9 @@ class ABC:
 
         return demod_adc, phase
 
-    def analyse_demod_freq_domain_iter(self, csv_path, fs=70.67e3, gain=1, plot_en=True):
+    def analyse_demod_freq_domain_iter(self, csv_path, fs=70.67e3, plot_en=True):
         demod_raw, phase = self.read_demod_tab_iter(csv_path)
-        xfF, yF = self.get_freq_domain(demod_raw, fs, gain)
+        xfF, yF = self.get_freq_domain(demod_raw, fs)
         phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
         if plot_en:
             import matplotlib.pyplot as plt
@@ -1177,12 +1178,12 @@ class ABC:
             plt.title('freq domain_{}'.format(phase_name[phase]))
             plt.tick_params(labelsize=7)  # 调整坐标轴数字大小
             ax = plt.gca()
-            ax.xaxis.set_major_locator(MultipleLocator(2500))   # 坐标轴间隔
+            ax.xaxis.set_major_locator(MultipleLocator(5000))   # 坐标轴间隔
             ax.xaxis.set_major_formatter(FuncFormatter(x_update_scale_value))   # 坐标轴数字格式
             plt.savefig(csv_path.replace('.csv', '_freq_domain.png'))
             plt.close()
 
-    def auto_catch_and_analyse_stable_demod_tab_iter(self, ph, log_dir='../Release/ABC_Debug',log_file_name=None):
+    def auto_catch_and_analyse_stable_demod_tab_iter(self, ph, fs=70.67e3,log_dir='../Release/ABC_Debug',log_file_name=None):
         #Refresh demod tab
         self.service = 0b1<<ph
         time.sleep(0.1)
@@ -1198,9 +1199,9 @@ class ABC:
         log_path = self.exportDemodTab_iter(ph, log_dir=log_dir,log_file_name=log_file_name)
         self.service = 0x3f
 
-        self.analyse_demod_freq_domain_iter(csv_path=log_path)
+        self.analyse_demod_freq_domain_iter(csv_path=log_path,fs=fs)
 
-    def auto_catch_and_analyse_trans_demod_tab_iter(self, ph, offset=0.1,log_dir='../Release/ABC_Debug', log_file_name=None):
+    def auto_catch_and_analyse_trans_demod_tab_iter(self, ph, offset=0.1,fs=70.67e3,log_dir='../Release/ABC_Debug', log_file_name=None):
         # Refresh demod tab
         self.service = 0b1<<ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
@@ -1221,7 +1222,7 @@ class ABC:
         log_path = self.exportDemodTab_iter(ph, log_dir=log_dir,log_file_name=log_file_name)
         self.service = 0x3f
 
-        self.analyse_demod_freq_domain_iter(csv_path=log_path)
+        self.analyse_demod_freq_domain_iter(csv_path=log_path,fs=fs)
 
     @property
     def gParentDemodFilterCoeff(self):
@@ -1404,3 +1405,25 @@ class ABC:
         #     print('{}={}'.format(i, result[i]), end='\t')
         # print()
         return result
+
+    def loop_print_all_demod(self):
+        while 1:
+            data=self.get_all_demod()
+            for i in range(6):
+                print("{:07.1f}".format(data[i]), end='  \t')
+            print()
+
+    def get_average_demod(self, cycle=10,en_print=True):
+        data=[0]*6
+        for idx in range(cycle):
+            ret=self.get_all_demod()
+            for ph in range(6):
+                data[ph] += abs(ret[ph])
+                if en_print:
+                    print("{:07.1f}".format(ret[ph]), end='  \t')
+            if en_print:
+                print()
+        for ph in range(6):
+            data[ph] /=cycle
+        return data
+

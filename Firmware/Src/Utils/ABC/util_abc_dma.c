@@ -63,20 +63,20 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
 #else
 #if NEW_DITHER_FREQ
 
-//3.926kHz, 1.963kHz, 5.889kHz
+//7.143kHz, 2.857kHz, 10kHz
 ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
 {
     {1,0,-1},
-    {1,-1.85369691,  0.97245881},
-    0.0137706,
+    {1, -1.77043355,  0.96472485},
+    0.01763758,
 
 };
 
 ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
 {
     {1,0,-1},	
-    {1,-1.70549869, 0.96906887},
-    0.01546556,
+    {1, -1.58837772, 0.96299405},
+    0.01850297,
 
 };
 
@@ -363,7 +363,6 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
 
     #if PARENT_NON_IIR
 
-    static float results[ABC_LCM_LEN];
     if(0 == ucAbcChan || 3 == ucAbcChan) {
         //calc demod sine cosine
         static float results[ABC_LCM_LEN];
