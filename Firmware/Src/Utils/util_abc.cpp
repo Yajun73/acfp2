@@ -1029,7 +1029,7 @@ void ABC_Controller::initialize_default() {
            #if NEW_DITHER_FREQ
            abc_mzms[i].theta(85);
            #else
-           abc_mzms[i].theta(230);
+           abc_mzms[i].theta(200);   // 230
            #endif
            abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
            abc_mzms[i].polarity(1);
@@ -1041,7 +1041,7 @@ void ABC_Controller::initialize_default() {
            #if NEW_DITHER_FREQ
            abc_mzms[i].theta(290);
            #else
-           abc_mzms[i].theta(55);
+           abc_mzms[i].theta(70);  //55
            #endif
            abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
            abc_mzms[i].polarity(1);
