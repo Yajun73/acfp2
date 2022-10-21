@@ -300,6 +300,10 @@ class DDM {
     int16_t host_ingress_filter_coefficients[8][3]; //select pam4/nrz params
     float tx_voa_shutdown;
     
+    float eq_y[30];
+    float eq_x[30];
+    int32_t eq_freq[30];
+
     /*other(Mode) parameters*/
     uint8_t dsp_used_framer[4];             //0: not used ,1: used
     uint8_t host_ingress_lane_use_flag[8];  //(dsp lane)0: not used ,1: used
@@ -412,7 +416,7 @@ class DDM {
     float siopCal();
     float siopCalTotal();
     //EQ Balance
-    static constexpr uint16_t MAX_DDM_EQ_NUM = 12;  //array lengh of eq frequency in config-tab
+    static constexpr uint16_t MAX_DDM_EQ_NUM = 30;  //array lengh of eq frequency in config-tab
     void calc_eq_xy(int32_t frequency, float *y, float *x);
     //DDM monitor
     float getDDMTxPower();

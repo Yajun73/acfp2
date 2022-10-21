@@ -478,7 +478,12 @@ void DDM::initializeCommon() {
     }
     tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
     rxLosEn = true;
-
+    
+    for (int i =0; i < MAX_DDM_EQ_NUM; i++){
+        eq_y[i] = sys_ddm.ddm_common_inram.eq_balance[i].y;
+        eq_x[i] = sys_ddm.ddm_common_inram.eq_balance[i].x;
+        eq_freq[i] = sys_ddm.ddm_common_inram.eq_balance[i].frequency;
+    }
 
 }
 
@@ -1339,14 +1344,7 @@ float DDM::siopCalTotal() {
 void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
     float ret_x = 0;
     float ret_y = 0;
-    float eq_y[MAX_DDM_EQ_NUM];
-    float eq_x[MAX_DDM_EQ_NUM];
-    int32_t eq_freq[MAX_DDM_EQ_NUM];
-    for (int i =0; i < MAX_DDM_EQ_NUM; i++){
-        eq_y[i] = sys_ddm.ddm_common_inram.eq_balance[i].y;
-        eq_x[i] = sys_ddm.ddm_common_inram.eq_balance[i].x;
-        eq_freq[i] = sys_ddm.ddm_common_inram.eq_balance[i].frequency;
-    }
+
     ret_x = linear_n(eq_freq, eq_x, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, X_INCREASE);    //increase
     ret_y = linear_n(eq_freq, eq_y, frequency, sys_ddm.ddm_common_inram.num_of_EQ_freq, MAX_DDM_EQ_NUM, X_INCREASE);    //increase
 
