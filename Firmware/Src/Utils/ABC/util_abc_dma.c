@@ -263,7 +263,11 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     float fCalcTempSine = 0.0;
     float fCalcTempCosine = 0.0;    
     float fLoSignalDiv = 0.0;
+    #if CHANGE_TIA_RES
+    float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800 / 10;
+    #else
     float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800;
+    #endif
 
     ABC_FILTER_COEFF_t *pAbcFilterCoeff_t;
     switch(ucAbcChan)
