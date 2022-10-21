@@ -82,12 +82,13 @@ void AD527X::rdac(uint16_t rdacVal) {
     return;
 #endif
     _mutex.acquire(osWaitForever);
-    if (rdacVal <= getResolution()) {
+    rdacVal = rdacVal <= getResolution()? rdacVal: getResolution();
+    // if (rdacVal <= getResolution()) {
         uint16_t enRdacUpdate = 0x1C03;
         cmd_tx(enRdacUpdate);
         uint16_t writeRdacCmd = (COMMAND_WRITE_RDAC << 10) | (rdacVal << (isAD5274() ? 2 : 0));
         cmd_tx(writeRdacCmd);
-    }
+    // }
     _mutex.release();
 }
 
