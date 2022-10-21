@@ -20,6 +20,11 @@ def x_update_scale_value(temp, position):
 class ABC:
     def __init__(self, broker):
         self._b = broker
+        bias_list = ["PH_XP_DAC", "PH_XI_DAC", "PH_XQ_DAC", "PH_YP_DAC", "PH_YI_DAC", "PH_YQ_DAC", ]
+        self._bias_aout=[]
+        from .aout import Aout
+        for ph in range(6):
+            self._bias_aout.append(Aout(self._b, bias_list[ph]))
 
     # @property
     # def setting(self):
@@ -1406,24 +1411,112 @@ class ABC:
         # print()
         return result
 
-    def loop_print_all_demod(self):
+    def loop_print_all_demod(self,wave_plot=False):
+        from collections import deque
+        import matplotlib.pyplot as plt
+        data_demod = []
+        color_list = ['-r', '-b', '-y', '-g', '-b', '-k']
+        phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
+        for i in range(6):
+            data_demod.append(deque(maxlen=100))
         while 1:
-            data=self.get_all_demod()
-            for i in range(6):
-                print("{:07.1f}".format(data[i]), end='  \t')
+            if wave_plot:
+                plt.clf()
+            data = self.get_all_demod()
+            for ph in range(6):
+                print("{:07.1f}".format(data[ph]), end='  \t')
+                if wave_plot:
+                    data_demod[ph].append(data[ph])
+                    plt.subplot(6, 1, ph + 1)
+                    plt.plot(data_demod[ph], color_list[ph])
+                    plt.legend([phase_name[ph]], loc='upper right', fontsize=9)
             print()
+            if wave_plot:
+                plt.pause(0.01)
 
     def get_average_demod(self, cycle=10,en_print=True):
         data=[0]*6
+        data_abs=[0]*6
         for idx in range(cycle):
             ret=self.get_all_demod()
             for ph in range(6):
-                data[ph] += abs(ret[ph])
+                data[ph] += (ret[ph])  
+                data_abs[ph] += abs(ret[ph])  
                 if en_print:
                     print("{:07.1f}".format(ret[ph]), end='  \t')
             if en_print:
                 print()
         for ph in range(6):
             data[ph] /=cycle
-        return data
+            data_abs[ph] /=cycle
+        return data,data_abs
+
+    def wait_ready(self,timeout=60):
+        self.service=0x3f
+        self.enDacSet = 1
+        time_start = time.time()
+        while 0x3f != self.stage_get_all():
+            time.sleep(1)
+            if (time.time() - time_start) > timeout:
+                print("wait abc ready timeout!")
+                return False
+        return True
+
+    def get_all_bias(self):
+        bias_aval_list=[]
+        for ph in range(6):
+            bias_aval_list.append(self._bias_aout[ph].aval)
+        return bias_aval_list
+
+    def set_all_bias(self, bias_list=None):
+        if 6 !=len(bias_list):
+            print("invalid bias list")
+            return
+        for ph in range(6):
+            self._bias_aout[ph].aval = bias_list[ph]
+
+    def test_demod_under_offset_and_vga(self, bias_offset=0.05, vga_set=1, cycle=10,en_print=False):
+        if not self.wait_ready():
+            return
+        self.enDacSet = 0
+        vga_base_default = self.vga_base
+        bias_default_list = self.get_all_bias()
+        bias_set_list=[]
+        for ph in range(6):
+            bias_set_list.append(bias_default_list[ph] + bias_offset)
+        self.set_all_bias(bias_set_list)
+        time.sleep(0.1)
+
+        self.vga_base = vga_set
+        print("vga={}".format(vga_set))
+        demod, _ = self.get_average_demod(cycle,en_print)
+
+        self.vga_base=vga_base_default
+        self.set_all_bias(bias_default_list)
+        self.enDacSet = 1
+        self.wait_ready()
+        ret={}
+        ret['all']=demod
+        ret['parent_mean'] = (demod[0] + demod[3]) /2
+        ret['child_mean'] = (demod[1] + demod[2]+ demod[4]+ demod[5]) / 4
+        return ret
+
+    def calib_vga_base(self,demod_tar=1000, tar_offset=300, vga_list=None, bias_offset=0.05, cycle=10, en_print=False, save_cfg=False):
+        if None==vga_list:
+            vga_list = [1,2,3,4,5,6]
+        child_demod=[]
+        for vga in vga_list:
+            ret_demod = self.test_demod_under_offset_and_vga(vga_set=vga,bias_offset=bias_offset,cycle=cycle,en_print=en_print)
+            print("child_mean demod={}".format(ret_demod['child_mean']))
+            child_demod.append(ret_demod['child_mean'])
+            if (demod_tar-tar_offset) <= ret_demod['child_mean'] <= (demod_tar+tar_offset):
+                if save_cfg:
+                    self.vga_base=vga
+                    self._b.store_other_cfg_regs_to_exflash()
+                    time.sleep(1)
+                    print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
+                return vga
+        print("cali error")
+        return child_demod
+
 

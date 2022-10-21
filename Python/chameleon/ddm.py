@@ -95,4 +95,10 @@ class DDM:
             floatValue = 1.0 * case_temp.aval + 0.0        
         return floatValue
 
-        
+    @property
+    def ber(self):
+        return self._b.mdio_read_float(0x9050 ,1)
+
+    @property
+    def osnr(self):
+        return self._b.mdio_read(0xBA00)/10

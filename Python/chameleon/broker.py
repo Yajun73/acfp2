@@ -191,7 +191,7 @@ class Broker(serial.Serial):
         # print("mdio_write:addr={:#x} val={:#x}".format(addr,val))
         epoch = time.time()
         epoch1 = time.time()
-        if not (self.is_ddb() or self.is_cdb()):
+        if not (self.is_ddb(addr) or self.is_cdb(addr)):
             while not self.mdio_write_is_ready():
                 if time.time() - epoch > 3:
                     print('mdio_write({}, {}), waiting...'.format(hex(addr), hex(val)))

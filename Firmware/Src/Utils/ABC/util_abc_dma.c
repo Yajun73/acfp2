@@ -7,7 +7,7 @@
 ABC_DATA_BUF_t gAbcDataBuf __attribute__((section(".state_hitless"))) = {0};
 ABC_CTRL_PARA_t gAbcCtrlPara __attribute__((section(".state_hitless"))) = {0};
 ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara __attribute__((section(".state_hitless"))) = {0};
-uint16_t vga_debug_gain = 16;
+uint16_t vga_debug_gain = 8;
 // uint16_t parent_sin_freq_div = 1;
 
 DMA_SETUP_t gDmaSetup =
@@ -266,16 +266,16 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     #if CHANGE_TIA_RES
     float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800 / 10;
     #else
-    float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800;
+    float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800; //2 for debug_gain=8, 1for debug_gain=16
     #endif
-
+    uint16_t vga_gain = 1;  //except vga_base
     ABC_FILTER_COEFF_t *pAbcFilterCoeff_t;
     switch(ucAbcChan)
     {
         case PH_XP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
             fLoSignalDiv = ABC_P_DIV;
-            
+            vga_gain = VGA_RATIO * vga_debug_gain;  //except vga_base
             #if IIR_ORDER
             order =3;
             #endif
@@ -283,7 +283,7 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_YP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
             fLoSignalDiv = ABC_P_DIV;
-
+            vga_gain = VGA_RATIO * vga_debug_gain;
             #if IIR_ORDER
             order =3;
             #endif
@@ -291,7 +291,7 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_XI:
             fLoSignalDiv = ABC_I_DIV;
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;
-                        
+            vga_gain = vga_debug_gain;            
             #if IIR_ORDER
             order =5;
             #endif
@@ -299,7 +299,7 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_XQ: 
             fLoSignalDiv = ABC_I_DIV; 
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff; 
-            
+            vga_gain = vga_debug_gain;
             #if IIR_ORDER
             order =5;
             #endif       
@@ -307,7 +307,7 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_YI: 
             fLoSignalDiv = ABC_I_DIV;
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;  
-            
+            vga_gain = vga_debug_gain;
             #if IIR_ORDER
             order =5;
             #endif
@@ -315,7 +315,7 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_YQ:
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;
             fLoSignalDiv = ABC_I_DIV;
-
+            vga_gain = vga_debug_gain;
             #if IIR_ORDER
             order =5;
             #endif
@@ -378,8 +378,8 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         for (int i = 0; i < length; i++) {
             fCalcTempCosine += results[i];
         }
-        pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (vga_debug_gain * ABC_LCM_LEN);
-        pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (vga_debug_gain * ABC_LCM_LEN);
+        pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (vga_gain * ABC_LCM_LEN);
+        pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (vga_gain * ABC_LCM_LEN);
 
     } else {
     
@@ -400,8 +400,8 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         //     arm_mult_f32(fbuf, gAbcDataBuf.ssLoCosineTab, results, block_siz);
         //     for (int i = 0; i < block_siz; i++) fCalcTempCosine += results[i];
         // }
-        pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (vga_debug_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
-        pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (vga_debug_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
+        pDemodBuff[TYPE_SINE] = fCalcTempSine * fDemodDivisor / (vga_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
+        pDemodBuff[TYPE_COSINE] = fCalcTempCosine * fDemodDivisor / (vga_gain*(ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1]) * ABC_LCM_LEN));
     
     #if PARENT_NON_IIR
     }
