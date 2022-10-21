@@ -65,8 +65,8 @@ void PID::service(void) {
 void PID::service_incremental(void) {
     if (_active) {
         _curr_x = x();
-        _curr_y = update_incremental(_target - _curr_x);
-        y(_curr_y);
+        _curr_deta_y = update_incremental(_target - _curr_x);
+        y(_curr_deta_y);
     }
 }
 F32 PID::update(F32 error, F32 x) {

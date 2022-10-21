@@ -256,12 +256,12 @@ class MZ_Controller_PID : public utils::PID {
 
         if (0 == _ph || 3 == _ph) {
             fFineStageThresh = 80.0;   //50.0
-            fFineStepThreshold = 0.001;
+            fFineStepThreshold = 0.0008;
             fCoarStepThreshold = 0.0015;
         } else {
             fFineStageThresh = 500.0;
             fFineStepThreshold = 0.001;
-            fCoarStepThreshold = 0.0018;
+            fCoarStepThreshold = 0.002;
         }
         #endif
 

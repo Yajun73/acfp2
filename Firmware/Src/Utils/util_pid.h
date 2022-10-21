@@ -108,5 +108,6 @@ class PID {
     F32 _last_err; //err(k-1)
     F32 _curr_x;
     F32 _curr_y;
+    F32 _curr_deta_y;
 };
 }

@@ -801,7 +801,7 @@ void MZ_Controller_PID::y(F32 out) {
         }
         
         auto fine_step = fabs(out) > fFineTuneStep ? fFineTuneStep : fabs(out);
-        // out = (_target - _curr_demod) > 0 ? fine_step : -fine_step; // limit step or not
+        out = (_target - _curr_demod) > 0 ? fine_step : -fine_step; // limit step or not
     } 
     else    /*COARSE_STAGE*/
     {        
@@ -1033,7 +1033,7 @@ void ABC_Controller::initialize_default() {
            #endif
            abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
            abc_mzms[i].polarity(1);
-           abc_mzms[i].gain(0, 2.5e-5, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);, max demod ripple =200, max bias ripple = 0.002, 0.002/200=1e-5
+           abc_mzms[i].gain(0, 1e-5, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);, max demod ripple =200, max bias ripple = 0.002, 0.002/200=1e-5
            abc_mzms[i].integral_range(-2500.0f, 2500.0f);
        } 
        else    //child

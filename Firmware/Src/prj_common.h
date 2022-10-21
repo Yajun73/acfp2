@@ -152,7 +152,7 @@ struct hitless_t {
     uint32_t magic_version;
 };
 constexpr uint32_t HITLESS_MAGIC_WORD = 0xfdfdfdfd;
-constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20221021;
+constexpr uint32_t HITLESS_MAGIC_VERSION = 0x20221022;
 
 
 extern bool hitless_flag;
