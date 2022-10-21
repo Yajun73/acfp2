@@ -2556,10 +2556,10 @@ void DDM::GetLineIngressAgcStatus() {
 
 /*PerformanceMons_PMCycle*/
 //  performance monitor
-static app::msa::PM_STAT pm_count[5][2];
+static app::msa::PM_STAT pm_count[5][2];    //accum since reset
 
-static uint64_t accum_uncorrect_ingress_allframer_accum = 0;
-static uint64_t accum_uncorrect_egress_allframer_accum = 0;
+static uint64_t accum_uncorrect_ingress_allframer_accum = 0;    //accum since reset
+static uint64_t accum_uncorrect_egress_allframer_accum = 0;     //accum since reset
 //FEC
 void DDM::GetErrorCorrectionStatistics(){
     if (!ec::dsp::dsp_is_ready()) {
@@ -2572,7 +2572,7 @@ void DDM::GetErrorCorrectionStatistics(){
 
         uint8_t line_ingress_count = 0;
         uint8_t host_egress_count = 0;
-        app::msa::PM_STAT_ALL pm_count_all[2] = {0};    //0:ingress(line), 1:egress(host)
+        app::msa::PM_STAT_ALL pm_count_all[2] = {0};    //0:ingress(line), 1:egress(host), clear per PM interval
         // memset(pm_count_all, 0 ,sizeof(pm_count_all)); //clear every period
 
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){          //A/B/C/D/X00GE
@@ -2592,7 +2592,7 @@ void DDM::GetErrorCorrectionStatistics(){
                         sys_msa.internal_write_uint64(0x9808 + direct_idx*16 + framer_idx*16*2, rsp->accum_uncorrected_codeword_count, pdBIG_ENDIAN);   // 0x9808-0x980B
                         sys_msa.internal_write_uint64(0x980C + direct_idx*16 + framer_idx*16*2, rsp->accum_codeword_count, pdBIG_ENDIAN);               // 0x980C-0x980F
                         pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum += rsp->accum_uncorrected_codeword_count;
-                        sys_msa.internal_write_uint32(0x906E + direct_idx*4 + framer_idx*4*2, (pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum) & 0xffffffff, pdBIG_ENDIAN); 
+                        sys_msa.internal_write_uint64(0x906E + direct_idx*4 + framer_idx*4*2, pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum, pdBIG_ENDIAN); 
                                             
                         pm_count_all[direct_idx].accum_corrected_error_count += rsp->accum_corrected_error_count;
                         pm_count_all[direct_idx].accum_bit_count += rsp->accum_bit_count;
