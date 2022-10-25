@@ -41,7 +41,7 @@
 		<table class="table table-hover .table-responsive table-condensed">
 			<tr>
 				<td width="45%" style="line-height: 32px" width="60%">
-					TX Power (dbm)
+					TX Power (dBm)
 				</td>
 				<td class="display_resp1" width="20%">
 					<span id="tx_power_text">---</span>
@@ -52,7 +52,7 @@
 
 			<tr>
 				<td width="45%" style="line-height: 32px">
-					TX Power (dbm)
+					TX Power (dBm)
 				</td>
 				<td>
 					<input type="text" id="tx_power_val" style="width:100px; height:30px">
@@ -66,7 +66,7 @@
 
 			<tr>
 				<td style="line-height: 32px">
-					RX Power (dbm)
+					RX Power (dBm)
 				</td>
 				<td class="display_resp1">
 					<span id="rx_power_text">---</span>
@@ -75,13 +75,20 @@
 
 			<tr class="<?= $Debug?>">
 				<td style="line-height: 32px">
-					Siop (dbm)
+					Siop (dBm)
 				</td>
 				<td class="display_resp1">
 					<span id="siop_text">---</span>
 				</td>
 			</tr>
-
+			<tr class="<?= $Debug?>">
+				<td style="line-height: 32px">
+					Osnr (dB)
+				</td>
+				<td class="display_resp1">
+					<span id="osnr_text">---</span>
+				</td>
+			</tr>
 			<tr>
 				<td style="line-height: 32px">
 					Case Temperature (ºC)
@@ -279,6 +286,7 @@
 				$("#tx_power_text").html(ret[0]);
 				$("#rx_power_text").html(ret[1]);
 				$("#siop_text").html(ret[2]);
+				$("#osnr_text").html(ret[13]);
 				$("#case_temp_text").html(ret[3]);
 				$("#vcc_text").html(ret[4]);
 				// $("#dsp_junction_temp_text").html(ret[5]);

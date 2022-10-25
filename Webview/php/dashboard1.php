@@ -187,7 +187,7 @@
             <table class="table table-condensed">
                 <tr>
                     <td>
-                        TX Power (dbm)
+                        TX Power (dBm)
                     </td>
                     <td class="display_resp1" width="20%">
                         <span id="tx_power_text" style="color:blue;font-size: 12px">---</span>
@@ -197,7 +197,7 @@
 
                 <tr>
                     <td>
-                        RX Power (dbm)
+                        RX Power (dBm)
                     </td>
                     <td class="display_resp1">
                         <span id="rx_power_text" style="color:blue;font-size: 12px">---</span>
@@ -206,10 +206,19 @@
 
                 <tr>
                     <td>
-                        Siop (dbm)
+                        Siop (dBm)
                     </td>
                     <td class="display_resp1">
                         <span id="siop_text" style="color:blue;font-size: 12px">---</span>
+                    </td>
+                </tr>
+
+                <tr>
+                    <td>
+                        OSNR (dB)
+                    </td>
+                    <td class="display_resp1">
+                        <span id="osnr_text" style="color:blue;font-size: 12px">---</span>
                     </td>
                 </tr>
 
@@ -231,7 +240,7 @@
                     </td>
                 </tr> 
 
-              <tr>
+                <tr>
                     <td>
                         Power Consumption (W)
                     </td>
@@ -572,6 +581,7 @@
                     $("#tx_power_text").html(ret[0]);
                     $("#rx_power_text").html(ret[1]);
                     $("#siop_text").html(ret[2]);
+                    $("#osnr_text").html(ret[13]);
                     $("#case_temp_text").html(ret[3]);
                     $("#vcc_text").html(ret[4]);
                     // $("#dsp_junction_temp_text").html(ret[5]);

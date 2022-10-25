@@ -44,8 +44,11 @@ def btn_get_ddm_values():
     ITLA_Laser_Temperature = ctypes.c_int16(b.mdio_read(0xB340)).value / 256.0
     # Rx_Input_Total_Power = ctypes.c_int16(b.mdio_read(0xB4E0)).value / 100.0
 
-    return (str(d.tx_power) + ',' + str(d.rx_power) + ',' + str(d.siop) + ',' +
-            str(round(d.case_temp, 2)) + ',' + str(round(d.vcc, 2)) + ',' +
+    return (str(d.tx_power) + ',' + 
+            str(d.rx_power) + ',' + 
+            str(d.siop) + ',' +
+            str(round(d.case_temp, 2)) + ',' + 
+            str(round(d.vcc, 2)) + ',' +
             str(round(dt1_hrx2_text, 2)) + ',' +
             str(round(dt2_lrx_text, 2)) + ',' +
             str(round(dt3_ltx_v_text, 2)) + ',' +
@@ -54,7 +57,8 @@ def btn_get_ddm_values():
             str(round(ITLA_Case_Temperature, 2)) + ',' +
             str(round(ITLA_Laser_Temperature, 2)) + ',' +
             # str(round(Rx_Input_Total_Power, 2))
-            str(d.tx_power_target)
+            str(d.tx_power_target)+ ',' +
+            str(d.osnr)
             )
 
 

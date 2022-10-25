@@ -189,6 +189,8 @@ def btn_get_mod_info1():
         dsp_working_mode_str = "CANOPUS_MODE_400G_16QAM_ZR_400GE"
     elif val == 6:
         dsp_working_mode_str = "CANOPUS_MODE_400G_16QAM_ZR_4x100GE"
+    elif val == 7:
+        dsp_working_mode_str = "CANOPUS_MODE_300G_16QAMps"
     elif val == 16:
         dsp_working_mode_str = "DENEB_MODE_400G_16QAM_ZR"
     elif val == 17:
@@ -233,16 +235,19 @@ def btn_get_mod_info1():
     for f1 in range(3):
         for f2 in range(f1+1,4,1):   
             host_signal_type_4framer[1<<(f1*4)|1<<(f2*4)] = "2xOTU4"
-
-    for f1 in range(3):
-        for f2 in range(f1+1,4,1):   
             host_signal_type_4framer[2<<(f1*4)|2<<(f2*4)] = "2xOTUC"
-
-    for f1 in range(3):
-        for f2 in range(f1+1,4,1):
             for signal_type1 in [3,4,5]: 
                 for signal_type2 in [3,4,5]:  
                     host_signal_type_4framer[signal_type1<<(f1*4)|signal_type2<<(f2*4)] = "2x100GE"
+
+    for f1 in range(2):
+        for f2 in range(f1+1,3,1):
+            for f3 in range(f2+1,4,1):
+                host_signal_type_4framer[1<<(f1*4)|1<<(f2*4)|1<<(f3*4)] = "3xOTU4"
+                for signal_type1 in [3,4,5]: 
+                    for signal_type2 in [3,4,5]:  
+                        for signal_type3 in [3,4,5]:
+                            host_signal_type_4framer[signal_type1<<(f1*4)|signal_type2<<(f2*4)|signal_type3<<(f3*4)] = "3x100GE"
 
     host_signal_type_4framer[0x0066] = "1x200GE"
     host_signal_type_4framer[0x1111] = "4xOTU4"
