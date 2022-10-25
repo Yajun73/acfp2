@@ -6,6 +6,7 @@ import configparser
 # import os
 import serial.tools.list_ports
 import requests
+import json
 
 import zipfile
 
@@ -346,82 +347,87 @@ def btn_get_mod_dsp_info1():
     return ret_txt
 
 
+# def btn_get_mod_dsp_info2():
+#     b = Broker()
+#     b.port = SER_PORT
+#     b.baudrate = SER_BAUDRATE
+#     b.mdio_write_set_ready()
+#     flash = Flash(b)
+#     image_a_header = flash.get_dsp_header(Flash.DSP_FW_START_ADDR)         
+#     image_b_header = flash.get_dsp_header(Flash.DSP_FW_START_ADDR_2ND)
+#     print('DSP Image A', hex(image_a_header['length']), hex(image_a_header['crc']), hex(image_a_header['revision']))    
+#     print('DSP Image B', hex(image_b_header['length']), hex(image_b_header['crc']), hex(image_b_header['revision']))    
+#     # dsp_a_len = hex(image_a_header['length'])
+#     # dsp_a_crc = hex(image_a_header['crc'])
+#     dsp_a_rev = "<span style='color:blue'>" + dot_split_style_version(hex(image_a_header['revision'])) +"</span>"
+#     # dsp_b_len = hex(image_b_header['length'])
+#     # dsp_b_crc = hex(image_b_header['crc'])
+#     dsp_b_rev = "<span style='color:blue'>" + dot_split_style_version(hex(image_b_header['revision'])) +"</span>"
+
+#     dsp_select = b.mdio_read(0x902b)
+#     if dsp_select == 0:
+#         dsp_a_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+#         dsp_b_select_str = '---'
+#     elif dsp_select == 1:
+#         dsp_a_select_str = '---'
+#         dsp_b_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+#     else:
+#         dsp_a_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+#         dsp_b_select_str = '---'
+
+#     ret_txt1 = dsp_a_rev + ',' + dsp_b_rev + ',' + dsp_a_select_str + ',' + dsp_b_select_str
+
+#     #################################################################################
+#     v = Version(b)
+#     d=v.info()
+#     print(d)
+
+#     # print('----')
+
+#     # {'image_A': {'ver': '0x1010700', 'release': '0.1.1.7.0', 'active': True}, 
+#     # 'image_B': {'ver': 'INVALID', 'release': 'INVALID', 'active': False}}
+#     a_mf_version = d['image_A']['ver']
+
+#     if d['image_A']['release'] == "INVALID":
+#         a_mf_version_str = "<span style='color:blue'>" + "INVALID"  + "</span>"
+#     else:
+#         rv=d['image_A']['release'].split('.')
+#         a_mf_version_str = "<span style='color:blue'>" + "{}.{}.{}".format(rv[1],rv[2],rv[3])  + "</span>"
+
+#     a_mf_status = d['image_A']['active']
+#     if a_mf_status:
+#         a_mf_status_str = "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+#     else:
+#         a_mf_status_str = "<span style='color:blue'>" + '---'  + "</span>"
+
+#     b_mf_version = d['image_B']['ver']
+
+#     if d['image_B']['release'] == "INVALID":
+#         b_mf_version_str = "<span style='color:blue'>" + "INVALID"  + "</span>"
+#     else:
+#         rv=d['image_B']['release'].split('.')
+#         b_mf_version_str = "<span style='color:blue'> " + "{}.{}.{}".format(rv[1],rv[2],rv[3])  + "</span>"
+
+#     b_mf_status = d['image_B']['active']
+#     if b_mf_status:
+#         b_mf_status_str = "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
+#     else:
+#         b_mf_status_str = "<span style='color:blue'>" + '---'  + "</span>"
+
+#     ret_txt2 = a_mf_version_str + ',' + b_mf_version_str  + ',' + a_mf_status_str + ',' + b_mf_status_str
+
+#     ret_txt = ret_txt1 + ',' + ret_txt2
+#     # print(ret_txt)
+
+#     return ret_txt
+
 
 def btn_get_mod_dsp_info2():
     b = Broker()
     b.port = SER_PORT
     b.baudrate = SER_BAUDRATE
-    b.mdio_write_set_ready()
-    flash = Flash(b)
-    image_a_header = flash.get_dsp_header(Flash.DSP_FW_START_ADDR)         
-    image_b_header = flash.get_dsp_header(Flash.DSP_FW_START_ADDR_2ND)
-    print('DSP Image A', hex(image_a_header['length']), hex(image_a_header['crc']), hex(image_a_header['revision']))    
-    print('DSP Image B', hex(image_b_header['length']), hex(image_b_header['crc']), hex(image_b_header['revision']))    
-    # dsp_a_len = hex(image_a_header['length'])
-    # dsp_a_crc = hex(image_a_header['crc'])
-    dsp_a_rev = "<span style='color:blue'>" + dot_split_style_version(hex(image_a_header['revision'])) +"</span>"
-    # dsp_b_len = hex(image_b_header['length'])
-    # dsp_b_crc = hex(image_b_header['crc'])
-    dsp_b_rev = "<span style='color:blue'>" + dot_split_style_version(hex(image_b_header['revision'])) +"</span>"
-
-    dsp_select = b.mdio_read(0x902b)
-    if dsp_select == 0:
-        dsp_a_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
-        dsp_b_select_str = '---'
-    elif dsp_select == 1:
-        dsp_a_select_str = '---'
-        dsp_b_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
-    else:
-        dsp_a_select_str =  "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
-        dsp_b_select_str = '---'
-
-    ret_txt1 = dsp_a_rev + ',' + dsp_b_rev + ',' + dsp_a_select_str + ',' + dsp_b_select_str
-
-    #################################################################################
     v = Version(b)
-    d=v.info()
-    print(d)
-
-    # print('----')
-
-    # {'image_A': {'ver': '0x1010700', 'release': '0.1.1.7.0', 'active': True}, 
-    # 'image_B': {'ver': 'INVALID', 'release': 'INVALID', 'active': False}}
-    a_mf_version = d['image_A']['ver']
-
-    if d['image_A']['release'] == "INVALID":
-        a_mf_version_str = "<span style='color:blue'>" + "INVALID"  + "</span>"
-    else:
-        rv=d['image_A']['release'].split('.')
-        a_mf_version_str = "<span style='color:blue'>" + "{}.{}.{}".format(rv[1],rv[2],rv[3])  + "</span>"
-
-    a_mf_status = d['image_A']['active']
-    if a_mf_status:
-        a_mf_status_str = "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
-    else:
-        a_mf_status_str = "<span style='color:blue'>" + '---'  + "</span>"
-
-    b_mf_version = d['image_B']['ver']
-
-    if d['image_B']['release'] == "INVALID":
-        b_mf_version_str = "<span style='color:blue'>" + "INVALID"  + "</span>"
-    else:
-        rv=d['image_B']['release'].split('.')
-        b_mf_version_str = "<span style='color:blue'> " + "{}.{}.{}".format(rv[1],rv[2],rv[3])  + "</span>"
-
-    b_mf_status = d['image_B']['active']
-    if b_mf_status:
-        b_mf_status_str = "<span style='color:green'> Running &nbsp; <i class='glyphicon glyphicon-ok'></i> </span>"
-    else:
-        b_mf_status_str = "<span style='color:blue'>" + '---'  + "</span>"
-
-    ret_txt2 = a_mf_version_str + ',' + b_mf_version_str  + ',' + a_mf_status_str + ',' + b_mf_status_str
-
-    ret_txt = ret_txt1 + ',' + ret_txt2
-    # print(ret_txt)
-
-    return ret_txt
-
-
+    return json.dumps(v.all_info())
 
 
 def dsp_erase(img):

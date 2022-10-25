@@ -229,7 +229,35 @@ def btn_get_mod_info1():
         "100GEBJLR",
         "400GE",
         "FLEXO_LITE"]
-    host_signal_type_str = host_signal_type[int(b.mdio_read(0x9003) & 0x000f )]
+    host_signal_type_4framer = {}
+    for f1 in range(3):
+        for f2 in range(f1+1,4,1):   
+            host_signal_type_4framer[1<<(f1*4)|1<<(f2*4)] = "2xOTU4"
+
+    for f1 in range(3):
+        for f2 in range(f1+1,4,1):   
+            host_signal_type_4framer[2<<(f1*4)|2<<(f2*4)] = "2xOTUC"
+
+    for f1 in range(3):
+        for f2 in range(f1+1,4,1):
+            for signal_type1 in [3,4,5]: 
+                for signal_type2 in [3,4,5]:  
+                    host_signal_type_4framer[signal_type1<<(f1*4)|signal_type2<<(f2*4)] = "2x100GE"
+
+    host_signal_type_4framer[0x0066] = "1x200GE"
+    host_signal_type_4framer[0x1111] = "4xOTU4"
+    host_signal_type_4framer[0x2222] = "OTUC4"
+    host_signal_type_4framer[0x5555] = "4x100GE"
+    host_signal_type_4framer[0x6666] = "1x400GE"
+    # for (key,v) in host_signal_type_4framer.items():
+    #     print("{:#06x}:{}".format(key,v))
+    val_9003 = b.mdio_read(0x9003)
+    if val_9003 in host_signal_type_4framer.keys():
+        host_signal_type_str = host_signal_type_4framer[val_9003]
+    else:
+        host_signal_type_str = "unkown"
+
+    # host_signal_type_str = host_signal_type[int(b.mdio_read(0x9003) & 0x000f )]
     return (vendor_str + ',' + module_name_str + ',' + module_sn_str + ',' +
             dsp_working_mode_str + ',' + host_signal_type_str)
 

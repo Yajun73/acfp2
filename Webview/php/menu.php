@@ -1,6 +1,8 @@
 
 	<?php
 		header('content-type:text/html;charset=utf-8');
+		header('X-Frame-Options:SAMEORIGIN');
+
 		$config_file_path = "../python/settings.ini";
 		$file = parse_ini_file($config_file_path);
 

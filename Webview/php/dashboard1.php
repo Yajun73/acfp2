@@ -240,7 +240,7 @@
                     </td>
                 </tr> 
 
-                <tr>
+              <tr>
                     <td>
                         Power Consumption (W)
                     </td>

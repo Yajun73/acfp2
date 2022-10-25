@@ -147,41 +147,70 @@
 
 
   	  <div class="col-md-6">
-  	  	 <h2>Version</h2>
+  	  	 <h2 class="<?= $Debug?>">Version</h2>
 
-		 <table class="table table-hover">
+		 <table class="table table-hover <?= $Debug?>">
 			<tr>
-				<td width="25%">Image</td>
-				<td>Version</td>
-				<td>Status</td>
+				<td width="25%">Firmware</td>
+				<td>Release</td>
+				<td>Active</td>
+				<td>Encrypt</td>
 			</tr>
 
 			<tr>
+				<td>MCU Main A</td>
+				<td id="mcu_main_a_version">---</td>
+				<td id="mcu_main_a_active">---</td>
+				<td>-</td>
+			</tr>
+
+			<tr>
+				<td>MCU Main B</td>
+				<td id="mcu_main_b_version">---</td>
+				<td id="mcu_main_b_active">---</td>
+				<td>-</td>
+			</tr>
+
+
+			<tr>
+				<td>MCU Slave A</td>
+				<td id="mcu_slave_a_version">---</td>
+				<td id="mcu_slave_a_active">---</td>
+				<td>-</td>
+			</tr>
+
+			<tr>
+				<td>MCU Slave B</td>
+				<td id="mcu_slave_b_version">---</td>
+				<td id="mcu_slave_b_active">---</td>
+				<td>-</td>
+			</tr>
+
+
+			<tr>
 				<td>DSP A</td>
-				<td id="a_dsp_version">---</td>
-				<td id="a_dsp_status">---</td>
+				<td id="dsp_a_version">---</td>
+				<td id="dsp_a_active">---</td>
+				<td id="dsp_a_encrypt">---</td>
 			</tr>
 
 			<tr>
 				<td>DSP B</td>
-				<td id="b_dsp_version">---</td>
-				<td id="b_dsp_status">---</td>
-			</tr>	
-
-			<tr>
-				<td>MCU A</td>
-				<td id="a_mf_version">---</td>
-				<td id="a_mf_status">---</td>
+				<td id="dsp_b_version">---</td>
+				<td id="dsp_b_active">---</td>
+				<td id="dsp_b_encrypt">---</td>
 			</tr>
 
 			<tr>
-				<td>MCU B</td>
-				<td id="b_mf_version">---</td>
-				<td id="b_mf_status">---</td>
-			</tr>	
+				<td>Hardware</td>
+				<td id="hw_version">---</td>
+				<td >-</td>
+				<td id="hw_encrypt">---</td>
+			</tr>
+
 
 			<tr>
-				<td colspan=3>
+				<td colspan=4>
 				<button class="btn btn-success" id="btn_get_mod_dsp_info2">
 				Get
 				</button>	
@@ -230,21 +259,55 @@
 	        url = "cgi/cgi_settings.php?opt=btn_get_mod_dsp_info2";
 	        $.get(url, function(data, status) {
 	     		// console.log(data);
-	     		d=data.split(',')
-	     		console.log(d);
+	   //   		d=data.split(',')
+	   //   		console.log(d);
 
-				$("#a_dsp_version").html(d[0]);
-				$("#b_dsp_version").html(d[1]);
-				$("#a_dsp_status").html(d[2]);
-				$("#b_dsp_status").html(d[3]);
+				// $("#a_dsp_version").html(d[0]);
+				// $("#b_dsp_version").html(d[1]);
+				// $("#a_dsp_status").html(d[2]);
+				// $("#b_dsp_status").html(d[3]);
 
-				$("#a_mf_version").html(d[4]);
-				$("#b_mf_version").html(d[5]);
-				$("#a_mf_status").html(d[6]);
-				$("#b_mf_status").html(d[7]);
+				// $("#a_mf_version").html(d[4]);
+				// $("#b_mf_version").html(d[5]);
+				// $("#a_mf_status").html(d[6]);
+				// $("#b_mf_status").html(d[7]);
+
+	        console.log(data);
+	        d = JSON.parse(data);
+
+	        // $("#twi_rate").val(d["twi_rate"]).prop("selected", true);
+	        // $("#twi_if").html(d["twi_if"] == 0 ? "FPGA" : "MCU");
+			$("#mcu_main_a_version").html(d["FW_image_A_main"]["release"]);
+			$("#mcu_main_a_active").html(d["FW_image_A_main"]["active"]  ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
+
+			$("#mcu_main_b_version").html(d["FW_image_B_main"]["release"]);
+			$("#mcu_main_b_active").html(d["FW_image_B_main"]["active"]  ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
+
+			$("#mcu_slave_a_version").html(d["FW_image_A_slave"]["release"]);
+			$("#mcu_slave_a_active").html(d["FW_image_A_slave"]["active"]  ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
+
+			$("#mcu_slave_b_version").html(d["FW_image_B_slave"]["release"]);
+			$("#mcu_slave_b_active").html(d["FW_image_B_slave"]["active"]  ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
+
+			$("#dsp_a_version").html(d["DSP_image_A"]["release"]);
+			$("#dsp_a_active").html(d["DSP_image_A"]["active"]  ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
+			$("#dsp_a_encrypt").html(d["DSP_image_A"]["encrypt"] == 'true' ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
+
+			$("#dsp_b_version").html(d["DSP_image_B"]["release"]);
+			$("#dsp_b_active").html(d["DSP_image_B"]["active"]  ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
+
+			$("#dsp_b_encrypt").html(d["DSP_image_B"]["encrypt"]  ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
+
+
+			$("#hw_version").html(d["HW_info"]["HW_VER_ID"]);
+			$("#hw_encrypt").html(d["HW_info"]["DSP_ENCRYPT_TYPE"] == 1 ? '<span style="color:green"><i class="glyphicon glyphicon-ok"></i></span>':'<span style="color:red"><i class="glyphicon glyphicon-remove"></i></span>');
 
 	        });
 	    })
+
+
+
+
 
 
 	    $('#only_move_data').click(function() {
