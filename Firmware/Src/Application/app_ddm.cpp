@@ -289,9 +289,12 @@ const uint16_t BCD_C_400G_16QAMps_67Gbd[] ={//unit:10ps/nm
     240, 300, 400, 600, 720, 800, 1080, 1300, 1400, 1600, 1800, 
     2000, 2400, 2600, 2900, 3200, 3600,
 };
-
 const uint16_t BCD_C_400G_16QAM_ZR_400GE[] = { //unit:10ps/nm 
     240, 480,
+};
+const uint16_t BCD_C_300G_16QAMps[] ={//unit:10ps/nm 
+    240, 300, 400, 600, 720, 800, 1080, 1300, 1400, 1600, 1800, 
+    2000, 2200, 2400,
 };
 //for alpha,beta001,beta002
 const uint8_t HOST_EG_POLARITY_V1 = 251; //decided by hardware -version 0b11111011
@@ -946,6 +949,7 @@ bool DDM::is_above_200G() {
         ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd == ddm_common_inram.dsp_mode
         ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE == ddm_common_inram.dsp_mode
         ||ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE == ddm_common_inram.dsp_mode
+        ||ec::dsp::dsp_mode::CANOPUS_MODE_300G_16QAMps == ddm_common_inram.dsp_mode
         ||ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_ZR == ddm_common_inram.dsp_mode
         ||ec::dsp::dsp_mode::DENEB_MODE_300G_8QAM_OpenZR_Plus == ddm_common_inram.dsp_mode
         ||ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenZR_Plus == ddm_common_inram.dsp_mode
@@ -1022,7 +1026,7 @@ bool DDM::has_otn_flexo_signal() {
     return false;
 }
 #endif
-uint32_t DDM::get_bcd_mode_max() {
+uint32_t DDM::get_bcd_mode_max() {  //unit: ps/nm, Refer to "Table 4 Supported Line Side Operating Modes – Preliminary" in dsp datasheet
     uint32_t bcd_mode_max = 50000; //init default  /unit: ps/nm
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK ) {
@@ -1037,8 +1041,9 @@ uint32_t DDM::get_bcd_mode_max() {
         } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE
             || sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE) {
             bcd_mode_max = 50000;
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_300G_16QAMps) {
+            bcd_mode_max = 40000;
         }
-        
     } else /*DENEB DSP*/{ 
 
     }
@@ -1121,6 +1126,19 @@ uint32_t DDM::normalize_bcd(uint32_t bcd_mode) {
             for (uint8_t i=0; i< len_arr-1; i++) {
                 if(bcd_mode_10ps>BCD_C_400G_16QAM_ZR_400GE[i] && bcd_mode_10ps<=BCD_C_400G_16QAM_ZR_400GE[i+1]) {
                     return 10*(uint32_t)BCD_C_400G_16QAM_ZR_400GE[i+1];
+                }
+            }
+        } else if(sys_ddm.ddm_common_inram.dsp_mode == ec::dsp::dsp_mode::CANOPUS_MODE_300G_16QAMps) {
+            uint16_t len_arr = sizeof(BCD_C_300G_16QAMps)/sizeof(uint16_t);
+            if (bcd_mode_10ps <= BCD_C_300G_16QAMps[0]) {
+                return 10*(uint32_t)BCD_C_300G_16QAMps[0];
+            }
+            if (bcd_mode_10ps >= BCD_C_300G_16QAMps[len_arr-1]) {
+                return 10*(uint32_t)BCD_C_300G_16QAMps[len_arr-1];
+            }
+            for (uint8_t i=0; i< len_arr-1; i++) {
+                if(bcd_mode_10ps>BCD_C_300G_16QAMps[i] && bcd_mode_10ps<=BCD_C_300G_16QAMps[i+1]) {
+                    return 10*(uint32_t)BCD_C_300G_16QAMps[i+1];
                 }
             }
         }

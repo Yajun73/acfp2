@@ -61,6 +61,7 @@ MODE2CFGADDR mode_cfg_addr[] ={
     {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAMps_69Gbd, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAMps_69Gbd},
     {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_400GE, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAM_ZR_400GE},
     {ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE, bd::flash::S25FL064::CFG_ADDR_C_400G_16QAM_ZR_4x100GE},
+    {ec::dsp::dsp_mode::CANOPUS_MODE_300G_16QAMps, bd::flash::S25FL064::CFG_ADDR_C_300G_16QAMps},
 
     {ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_ZR, bd::flash::S25FL064::CFG_ADDR_D_400G_16QAM_ZR},
     {ec::dsp::dsp_mode::DENEB_MODE_100G_QPSK_OpenZR_Plus, bd::flash::S25FL064::CFG_ADDR_D_100G_QPSK_OpenZR_Plus},

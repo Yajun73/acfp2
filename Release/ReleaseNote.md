@@ -2,7 +2,7 @@
 # Release Note for ACFP2 Module Firmware
 ### 2022-10-21
     Release 01011302(v0.1.1.19.2), customer version (1.1.19), hitless_magic_version = 0x20220928
-    1.reduce vga_debug_gain
+    1.reduce vga_debug_gain to 8, optimized ABC PID parameters
 ### 2022-10-21
     Release 01011301(v0.1.1.19.1), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.special release for modified hardware about TIA resistance 

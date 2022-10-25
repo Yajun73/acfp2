@@ -136,6 +136,7 @@ class S25FL064 {
     static constexpr U32 CFG_ADDR_C_400G_16QAMps_69Gbd = 0x505000;
     static constexpr U32 CFG_ADDR_C_400G_16QAM_ZR_400GE = 0x506000;
     static constexpr U32 CFG_ADDR_C_400G_16QAM_ZR_4x100GE = 0x507000;
+    static constexpr U32 CFG_ADDR_C_300G_16QAMps = 0x512000;
     // new cfg-deneb
     static constexpr U32 CFG_ADDR_D_400G_16QAM_ZR = 0x508000;           // Deneb_400G_16QAM_ZR, 1 sectors, from 0x508000 ~ 0x509000
     static constexpr U32 CFG_ADDR_D_100G_QPSK_OpenZR_Plus = 0x509000;    // Deneb_100G_QPSK_OpenZR+, 1 sectors, from 0x509000 ~ 0x50A000

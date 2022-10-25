@@ -189,9 +189,9 @@ DSP_CFG_PARAMETERS = [
 
 COMMON_PARAMETERS = [
     ('crc32_common', 0, 4, '<I', IS_INT, '', '', ''),
-    ('cfg_version', 4, 4, '<i', IS_INT, '', 'Configure Table Version', 'D002'),
+    ('cfg_version', 4, 4, '<i', IS_INT, '', 'Configure Table Version, 1: init, 2:add 300G 16QAMps', 'D002'),
     ('dsp_mode', 8, 2, '<h', IS_INT, 'Default_DSP_WorkMode',
-     'Canopus(bit3:0): 0: 200G-QPSK HP, 1: 200G-16QAMps, 2: 400G-16QAM-SDFEC, 3: 400G-16QAMps-67Gbd, 4: 400G-16QAMps-69Gbd, 5: 400G-16QAM-ZR_400GE, 6: 400G-16QAM-ZR_4x100GE; Deneb(bit7:4): 16: 400G-16QAM ZR, 17: 100G-QPSK OpenZR+, 18: 200G-QPSK OpenZR+, 19: 300G-8QAM OpenZR+, 20: 400G-16QAM OpenZR+, 21: 100G-QPSK OpenRoadm, 22: 200G-16QAM OpenRoadm, 23: 200G-QPSK OpenRoadm, 24: 300G-8QAM OpenRoadm, 25: 400G-16QAM OpenRoadm',
+     'Canopus(bit3:0): 0: 200G-QPSK HP, 1: 200G-16QAMps, 2: 400G-16QAM-SDFEC, 3: 400G-16QAMps-67Gbd, 4: 400G-16QAMps-69Gbd, 5: 400G-16QAM-ZR_400GE, 6: 400G-16QAM-ZR_4x100GE, 7: 300G_16QAMps; Deneb(bit7:4): 16: 400G-16QAM ZR, 17: 100G-QPSK OpenZR+, 18: 200G-QPSK OpenZR+, 19: 300G-8QAM OpenZR+, 20: 400G-16QAM OpenZR+, 21: 100G-QPSK OpenRoadm, 22: 200G-16QAM OpenRoadm, 23: 200G-QPSK OpenRoadm, 24: 300G-8QAM OpenRoadm, 25: 400G-16QAM OpenRoadm',
      'D004'),
     ('dsp_type', 10, 2, '<h', IS_INT, 'DSP Type', '0: Canopus 1: Deneb', 'D005'),
     ('dsp_version_id', 12, 2, '<h', IS_INT, '', '1: S01, 2: S02', 'D006'),
@@ -451,7 +451,6 @@ class Configuration:
         self.config = {}  
         self.loadCommon()
 
-        # self.loadOne('200G-QPSK', f.CFG_START_ADDR_200G_QPSK, DSP_CFG_PARAMETERS)
         for row in Flash.availModes:
             self.loadOne(row[0], row[1], DSP_CFG_PARAMETERS)
 
@@ -488,6 +487,13 @@ class Configuration:
         config['Common'] = {item1: value1, item2: value2, ...}
     """
     def loadOne(self, title, startAddr, entries):
+        '''
+        load data to dict self.config: {key: mode_name(sheetname), value: dict(key:item name in entries, value:data stored in flash)}
+        :param title:   cfg sheet name
+        :param startAddr:  data start addr in norflash
+        :param entries: data struct defined by DSP_CFG_PARAMETERS/COMMON_PARAMETERS
+        :return:
+        '''
         self.config[title] = {}
         f = self.flash
         entryBytesCount = self.getParametersLength(entries)
@@ -497,7 +503,8 @@ class Configuration:
         for entry in entries:
             # self.config[title][entry[0]] = struct.unpack(entry[3], self.raw_data[entry[1]:entry[1] + entry[2]])[0]
             self.config[title][entry[IDX_NAME]] = struct.unpack(entry[IDX_PACK_CODE], self.raw_data[entry[IDX_OFFSET]:entry[IDX_OFFSET] + entry[IDX_BLEN]])[0]
-            print("{} : {}".format(entry[IDX_NAME], self.config[title][entry[IDX_NAME]]))
+            # print("{} : {}".format(entry[IDX_NAME], self.config[title][entry[IDX_NAME]]))
+        print("{} load completed".format(title))
 
 
     def saveOne(self, title, startAddr, entries):
@@ -549,6 +556,7 @@ class Configuration:
             ws.cell(i, 6, entry[IDX_NOTES])                     # Notes
             ws.cell(i, 7, entry[IDX_Regs])                      # Regs
             i += 1
+        print("{} export completed".format(title))
     
     def exportAll(self, filename='demo.xlsx'):
         self.loadAll()

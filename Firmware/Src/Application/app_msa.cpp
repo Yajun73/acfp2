@@ -1128,7 +1128,7 @@ bool cb_900B(uint16_t val, uint16_t oldVal) {
     uint16_t dsp_mode_min, dsp_mode_max;
     if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
         dsp_mode_min = ec::dsp::dsp_mode::CANOPUS_MODE_200G_QPSK;
-        dsp_mode_max = ec::dsp::dsp_mode::CANOPUS_MODE_400G_16QAM_ZR_4x100GE;
+        dsp_mode_max = ec::dsp::dsp_mode::CANOPUS_MODE_300G_16QAMps;
     } else /*DENEB DSP*/{ 
         dsp_mode_min = ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_ZR;
         dsp_mode_max = ec::dsp::dsp_mode::DENEB_MODE_400G_16QAM_OpenRoadm;
