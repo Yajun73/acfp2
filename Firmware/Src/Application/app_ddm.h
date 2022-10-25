@@ -392,6 +392,7 @@ class DDM {
     bool is_Canopus_200G_Mode();
     bool is_Canopus_400G_Mode();
     bool is_Canopus_400G_4X100GE();
+    bool support_300G_16qmaps() {return ddm_common_inram.cfg_version > 1;}
     // bool is_Ethernet_type(uint8_t framer);
     bool is_ZR_Mode();
     bool is_canopus();
