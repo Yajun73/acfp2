@@ -74,7 +74,7 @@ enum
 #endif
 
 #define ABC_DITHER_OFFSET   0x800
-#define ABC_DITHER_AMP_TO_CODE(x)   (uint16_t)(49.385 * x)
+#define ABC_DITHER_AMP_TO_CODE(x)   (uint16_t)(49.385 * x)  //49.385 = 1/(2500/4095/3*1/20.1*2), mv to dval
 
 typedef struct
 {
