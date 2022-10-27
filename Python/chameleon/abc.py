@@ -18,6 +18,15 @@ def x_update_scale_value(temp, position):
     # return "{}k".format(int(result))
 
 class ABC:
+    ABC_I_DIV = 21.6    #period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz
+    ABC_Q_DIV = 36      #period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHzz
+    ABC_P_DIV = 13.5    #period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz
+
+    ABC_LCM_LEN = 108
+    ABC_DATA_LEN = 1080
+    THETA_DEFAULT = [233,70,70,233,70,70]
+    phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
+    
     def __init__(self, broker):
         self._b = broker
         bias_list = ["PH_XP_DAC", "PH_XI_DAC", "PH_XQ_DAC", "PH_YP_DAC", "PH_YI_DAC", "PH_YQ_DAC", ]
@@ -1070,14 +1079,13 @@ class ABC:
 
         xfF_filter, yF_filter = self.get_freq_domain(demod_adc_filter_origin, fs)
 
-        phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
         if plot_en:
             import matplotlib.pyplot as plt
             from matplotlib.ticker import FuncFormatter
             from matplotlib.pyplot import MultipleLocator
             plt.plot(xfF_raw, yF_raw, 'b', xfF_filter, yF_filter, 'r',)
             plt.legend(('adc_ac_raw', 'fw_filter',), loc='upper right', fontsize=9)
-            plt.title('freq domain_{}'.format(phase_name[phase]))
+            plt.title('freq domain_{}'.format(self.phase_name[phase]))
             plt.tick_params(labelsize=5)  # 调整坐标轴数字大小
             ax = plt.gca()
             ax.xaxis.set_major_locator(MultipleLocator(2500))  # 坐标轴间隔
@@ -1102,7 +1110,7 @@ class ABC:
 
         self.analyse_demod_freq_domain(csv_path=log_path,fs=fs)
 
-    def auto_catch_and_analyse_trans_demod_tab(self, ph, offset=0.1,fs=70.67e3, log_dir='../Release/ABC_Debug', log_file_name=None):
+    def auto_catch_and_analyse_trans_demod_tab(self, ph, offset=0.1,fs=70.67e3, log_dir='../Release/ABC_Debug', log_file_name=None, theta=None, cali_theta=False):
         # Refresh demod tab
         self.demod_tab_phase = ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
@@ -1124,7 +1132,10 @@ class ABC:
         log_path = self.exportAlldemod(log_dir=log_dir,log_file_name=log_file_name)
 
         self.analyse_demod_freq_domain(csv_path=log_path,fs=fs)
-
+        if cali_theta:
+            if theta is None:
+                theta = self.THETA_DEFAULT[ph]
+            self.calib_theta(theta, csv_path=log_path)
 
     def exportDemodTab_iter(self, demod_ph,log_dir=None,log_file_name=None):
 
@@ -1174,13 +1185,12 @@ class ABC:
     def analyse_demod_freq_domain_iter(self, csv_path, fs=70.67e3, plot_en=True):
         demod_raw, phase = self.read_demod_tab_iter(csv_path)
         xfF, yF = self.get_freq_domain(demod_raw, fs)
-        phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
         if plot_en:
             import matplotlib.pyplot as plt
             from matplotlib.ticker import FuncFormatter
             from matplotlib.pyplot import MultipleLocator
             plt.plot(xfF, yF, 'b')
-            plt.title('freq domain_{}'.format(phase_name[phase]))
+            plt.title('freq domain_{}'.format(self.phase_name[phase]))
             plt.tick_params(labelsize=7)  # 调整坐标轴数字大小
             ax = plt.gca()
             ax.xaxis.set_major_locator(MultipleLocator(5000))   # 坐标轴间隔
@@ -1382,7 +1392,7 @@ class ABC:
             pass
 
     @property
-    def parent_sin_freq_div(self):
+    def support_debug(self):
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x23)
@@ -1390,18 +1400,7 @@ class ABC:
         self._b.mdio_write(0x9c00, 0x0f08)
         while self._b.ddb_cip():
             pass
-        return self._b.mdio_read(0x9c02)
-
-    @parent_sin_freq_div.setter
-    def parent_sin_freq_div(self, val):
-        while not self._b.ddb_idle():
-            pass
-        self._b.mdio_write(0x9c02, 0x23)
-        self._b.mdio_write(0x9c03, val)
-        self._b.mdio_write(0x9c01, 2)
-        self._b.mdio_write(0x9c00, 0x0f08)
-        while self._b.ddb_cip():
-            pass
+        return self._b.mdio_read(0x9c02) == 0xdddd
 
     def get_all_demod(self):
         result={}
@@ -1416,7 +1415,6 @@ class ABC:
         import matplotlib.pyplot as plt
         data_demod = []
         color_list = ['-r', '-b', '-y', '-g', '-b', '-k']
-        phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
         for i in range(6):
             data_demod.append(deque(maxlen=100))
         while 1:
@@ -1429,7 +1427,7 @@ class ABC:
                     data_demod[ph].append(data[ph])
                     plt.subplot(6, 1, ph + 1)
                     plt.plot(data_demod[ph], color_list[ph])
-                    plt.legend([phase_name[ph]], loc='upper right', fontsize=9)
+                    plt.legend([self.phase_name[ph]], loc='upper right', fontsize=9)
             print()
             if wave_plot:
                 plt.pause(0.01)
@@ -1475,6 +1473,19 @@ class ABC:
         for ph in range(6):
             self._bias_aout[ph].aval = bias_list[ph]
 
+    def get_all_theta(self):
+        theta_list=[]
+        for ph in range(6):
+            theta_list.append(self.theta_get(ph))
+        return theta_list
+
+    def set_all_theta(self, theta_list=None):
+        if 6 !=len(theta_list):
+            print("invalid theta list")
+            return
+        for ph in range(6):
+            self.theta_set(ph, theta_list[ph])
+
     def test_demod_under_offset_and_vga(self, bias_offset=0.05, vga_set=1, cycle=10,en_print=False):
         if not self.wait_ready():
             return
@@ -1488,7 +1499,7 @@ class ABC:
         time.sleep(0.1)
 
         self.vga_base = vga_set
-        print("vga={}".format(vga_set))
+        print("vga_base_set={}".format(vga_set))
         demod, _ = self.get_average_demod(cycle,en_print)
 
         self.vga_base=vga_base_default
@@ -1504,19 +1515,82 @@ class ABC:
     def calib_vga_base(self,demod_tar=1000, tar_offset=300, vga_list=None, bias_offset=0.05, cycle=10, en_print=False, save_cfg=False):
         if None==vga_list:
             vga_list = [1,2,3,4,5,6]
-        child_demod=[]
-        for vga in vga_list:
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
+        print("origin vga base = {}, vga_cfg = {}".format(self.vga_base, self._b.mdio_read(0xd44b)))
+        vga_cali_idx = 0
+        min_offset = 0
+        for idx, vga in enumerate(vga_list):
             ret_demod = self.test_demod_under_offset_and_vga(vga_set=vga,bias_offset=bias_offset,cycle=cycle,en_print=en_print)
-            print("child_mean demod={}".format(ret_demod['child_mean']))
-            child_demod.append(ret_demod['child_mean'])
-            if (demod_tar-tar_offset) <= ret_demod['child_mean'] <= (demod_tar+tar_offset):
-                if save_cfg:
-                    self.vga_base=vga
-                    self._b.store_other_cfg_regs_to_exflash()
-                    time.sleep(1)
-                    print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
-                return vga
-        print("cali error")
-        return child_demod
+            print("child_mean demod={:.1f}".format(ret_demod['child_mean']))
+            offset = abs(ret_demod['child_mean']-demod_tar)
+            if offset <= tar_offset:
+                min_offset = offset
+                vga_cali_idx = idx
+                break
+
+            if 0 == idx:
+                min_offset = offset
+                vga_cali_idx = idx
+            else:
+                if offset < min_offset:
+                    min_offset = offset
+                    vga_cali_idx = idx
+        vga_base_result = vga_list[vga_cali_idx]
+        vga_cfg_result = int(vga_list[vga_cali_idx] * 100000.0 / 0xff) + 1
+        print("cali result: vga_base = {}, vga_cfg = {}, demod offset={:.1f}".format(vga_base_result,
+                                                                                     vga_cfg_result,
+                                                                                     min_offset))
+        if save_cfg:
+            self.vga_base = vga_base_result
+            self._b.mdio_write(0xD44B, vga_cfg_result)
+            self._b.store_other_cfg_regs_to_exflash()
+            time.sleep(1)
+            print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
+        return vga_list[vga_cali_idx]
+
+    def calib_theta(self, theta, csv_path):
+        # if not self.support_debug:
+        #     print("not support")
+        #     return
+        demod_adc_raw, demod_adc_filter_origin, phase, demod_sin_fw, demod_cos_fw = self.read_demod_tab(csv_path)
+        # demod_filter_sample = [0] * self.ABC_LCM_LEN    # no used
+        demod_filter_aver = [0] * self.ABC_LCM_LEN      # select average data to cali
+        for i in range(self.ABC_LCM_LEN *3, self.ABC_LCM_LEN *9): #discard 0,1,2, and 9
+            demod_filter_aver[i%self.ABC_LCM_LEN] += demod_adc_filter_origin[i]
+            # if i < self.ABC_LCM_LEN *4:
+            #     demod_filter_sample[i%self.ABC_LCM_LEN] = demod_adc_filter_origin[i]
+        for i in range(self.ABC_LCM_LEN):
+            demod_filter_aver[i] /= 6
+
+        import math
+        #gen sin reference wave
+        sin_wave = [0.0] * self.ABC_LCM_LEN
+        cos_wave = [0.0] * self.ABC_LCM_LEN
+        PI = 3.1415926
+        if phase in [0,3]:
+            fDivlen = 13.5
+        else:
+            fDivlen = 21.6
+        usDatalen = 108
+        amp = 1.0
+        for i in range(1, usDatalen + 1):
+            sin_wave[i - 1] = math.sin(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
+            cos_wave[i - 1] = math.cos(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
+        import matplotlib.pyplot as plt
+
+        fig = plt.figure(figsize=(10, 6))
+        ax1 = fig.add_subplot(111)
+        ax1.plot(demod_filter_aver, label='demod_filter')
+        ax1.set_ylabel('Demod')
+        ax2 = ax1.twinx()
+        ax2.plot(sin_wave, 'r', label='sin_refer')
+        ax2.set_ylabel('sin_refer')
+        ax1.legend(loc='upper left')
+        ax2.legend(loc='upper right')
+        fig.savefig(csv_path.replace('.csv', '_theta_{}.png'.format(theta)), bbox_inches='tight', pad_inches=0, dpi=350)
+
+        plt.close()
+        return demod_filter_aver, sin_wave
 
 

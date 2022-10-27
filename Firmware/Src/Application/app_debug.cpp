@@ -1701,17 +1701,14 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
-    // #if 0
-    // case 0x23: /* parent_sin_freq_div */ {
-    //     if (_regs[1] == 2) { //set
-    //         parent_sin_freq_div = _regs[3];
-    //         _regs[1] = 0;
-    //     } else if (_regs[1] == 1) {     //get
-    //         _regs[2] = parent_sin_freq_div;
-    //         _regs[1] = 1;
-    //     }
-    // } break;
-    // #endif
+
+    case 0x23: /* support_debug */ {
+        if (_regs[1] == 1) {     //get
+            _regs[2] = 0xdddd * ABC_DEBUG;
+            _regs[1] = 1;
+        }
+    } break;
+
     #endif
     }; //end of switch
     return 0;
