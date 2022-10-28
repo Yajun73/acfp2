@@ -127,7 +127,7 @@ const uint16_t VENDOR_PRIVATE_MASK[0x80] = //one by one address, 0x9000 to 0x907
         0xFFFF, //0x9007
         0xFFFF, //0x9008
         0xFFFF, // 9009
-        0xFFFE, // 900A
+        0xFFF6, // 900A
         0xFFFF, // 900B
         0xFFFF,
         0xFFFF,
@@ -1099,18 +1099,24 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
     // if (!sys_msa.anyNvrPasswordIsVerified()) {
     //     return false;
     // }
+    //Bit 0: RW, SerDes PIN-25 source select: 0:RXLOS, 1:RXLOS || RXLOF
     #ifdef DEBUG_RTOS
-    if((val >> 1) & 1) {
+    if((val >> 1) & 1) { ////Bit 1, reserved for debug
         app::debug::DDB::print_RtosTask_status();
     }
     #endif
-    if((val >> 2) & 1) { //export recent 100 event log
+    if((val >> 2) & 1) { //Bit 2: RW/SC, export recent 100 event log
         uint16_t remain_count = 0;
         uint16_t count = logger.export_log(  (uint8_t *)(&sys_cdb._regs[3]), 2*(1024-3), 0, 100, &remain_count); //0xac03 ~
         sys_cdb._regs[2] = remain_count;   //0xac02
         sys_cdb._regs[1] = count *10 + 1; //0xac01
     }
-    sys_msa.internal_write_bit(0x900a, 3, (val >> 3) & 1);
+    //Bit 3: RW, Switch of resetImcSlave()
+    if((val >> 4) & 1) { //Bit 4: RW/SC, calibrate Vga base
+        uint16_t demod_tar = sys_msa.internal_read(0xd81c);
+        uint16_t demod_tar_offset = sys_msa.internal_read(0xd81d);
+        imc_abc.calib_vga_base(demod_tar, demod_tar_offset, 0.05, 10, false);
+    }
 
     return true;
 }
@@ -4182,6 +4188,11 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
         }
     }
 #endif
+    if ((val >> 2 & 1) == 1) { // bit 2
+        uint16_t demod_tar = sys_msa.internal_read(0xd81c);
+        uint16_t demod_tar_offset = sys_msa.internal_read(0xd81d);
+        imc_abc.calib_vga_base(demod_tar, demod_tar_offset, 0.05, 10, true);
+    } 
     if ((val >> 3 & 1) == 1) { // bit 3
         utils::debug::write_log("test fault");
         #if HAS_LOGGER
@@ -5253,6 +5264,8 @@ void MSA::regs_init() {
     
     //TODO:move to after hitless under next magic version
     internal_word_write_sub(0xD81B, 200, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD81C, 1000, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD81D, 300, REG_TYPE::VENDOR_0xD800);
 #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;
@@ -6773,7 +6786,7 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
         if(sys_msa.vendorNvrPasswordVerified) {
-            if(addr == 0xd818 || addr == 0xd819 || addr == 0xd81A|| addr == 0xd81B) {
+            if(addr == 0xd818 || addr == 0xd819 || addr == 0xd81A|| addr == 0xd81B || addr == 0xd81C|| addr == 0xd81D) {
                 regMask = 0x0000;    //RW
             } else if (addr >= 0xD800 && addr <= 0xD8FF) { //RO, Call back regs using 0xffff
                 regMask = 0xFFFF;

@@ -50,6 +50,7 @@
 #include "util_ao.h"
 #include "util_debug.h"
 #include "app_msa.h"
+#include "app_vio.h"
 
 #define IMC_MUTEX_EN 1
 #define IMC_READ_MSA_ERR 0xffffffff
@@ -180,8 +181,26 @@ class IMC_ABC {
     uint16_t ServoMethod();
 
     void pid_initialize();
-    uint64_t service_start_ticks = 0;
 
+    float curr_demod(uint16_t ph);
+    void average_all_demod(float* demod, uint16_t cycle_count) ; 
+
+    void enDacSet(bool en);
+    bool enDacSet();
+
+    bool wait_ready(uint16_t timeout_s =10);
+    bool force_relock(uint16_t vga_base=1);
+    float test_child_demod_under_offset_and_vga(float bias_offset=0.05, uint16_t vga_set=1, uint16_t cycle=10);
+
+    void calib_vga_base(uint16_t demod_tar, uint16_t tar_offset, float bias_offset=0.05, uint16_t cycle=10, bool save_cfg=false);
+
+    uint64_t service_start_ticks = 0;
+    app::vio::AOUT bias_dac[6] ={ {app::vio::AOUT::ID::PH_XP_DAC},  
+                                  {app::vio::AOUT::ID::PH_XI_DAC},
+                                  {app::vio::AOUT::ID::PH_XQ_DAC},
+                                  {app::vio::AOUT::ID::PH_YP_DAC},
+                                  {app::vio::AOUT::ID::PH_YI_DAC},
+                                  {app::vio::AOUT::ID::PH_YQ_DAC}};
 };
 
 class IMC_CDM_DRV {

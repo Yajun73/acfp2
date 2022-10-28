@@ -996,6 +996,184 @@ loop:
     }  
 }
 
+float IMC_ABC::curr_demod(uint16_t ph) { 
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0xb);
+    imc_master.regw(0x9c03, ph);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        float curr_demod;
+        uint16_t b[2];
+        b[0] = imc_master.regr(0x9c02);
+        b[1] = imc_master.regr(0x9c03);
+        memcpy(&curr_demod, b, 4);
+        imc_master.mutex_release();
+        return curr_demod;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+void IMC_ABC::average_all_demod(float* demod, uint16_t cycle_count) {
+    if(cycle_count == 0) {
+        return;
+    }
+    float demod_tmp[6] = {0.0};
+    for(uint8_t i=0; i< cycle_count; i++) {
+        for(uint8_t ph=0; ph< 6; ph++) {
+            demod_tmp[ph] += curr_demod(ph);
+        }
+    }
+    for(uint8_t ph=0; ph< 6; ph++) {
+        demod_tmp[ph] /=cycle_count;
+        demod[ph] = demod_tmp[ph];
+    }
+}
+
+void IMC_ABC::enDacSet(bool en) {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x14);
+    imc_master.regw(0x9c03, en? 1: 0);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+bool IMC_ABC::enDacSet() {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x14);
+    imc_master.regw(0x9c01, 1);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        uint16_t val = imc_master.regr(0x9c02);
+        imc_master.mutex_release();
+        return val==1;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+bool IMC_ABC::wait_ready(uint16_t timeout_s) {
+    service(0x3f);
+    enDacSet(true);
+    uint64_t startTime = sys_hrc.current();    
+    while (0x3f != stage_get_all()){
+        if( sys_hrc.gettime_diff(startTime) > (sys_hrc.SEC_TICKS*timeout_s)){
+            return false;
+        }
+    }
+    return true;
+}
+
+bool IMC_ABC::force_relock(uint16_t vga=1) {
+    service(0x3f);
+    enDacSet(false);
+    vga_base(vga);
+    float default_bias_dac[6];
+    uint16_t bias_reg_list[] = {0xd452, 0xd44e, 0xd450, 0xd458, 0xd454, 0xd456};
+    for(uint8_t ph=0; ph< 6; ph++) {
+        default_bias_dac[ph] = sys_msa.internal_read(bias_reg_list[ph]);
+        bias_dac[ph].aval(default_bias_dac[ph]);
+    }
+    enDacSet(true);
+    if (wait_ready(20)) {
+        return true;
+    } else {
+        return false;
+    }
+}
+
+float IMC_ABC::test_child_demod_under_offset_and_vga(float bias_offset, uint16_t vga_set, uint16_t cycle) {
+    if (!wait_ready()) {
+        return 0;
+    }
+    enDacSet(false);
+    uint16_t vga_base_origin = vga_base();
+    float bias_list_origin[6];
+    for(uint8_t ph=0; ph< 6; ph++) {
+        bias_list_origin[ph] = bias_dac[ph].aval();
+        bias_dac[ph].aval(bias_list_origin[ph] + bias_offset);
+    }
+    vga_base(vga_set);
+    utils::rtos::delay(1000);
+    float all_demod[6];
+    average_all_demod(all_demod, cycle);
+    float average_child_demod = (all_demod[1] + all_demod[2] + all_demod[4] + all_demod[5])/4;
+
+    vga_base(vga_base_origin);
+    for(uint8_t ph=0; ph< 6; ph++) {
+        bias_dac[ph].aval(bias_list_origin[ph]);
+    }
+    enDacSet(true);
+    wait_ready();
+    // debug_printf("vga_base=%d, child_demod=%f\n", vga_set, average_child_demod);
+    return average_child_demod;
+}
+
+void IMC_ABC::calib_vga_base(uint16_t demod_tar, uint16_t tar_offset, float bias_offset, uint16_t cycle, bool save_cfg) {
+    if (!wait_ready()) {
+        if (!force_relock(1)) {  //try relock at vga_base==1
+            return;
+        }
+    }
+    uint16_t vga_cali = 1;
+    float  min_offset = 0.0f;
+    uint8_t idx = 0;
+    for(uint8_t vga=1; vga<7; vga++) { //vga_list=[1,2,3,4,5,6]
+        float child_demod = test_child_demod_under_offset_and_vga(bias_offset,vga,cycle);
+        float offset = fabs(child_demod - demod_tar);
+        if( offset <= tar_offset) {
+            min_offset = offset;
+            vga_cali = vga;
+            break;
+        }
+        if(0 == idx) {
+            min_offset = offset;
+            vga_cali = vga;
+        } else {
+            if (offset < min_offset) {
+                min_offset = offset;
+                vga_cali = vga;
+            }
+        }
+        idx ++;
+    }
+    // debug_printf("vga_cali=%d, min_offset=%f\n", vga_cali, min_offset);
+    sys_msa.internal_write(0xD81e, (uint16_t)(min_offset));
+    vga_base(vga_cali);
+    sys_msa.internal_write(0xD44B, (uint16_t)(vga_cali*100000.0f/0xff) + 1);
+    if(save_cfg) {
+        sys_ddm.store_cfg_other_to_exflash();
+        utils::rtos::delay(10);
+    }
+}
+
 void IMC_CDM_DRV::initialize_cfg() {
     imc_master.mutex_acquire();
 loop:

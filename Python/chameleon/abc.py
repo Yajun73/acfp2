@@ -26,15 +26,18 @@ class ABC:
     ABC_DATA_LEN = 1080
     THETA_DEFAULT = [233,70,70,233,70,70]
     phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
-    
+    bias_cfg_reg_list = [0xd452, 0xd44e, 0xd450, 0xd458, 0xd454, 0xd456]
+
     def __init__(self, broker):
         self._b = broker
         bias_list = ["PH_XP_DAC", "PH_XI_DAC", "PH_XQ_DAC", "PH_YP_DAC", "PH_YI_DAC", "PH_YQ_DAC", ]
         self._bias_aout=[]
+        self._bias_default_cfg = [0.0] * 6
         from .aout import Aout
         for ph in range(6):
             self._bias_aout.append(Aout(self._b, bias_list[ph]))
-
+        # self.get_bias_default_cfg()
+            
     # @property
     # def setting(self):
     #     while not self._b.ddb_idle():
@@ -524,14 +527,16 @@ class ABC:
         while self._b.ddb_cip():
             pass
 
-        val1 = self._b.mdio_read(0x9c02)
-        val2 = self._b.mdio_read(0x9c03)
-        b = bytearray()
-        b.append(val1 & 0xff)
-        b.append(val1 >> 8)
-        b.append(val2 & 0xff)
-        b.append(val2 >> 8)
-        return struct.unpack('<1f', b)[0]
+        demod = self._b.mdio_read_float(0x9c02, 0)
+        return demod
+        # val1 = self._b.mdio_read(0x9c02)
+        # val2 = self._b.mdio_read(0x9c03)
+        # b = bytearray()
+        # b.append(val1 & 0xff)
+        # b.append(val1 >> 8)
+        # b.append(val2 & 0xff)
+        # b.append(val2 >> 8)
+        # return struct.unpack('<1f', b)[0]
 
     # def dma_demod_table(self, ph):
     #     while not self._b.ddb_idle():
@@ -883,7 +888,7 @@ class ABC:
         print("Export finished, ({}), time used = {:.3f} s".format(file_path, time.time() - time_start))
         return file_path
 
-    def read_all_demod(self, type):
+    def read_all_demod(self, type): # type 0, uint16_t, type 1: float
         data_info = []
         data_idx = 0
         data_count = self.MAX_DATA_COUNT_1CYCLE[type]
@@ -1490,11 +1495,11 @@ class ABC:
         if not self.wait_ready():
             return
         self.enDacSet = 0
-        vga_base_default = self.vga_base
-        bias_default_list = self.get_all_bias()
+        vga_base_origin = self.vga_base
+        bias_list_origin = self.get_all_bias()
         bias_set_list=[]
         for ph in range(6):
-            bias_set_list.append(bias_default_list[ph] + bias_offset)
+            bias_set_list.append(bias_list_origin[ph] + bias_offset)
         self.set_all_bias(bias_set_list)
         time.sleep(0.1)
 
@@ -1502,8 +1507,8 @@ class ABC:
         print("vga_base_set={}".format(vga_set))
         demod, _ = self.get_average_demod(cycle,en_print)
 
-        self.vga_base=vga_base_default
-        self.set_all_bias(bias_default_list)
+        self.vga_base=vga_base_origin
+        self.set_all_bias(bias_list_origin)
         self.enDacSet = 1
         self.wait_ready()
         ret={}
@@ -1513,7 +1518,12 @@ class ABC:
         return ret
 
     def calib_vga_base(self,demod_tar=1000, tar_offset=300, vga_list=None, bias_offset=0.05, cycle=10, en_print=False, save_cfg=False):
-        if None==vga_list:
+        if not self.wait_ready():
+            if not self.force_relock(1): # try relock at vga_base==1
+                return
+        if vga_list is None:
+            # vga_max = int(0xff/5/self.vga_debug_gain)
+            # vga_list = range(1,vga_max)  # [1,2,3,4,5,6]
             vga_list = [1,2,3,4,5,6]
         if not self._b.is_vendor_verified():
             self._b.enter_vendor_password()
@@ -1569,10 +1579,10 @@ class ABC:
         cos_wave = [0.0] * self.ABC_LCM_LEN
         PI = 3.1415926
         if phase in [0,3]:
-            fDivlen = 13.5
+            fDivlen = self.ABC_P_DIV
         else:
-            fDivlen = 21.6
-        usDatalen = 108
+            fDivlen = self.ABC_I_DIV
+        usDatalen = self.ABC_LCM_LEN
         amp = 1.0
         for i in range(1, usDatalen + 1):
             sin_wave[i - 1] = math.sin(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
@@ -1592,5 +1602,59 @@ class ABC:
 
         plt.close()
         return demod_filter_aver, sin_wave
+
+    def get_bias_default_cfg(self):
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
+        bias_reg_list = [0xd452, 0xd44e, 0xd450, 0xd458, 0xd454, 0xd456]
+        for ph in range(6):
+            self._bias_default_cfg[ph] = self._b.mdio_read_float_cfg(bias_reg_list[ph])
+
+    def reinit_all_default_bias(self):
+        self.get_bias_default_cfg()
+        for ph in range(6):
+            self._bias_aout[ph].aval = self._bias_default_cfg[ph]
+
+    def force_relock(self,vga_base=1):
+        self.vga_base = vga_base
+        self.reinit_all_default_bias()
+        if self.wait_ready():
+            print("lock succeed, with vga_base={}".format(vga_base))
+            return True
+        else:
+            print("failed to lock")
+            return False
+
+    def calib_vga_base_via_reg(self,demod_tar_50mv=1000, tar_offset_50mv=300, save_cfg=False):
+        from .version import Version
+        ver = Version(self._b)
+        if ver.active_fw_version() < 0x01011400:
+            print("unsupported")
+            return
+
+        if not self._b.is_vendor_verified():
+            self._b.enter_vendor_password()
+        print("origin vga base = {}, vga_cfg = {}".format(self.vga_base, self._b.mdio_read(0xd44b)))
+        print("50mv_bias_offset demod target: {}, offset: {}".format(demod_tar_50mv,tar_offset_50mv))
+        self._b.mdio_write(0xd81c, demod_tar_50mv)
+        self._b.mdio_write(0xd81d, tar_offset_50mv)
+        time_start = time.time()
+        self._b.mdio_write_bit(0x900a,4,1)
+        time.sleep(1)
+        while not self._b.mdio_write_is_ready():
+            time.sleep(1)
+        if save_cfg:
+            self._b.store_other_cfg_regs_to_exflash()
+            time.sleep(1)
+            print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
+       
+        print("cali result: vga_base = {}, vga_cfg = {}, mode={}, min_demod_offset={},time used:{}".format(
+                                                                             self.vga_base,
+                                                                             self._b.mdio_read(0xd44b),
+                                                                             self._b.get_current_dsp_mode(),
+                                                                             self._b.mdio_read(0xd81e),
+                                                                             time.time() -time_start))
+        
+
 
 
