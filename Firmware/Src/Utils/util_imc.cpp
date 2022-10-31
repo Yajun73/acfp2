@@ -926,6 +926,48 @@ loop:
     } 
 }
 
+void IMC_ABC::vga_gain_base(uint16_t val) {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x24);
+    imc_master.regw(0x9c03, val);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+    
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();  
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+uint16_t IMC_ABC::vga_gain_base(void) {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x24);
+    imc_master.regw(0x9c01, 1);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    // assert(imc_master.regr(0x9c01) == 1);
+    if (imc_master.crc_check()) {
+        uint16_t vga_gain_base = imc_master.regr(0x9c02);
+        imc_master.mutex_release();
+        return vga_gain_base;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
 void IMC_ABC::ServoMethod(uint8_t method) { 
     imc_master.mutex_acquire();
 loop: 
@@ -1091,10 +1133,10 @@ bool IMC_ABC::wait_ready(uint16_t timeout_s) {
     return true;
 }
 
-bool IMC_ABC::force_relock(uint16_t vga=1) {
+bool IMC_ABC::force_relock(uint16_t vga_base_set) {
     service(0x3f);
     enDacSet(false);
-    vga_base(vga);
+    vga_base(vga_base_set);
     float default_bias_dac[6];
     uint16_t bias_reg_list[] = {0xd452, 0xd44e, 0xd450, 0xd458, 0xd454, 0xd456};
     for(uint8_t ph=0; ph< 6; ph++) {
@@ -1109,65 +1151,123 @@ bool IMC_ABC::force_relock(uint16_t vga=1) {
     }
 }
 
-float IMC_ABC::test_child_demod_under_offset_and_vga(float bias_offset, uint16_t vga_set, uint16_t cycle) {
+uint16_t IMC_ABC::test_child_demod_under_offset_and_vga_gain_base(float bias_offset, uint16_t vga_gain_base_set, uint16_t cycle) {
     if (!wait_ready()) {
         return 0;
     }
     enDacSet(false);
-    uint16_t vga_base_origin = vga_base();
+    uint16_t vga_gain_base_origin = vga_gain_base();
     float bias_list_origin[6];
     for(uint8_t ph=0; ph< 6; ph++) {
         bias_list_origin[ph] = bias_dac[ph].aval();
         bias_dac[ph].aval(bias_list_origin[ph] + bias_offset);
     }
-    vga_base(vga_set);
+    vga_gain_base(vga_gain_base_set);
     utils::rtos::delay(1000);
     float all_demod[6];
     average_all_demod(all_demod, cycle);
-    float average_child_demod = (all_demod[1] + all_demod[2] + all_demod[4] + all_demod[5])/4;
+    uint16_t average_child_demod = (uint16_t)((all_demod[1] + all_demod[2] + all_demod[4] + all_demod[5])/4);
 
-    vga_base(vga_base_origin);
+    vga_gain_base(vga_gain_base_origin);
     for(uint8_t ph=0; ph< 6; ph++) {
         bias_dac[ph].aval(bias_list_origin[ph]);
     }
     enDacSet(true);
     wait_ready();
-    // debug_printf("vga_base=%d, child_demod=%f\n", vga_set, average_child_demod);
+    if(vga_calib_print) {
+        debug_printf("vga_gain_base=%d, child_demod=%d\n", vga_gain_base_set, average_child_demod);
+    }
     return average_child_demod;
 }
 
-void IMC_ABC::calib_vga_base(uint16_t demod_tar, uint16_t tar_offset, float bias_offset, uint16_t cycle, bool save_cfg) {
+bool IMC_ABC::search_best_vga_gain_base(uint16_t* vga_range_low, uint16_t* vga_range_high, uint16_t* min_offset, uint16_t* vga_cali, uint16_t demod_tar, uint16_t tar_offset, uint16_t vga_start, uint16_t vga_end, uint16_t vga_step, float bias_offset, uint16_t cycle, bool select_min) {
+    bool cali_converged = false;
+    uint16_t vga_range_len = (uint16_t)((vga_end - vga_start) / vga_step) + 1;
+    for(uint16_t vga_idx=0; vga_idx < vga_range_len; vga_idx++) {
+
+        if (0 == vga_start && 0 == vga_idx){ //vga != 0
+            continue;
+        }
+        uint16_t vga_gain_base_set = vga_start + vga_idx*vga_step;
+        uint16_t child_demod = test_child_demod_under_offset_and_vga_gain_base(bias_offset,vga_gain_base_set, cycle);
+
+        uint16_t offset = abs(child_demod - demod_tar);
+        //search the min offset
+        if( 0 == vga_idx) {
+            *min_offset = offset;
+            *vga_cali = vga_gain_base_set;
+        } else {
+            if (offset < *min_offset) {
+                *min_offset = offset;
+                *vga_cali = vga_gain_base_set;
+            }
+        }
+
+        if (offset <= tar_offset) { //demod in the range, cali converged
+            *vga_cali = vga_gain_base_set;
+            cali_converged =true;
+            break;
+        }
+
+        if(!select_min) { // search the vga range if not select the vga with min demod offset
+            if (0 == vga_idx && child_demod > (demod_tar + tar_offset)) { // select first val if already exceed demod range
+                *vga_range_low = 0 * vga_step;
+                *vga_range_high = 1 * vga_step;
+
+                break;
+            }
+            if (child_demod <= (demod_tar - tar_offset)) { //refresh vga range only if demod below demod range
+                *vga_range_low = (vga_idx + 1) * vga_step;
+                *vga_range_high = (vga_idx + 2) * vga_step;
+
+                if ((vga_range_len-1) == vga_idx) { // select last val if still below demod range
+                    *vga_cali = vga_gain_base_set;
+                    cali_converged = true;
+                    break;
+                }
+
+            }
+        }
+    } 
+    if (select_min || cali_converged) {
+        cali_converged = true;
+    }
+    if(vga_calib_print) {
+        debug_printf("cali_converged=%d, vga_range_low=%d, vga_range_high=%d, min_offset= %d, vga_cali=%d\n", cali_converged,* vga_range_low, *vga_range_high, *min_offset, *vga_cali);
+    }
+    return cali_converged;
+}
+
+void IMC_ABC::calib_vga(uint16_t demod_tar, uint16_t tar_offset, float bias_offset, uint16_t cycle, bool save_cfg) {
     if (!wait_ready()) {
         if (!force_relock(1)) {  //try relock at vga_base==1
+            sys_msa.internal_write(0xD81e, 0xeeee); //error code
             return;
         }
     }
-    uint16_t vga_cali = 1;
-    float  min_offset = 0.0f;
-    uint8_t idx = 0;
-    for(uint8_t vga=1; vga<7; vga++) { //vga_list=[1,2,3,4,5,6]
-        float child_demod = test_child_demod_under_offset_and_vga(bias_offset,vga,cycle);
-        float offset = fabs(child_demod - demod_tar);
-        if( offset <= tar_offset) {
-            min_offset = offset;
-            vga_cali = vga;
-            break;
-        }
-        if(0 == idx) {
-            min_offset = offset;
-            vga_cali = vga;
-        } else {
-            if (offset < min_offset) {
-                min_offset = offset;
-                vga_cali = vga;
-            }
-        }
-        idx ++;
+
+    uint16_t vga_gain_base_result = 0;
+    uint16_t vga_cfg_result = 0;
+    uint16_t vga_range_low, vga_range_high, min_offset;
+    // Coarse calibraion in step=vga_debug_gain_val
+    if (! search_best_vga_gain_base(&vga_range_low, &vga_range_high, &min_offset, &vga_gain_base_result, 
+                                    demod_tar, tar_offset, 
+                                    1*VGA_DEBUG_GAIN_VAL, 6*VGA_DEBUG_GAIN_VAL, VGA_DEBUG_GAIN_VAL, 
+                                    bias_offset, cycle, false)) {
+        //Fine calibraion in step=1
+        search_best_vga_gain_base(&vga_range_low, &vga_range_high, &min_offset, &vga_gain_base_result, 
+                                    demod_tar, tar_offset, 
+                                    vga_range_low, vga_range_high, 1, 
+                                    bias_offset, cycle, true);
+
     }
-    // debug_printf("vga_cali=%d, min_offset=%f\n", vga_cali, min_offset);
+    vga_cfg_result = (uint16_t)((float)(vga_gain_base_result)/VGA_DEBUG_GAIN_VAL*100000.0f/(float)0xff) + 1;
+    if(vga_calib_print) {
+        debug_printf("vga_gain_base_result=%d, vga_cfg_result=%d, min_offset=%d\n", vga_gain_base_result, vga_cfg_result, min_offset);
+    }
     sys_msa.internal_write(0xD81e, (uint16_t)(min_offset));
-    vga_base(vga_cali);
-    sys_msa.internal_write(0xD44B, (uint16_t)(vga_cali*100000.0f/0xff) + 1);
+    vga_gain_base(vga_gain_base_result);
+    sys_msa.internal_write(0xD44B, vga_cfg_result);
     if(save_cfg) {
         sys_ddm.store_cfg_other_to_exflash();
         utils::rtos::delay(10);

@@ -380,9 +380,12 @@ void State_HighPowerUp::enter(void) {
     oc_cdm.tec.active(true);
     task_fsm.point(120);
 
-    uint16_t vga_dset = (uint16_t)((sys_ddm.ddm_other_inram.vga / 100000.0f) * (float)0xff);
-    imc_abc.vga_base(vga_dset);   
-  
+    // uint16_t vga_dset = (uint16_t)((sys_ddm.ddm_other_inram.vga / 100000.0f) * (float)0xff);
+    // imc_abc.vga_base(vga_dset);   
+
+    uint16_t vga_gain_base = (uint16_t)(VGA_DEBUG_GAIN_VAL * sys_ddm.ddm_other_inram.vga * 0xff / 100000.0f); //notice precision loss compensation of float
+    imc_abc.vga_gain_base(vga_gain_base);   
+    
     // utils::rtos::delay(50);
     // itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x00);
 

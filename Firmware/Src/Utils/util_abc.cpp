@@ -750,9 +750,11 @@ void MZ_Controller_PID::active(bool state) {
 F32 MZ_Controller_PID::x(void) {
 
     if( (0 == _ph) || (3 == _ph)) {
-        ucVgaSet = abc_control.vga_base *vga_debug_gain* VGA_RATIO;
+        // ucVgaSet = abc_control.vga_base *vga_debug_gain* VGA_RATIO;
+        ucVgaSet = (uint16_t)(abc_control.vga_gain_base)* VGA_RATIO;
     } else {
-        ucVgaSet = abc_control.vga_base*vga_debug_gain;
+        // ucVgaSet = abc_control.vga_base*vga_debug_gain;
+        ucVgaSet = (uint16_t)(abc_control.vga_gain_base);
     }
 
     ad5274.dval(ucVgaSet);
@@ -985,7 +987,8 @@ ABC_Controller::ABC_Controller()
             return;
         }
     #endif
-        vga_base = 0x4;
+        vga_base = 0x1;
+        vga_gain_base = vga_base * vga_debug_gain;
         initialize_default();
     }
 

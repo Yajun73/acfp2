@@ -603,15 +603,12 @@ class Broker(serial.Serial):
         return self.mdio_read_nvr_uint16(start_addr)
 
     def mdio_read_float(self, start_addr, endian):
-        if endian == self.BIG_ENDIAN:
-            v2 = self.mdio_read(start_addr)
-            v1 = self.mdio_read(start_addr + 1)
-        else:
-            v1 = self.mdio_read(start_addr)
-            v2 = self.mdio_read(start_addr + 1)
         bs = bytearray()
-        bs.extend(struct.pack('<H', v1))
-        bs.extend(struct.pack('<H', v2))
+        for i in range(2):
+            if endian == self.BIG_ENDIAN:
+                bs.extend(struct.pack('<H', self.mdio_read(start_addr + 1 - i)))
+            else:
+                bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
         return struct.unpack('<f', bs)[0]
 
     def mdio_write_float(self, start_addr, val,endian):  # write float32
@@ -619,12 +616,31 @@ class Broker(serial.Serial):
         reg_val = []
         for i in range(2):
             reg_val.append(struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0])
-        if endian == self.BIG_ENDIAN:
-            self.mdio_write(start_addr, reg_val[1])
-            self.mdio_write(start_addr+1, reg_val[0])
-        else:
-            self.mdio_write(start_addr, reg_val[0])
-            self.mdio_write(start_addr+1, reg_val[1])
+        for i in range(2):
+            if endian == self.BIG_ENDIAN:
+                self.mdio_write(start_addr + i, reg_val[1-i])
+            else:
+                self.mdio_write(start_addr + i, reg_val[i])
+
+    def mdio_read_double(self, start_addr, endian):
+        bs = bytearray()
+        for i in range(4):
+            if endian == self.BIG_ENDIAN:
+                bs.extend(struct.pack('<H', self.mdio_read(start_addr + 3 - i)))
+            else:
+                bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+        return struct.unpack('<d', bs)[0]
+
+    def mdio_write_double(self, start_addr, val, endian):
+        bs = struct.pack('<d', val)
+        reg_val = []
+        for i in range(4):
+            reg_val.append(struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0])
+        for i in range(4):
+            if endian == self.BIG_ENDIAN:
+                self.mdio_write(start_addr + i, reg_val[3-i])
+            else:
+                self.mdio_write(start_addr + i, reg_val[i])
 
     def mdio_read_double_cfg(self, start_addr):  # read double in cfg, little_endian
         bs = bytearray()

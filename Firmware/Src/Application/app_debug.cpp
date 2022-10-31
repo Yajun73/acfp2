@@ -1141,7 +1141,12 @@ int DDB::abc(uint16_t _9c00) {
     }
     if(_regs[2] == 0x12 && _regs[1] == 2) { //vga_base set
         uint16_t vga_base = _regs[3];
-        sys_msa.internal_write(0xD44B, (uint16_t)(vga_base*100000.0f/0xff) + 1);
+        sys_msa.internal_write(0xD44B, (uint16_t)(vga_base*100000.0f/0xff) + 1); //add 1 for precision loss compensation of float
+    }
+    if(_regs[2] == 0x24 && _regs[1] == 2) { //vga_gain_base set
+        uint16_t vga_gain_base = _regs[3];
+        uint16_t vga_cfg = (uint16_t)((float)(vga_gain_base)/VGA_DEBUG_GAIN_VAL*100000.0f/(float)0xff) + 1; //add 1 for precision loss compensation of float
+        sys_msa.internal_write(0xD44B, vga_cfg);
     }
     imc_master.forward_to_slave(_9c00);
     return 0;
@@ -1481,6 +1486,7 @@ int DDB::abc(uint16_t _9c00) {
     case 0x12: {  //vga_base
         if (_regs[1] == 2) { /* set vga_base  */
             abc_control.vga_base = _regs[3];
+            abc_control.vga_gain_base= abc_control.vga_base * vga_debug_gain; //sync
             _regs[1] = 0;
         } else if (_regs[1] == 1) { /* get vga_base */
             _regs[2] = abc_control.vga_base;
@@ -1705,6 +1711,17 @@ int DDB::abc(uint16_t _9c00) {
     case 0x23: /* support_debug */ {
         if (_regs[1] == 1) {     //get
             _regs[2] = 0xdddd * ABC_DEBUG;
+            _regs[1] = 1;
+        }
+    } break;
+
+    case 0x24: {  //vga_gain_base
+        if (_regs[1] == 2) { /* set vga_gain_base  */
+            abc_control.vga_gain_base = _regs[3];
+            abc_control.vga_base = abc_control.vga_gain_base/vga_debug_gain; //sync
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { /* get vga_gain_base */
+            _regs[2] = abc_control.vga_gain_base;
             _regs[1] = 1;
         }
     } break;

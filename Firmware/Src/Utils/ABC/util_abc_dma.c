@@ -7,7 +7,7 @@
 ABC_DATA_BUF_t gAbcDataBuf __attribute__((section(".state_hitless"))) = {0};
 ABC_CTRL_PARA_t gAbcCtrlPara __attribute__((section(".state_hitless"))) = {0};
 ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara __attribute__((section(".state_hitless"))) = {0};
-uint16_t vga_debug_gain = 8;
+uint16_t vga_debug_gain = VGA_DEBUG_GAIN_VAL;
 // uint16_t parent_sin_freq_div = 1;
 
 DMA_SETUP_t gDmaSetup =

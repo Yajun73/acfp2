@@ -1115,7 +1115,7 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
     if((val >> 4) & 1) { //Bit 4: RW/SC, calibrate Vga base
         uint16_t demod_tar = sys_msa.internal_read(0xd81c);
         uint16_t demod_tar_offset = sys_msa.internal_read(0xd81d);
-        imc_abc.calib_vga_base(demod_tar, demod_tar_offset, 0.05, 10, false);
+        imc_abc.calib_vga(demod_tar, demod_tar_offset, 0.05, 10, false);
     }
 
     return true;
@@ -4079,15 +4079,15 @@ success:
 /*0xD400 - 0xD800  */
 //vga
 bool cb_D44B(uint16_t val, uint16_t oldVal) {
-    uint16_t d_val = uint16_t((float)val / 100000.0f * 0xff);
-    uint16_t d_oldval = uint16_t((float)oldVal / 100000.0f * 0xff);
-    if(d_oldval != d_val) {
-        if(d_val < (0xff / VGA_RATIO)) { //VGA_BASE MAX = 1/10 * vga_max
-            imc_abc.vga_base(d_val);
+
+    uint16_t d_val_with_gain = uint16_t((float)val *VGA_DEBUG_GAIN_VAL / 100000.0f * 0xff);  //notice precision loss compensation of float
+    uint16_t d_oldval_with_gain = uint16_t((float)oldVal*VGA_DEBUG_GAIN_VAL / 100000.0f * 0xff); //notice precision loss compensation of float
+
+    if(d_oldval_with_gain != d_val_with_gain) {
+        if(d_val_with_gain < (0xff / VGA_RATIO)) { //VGA_BASE MAX = 255/5
+            imc_abc.vga_gain_base(d_val_with_gain);
         }   
     }
-    // uint16_t val_final = imc_abc.vga_base() *100000.0f / 255.0f + 1;
-    // sys_msa.internal_write(0xd44b, val_final);
     return true;
 }
 /*0xD800 - 0xDA00  */
@@ -4191,7 +4191,7 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
     if ((val >> 2 & 1) == 1) { // bit 2
         uint16_t demod_tar = sys_msa.internal_read(0xd81c);
         uint16_t demod_tar_offset = sys_msa.internal_read(0xd81d);
-        imc_abc.calib_vga_base(demod_tar, demod_tar_offset, 0.05, 10, true);
+        imc_abc.calib_vga(demod_tar, demod_tar_offset, 0.05, 10, true);
     } 
     if ((val >> 3 & 1) == 1) { // bit 3
         utils::debug::write_log("test fault");

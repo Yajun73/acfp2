@@ -37,6 +37,11 @@ class ABC:
         for ph in range(6):
             self._bias_aout.append(Aout(self._b, bias_list[ph]))
         # self.get_bias_default_cfg()
+        from .version import Version
+        ver = Version(self._b)
+        self.support_vga_gain_base = ver.active_fw_version() >= 0x01011304
+        self.support_vga_debug_gain = ver.active_fw_version() >= 0x01011201
+
             
     # @property
     # def setting(self):
@@ -1354,6 +1359,8 @@ class ABC:
 
     @property
     def vga_debug_gain(self):
+        if not self.support_vga_debug_gain:
+            return 1
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x22)
@@ -1365,6 +1372,8 @@ class ABC:
 
     @vga_debug_gain.setter
     def vga_debug_gain(self, val):
+        if not self.support_vga_debug_gain:
+            return
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x22)
@@ -1390,6 +1399,33 @@ class ABC:
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x12)
+        self._b.mdio_write(0x9c03, val)
+        self._b.mdio_write(0x9c01, 2)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+    
+    @property
+    def vga_gain_base(self):
+        if not self.support_vga_gain_base:
+            return self.vga_base * self.vga_debug_gain
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x24)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read(0x9c02)
+
+    @vga_gain_base.setter
+    def vga_gain_base(self, val):
+        if not self.support_vga_gain_base:
+            self.vga_base= int(val / self.vga_debug_gain)
+            return
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x24)
         self._b.mdio_write(0x9c03, val)
         self._b.mdio_write(0x9c01, 2)
         self._b.mdio_write(0x9c00, 0x0f08)
@@ -1491,7 +1527,7 @@ class ABC:
         for ph in range(6):
             self.theta_set(ph, theta_list[ph])
 
-    def test_demod_under_offset_and_vga(self, bias_offset=0.05, vga_set=1, cycle=10,en_print=False):
+    def test_demod_under_offset_and_vga_base(self, bias_offset=0.05, vga_base_set=1, cycle=10, en_print=False):
         if not self.wait_ready():
             return
         self.enDacSet = 0
@@ -1503,11 +1539,37 @@ class ABC:
         self.set_all_bias(bias_set_list)
         time.sleep(0.1)
 
-        self.vga_base = vga_set
-        print("vga_base_set={}".format(vga_set))
+        self.vga_base = vga_base_set
+        print("vga_base_set={}".format(vga_base_set))
         demod, _ = self.get_average_demod(cycle,en_print)
 
         self.vga_base=vga_base_origin
+        self.set_all_bias(bias_list_origin)
+        self.enDacSet = 1
+        self.wait_ready()
+        ret={}
+        ret['all']=demod
+        ret['parent_mean'] = (demod[0] + demod[3]) /2
+        ret['child_mean'] = (demod[1] + demod[2]+ demod[4]+ demod[5]) / 4
+        return ret
+
+    def test_demod_under_offset_and_vga_gain_base(self, bias_offset=0.05, vga_gain_base_set=1.0, cycle=10, en_print=False):
+        if not self.wait_ready():
+            return
+        self.enDacSet = 0
+        vga_gain_base_origin = self.vga_gain_base
+        bias_list_origin = self.get_all_bias()
+        bias_set_list=[]
+        for ph in range(6):
+            bias_set_list.append(bias_list_origin[ph] + bias_offset)
+        self.set_all_bias(bias_set_list)
+        time.sleep(0.1)
+
+        self.vga_gain_base = vga_gain_base_set
+        print("vga_gain_base_set={}".format(vga_gain_base_set))
+        demod, _ = self.get_average_demod(cycle,en_print)
+
+        self.vga_gain_base=vga_gain_base_origin
         self.set_all_bias(bias_list_origin)
         self.enDacSet = 1
         self.wait_ready()
@@ -1531,7 +1593,7 @@ class ABC:
         vga_cali_idx = 0
         min_offset = 0
         for idx, vga in enumerate(vga_list):
-            ret_demod = self.test_demod_under_offset_and_vga(vga_set=vga,bias_offset=bias_offset,cycle=cycle,en_print=en_print)
+            ret_demod = self.test_demod_under_offset_and_vga_base(vga_base_set=vga, bias_offset=bias_offset, cycle=cycle, en_print=en_print)
             print("child_mean demod={:.1f}".format(ret_demod['child_mean']))
             offset = abs(ret_demod['child_mean']-demod_tar)
             if offset <= tar_offset:
@@ -1551,13 +1613,125 @@ class ABC:
         print("cali result: vga_base = {}, vga_cfg = {}, demod offset={:.1f}".format(vga_base_result,
                                                                                      vga_cfg_result,
                                                                                      min_offset))
+        self.vga_base = vga_base_result
+        self._b.mdio_write(0xD44B, vga_cfg_result)
         if save_cfg:
-            self.vga_base = vga_base_result
-            self._b.mdio_write(0xD44B, vga_cfg_result)
             self._b.store_other_cfg_regs_to_exflash()
             time.sleep(1)
             print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
         return vga_list[vga_cali_idx]
+
+    def search_best_vga(self, demod_tar=1000, tar_offset=300, vga_start=1*8, vga_end=6*8,vga_step=1*8, bias_offset=0.05, cycle=10, en_print=False, select_min=False):
+
+        min_offset = 0
+        cali_converged = False
+        vga_range_low = 0
+        vga_range_high = 0
+        ret={}
+        vga_cali = 1*8
+
+        vga_range_len = int((vga_end - vga_start) / vga_step) + 1
+        for vga_idx in range(vga_range_len):
+            if 0 == vga_start and 0 == vga_idx: # vga != 0
+                continue
+            vga_gain_base_set = vga_start + vga_idx*vga_step
+            ret_demod = self.test_demod_under_offset_and_vga_gain_base(bias_offset=bias_offset,
+                                                                       vga_gain_base_set=vga_gain_base_set,
+                                                                       cycle=cycle,
+                                                                       en_print=en_print)
+            child_demod = ret_demod['child_mean']
+            print("child_mean demod={:.1f}".format(child_demod))
+            offset = abs(int(child_demod) - demod_tar)
+            # search the vga with min offset
+            if 0 == vga_idx:
+                min_offset = offset
+                vga_cali = vga_gain_base_set
+            else:
+                if offset < min_offset:
+                    min_offset = offset
+                    vga_cali = vga_gain_base_set
+
+            if offset <= tar_offset: # demod in the range, cali converged
+                vga_cali = vga_gain_base_set
+                cali_converged =True
+                break
+
+            if not select_min: # search the vga range if not force select the vga with min demod offset
+                if 0 == vga_idx and child_demod > (demod_tar + tar_offset): # select first val if already exceed demod range
+                    vga_range_low = 0 * vga_step
+                    vga_range_high = 1 * vga_step
+                    break
+
+                if child_demod <= (demod_tar - tar_offset): # refresh vga range only if demod below demod range
+                    vga_range_low = (vga_idx + 1) * vga_step
+                    vga_range_high = (vga_idx + 2) * vga_step
+                    if (vga_range_len-1) == vga_idx: # select last vga val if still below demod range
+                        vga_cali = vga_gain_base_set
+                        cali_converged = True
+                        break
+
+        if select_min or cali_converged:
+            ret["min_offset"] = min_offset
+            ret["vga_cali"] = vga_cali
+            ret["cali_converged"] = True
+            return ret
+        ret["cali_converged"] = False
+        ret["vga_range_low"] = vga_range_low
+        ret["vga_range_high"] = vga_range_high
+        return ret
+
+
+    def calib_vga_gain_base(self,demod_tar=1000, tar_offset=300, bias_offset=0.05, cycle=10, en_print=False, save_cfg=False):
+        if not self.support_vga_gain_base:
+            print("unsupported")
+        if not self.wait_ready():
+            if not self.force_relock(1): # try relock at vga_base==1
+                return
+        print("origin vga base = {}, vga_gain_base = {}, vga_cfg = {}".format(self.vga_base,
+                                                                                 self.vga_gain_base,
+                                                                                 self._b.mdio_read(0xd44b)))
+        vga_debug_gain_val = self.vga_debug_gain
+        vga_gain_base_result = 0
+        min_offset = 0
+        vga_cfg_result = 0
+        # Coarse calibraion with step=vga_debug_gain_val
+        ret1 = self.search_best_vga(demod_tar=demod_tar,
+                                   tar_offset=tar_offset,
+                                   vga_start=1*vga_debug_gain_val,
+                                   vga_end=6*vga_debug_gain_val,
+                                   vga_step=vga_debug_gain_val,
+                                   bias_offset=bias_offset,
+                                   cycle=cycle,
+                                   en_print=en_print,
+                                   select_min=False)
+        if ret1["cali_converged"]:
+            vga_gain_base_result = ret1["vga_cali"]
+            min_offset = ret1["min_offset"]
+        else:
+            # Fine calibraion with step=1
+            ret2 = self.search_best_vga(demod_tar=demod_tar,
+                                        tar_offset=tar_offset,
+                                        vga_start=ret1["vga_range_low"],
+                                        vga_end=ret1["vga_range_high"],
+                                        vga_step=1,
+                                        bias_offset=bias_offset,
+                                        cycle=cycle,
+                                        en_print=en_print,
+                                        select_min=True)
+            vga_gain_base_result = ret2["vga_cali"]
+            min_offset = ret2["min_offset"]
+
+        vga_cfg_result = int(vga_gain_base_result / vga_debug_gain_val * 100000.0 / 0xff) + 1
+        print("cali result: vga_gain_base = {}, vga_cfg = {}, demod offset={:.1f}".format(vga_gain_base_result,
+                                                                                     vga_cfg_result,
+                                                                                     min_offset))
+        self.vga_gain_base = vga_gain_base_result
+        self._b.mdio_write(0xD44B, vga_cfg_result)
+        if save_cfg:
+            self._b.store_other_cfg_regs_to_exflash()
+            time.sleep(1)
+            print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
+        return vga_gain_base_result
 
     def calib_theta(self, theta, csv_path):
         # if not self.support_debug:
@@ -1625,36 +1799,41 @@ class ABC:
             print("failed to lock")
             return False
 
-    def calib_vga_base_via_reg(self,demod_tar_50mv=1000, tar_offset_50mv=300, save_cfg=False):
+    def calib_vga_via_reg(self, demod_tar_50mv=1000, tar_offset_50mv=300, save_cfg=False):
         from .version import Version
         ver = Version(self._b)
-        if ver.active_fw_version() < 0x01011400:
+        if ver.active_fw_version() < 0x01011304:
             print("unsupported")
             return
 
         if not self._b.is_vendor_verified():
             self._b.enter_vendor_password()
-        print("origin vga base = {}, vga_cfg = {}".format(self.vga_base, self._b.mdio_read(0xd44b)))
-        print("50mv_bias_offset demod target: {}, offset: {}".format(demod_tar_50mv,tar_offset_50mv))
+        print("origin vga_gain_base = {}, vga_cfg = {}".format(self.vga_gain_base, self._b.mdio_read(0xd44b)))
+        print("50mv_bias_offset demod target: {}, offset: {}".format(demod_tar_50mv, tar_offset_50mv))
         self._b.mdio_write(0xd81c, demod_tar_50mv)
         self._b.mdio_write(0xd81d, tar_offset_50mv)
         time_start = time.time()
-        self._b.mdio_write_bit(0x900a,4,1)
+        self._b.mdio_write_bit(0x900a, 4, 1)
         time.sleep(1)
+        time_tick=0
         while not self._b.mdio_write_is_ready():
+            print("\rcali in process" + '.'* (time_tick%4), end='   ',flush=True)
+            time_tick +=1
             time.sleep(1)
+        print()
+        if self._b.mdio_read(0xd81e) == 0xeeee:
+            print("failed to cali, code[0xeeee]: ABC unlock")
         if save_cfg:
             self._b.store_other_cfg_regs_to_exflash()
             time.sleep(1)
             print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
-       
-        print("cali result: vga_base = {}, vga_cfg = {}, mode={}, min_demod_offset={},time used:{}".format(
-                                                                             self.vga_base,
-                                                                             self._b.mdio_read(0xd44b),
-                                                                             self._b.get_current_dsp_mode(),
-                                                                             self._b.mdio_read(0xd81e),
-                                                                             time.time() -time_start))
-        
 
+        print("cali result: vga_base = {}, vga_gain_base={}, vga_cfg = {}, mode={}, min_demod_offset={},time used:{}".format(
+            self.vga_base,
+            self.vga_gain_base,
+            self._b.mdio_read(0xd44b),
+            self._b.get_current_dsp_mode(),
+            self._b.mdio_read(0xd81e),
+            time.time() - time_start))
 
 
