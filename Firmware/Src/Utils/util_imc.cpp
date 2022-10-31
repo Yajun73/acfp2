@@ -1163,7 +1163,7 @@ uint16_t IMC_ABC::test_child_demod_under_offset_and_vga_gain_base(float bias_off
         bias_dac[ph].aval(bias_list_origin[ph] + bias_offset);
     }
     vga_gain_base(vga_gain_base_set);
-    utils::rtos::delay(1000);
+    utils::rtos::delay(200);
     float all_demod[6];
     average_all_demod(all_demod, cycle);
     uint16_t average_child_demod = (uint16_t)((all_demod[1] + all_demod[2] + all_demod[4] + all_demod[5])/4);

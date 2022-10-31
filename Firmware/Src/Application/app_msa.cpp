@@ -1115,7 +1115,7 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
     if((val >> 4) & 1) { //Bit 4: RW/SC, calibrate Vga base
         uint16_t demod_tar = sys_msa.internal_read(0xd81c);
         uint16_t demod_tar_offset = sys_msa.internal_read(0xd81d);
-        imc_abc.calib_vga(demod_tar, demod_tar_offset, 0.05, 10, false);
+        imc_abc.calib_vga(demod_tar, demod_tar_offset, 0.05, 5, false);
     }
 
     return true;
@@ -4191,7 +4191,7 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
     if ((val >> 2 & 1) == 1) { // bit 2
         uint16_t demod_tar = sys_msa.internal_read(0xd81c);
         uint16_t demod_tar_offset = sys_msa.internal_read(0xd81d);
-        imc_abc.calib_vga(demod_tar, demod_tar_offset, 0.05, 10, true);
+        imc_abc.calib_vga(demod_tar, demod_tar_offset, 0.05, 5, true);
     } 
     if ((val >> 3 & 1) == 1) { // bit 3
         utils::debug::write_log("test fault");
