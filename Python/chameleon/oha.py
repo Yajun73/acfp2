@@ -44,10 +44,58 @@ class OHA:
         else:
             return "Other fault,code = {}".format(status)
 
+    def power(self, on=1): # 1:on, 0:off, just for test ,only OTN mode
+        if 0x20 != self._b.mdio_read(0xb016):
+            print("module not in Ready State")
+            return
+        add_drop_byte_select = []
+
+        for i in range(1, 65):
+            add_drop_byte_select.append(i)
+        add_drop_byte_select[0] = 11
+        add_drop_byte_select[1] = 12
+        add_drop_byte_select[2] = 49
+        add_drop_byte_select[3] = 50
+        add_drop_byte_select[4] = 51
+        add_drop_byte_select[5] = 52
+        add_drop_byte_select[10] = 1
+        add_drop_byte_select[11] = 2
+        add_drop_byte_select[48] = 3
+        add_drop_byte_select[49] = 4
+        add_drop_byte_select[50] = 5
+        add_drop_byte_select[51] = 6
+
+        add_byte_mask = []
+        for i in range(64):
+            add_byte_mask.append(0)
+        add_byte_mask[10] = 0xff
+        add_byte_mask[11] = 0xff
+        add_byte_mask[48] = 0xff
+        add_byte_mask[49] = 0xff
+        add_byte_mask[50] = 0xff
+        add_byte_mask[51] = 0xff
+
+        if on:
+            print("power on")
+            self.cb902E_LoadOhaFirmware(force=True)
+            self.cb902E_SetOhaGlobalConfig(sgmii_channel=0, sgmii_rate=1, lpbk_mode=0, rx_discard_on_address_mismatch=0,
+                                           tx_mac_src_address=0xFFFFFFFFFFFFFFFF, tx_mac_dst_address=0xFFFFFFFFFFFFFFFF)
+            self.cb9037_SetOtnOhaConfig(channel=0, map_level=1, sgmii_channel=0, add_byte_select=add_drop_byte_select,
+                                   add_byte_mask=add_byte_mask, add_mfas_align=0, drop_byte_select=add_drop_byte_select,
+                                   drop_ohbu_length=16, port_enable=1)
+        else:
+            print("power off")
+            self.cb902E_SetOhaGlobalConfig(sgmii_channel=0, sgmii_rate=0, lpbk_mode=0, rx_discard_on_address_mismatch=0,
+                                           tx_mac_src_address=0xFFFFFFFFFFFFFFFF, tx_mac_dst_address=0xFFFFFFFFFFFFFFFF)
+    #         self.cb9037_SetOtnOhaConfig(channel=0, map_level=1, sgmii_channel=0, add_byte_select=add_drop_byte_select,
+    #                                add_byte_mask=add_byte_mask, add_mfas_align=0, drop_byte_select=add_drop_byte_select,
+    #                                drop_ohbu_length=16, port_enable=0)
+    #
+
     def restart(self):
         # Disable SGMII interface by calling “SetOhaGlobalConfig” API.
         self.cb902E_SetOhaGlobalConfig(sgmii_channel=0, sgmii_rate=0, lpbk_mode=0, rx_discard_on_address_mismatch=0,
-                                  tx_mac_src_address=0xFFFFFFFFFFFFFFFF, tx_mac_dst_address=0xFFFFFFFFFFFFFFFF)
+                                       tx_mac_src_address=0xFFFFFFFFFFFFFFFF, tx_mac_dst_address=0xFFFFFFFFFFFFFFFF)
         # Restart OHA using “RestartOha” API.
         self._dsp = Canopus(self._b)
         self._ca = CanopusApi(self._dsp)
@@ -80,7 +128,7 @@ class OHA:
         if not force:
             is_fw_ready = self.oha_is_ready()
             if is_fw_ready:
-                print("OHA firmware is already ready, exit")
+                print("OHA firmware is already ready")
                 return
         if "Success" == self.cb_action_t1(0x902E, 1, 0):
             is_fw_ready = self.oha_is_ready()
