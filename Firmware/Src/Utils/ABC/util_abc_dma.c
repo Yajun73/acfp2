@@ -2,7 +2,9 @@
 #include "util_abc_dma.h"
 #include <arm_math.h>
 
-#if !ABC_GPT
+#if ABC_GPT
+uint16_t vga_debug_gain = VGA_DEBUG_GAIN_VAL;
+#else
 
 ABC_DATA_BUF_t gAbcDataBuf __attribute__((section(".state_hitless"))) = {0};
 ABC_CTRL_PARA_t gAbcCtrlPara __attribute__((section(".state_hitless"))) = {0};

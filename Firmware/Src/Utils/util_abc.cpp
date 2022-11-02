@@ -90,7 +90,8 @@ namespace abc {
 Timer::Timer() {
 
     #if ABC_GPT
-    GptLd(pADI_GPT1, 50);//PCLK0  80MHz, 80M/16/50, 100kHZ
+    // GptLd(pADI_GPT1, 50);//PCLK0  80MHz, 80M/16/50, 100kHZ
+    GptLd(pADI_GPT1, 224);//PCLK0  80MHz, 80M/16/224, 22.32kHZ
     GptCfg(pADI_GPT1,ENUM_TMR_CON_CLK_PCLK0, ENUM_TMR_CON_PRE_DIV16,BITM_TMR_CON_MOD|BITM_TMR_CON_ENABLE);
     NVIC_SetPriority(GPT1_IRQn, 2);
     NVIC_EnableIRQ(GPT1_IRQn);
@@ -133,6 +134,13 @@ void Timer::isr(void) {
 
 }
 
+void Timer::setting(int iTLd) {
+    GptLd(pADI_GPT1, iTLd);//PCLK0  80MHz, 80M/16/224, 22.32kHZ
+    GptCfg(pADI_GPT1,ENUM_TMR_CON_CLK_PCLK0, ENUM_TMR_CON_PRE_DIV16,BITM_TMR_CON_MOD|BITM_TMR_CON_ENABLE);
+    NVIC_SetPriority(GPT1_IRQn, 2);
+    NVIC_EnableIRQ(GPT1_IRQn);
+}
+
 #else
 
 void Timer::isr0(void) //Gpt0 for DMA_PLA CLOCK Source
@@ -146,7 +154,13 @@ void Timer::isr1(void) //GPT1 for DMA Dither trigger(dither mod/demod)
 #endif
 
 #if ABC_GPT
-static constexpr int FREQ_DIVISORS[][4] = {{28, 21, 12, 84},
+
+static constexpr float FREQ_IIR_INDEX[2] = {1.0, 40.0};
+static constexpr int FREQ_IIR_SAMP_CYCLE[2] = {1, 3};
+static constexpr int FREQ_IIR_DIVISORS[4] = {20, 30, 12, 60};  //iir, Dither0: 22.32k/20=1.116k, Dither1: 22.32k/30=0.744k, sum_freq= 22.32k/12= 1.86k
+
+static constexpr int FREQ_DIVISORS[][4] = {{20, 30, 12, 60},        //iir, Dither0: 22.32k/20=1.116k, Dither1: 22.32k/30=0.744k, sum_freq= 22.32k/12= 1.86k
+                                           {28, 21, 12, 84},
                                            {35, 14, 10, 70},
                                            {40, 24, 15, 120},       //selected, 100k/40=2.5k, 100k/24=4.167k, 100k/15=6.667k
                                            {45, 30, 18, 90},
@@ -165,6 +179,7 @@ static constexpr int FREQ_DIVISORS[][4] = {{28, 21, 12, 84},
                                            // {90, 72, 40, 360},
                                            {99, 22, 18, 198},
                                            {42, 56, 168, 168}};
+static constexpr int FREQ_DIVISORS_LEN = sizeof(FREQ_DIVISORS) /(4*sizeof(int));
 #endif
 
 Servo::Servo() {
@@ -176,17 +191,15 @@ Servo::Servo() {
     if (a_cfp2::hitless_flag) return;
     _dither_enable = false;
     #endif
-    _freq_idx = 2;
+    _freq_idx = 0;
+    IIRLENGTH = IIRMAXLENGTH;
+    IIRLENGTH_First = 3 * FREQ_DIVISORS[_freq_idx][3];
+    IIRLENGTH_End = FREQ_DIVISORS[_freq_idx][3];
     _demod_iter = 1;
     _d1_phase = -1;
     _d2_phase = -1;
-    _iir_enabled = false;
-    _iir_numerators[0] = 1.4845E-2f;
-    _iir_numerators[1] = 0.f;
-    _iir_numerators[2] = -1.4845E-2f;
-    _iir_denominators[0] = 1.0f;
-    _iir_denominators[1] = -1.79998E0f;
-    _iir_denominators[2] = 9.70311E-1f;
+    _iir_enabled = true;
+
     memset(tick_step, 0, sizeof(uint64_t)*10);
     _en_dac_set = true;
     #else
@@ -198,6 +211,11 @@ Servo::Servo() {
     #endif
 }
 #if ABC_GPT
+
+void Servo::iir_enable(bool sta) { 
+    _iir_enabled = sta; 
+}
+
 bool Servo::iir_numerators(float *n0, float *n1, float *n2) {
     *n0 = _iir_numerators[0];
     *n1 = _iir_numerators[1];
@@ -261,6 +279,28 @@ void Servo::change_theta(int t) {
     }
 }
 
+void Servo::change_theta(int t, int ph, bool iir_en) {
+    _theta = t;
+    int demod_freq;
+    int demod_len;
+    if (iir_en) {
+        if (ph == 0 || ph == 3) {
+            demod_freq = FREQ_DIVISORS[_freq_idx][2];
+
+        } else {
+            demod_freq = FREQ_DIVISORS[_freq_idx][0];
+        }
+        demod_len = FREQ_DIVISORS[_freq_idx][3];
+    } else {
+        demod_freq = FREQ_DIVISORS[_freq_idx][2];
+        demod_len = FREQ_DIVISORS[_freq_idx][3];
+    }
+    for (int i = 0; i < demod_len; i++) {
+        float angel = 2 * PI * i / demod_freq + 1.0f * t / 360 * 2 * PI;
+        _demod_sine[i] = arm_sin_f32(angel);
+        _demod_cosine[i] = arm_cos_f32(angel);
+    }
+}
 
 void Servo::enable_dither(bool ena) {   
     // _dither_enable = ena;
@@ -349,100 +389,138 @@ void Servo::demod(void) {
                 if ((_d1_idx % FREQ_DIVISORS[_freq_idx][3] == 0) &&
                     (_d2_idx % FREQ_DIVISORS[_freq_idx][3] == 0)) {
                     _demod_state = 2;
-                    memset(_demods, 0, MAXLENGTH * sizeof(float));
+                    if(_iir_enabled) {
+                        memset(iir_demods_adc, 0, sizeof(iir_demods_adc));
+                    } else {
+                        memset(_demods, 0, sizeof(_demods));
+                    }    
                     _demod_idx = 0;
                 }
             }
             if (2 == _demod_state) {
                 mpd_ac_cur = mcu_adc.dval((int)mcu::adc::ID::MZ_MPD_AC_ADC, true);
-                #if ADC_TABLE
-                    if (_demod_idx < DEMOD_LENGTH){
-                        abc_debug.demods_adc[_demod_idx] = mpd_ac_cur;
+                if(_iir_enabled) {
+                    iir_demods_adc[_demod_idx++ % IIRLENGTH] += mpd_ac_cur;
+                    if (_demod_idx == IIRLENGTH * _demod_iter) {
+                        _demod_state = 0;
                     }
-                #endif
-                _demods[_demod_idx++ % FREQ_DIVISORS[_freq_idx][3]] += mpd_ac_cur;               
-                if (_demod_idx == FREQ_DIVISORS[_freq_idx][3] * _demod_iter)
-                    _demod_state = 0;
+                } else {
+                    _demods[_demod_idx++ % FREQ_DIVISORS[_freq_idx][3]] += mpd_ac_cur;
+                    if (_demod_idx == FREQ_DIVISORS[_freq_idx][3] * _demod_iter) {
+                        _demod_state = 0;
+                    }                       
+                }
             }
         } break;
 
         case 3 /* fundamental 1st order synchronization */:
         case 4 /* fundamental 1st order demodulation */: {
             if (3 == _demod_state) {
-                if (_d1_idx % FREQ_DIVISORS[_freq_idx][2] == 0) {
+
+                if (_d1_idx % FREQ_DIVISORS[_freq_idx][3] == 0) {
                     _demod_state = 4;
-                    memset(_demods, 0, MAXLENGTH * sizeof(float));
+                    if(_iir_enabled) {
+                        memset(iir_demods_adc, 0, sizeof(iir_demods_adc));
+                    } else {
+                        memset(_demods, 0, sizeof(_demods));
+                    }    
                     _demod_idx = 0;
                 }
             }
             if (4 == _demod_state) {
-                mpd_ac_cur = mcu_adc.dval((int)mcu::adc::ID::MZ_MPD_AC_ADC, true); 
-                #if ADC_TABLE
-                    if (_demod_idx < DEMOD_LENGTH){
-                        abc_debug.demods_adc[_demod_idx] = mpd_ac_cur;
+
+                mpd_ac_cur = mcu_adc.dval((int)mcu::adc::ID::MZ_MPD_AC_ADC, true);
+                if(_iir_enabled) {
+                    iir_demods_adc[_demod_idx++ % IIRLENGTH] += mpd_ac_cur;
+                    if (_demod_idx == IIRLENGTH * _demod_iter) {
+                        _demod_state = 0;
                     }
-                #endif             
-                _demods[_demod_idx++ % FREQ_DIVISORS[_freq_idx][2]] += mpd_ac_cur;
-                if (_demod_idx == FREQ_DIVISORS[_freq_idx][2] * _demod_iter)
-                    _demod_state = 0;
+                } else {
+                    _demods[_demod_idx++ % FREQ_DIVISORS[_freq_idx][2]] += mpd_ac_cur;
+                    if (_demod_idx == FREQ_DIVISORS[_freq_idx][2] * _demod_iter) {
+                        _demod_state = 0;
+                    }                       
+                }
             }
         } break;
 
-        case 5 /* fundamental 2nd order synchronization */:
-        case 6 /* fundamental 2nd order demodulation */: {
-            if (5 == _demod_state) {
-                if (_d1_idx % (FREQ_DIVISORS[_freq_idx][2] * 2) == 0) {
-                    _demod_state = 6;
-                    memset(_demods, 0, MAXLENGTH * sizeof(float));
-                    _demod_idx = 0;
-                }
-            }
-            if (6 == _demod_state) {
-                mpd_ac_cur = mcu_adc.dval((int)mcu::adc::ID::MZ_MPD_AC_ADC, true); 
-                #if ADC_TABLE
-                    if (_demod_idx < DEMOD_LENGTH){
-                        abc_debug.demods_adc[_demod_idx] = mpd_ac_cur;
-                    }
-                #endif 
-                _demods[_demod_idx++ % (FREQ_DIVISORS[_freq_idx][2] * 2)] += mpd_ac_cur;
-                if (_demod_idx == FREQ_DIVISORS[_freq_idx][2] * _demod_iter * 2)
-                    _demod_state = 0;
-            }
-        } break;
+        // case 5 /* fundamental 2nd order synchronization */:
+        // case 6 /* fundamental 2nd order demodulation */: {
+        //     if (5 == _demod_state) {
+        //         if (_d1_idx % (FREQ_DIVISORS[_freq_idx][2] * 2) == 0) {
+        //             _demod_state = 6;
+        //             memset(_demods, 0, MAXLENGTH * sizeof(float));
+        //             _demod_idx = 0;
+        //         }
+        //     }
+        //     if (6 == _demod_state) {
+        //         mpd_ac_cur = mcu_adc.dval((int)mcu::adc::ID::MZ_MPD_AC_ADC, true); 
+        //         #if ADC_TABLE
+        //             if (_demod_idx < DEMOD_LENGTH){
+        //                 iir_demods_adc[_demod_idx] = mpd_ac_cur;
+        //             }
+        //         #endif 
+        //         _demods[_demod_idx++ % (FREQ_DIVISORS[_freq_idx][2] * 2)] += mpd_ac_cur;
+        //         if (_demod_idx == FREQ_DIVISORS[_freq_idx][2] * _demod_iter * 2)
+        //             _demod_state = 0;
+        //     }
+        // } break;
     }
     AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);
 }
 
-void Servo::demod_calc(int method, F32 &real, F32 &img) {
+void Servo::demod_calc(int method, int ph, F32 &real, F32 &img) {
     F32 sine_component = 0.0f, cosine_component = 0.0f;
     int length;
+    float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800/10;
     static F32 results[MAXLENGTH];
-    static F32 fbuf[MAXLENGTH];
+    uint16_t vga_gain = 1;  //except vga_base
 
     if (_iir_enabled) {
-        length = FREQ_DIVISORS[_freq_idx][2] * 96;
+        if ((ph == 0) || (ph == 3)) {
+            // vga_gain = VGA_RATIO * vga_debug_gain;
+            vga_gain = vga_debug_gain;
+            // iir_numerators(0.006989f,0,-0.006989f);         //TODO: edited
+            // iir_denominators(1.0f, -1.91840f, 0.98602f);    //TODO: edited
+            iir_numerators(0.01546629f,  0.0f, -0.01546629f);   
+            iir_denominators(1.0f, -1.70547281f, 0.96906742f);    
+        } else {
+            vga_gain = vga_debug_gain;
+            // iir_numerators(0.013881f,0,-0.013881f);
+            // iir_denominators(1.0f, -1.87590f, 0.97224f);
+            iir_numerators(0.01241106f,  0.0f, -0.01241106f);
+            iir_denominators(1.0f, -1.87865412f,  0.97517788f);
+        }
+        length = IIRLENGTH;
         assert(length < DEMOD_LENGTH);
-        abc_debug.filtered_demod_adc[0] = 0;
-        abc_debug.filtered_demod_adc[1] = 0;
+        memset(filtered_demod_adc, 0 , sizeof(filtered_demod_adc));
+        filtered_demod_adc[0] = 0;
+        filtered_demod_adc[1] = 0;
         for (int i = 2; i < length; i++) {
-            abc_debug.filtered_demod_adc[i] = (F32)((_iir_numerators[2] * abc_debug.demods_adc[i-2] + 
-                _iir_numerators[1] * abc_debug.demods_adc[i-1] + 
-                _iir_numerators[0] * abc_debug.demods_adc[i]) -
-                ( _iir_denominators[2] * abc_debug.filtered_demod_adc[i-2] + 
-                _iir_denominators[1] * abc_debug.filtered_demod_adc[i-1]));
+            filtered_demod_adc[i] = (F32)((_iir_numerators[2] * iir_demods_adc[i-2] + 
+                _iir_numerators[1] * iir_demods_adc[i-1] + 
+                _iir_numerators[0] * iir_demods_adc[i]) -
+                ( _iir_denominators[2] * filtered_demod_adc[i-2] + 
+                _iir_denominators[1] * filtered_demod_adc[i-1]));
         }
 
-        int start_pos = FREQ_DIVISORS[_freq_idx][2] * 64;
-        int block_siz = FREQ_DIVISORS[_freq_idx][2];
-        for (int block = 0; block < 32; block++) {
-            for (int i = 0; i < block_siz; i++) fbuf[i] = (float)abc_debug.filtered_demod_adc[start_pos + block*block_siz + i];
-            arm_mult_f32(fbuf, _demod_sine, results, block_siz);
-            for (int i = 0; i < block_siz; i++) sine_component += results[i];
-            arm_mult_f32(fbuf, _demod_cosine, results, block_siz);
-            for (int i = 0; i < block_siz; i++) cosine_component += results[i];
+        for (int i = 0; i < (IIRLENGTH - IIRLENGTH_First - IIRLENGTH_End); i++) {
+            sine_component += filtered_demod_adc[i] * _demod_sine[i % FREQ_DIVISORS[_freq_idx][3]];
+            cosine_component += filtered_demod_adc[i] * _demod_cosine[i % FREQ_DIVISORS[_freq_idx][3]];
         }
-        real = _sine = sine_component / 32.f;
-        img = _cosine = cosine_component / 32.f;
+        real = _sine = sine_component * 10 / (vga_gain * _demod_iter* (IIRLENGTH - IIRLENGTH_End - IIRLENGTH_First)); 
+        img = _cosine = cosine_component * 10 / (vga_gain * _demod_iter* (IIRLENGTH - IIRLENGTH_End - IIRLENGTH_First));
+        #if ABC_DEBUG 
+            
+        if(abc_debug.en_demod_copy && ph == abc_debug.demod_tab_ph()) {
+            memcpy(abc_debug.demods_adc, iir_demods_adc, sizeof(iir_demods_adc));
+            memcpy(abc_debug.filtered_demod_adc, filtered_demod_adc, sizeof(filtered_demod_adc));
+            abc_debug.filtered_demod_adc[0] = _sine;
+            abc_debug.filtered_demod_adc[1] = _cosine;
+            abc_debug.en_demod_copy = false;
+        }
+
+        #endif
     } else {
         switch (method) {
             case 0:
@@ -478,22 +556,22 @@ void Servo::demod_calc(int method, F32 &real, F32 &img) {
     }
 }
 
-void Servo::demod_now(int method, F32 &i, F32 &q) {
-    // debug_printf("demod now.\n");
-    switch (method) {
-    case 0:
-        demod_state(1); break;
-    case 1:
-        demod_state(3); break;
-    case 2:
-        demod_state(5); break;
-    }
-    while (demod_state())
-        ;
-    change_theta(_theta);
-    demod_calc(method, i, q);
-    // debug_printf("demod value %f, %f.\n", i, q);
-}
+// void Servo::demod_now(int method, F32 &i, F32 &q) {
+//     // debug_printf("demod now.\n");
+//     switch (method) {
+//     case 0:
+//         demod_state(1); break;
+//     case 1:
+//         demod_state(3); break;
+//     case 2:
+//         demod_state(5); break;
+//     }
+//     while (demod_state())
+//         ;
+//     change_theta(_theta);
+//     demod_calc(method, i, q);
+//     // debug_printf("demod value %f, %f.\n", i, q);
+// }
 
 float* Servo::demod_table(int method, int &length) {
     // debug_printf("demod table.\n");
@@ -537,16 +615,18 @@ F32 MZ_Controller_PID::x(void) {
     // float factor, dither_factor = _dither_factor;
     // abc_servo.setting(&fidx, &amp, &theta, &iter);
     abc_servo.setting(_freq_idx, _amp, _theta, _iter);
-    abc_debug.demod_tab_ph(_ph);
+
     uint16_t amp_dval = ABC_DITHER_AMP_TO_CODE(_amp);
 
     // if( (0 == _ph) || (3 == _ph)) {
     if( (0 == _method)) {
-       ucVgaSet = abc_control.vga_base * VGA_RATIO;
+        // ucVgaSet = abc_control.vga_base *vga_debug_gain* VGA_RATIO;
+        ucVgaSet = (uint16_t)(abc_control.vga_gain_base)* VGA_RATIO;
     } else {
-       ucVgaSet = abc_control.vga_base;
+        // ucVgaSet = abc_control.vga_base*vga_debug_gain;
+        ucVgaSet = (uint16_t)(abc_control.vga_gain_base);
     }
-    
+
     ad5274.dval(ucVgaSet);
     switch (_method) {
         case 0 /* beating */: {
@@ -597,36 +677,51 @@ F32 MZ_Controller_PID::x(void) {
         } break;
 
         case 1 /* fundamental 1st */: {
-            abc_servo.dither1(_ph, FREQ_DIVISORS[_freq_idx][2], amp_dval);
+            if(_iir_enabled) {
+                abc_servo.dither1(_ph, FREQ_DIVISORS[_freq_idx][0], amp_dval); //IIR use child freq
+            } else {
+                abc_servo.dither1(_ph, FREQ_DIVISORS[_freq_idx][2], amp_dval);  //non-iir use parent freq
+            }
             abc_servo.enable_dither(true);
 
             utils::rtos::delay(BLACKOUT_TIME_IN_MS);
 
             abc_servo.demod_state(3);
-            while (abc_servo.demod_state())
-                ;
+            #if 0
+                while (abc_servo.demod_state())
+                    ;
+            #else
+                _bias_update = true;
+                uint64_t startTime = sys_hrc.current();    
+                while (abc_servo.demod_state()){
+                    if( sys_hrc.gettime_diff(startTime) > (sys_hrc.SEC_TICKS*2)){
+                        _bias_update = false;
+                        break;
+                    }
+                }
+            #endif
 
             abc_servo.enable_dither(false);
         } break;
 
-        case 2 /* fundamental 2nd */: {
-            abc_servo.dither1(_ph, FREQ_DIVISORS[_freq_idx][2] * 2, amp_dval);
-            abc_servo.enable_dither(true);
+        // case 2 /* fundamental 2nd */: {
+        //     abc_servo.dither1(_ph, FREQ_DIVISORS[_freq_idx][2] * 2, amp_dval);
+        //     abc_servo.enable_dither(true);
 
-            utils::rtos::delay(BLACKOUT_TIME_IN_MS);
+        //     utils::rtos::delay(BLACKOUT_TIME_IN_MS);
 
-            abc_servo.demod_state(5);
-            while (abc_servo.demod_state())
-                ;
+        //     abc_servo.demod_state(5);
+        //     while (abc_servo.demod_state())
+        //         ;
 
-            abc_servo.enable_dither(false);
-        } break;
+        //     abc_servo.enable_dither(false);
+        // } break;
     }
 
     abc_servo.iir_enable(_iir_enabled);
-    abc_servo.change_theta(_theta);
+    abc_servo.change_theta(_theta, _ph, _iir_enabled);
     // abc_servo.change_theta(_theta,_ph);
-    abc_servo.demod_calc(_method, fDemod[0], fDemod[1]);
+    abc_servo.demod_calc(_method,  _ph, fDemod[0], fDemod[1]);
     // abc_debug.en_demod_copy = 0;
     auto ret_amp = sqrt(fDemod[0] * fDemod[0] + fDemod[1] * fDemod[1]);
     _curr_demod = ret_amp * _polarity * (fDemod[0] > 0 ? 1 : -1);
@@ -996,13 +1091,14 @@ void ABC_Controller::initialize_default() {
     #if ABC_GPT
     for(uint8_t i = 0; i < 6; i++)
     {
-        abc_mzms[i].freq(2);
-        abc_mzms[i].iter(256); //only for no-iir
+        abc_mzms[i].iir_enable(true); 
+        abc_mzms[i].freq(abc_mzms[i].iir_enable()? 0: 3);
+        // abc_mzms[i].iter(256); //only for no-iir
         if (0 == i || 3 == i) //parent
         {           
             abc_mzms[i].method(0);
-            abc_mzms[i].iir_enable(false); 
-            abc_mzms[i].theta(200);
+            abc_mzms[i].iter(abc_mzms[i].iir_enable()? 3: 256); ////FREQ_IIR_SAMP_CYCLE[1]
+            abc_mzms[i].theta(210);
             abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
             abc_mzms[i].gain(0, 5e-6, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);
@@ -1011,8 +1107,8 @@ void ABC_Controller::initialize_default() {
         else    //child
         {   
             abc_mzms[i].method(1);
-            abc_mzms[i].iir_enable(true);         
-            abc_mzms[i].theta(100);
+            abc_mzms[i].iter(abc_mzms[i].iir_enable()? 1: 256); ////FREQ_IIR_SAMP_CYCLE[0]
+            abc_mzms[i].theta(10);
             abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
             abc_mzms[i].gain(1.5e-6, 2.5e-6, 0);

@@ -67,6 +67,7 @@ namespace abc {
 
 #if   ABC_GPT
 constexpr int MAXLENGTH = 256;
+constexpr int IIRMAXLENGTH = 600;
 #endif
 
 class Timer {
@@ -74,6 +75,7 @@ class Timer {
     Timer();
     #if   ABC_GPT
     void isr(void);
+    void setting(int iTLd);
     #else
     void isr0(void);
     void isr1(void);
@@ -103,11 +105,11 @@ class Servo {
 
     void demod_state(int i) { _demod_state = i; };
     int demod_state() { return _demod_state; }
-    void demod_calc(int, F32 &, F32 &);
+    void demod_calc(int, int , F32 &, F32 &);
     void demod_now(int, F32 &, F32 &);
     float *demod_table(int, int &);
     void change_theta(int);
-    void change_theta(int,int);
+    void change_theta(int t, int ph, bool iir_en);
 
     void mod(void);
     void demod(void);
@@ -121,7 +123,7 @@ class Servo {
 
     constexpr static int IIR_TAPS = 3;
     bool iir_enable(void) { return _iir_enabled; }
-    void iir_enable(bool sta) { _iir_enabled = sta; }
+    void iir_enable(bool sta);
     bool iir_numerators(float *, float *, float *);
     void iir_numerators(float, float, float);
     bool iir_denominators(float *, float *, float *);
@@ -161,9 +163,8 @@ class Servo {
     float _demod_sine[MAXLENGTH];
     float _demod_cosine[MAXLENGTH];
     float _demods[MAXLENGTH];
-
-
-
+    uint16_t iir_demods_adc[IIRMAXLENGTH];
+    float filtered_demod_adc[IIRMAXLENGTH];
     float _sine;
     float _cosine;
 
@@ -173,17 +174,18 @@ class Servo {
     uint8_t _freq_idx;
     int _theta;
     uint16_t _amplitude;
+    uint16_t IIRLENGTH,IIRLENGTH_First,IIRLENGTH_End;
     static constexpr uint16_t DITHER_BASE = 2048;
     static constexpr uint16_t AMP_MAX = 2047; //650
     uint8_t dither_en_now = 0;
     uint64_t tick_step[10];
-    uint8_t i = 0;
+    // uint8_t i = 0;
 
     bool _iir_enabled;
     float _iir_numerators[IIR_TAPS];
     float _iir_denominators[IIR_TAPS];
 
-    bool _en_dac_set =false;
+    bool _en_dac_set;
     uint8_t _servo_method;
     #else
     uint8_t _servo_method;
@@ -228,10 +230,12 @@ class MZ_Controller_PID : public utils::PID {
         ucTestPh = 6;
 
         if (0 == _ph || 3 == _ph) {
+            _iter = 3;  //FREQ_IIR_SAMP_CYCLE[1]
             fFineStageThresh = 200.0;   //50.0
             fFineStepThreshold = 0.001;
             fCoarStepThreshold = 0.0015;
         } else {
+            _iter = 1;  //FREQ_IIR_SAMP_CYCLE[0]
             fFineStageThresh = 500.0;
             fFineStepThreshold = 0.001;
             fCoarStepThreshold = 0.0018;
@@ -313,7 +317,7 @@ class MZ_Controller_PID : public utils::PID {
 
     
     int DitherAmp() { return _amp;}
-    void DitherAmp(uint16_t usDitherAmp_aval) {_amp= usDitherAmp_aval;}
+    void DitherAmp(uint16_t usDitherAmp_aval) {_amp= usDitherAmp_aval; _dval_amp = ABC_DITHER_AMP_TO_CODE(_amp);}
 
     uint16_t fineThresh(void) { return fFineStageThresh; }
     void fineThresh(uint16_t t) { fFineStageThresh = t; }
@@ -411,6 +415,7 @@ class MZ_Controller_PID : public utils::PID {
     uint16_t fFineStageThresh;
     uint64_t last_hrc_tick;
     uint16_t _amp;
+    uint16_t _dval_amp;
     #else
     int _ph;
     int _ch;
@@ -466,7 +471,7 @@ typedef struct __attribute__((__packed__)){
     uint32_t reserved1;
 } log_struct;
 #if   ABC_GPT
-constexpr int DEMOD_LENGTH = 2048;  //ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1])*ABC_LCM_LEN
+constexpr int DEMOD_LENGTH = IIRMAXLENGTH;  //ABC_DATA_LEN - (gAbcCtrlPara.ucDemodFilterDiscardIndex[0] + gAbcCtrlPara.ucDemodFilterDiscardIndex[1])*ABC_LCM_LEN
 #else
 constexpr int DEMOD_LENGTH = ABC_DATA_LEN;
 #endif

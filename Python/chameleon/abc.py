@@ -4,6 +4,8 @@ import math
 import time
 import os
 
+GPT = 1  #1:GPT, 0:DMA
+
 def y_update_scale_value(temp, position):
     # result = temp / 1000
     # return "{:.1f}k".format(float(result))
@@ -18,13 +20,30 @@ def x_update_scale_value(temp, position):
     # return "{}k".format(int(result))
 
 class ABC:
-    ABC_I_DIV = 21.6    #period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz
-    ABC_Q_DIV = 36      #period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHzz
-    ABC_P_DIV = 13.5    #period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz
+    # params of GPT
+    if  1==GPT:
+        FS = 22.32e3        #fs = 80M/16/224 = 22.32kHZ
+        ABC_I_DIV = 20      #period I, Freq_I =fs/20 = 1.116kHz
+        ABC_Q_DIV = 30      #period Q, Freq_Q = fs/20 = 0.744kHzz
+        ABC_P_DIV = 12      #period P, Freq_P = Freq_I+Freq_Q0=fs/20/12=1.860kHz
 
-    ABC_LCM_LEN = 108
-    ABC_DATA_LEN = 1080
-    THETA_DEFAULT = [233,70,70,233,70,70]
+        ABC_LCM_LEN = 60
+        ABC_DATA_LEN = 600
+
+        THETA_DEFAULT = [210,10,10,210,10,10]
+        Theta_Method = 1
+    else:
+        # params of DMA
+        FS = 70.67e3          # fs = 160M/4/283/2 = 70.67kHZ
+        ABC_I_DIV = 21.6    #period I, Freq_I = fs/21.6 = 3.272kHz
+        ABC_Q_DIV = 36      #period Q, Freq_Q = fs/36 = 1.963kHzz
+        ABC_P_DIV = 13.5    #period P, Freq_P = Freq_I+Freq_Q0=fs/13.5=5.235kHz
+
+        ABC_LCM_LEN = 108
+        ABC_DATA_LEN = 1080
+        THETA_DEFAULT = [233, 70, 70, 233, 70, 70]
+        Theta_Method = 0
+    # Common params
     phase_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
     bias_cfg_reg_list = [0xd452, 0xd44e, 0xd450, 0xd458, 0xd454, 0xd456]
 
@@ -1065,7 +1084,7 @@ class ABC:
         demod_filter[1] = 0
         return demod_adc, demod_filter, phase, demod_sin_fw, demod_cos_fw
 
-    def get_freq_domain(self, data, fs=70.67e3):
+    def get_freq_domain(self, data, fs=FS):
         gain = len(data)/2
         import numpy as np
         freq_filter = np.fft.fft(data)
@@ -1075,7 +1094,7 @@ class ABC:
 
         return xfF, freq_normalization
 
-    def analyse_demod_freq_domain(self, csv_path, fs=70.67e3, plot_en=True):
+    def analyse_demod_freq_domain(self, csv_path, fs=FS, plot_en=True):
         demod_adc_raw, demod_adc_filter_origin, phase, demod_sin_fw, demod_cos_fw = self.read_demod_tab(csv_path)
         import numpy as np
         # remove dc bias
@@ -1103,7 +1122,7 @@ class ABC:
             plt.savefig(csv_path.replace('.csv', '_freq_domain.png'))
             plt.close()
 
-    def auto_catch_and_analyse_stable_demod_tab(self, ph, fs=70.67e3, log_dir='../Release/ABC_Debug',log_file_name=None):
+    def auto_catch_and_analyse_stable_demod_tab(self, ph, fs=FS, log_dir='../Release/ABC_Debug',log_file_name=None):
         #Refresh demod tab
         self.demod_tab_phase = ph
         self.refresh_demod_tab()
@@ -1120,7 +1139,7 @@ class ABC:
 
         self.analyse_demod_freq_domain(csv_path=log_path,fs=fs)
 
-    def auto_catch_and_analyse_trans_demod_tab(self, ph, offset=0.1,fs=70.67e3, log_dir='../Release/ABC_Debug', log_file_name=None, theta=None, cali_theta=False):
+    def auto_catch_and_analyse_trans_demod_tab(self, ph, offset=0.1,fs=FS, log_dir='../Release/ABC_Debug', log_file_name=None, theta=None, cali_theta=False):
         # Refresh demod tab
         self.demod_tab_phase = ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
@@ -1192,7 +1211,7 @@ class ABC:
 
         return demod_adc, phase
 
-    def analyse_demod_freq_domain_iter(self, csv_path, fs=70.67e3, plot_en=True):
+    def analyse_demod_freq_domain_iter(self, csv_path, fs=FS, plot_en=True):
         demod_raw, phase = self.read_demod_tab_iter(csv_path)
         xfF, yF = self.get_freq_domain(demod_raw, fs)
         if plot_en:
@@ -1208,7 +1227,7 @@ class ABC:
             plt.savefig(csv_path.replace('.csv', '_freq_domain.png'))
             plt.close()
 
-    def auto_catch_and_analyse_stable_demod_tab_iter(self, ph, fs=70.67e3,log_dir='../Release/ABC_Debug',log_file_name=None):
+    def auto_catch_and_analyse_stable_demod_tab_iter(self, ph, fs=FS,log_dir='../Release/ABC_Debug',log_file_name=None):
         #Refresh demod tab
         self.service = 0b1<<ph
         time.sleep(0.1)
@@ -1226,7 +1245,7 @@ class ABC:
 
         self.analyse_demod_freq_domain_iter(csv_path=log_path,fs=fs)
 
-    def auto_catch_and_analyse_trans_demod_tab_iter(self, ph, offset=0.1,fs=70.67e3,log_dir='../Release/ABC_Debug', log_file_name=None):
+    def auto_catch_and_analyse_trans_demod_tab_iter(self, ph, offset=0.1,fs=FS,log_dir='../Release/ABC_Debug', log_file_name=None):
         # Refresh demod tab
         self.service = 0b1<<ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
@@ -1627,23 +1646,24 @@ class ABC:
         cali_converged = False
         vga_range_low = 0
         vga_range_high = 0
-        ret={}
-        vga_cali = 1*8
+        ret = {}
+        vga_cali = 1 * 8
 
         vga_range_len = int((vga_end - vga_start) / vga_step) + 1
+        idx = 0
         for vga_idx in range(vga_range_len):
-            if 0 == vga_start and 0 == vga_idx: # vga != 0
+            if 0 == vga_start and 0 == vga_idx:  # vga != 0
                 continue
-            vga_gain_base_set = vga_start + vga_idx*vga_step
+            vga_gain_base_set = vga_start + vga_idx * vga_step
             ret_demod = self.test_demod_under_offset_and_vga_gain_base(bias_offset=bias_offset,
                                                                        vga_gain_base_set=vga_gain_base_set,
                                                                        cycle=cycle,
                                                                        en_print=en_print)
             child_demod = ret_demod['child_mean']
-            print("child_mean demod={:.1f}".format(child_demod))
+            print("parent_mean_demod={:.1f}, child_mean demod={:.1f}".format(ret_demod['parent_mean'], child_demod))
             offset = abs(int(child_demod) - demod_tar)
             # search the vga with min offset
-            if 0 == vga_idx:
+            if 0 == idx:
                 min_offset = offset
                 vga_cali = vga_gain_base_set
             else:
@@ -1651,33 +1671,36 @@ class ABC:
                     min_offset = offset
                     vga_cali = vga_gain_base_set
 
-            if offset <= tar_offset: # demod in the range, cali converged
+            if offset <= tar_offset:  # demod in the range, cali converged
                 vga_cali = vga_gain_base_set
-                cali_converged =True
+                cali_converged = True
                 break
 
-            if not select_min: # search the vga range if not force select the vga with min demod offset
-                if 0 == vga_idx and child_demod > (demod_tar + tar_offset): # select first val if already exceed demod range
+            if not select_min:  # search the vga range if not force select the vga with min demod offset
+                if 0 == idx and child_demod > (demod_tar + tar_offset):  # select first val if already exceed demod range
                     vga_range_low = 0 * vga_step
-                    vga_range_high = 1 * vga_step
+                    vga_range_high = vga_gain_base_set
                     break
 
-                if child_demod <= (demod_tar - tar_offset): # refresh vga range only if demod below demod range
-                    vga_range_low = (vga_idx + 1) * vga_step
-                    vga_range_high = (vga_idx + 2) * vga_step
-                    if (vga_range_len-1) == vga_idx: # select last vga val if still below demod range
+                if child_demod <= (demod_tar - tar_offset):  # refresh vga range only if demod below demod range
+                    vga_range_low = vga_gain_base_set
+                    vga_range_high = vga_gain_base_set + vga_step
+                    if (vga_range_len - 1) == vga_idx:  # select last vga val if still below demod range
                         vga_cali = vga_gain_base_set
                         cali_converged = True
                         break
+            idx += 1
 
         if select_min or cali_converged:
             ret["min_offset"] = min_offset
             ret["vga_cali"] = vga_cali
             ret["cali_converged"] = True
+            print(ret)
             return ret
         ret["cali_converged"] = False
         ret["vga_range_low"] = vga_range_low
         ret["vga_range_high"] = vga_range_high
+        print(ret)
         return ret
 
 
@@ -1733,34 +1756,37 @@ class ABC:
             print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
         return vga_gain_base_result
 
-    def calib_theta(self, theta, csv_path):
+    def calib_theta(self, theta, csv_path, ref_len=ABC_LCM_LEN, p_div=ABC_P_DIV, i_div=ABC_I_DIV, method=Theta_Method):
         # if not self.support_debug:
         #     print("not support")
         #     return
         demod_adc_raw, demod_adc_filter_origin, phase, demod_sin_fw, demod_cos_fw = self.read_demod_tab(csv_path)
-        # demod_filter_sample = [0] * self.ABC_LCM_LEN    # no used
-        demod_filter_aver = [0] * self.ABC_LCM_LEN      # select average data to cali
-        for i in range(self.ABC_LCM_LEN *3, self.ABC_LCM_LEN *9): #discard 0,1,2, and 9
-            demod_filter_aver[i%self.ABC_LCM_LEN] += demod_adc_filter_origin[i]
-            # if i < self.ABC_LCM_LEN *4:
-            #     demod_filter_sample[i%self.ABC_LCM_LEN] = demod_adc_filter_origin[i]
-        for i in range(self.ABC_LCM_LEN):
+        demod_filter_aver = [0] * ref_len      # select average data to cali
+        for i in range(ref_len *3, ref_len *9): #discard 0,1,2, and 9
+            demod_filter_aver[i%ref_len] += demod_adc_filter_origin[i]
+
+        for i in range(ref_len):
             demod_filter_aver[i] /= 6
 
         import math
         #gen sin reference wave
-        sin_wave = [0.0] * self.ABC_LCM_LEN
-        cos_wave = [0.0] * self.ABC_LCM_LEN
+        sin_wave = [0.0] * ref_len
+        cos_wave = [0.0] * ref_len
         PI = 3.1415926
         if phase in [0,3]:
-            fDivlen = self.ABC_P_DIV
+            fDivlen = p_div
         else:
-            fDivlen = self.ABC_I_DIV
-        usDatalen = self.ABC_LCM_LEN
+            fDivlen = i_div
+        usDatalen = ref_len
         amp = 1.0
-        for i in range(1, usDatalen + 1):
-            sin_wave[i - 1] = math.sin(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
-            cos_wave[i - 1] = math.cos(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
+        if 0 == method: # used in acfp2 dma
+            for i in range(1, usDatalen + 1):
+                sin_wave[i - 1] = math.sin(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
+                cos_wave[i - 1] = math.cos(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
+        else:       # used in gpt
+            for i in range(0, usDatalen):
+                sin_wave[i] = math.sin(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
+                cos_wave[i] = math.cos(2 * PI * i / fDivlen + PI * theta / 180.0) * amp
         import matplotlib.pyplot as plt
 
         fig = plt.figure(figsize=(10, 6))

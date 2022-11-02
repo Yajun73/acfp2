@@ -30,11 +30,16 @@ extern "C" {
 #define VGA_RATIO               5
 #define PARENT_NON_IIR          0
 #define CHANGE_TIA_RES          0  //for hardware modify
+// #define VGA_DEBUG_GAIN_VAL      8
+
+#define ABC_GPT                 1
+
+#if ABC_GPT
+#define VGA_DEBUG_GAIN_VAL      1
+extern uint16_t vga_debug_gain;
+
+#else
 #define VGA_DEBUG_GAIN_VAL      8
-#define ABC_GPT                 0
-
-#if !ABC_GPT
-
 typedef struct{	
 	volatile const uint32_t ADCDAT[29];
 }ADI_ADC_DEF;

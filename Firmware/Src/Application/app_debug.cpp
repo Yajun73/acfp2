@@ -1687,6 +1687,7 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 6;
         }
     } break;
+    #endif
     case 0x21: /* dither amp */ {
         if (_regs[1] == 3) { //set
             int ph = _regs[3];
@@ -1726,7 +1727,6 @@ int DDB::abc(uint16_t _9c00) {
         }
     } break;
 
-    #endif
     }; //end of switch
     return 0;
 }
