@@ -4,7 +4,7 @@ import math
 import time
 import os
 
-GPT = 1  #1:GPT, 0:DMA
+GPT = 0  #1:GPT, 0:DMA
 
 def y_update_scale_value(temp, position):
     # result = temp / 1000

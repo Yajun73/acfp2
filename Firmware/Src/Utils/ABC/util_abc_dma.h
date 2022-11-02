@@ -32,7 +32,7 @@ extern "C" {
 #define CHANGE_TIA_RES          0  //for hardware modify
 // #define VGA_DEBUG_GAIN_VAL      8
 
-#define ABC_GPT                 1
+#define ABC_GPT                 0
 
 #if ABC_GPT
 #define VGA_DEBUG_GAIN_VAL      1
@@ -40,6 +40,7 @@ extern uint16_t vga_debug_gain;
 
 #else
 #define VGA_DEBUG_GAIN_VAL      8
+
 typedef struct{	
 	volatile const uint32_t ADCDAT[29];
 }ADI_ADC_DEF;
@@ -173,9 +174,9 @@ extern ABC_FILTER_COEFF_t gParentDemodFilterCoeff;
 extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
 extern uint16_t vga_debug_gain;
 
-#endif
+#endif //end of ABC_GPT
 
-#endif
+#endif //end of __ABC_DMA_H__
 
 #ifdef __cplusplus
 }
