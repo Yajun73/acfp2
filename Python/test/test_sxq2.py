@@ -202,6 +202,14 @@ XI_V.aval = 4.5
 # def set_vga_gain(gain):
 #     abc.vga_base = vga_base_dval_init*gain
 #     abc.vga_debug_gain = gain
+def test_dsp_state_lowpwr():
+    check_module_ready()
+    time_start = time.time()
+    b.MOD_LOPWR = 1
+    cb.cb9014_SetOtnMaintenanceSignalConfig(0,1)
+    while 0!= dsp.state():
+        time.sleep(0.001)
+    print("state 9->0 used time:{}".format(time.time() - time_start))
 
 def analysis_multi_vga(csv_dir,vga_dval_list=range(3,30+3,3),ph_list=range(6) ):
 
@@ -2171,6 +2179,7 @@ def eq_balance_test():
 
 
 if __name__ == '__main__':
+    test_dsp_state_lowpwr()
     # plot_template()
     # pid_tuning_plot(plot_list=[6])
     # apc_pid_tuning(0.03,0.1)
@@ -2197,12 +2206,12 @@ if __name__ == '__main__':
     # csv_dir = '../../Release/ABC_Debug/VGA_Sweep/Trans/SN(A0322600058)_FW(0x01011106)_20220923-10-57-41'
     # analysis_multi_vga(csv_dir=csv_dir,vga_dval_list=range(3, 30 + 3, 12), ph_list=range(1))
     # csv_path = '../../Release/ABC_Debug/Trans/abc_demod_SN(A0322600058)_FW(0x101110b)_20220929-19-22-33.csv'
-    csv_path = '../../../Release/ABC_Debug/abc_demod_GPT_Parent 2.csv'
+    # csv_path = '../../../Release/ABC_Debug/abc_demod_GPT_Parent 2.csv'
     # # csv_path ='//neophotonics.com/nwh\Wuhan Shared Folder/to Xianqing Shao/demod tab/Stable/abc_demod_SN(A0522600007)_FW(0x1011107)_20220922-19-17-44.csv'
     # filter_design(csv_path,plot_en=True,parent_f_div=1)
     # filter_design(csv_path, plot_en=True, parent_f_div=1,fs=100e3, f_parent=6667, f_child=6667)
 
-    filter_design2(csv_path, plot_en=True, fs=100e3, FreqDivisor=None, theta_p=160, theta_c=55, amp=100)
+    # filter_design2(csv_path, plot_en=True, fs=100e3, FreqDivisor=None, theta_p=160, theta_c=55, amp=100)
     #
     # filter_design(csv_path, plot_en=True, fs=160e6 / 4 / 283 / 2, f_parent=5889, f_child=3926)
     # demod_filter_compare(csv_path,b=[0.01150221,0,-0.01150221],a=[1,-1.92383563,0.97699557],plot_en=True, fs=160e6/4/283/2,f_parent=5235,f_child=3272)

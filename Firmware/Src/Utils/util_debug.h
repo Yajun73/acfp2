@@ -89,3 +89,4 @@ extern int logSize;
 extern bool logStop;
 extern const char *logBuf;
 extern char *logPtr;
+// extern utils::debug::Profiling p_debug;

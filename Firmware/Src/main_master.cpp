@@ -230,6 +230,7 @@ utils::log::Recorder logger;
 #if HAS_WDT_BREATH
 app::wdt::WDT wdt_task;
 #endif
+// utils::debug::Profiling p_debug;
 const uint32_t page0_checksum __attribute__((section(".signature"))) = 0xffffffff;
 
 int main(int argc, char *argv[]) {

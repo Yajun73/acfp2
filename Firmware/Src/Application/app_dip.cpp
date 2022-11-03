@@ -269,7 +269,9 @@ void PIN_DIP::spin() {
                 task_pm.restart();
                 task_fsm.restart();
                 dip_queue.empty();
+                ec::dsp::reset_state();
                 task_dip.restart();
+                // p_debug.start();
                 sys_msa.internal_write_bit(0xB050, 15, 1); // avoid 0xb050.15 = 0 when cb_xxxx does not return
 
                 utils::rtos::delay(2);

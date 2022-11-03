@@ -766,6 +766,7 @@ void State_HighPowerDown::enter(void) {
     app::vio::DIO DSP_RST_N(app::vio::DIO::ID::DSP_RST_N);
     DSP_RST_N.state(app::vio::DIO::State::LOW);
     ec::dsp::reset_state();
+    // p_debug.end(1,0x9ce6,0x9ce7); //26793us from lowpwr int to state 0
     sys_msa.internal_write(0x9007, 0);
     sys_msa.internal_bits_write(0x9009, 0b1111 << 2, 0); // clear bit 5-2
     oc_cdm.drb.dval(75);
