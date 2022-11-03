@@ -124,6 +124,7 @@ typedef struct __attribute__((__packed__)) {
     DDM_EQ_BALANCE eq_balance[30];
     uint16_t cdm_type;
     int16_t module_case_overtemp;
+    uint8_t reserved[0x400]; //reserved for new hitless params
 }DDM_COMMON_V1;
 
 
@@ -230,7 +231,8 @@ typedef struct __attribute__((__packed__)) {
     double soa_fit_coeff_a1;
     double soa_fit_coeff_a0;
     int16_t osnr_cali_type;
-
+    uint16_t vga_parent;
+    uint8_t reserved[2*0x400]; //reserved for new hitless params
 }DDM_OTHER_V1;
 
 
@@ -354,6 +356,8 @@ class DDM {
     float EQy;
     float txPowerTarget; 
     float siopCal_delta;
+    
+    uint8_t reserved[3*0x400]; //reserved for new hitless params
 
     void init_hardware_version_id();
     void initializeAll();

@@ -636,8 +636,9 @@ void DDM::load_cfg_common_to_mcu_ram() {
     uint8_t temp_1bytes;
     uint16_t struct_len = sizeof(DDM_COMMON_V1);
 #ifdef DEBUG
-    utils::debug::printf("common params size = %d\n", struct_len);
+    utils::debug::printf("common params size = %d\n", struct_len); //1728
 #endif
+    // debug_printf("common params size = %d\n", struct_len);
     // initialize default value
     memset((void*)&ddm_common_inram, 0, sizeof(DDM_COMMON_V1));
     memcpy((void*)&ddm_common_inram, &ddm_common_v1_default, struct_len);
@@ -655,7 +656,7 @@ void DDM::load_cfg_common_to_mcu_ram() {
 void DDM::store_cfg_common_to_exflash() {
     uint16_t struct_len = sizeof(DDM_COMMON_V1);
 #ifdef DEBUG
-    utils::debug::printf("common params size = %d\n", struct_len);
+    utils::debug::printf("common params size = %d\n", struct_len); 
 #endif
     s25fl064.erase_sector(bd::flash::S25FL064::CFG_ADDR_COMMON / bd::flash::S25FL064::SECTOR_SIZE);
     s25fl064.program(bd::flash::S25FL064::CFG_ADDR_COMMON, (uint8_t *)&ddm_common_inram, sizeof(DDM_COMMON_V1));
@@ -670,8 +671,9 @@ void DDM::load_cfg_other_to_mcu_ram() {
     uint8_t temp_1bytes;
     uint16_t struct_len = sizeof(DDM_OTHER_V1);
 #ifdef DEBUG
-    utils::debug::printf("other params size = %d\n", struct_len);
+    utils::debug::printf("other params size = %d\n", struct_len);   //2652
 #endif
+    // debug_printf("other params size = %d\n", struct_len);
     // initialize default value
     memset((void*)&ddm_other_inram, 0, sizeof(DDM_OTHER_V1));
     memcpy((void*)&ddm_other_inram, &ddm_other_v1_default, struct_len);
