@@ -1113,7 +1113,7 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         sys_cdb._regs[1] = count *10 + 1; //0xac01
     }
     //Bit 3: RW, Switch of resetImcSlave()
-    if((val >> 4) & 1) { //Bit 4: RW/SC, calibrate Vga base
+    if(((val >> 4) & 1) && sys_msa.vendorNvrPasswordVerified) { //Bit 4: RW/SC, calibrate Vga base
         uint16_t demod_tar_child = sys_msa.internal_read(0xd81c);
         uint16_t demod_tar_offset_child = sys_msa.internal_read(0xd81d);
         uint16_t demod_tar_parent = sys_msa.internal_read(0xd81f);
