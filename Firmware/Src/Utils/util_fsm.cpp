@@ -386,6 +386,13 @@ void State_HighPowerUp::enter(void) {
     uint16_t vga_gain_base = (uint16_t)(VGA_DEBUG_GAIN_VAL * sys_ddm.ddm_other_inram.vga * 0xff / 100000.0f); //notice precision loss compensation of float
     imc_abc.vga_gain_base(vga_gain_base);   
     
+    uint16_t vga_gain_base_parent;
+    if(0xffff == sys_ddm.ddm_other_inram.vga_parent) {
+        vga_gain_base_parent = vga_gain_base * VGA_RATIO;
+    } else {
+        vga_gain_base_parent = (uint16_t)(VGA_DEBUG_GAIN_VAL * VGA_RATIO * sys_ddm.ddm_other_inram.vga_parent * 0xff / 100000.0f); //notice precision loss compensation of float
+    }
+    imc_abc.vga_gain_base_parent(vga_gain_base_parent); 
     // utils::rtos::delay(50);
     // itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x00);
 

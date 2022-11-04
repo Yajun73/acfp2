@@ -1148,6 +1148,11 @@ int DDB::abc(uint16_t _9c00) {
         uint16_t vga_cfg = (uint16_t)((float)(vga_gain_base)/VGA_DEBUG_GAIN_VAL*100000.0f/(float)0xff) + 1; //add 1 for precision loss compensation of float
         sys_msa.internal_write(0xD44B, vga_cfg);
     }
+    if(_regs[2] == 0x25 && _regs[1] == 2) { //vga_gain_base_parent set
+        uint16_t vga_gain_base_parent = _regs[3];
+        uint16_t vga_parent_cfg = (uint16_t)((float)(vga_gain_base_parent)/(VGA_DEBUG_GAIN_VAL*VGA_RATIO)*100000.0f/(float)0xff) + 1; //add 1 for precision loss compensation of float
+        sys_msa.internal_write(0xD52D, vga_parent_cfg);
+    }
     imc_master.forward_to_slave(_9c00);
     return 0;
 }
@@ -1726,7 +1731,15 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
-
+    case 0x25: {  //vga_gain_base_parent
+        if (_regs[1] == 2) { /* set vga_gain_base_parent  */
+            abc_control.vga_gain_base_parent = _regs[3];
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { /* get vga_gain_base_parent */
+            _regs[2] = abc_control.vga_gain_base_parent;
+            _regs[1] = 1;
+        }
+    } break;
     }; //end of switch
     return 0;
 }

@@ -251,6 +251,7 @@ bool cb_9615(uint16_t val, uint16_t oldVal);
 
 /*0xD400 - 0xD800  */
 bool cb_D44B(uint16_t val, uint16_t oldVal);
+bool cb_D52D(uint16_t val, uint16_t oldVal);
 
 /*0xD800 - 0xDA00  */
 bool cb_D800(uint16_t val, uint16_t oldVal);

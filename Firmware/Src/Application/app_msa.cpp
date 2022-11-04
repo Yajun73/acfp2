@@ -596,6 +596,7 @@ REG_CALLBACK reg_cb[] = {
 /*0xD400 - 0xD800  */
 
     {0xD44B, cb_D44B},
+    {0xD52D, cb_D52D},
 /*0xD800 - 0xDA00  */
     {0xD800, cb_D800},
     {0xD801, cb_D801},
@@ -1113,9 +1114,12 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
     }
     //Bit 3: RW, Switch of resetImcSlave()
     if((val >> 4) & 1) { //Bit 4: RW/SC, calibrate Vga base
-        uint16_t demod_tar = sys_msa.internal_read(0xd81c);
-        uint16_t demod_tar_offset = sys_msa.internal_read(0xd81d);
-        imc_abc.calib_vga(demod_tar, demod_tar_offset, 0.05, 5, false);
+        uint16_t demod_tar_child = sys_msa.internal_read(0xd81c);
+        uint16_t demod_tar_offset_child = sys_msa.internal_read(0xd81d);
+        uint16_t demod_tar_parent = sys_msa.internal_read(0xd81f);
+        uint16_t demod_tar_offset_parent = sys_msa.internal_read(0xd820);
+        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false);
+        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 5, false);
     }
 
     return true;
@@ -4090,6 +4094,19 @@ bool cb_D44B(uint16_t val, uint16_t oldVal) {
     }
     return true;
 }
+
+bool cb_D52D(uint16_t val, uint16_t oldVal) {
+
+    uint16_t d_val_with_gain_parent = uint16_t((float)val *VGA_DEBUG_GAIN_VAL*VGA_RATIO / 100000.0f * 0xff);  //notice precision loss compensation of float
+    uint16_t d_oldval_with_gain_parent = uint16_t((float)oldVal*VGA_DEBUG_GAIN_VAL*VGA_RATIO / 100000.0f * 0xff); //notice precision loss compensation of float
+
+    if(d_oldval_with_gain_parent != d_val_with_gain_parent) {
+        if(d_val_with_gain_parent < 0xff) { //VGA_BASE MAX = 0xff
+            imc_abc.vga_gain_base_parent(d_val_with_gain_parent);
+        }   
+    }
+    return true;
+}
 /*0xD800 - 0xDA00  */
 bool cb_D800(uint16_t val, uint16_t oldVal) {
     if (!sys_msa.vendorNvrPasswordVerified) {
@@ -4189,9 +4206,12 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
     }
 #endif
     if ((val >> 2 & 1) == 1) { // bit 2
-        uint16_t demod_tar = sys_msa.internal_read(0xd81c);
-        uint16_t demod_tar_offset = sys_msa.internal_read(0xd81d);
-        imc_abc.calib_vga(demod_tar, demod_tar_offset, 0.05, 5, true);
+        uint16_t demod_tar_child = sys_msa.internal_read(0xd81c);
+        uint16_t demod_tar_offset_child = sys_msa.internal_read(0xd81d);
+        uint16_t demod_tar_parent = sys_msa.internal_read(0xd81f);
+        uint16_t demod_tar_offset_parent = sys_msa.internal_read(0xd820);
+        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false);
+        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 5, true);
     } 
     if ((val >> 3 & 1) == 1) { // bit 3
         utils::debug::write_log("test fault");
@@ -5266,6 +5286,8 @@ void MSA::regs_init() {
     internal_word_write_sub(0xD81B, 200, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0xD81C, 1000, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0xD81D, 300, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD81F, 80, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD820, 24, REG_TYPE::VENDOR_0xD800);
 #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;
@@ -6786,7 +6808,8 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
         break;
     case REG_TYPE::VENDOR_0xD800 /* value */:
         if(sys_msa.vendorNvrPasswordVerified) {
-            if(addr == 0xd818 || addr == 0xd819 || addr == 0xd81A|| addr == 0xd81B || addr == 0xd81C|| addr == 0xd81D) {
+            if(addr == 0xd818 || addr == 0xd819 || addr == 0xd81A|| addr == 0xd81B || addr == 0xd81C|| addr == 0xd81D
+               || addr == 0xd81F|| addr == 0xd820) {
                 regMask = 0x0000;    //RW
             } else if (addr >= 0xD800 && addr <= 0xD8FF) { //RO, Call back regs using 0xffff
                 regMask = 0xFFFF;
