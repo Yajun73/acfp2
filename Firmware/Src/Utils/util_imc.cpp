@@ -1295,11 +1295,8 @@ bool IMC_ABC::search_best_vga_gain_base(uint16_t* vga_range_low, uint16_t* vga_r
 void IMC_ABC::calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_type, float bias_offset, uint16_t cycle, bool save_cfg) {
     if (!wait_ready()) {
         if (!force_relock(1)) {  //try relock at vga_base==1
-            if (0==vga_type) {
                 sys_msa.internal_write(0xD81e, 0xeeee); //child error code
-            } else {
                 sys_msa.internal_write(0xD821, 0xeeee); //parent error code
-            }
             return;
         }
     }

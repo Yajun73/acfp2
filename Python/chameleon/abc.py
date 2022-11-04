@@ -1935,11 +1935,8 @@ class ABC:
             time_tick +=1
             time.sleep(1)
         print()
-        if self._b.mdio_read(0xd81e) == 0xeeee:
-            print("[child] failed to cali, code[0xeeee]: ABC unlock")
-            return
-        if self._b.mdio_read(0xd821) == 0xeeee:
-            print("[parent] failed to cali, code[0xeeee]: ABC unlock")
+        if self._b.mdio_read(0xd81e) == 0xeeee or self._b.mdio_read(0xd821) == 0xeeee:
+            print("failed to cali, code[0xeeee]: ABC unlock")
             return
 
         if save_cfg:
