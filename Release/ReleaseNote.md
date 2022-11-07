@@ -1,11 +1,45 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-11-04
+    Release 01020000(v0.1.2.0.0), customer version (1.2.0), hitless_magic_version = 0x20221103
+    1.supported 300G16QAMps, updated 0x900B,0x9005 and config-tab format
+    2.fixed a potential bug, which may cause mdio write halt in non-Ready if write any dsp function registers during the transient from TXOff/Ready to Lowpwr state
+    3.optimized ABC control params(adjusted pid, re-calib demod theta)
+    4.added vga_parent in calibration tab, ABC may use individual vga value in parent and child phase
+    5.added 0x900A.bit4 for auto vga(child &parent) calibration, need time 20~100 seconds, need vendor password verified
+    6.updated dsp c-lib and py-lib to 1.31.0.0
+    7.optimized hitless forward compatibility
+    8.added num of EQ balance compensation frequency points from 12 to 30 
+
+### 2022-11-04
+    Release 01011306(v0.1.1.19.6), customer version (1.1.19), hitless_magic_version = 0x20221103
+    1.added vga_parent in calibration tab, parent and child phase in ABC may use individual vga value 
+    2.added 0x900A.bit4 for auto vga(child &parent) calibration, need time 20~100 seconds, need vendor password verified
+    3.updated dsp c-lib and py-lib to 1.31.0.0
+    4.optimized hitless compatibility
+
+### 2022-11-02
+    Release 01011305(v0.1.1.19.5), customer version (1.1.19), hitless_magic_version = 0x20220928
+    1.special release for GPT-IIR ABC implement instead of DMA ABC, need special hardware modified, used for Noise Analysis
+
+### 2022-10-31
+    Release 01011304(v0.1.1.19.4), customer version (1.1.19), hitless_magic_version = 0x20220928
+    1.added 300G16QAMps
+    2.added ABC theta calibration
+    3.added ABC vga calibration
+
+### 2022-10-21
+    Release 01011303(v0.1.1.19.3), customer version (1.1.19), hitless_magic_version = 0x20220928
+    1.optimized ABC pid
+
 ### 2022-10-21
     Release 01011302(v0.1.1.19.2), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.reduce vga_debug_gain to 8, optimized ABC PID parameters
+
 ### 2022-10-21
     Release 01011301(v0.1.1.19.1), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.special release for modified hardware about TIA resistance 
+    
 ### 2022-10-13
     Release 01011300(v0.1.1.19.0), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.special release for hitless test with v1.1.18, with the same hitless_magic_version(0x20220928)

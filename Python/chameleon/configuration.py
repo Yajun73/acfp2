@@ -98,7 +98,7 @@ DSP_CFG_PARAMETERS = [
     ('PeakingDetector3', 140, 2, '<h', IS_INT, '', '', 'D446'),
     ('PeakControl', 142, 2, '<h', IS_INT, '', '', 'D447'),
     ('VDR_Bias_Vol', 144, 4, '<f', IS_FLOAT, '', '*1000, Vol = 5.03 - 4V_DRV_DAC', 'D448'),
-    ('tecTargetTemp', 148, 2, '<h', IS_INT, '', '℃', 'D44A'),
+    ('tecTargetTemp', 148, 2, '<h', IS_INT, '', 'Celsius', 'D44A'),
     ('vga', 150, 2, '<h', IS_INT, '', '', 'D44B'),
     ('TxPowerTargetDefault', 152, 4, '<f', IS_FLOAT, '', 'dBm', 'D44C'),
     ('default_ph_xi_dac', 156, 4, '<f', IS_FLOAT, '', 'V', 'D44E'),
@@ -184,6 +184,7 @@ DSP_CFG_PARAMETERS = [
     ('soa_fit_coeff_A1', 584, 8, '<d', IS_DOUBLE, '', '', 'D524'),
     ('soa_fit_coeff_A0', 592, 8, '<d', IS_DOUBLE, '', '', 'D528'),
     ('osnr_cali_type', 600, 2, '<h', IS_INT, 'OSNR Cali Type', '0: MSE, 1: EVM', 'D52C'),
+    ('vga_parent', 602, 2, '<h', IS_INT, 'ABC Cali', 'parent phase vga', 'D52D'),
 
 ]
 
