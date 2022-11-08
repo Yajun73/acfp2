@@ -4,7 +4,7 @@ import math
 import time
 import os
 
-GPT = 0  #1:GPT, 0:DMA
+METHOD = 2 # 0:DMA_fs_70k_Parent_5.2k,  1:GPT_fs_22k_parent_1.86k, 2: DMA_fs_22k_parent_1.86k
 
 def y_update_scale_value(temp, position):
     # result = temp / 1000
@@ -20,8 +20,20 @@ def x_update_scale_value(temp, position):
     # return "{}k".format(int(result))
 
 class ABC:
-    # params of GPT
-    if  1==GPT:
+
+    if 0 == METHOD:
+        # 0:DMA_fs_70k_Parent_5.2k
+        FS = 70.67e3          # fs = 160M/4/283/2 = 70.67kHZ
+        ABC_I_DIV = 21.6    #period I, Freq_I = fs/21.6 = 3.272kHz
+        ABC_Q_DIV = 36      #period Q, Freq_Q = fs/36 = 1.963kHzz
+        ABC_P_DIV = 13.5    #period P, Freq_P = Freq_I+Freq_Q0=fs/13.5=5.235kHz
+
+        ABC_LCM_LEN = 108
+        ABC_DATA_LEN = 1080
+        THETA_DEFAULT = [233, 70, 70, 233, 70, 70]
+        Theta_Method = 0
+    elif 1 == METHOD:
+        # 1:GPT_fs_22k_parent_1.86k
         FS = 22.32e3        #fs = 80M/16/224 = 22.32kHZ
         ABC_I_DIV = 20      #period I, Freq_I =fs/20 = 1.116kHz
         ABC_Q_DIV = 30      #period Q, Freq_Q = fs/20 = 0.744kHzz
@@ -32,16 +44,18 @@ class ABC:
 
         THETA_DEFAULT = [210,10,10,210,10,10]
         Theta_Method = 1
-    else:
-        # params of DMA
-        FS = 70.67e3          # fs = 160M/4/283/2 = 70.67kHZ
-        ABC_I_DIV = 21.6    #period I, Freq_I = fs/21.6 = 3.272kHz
-        ABC_Q_DIV = 36      #period Q, Freq_Q = fs/36 = 1.963kHzz
-        ABC_P_DIV = 13.5    #period P, Freq_P = Freq_I+Freq_Q0=fs/13.5=5.235kHz
 
-        ABC_LCM_LEN = 108
-        ABC_DATA_LEN = 1080
-        THETA_DEFAULT = [233, 70, 70, 233, 70, 70]
+    elif 2 == METHOD:
+        # 2: DMA_fs_22k_parent_1.86k
+        FS = 22.32e3        #fs = 80M/16/224 = 22.32kHZ
+        ABC_I_DIV = 20      #period I, Freq_I =fs/20 = 1.116kHz
+        ABC_Q_DIV = 30      #period Q, Freq_Q = fs/20 = 0.744kHzz
+        ABC_P_DIV = 12      #period P, Freq_P = Freq_I+Freq_Q0=fs/20/12=1.860kHz
+
+        ABC_LCM_LEN = 60
+        ABC_DATA_LEN = 600
+
+        THETA_DEFAULT = [90,255,255,90,255,255]
         Theta_Method = 0
     # Common params
     VGA_RATIO = 5

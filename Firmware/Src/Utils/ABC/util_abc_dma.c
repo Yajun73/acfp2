@@ -62,8 +62,10 @@ ABC_FILTER_COEFF_t gChildDemodFilterCoeff =
     {1.0, -3.79293508,  5.55582752, -3.71570323,  0.95969474},
     0.00020728,
 };
+
 #else
-#if NEW_DITHER_FREQ
+
+#if FS_100K_P10K_C7K
 
 //7.143kHz, 2.857kHz, 10kHz
 ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
@@ -79,6 +81,24 @@ ABC_FILTER_COEFF_t gParentDemodFilterCoeff =
     {1,0,-1},	
     {1, -1.58837772, 0.96299405},
     0.01850297,
+
+};
+
+#elif FS_22K_P1p8K_C1p1K
+//fs: 22.32k, Freq_P = 22.32k/12= 1.86k, Freq_I =22.32k/20=1.116k, Freq_Q = 22.32k/30=0.744k
+ABC_FILTER_COEFF_t gChildDemodFilterCoeff = 
+{
+    {1,0,-1},
+    {1, -1.87866787,  0.97517945},
+    0.01241028,
+
+};
+
+ABC_FILTER_COEFF_t gParentDemodFilterCoeff = 
+{
+    {1,0,-1},	
+    {1, -1.70550746,  0.96906937},
+    0.01546532,
 
 };
 
@@ -139,8 +159,13 @@ void AbcDma_ParamsInit(void)
     gAbcCtrlPara.ucDemodFilterDiscardIndex[0] = 3;
     gAbcCtrlPara.ucDemodFilterDiscardIndex[1] = 1; 
 
+    #if ADC_ITER
+    gAbcDmaCtrlPara.usDmaTxPingpongCnts = (uint16_t)(ABC_DATA_TOTAL_LEN/ABC_LCM_LEN);         //dma abc ping-pong counts, count for DMA_TRIG0_Int_Handler()
+    gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_TOTAL_LEN;                                    //count for DMA_ADC_Int_Handler()
+    #else
     gAbcDmaCtrlPara.usDmaTxPingpongCnts = (uint16_t)(ABC_DATA_LEN/ABC_LCM_LEN);         //dma abc ping-pong counts, count for DMA_TRIG0_Int_Handler()
     gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_LEN;                                    //count for DMA_ADC_Int_Handler()
+    #endif
     gAbcDmaCtrlPara.ucDmaAdcChan = 2;                                                   //AC-IN: AIN2
     gAbcDmaCtrlPara.ucDmaAdcDone = 0;    
     dmadone_set(false);
@@ -203,7 +228,11 @@ void AbcDma_Trigger(uint8_t ucAbcChan)
     {
         AbcDma_DacSingleInit(PHASE_VDACs[ucAbcChan],gAbcDataBuf.uDitherSineTab[0],ABC_LCM_LEN);    
     }
+    #if ADC_ITER
+    AbcDma_AdcInit(gAbcDmaCtrlPara.ucDmaAdcChan,gAbcDataBuf.uAdcDataTab,ABC_DATA_TOTAL_LEN);  
+    #else
     AbcDma_AdcInit(gAbcDmaCtrlPara.ucDmaAdcChan,gAbcDataBuf.uAdcDataTab,ABC_DATA_LEN);  
+    #endif
     gAbcDmaCtrlPara.ucDmaAdcDone = 0;  
     // AbcDma_Start(gAbcDmaCtrlPara.ucDmaAdcChan); 
     AdcSetup(&gDmaAdcSetup);    //single -> dma
@@ -327,12 +356,29 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     // AbcDma_SinWaveData(gAbcDataBuf.ssLoSineTab,ABC_LCM_LEN,fLoSignalDiv,1,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
     // AbcDma_CosineWaveData(gAbcDataBuf.ssLoCosineTab,ABC_LCM_LEN,fLoSignalDiv,1,gAbcCtrlPara.usDemodTheta[ucAbcChan]);
     AbcDma_change_theta(fLoSignalDiv, gAbcCtrlPara.usDemodTheta[ucAbcChan], ABC_LCM_LEN);
+    
+    #if ADC_ITER
+    static uint32_t adcdata[ABC_DATA_LEN];
+    memset(adcdata, 0, sizeof(adcdata));
+    for(uint16_t i = 0; i < ABC_DATA_TOTAL_LEN; i++)
+    {		
+        gAbcDataBuf.uAdcDataTab[i] = gAbcDataBuf.uAdcDataTab[i] >> 4;
+        adcdata[i%ABC_DATA_LEN] +=gAbcDataBuf.uAdcDataTab[i];
+    }
+    for(uint16_t i = 0; i < ABC_DATA_LEN; i++)
+    {		
+        adcdata[i] = adcdata[i]/ABC_ADC_ITER_NUM;
+    }
+    memset(gAbcDataBuf.uAdcDataTab, 0, sizeof(gAbcDataBuf.uAdcDataTab));
+    memcpy(gAbcDataBuf.uAdcDataTab, adcdata, sizeof(adcdata));
+
+    #else
 
     for(uint16_t i = 0; i < ABC_DATA_LEN; i++)
     {		
         gAbcDataBuf.uAdcDataTab[i] = gAbcDataBuf.uAdcDataTab[i] >> 4;
     }
-
+    #endif
     //calc demod average tab
     memset(gAbcDataBuf.usDemodTab, 0, sizeof(gAbcDataBuf.usDemodTab));
     for (uint16_t j =0; j< ABC_DATA_LEN; j++) {
@@ -696,7 +742,11 @@ void DMA_ADC_Int_Handler()
     if(gAbcDmaCtrlPara.ssDmaAdcLeftCnts <= 0)
     {
         AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);		
+        #if ADC_ITER
+        gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_TOTAL_LEN; 
+        #else
         gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_LEN;
+        #endif
         gAbcDmaCtrlPara.ucDmaAdcDone = 1;
         dmadone_set(true);
     }

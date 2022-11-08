@@ -25,11 +25,12 @@ extern "C" {
 #define ABC_DEBUG               1
 #define IIR_ORDER               0
 #define GRAB_ABNORMAL_DEMOD     0
-#define NEW_DITHER_FREQ         0
+#define FS_100K_P10K_C7K        0   //fs: 100k, Freq_P = 100/10=10kHz, Freq_I =100/14=7.143kHz, Freq_Q = 100/35 = 2.857kHz
+#define FS_22K_P1p8K_C1p1K      1   //fs: 22.32k, Freq_P = 22.32k/12= 1.86k, Freq_I =22.32k/20=1.116k, Freq_Q = 22.32k/30=0.744k
 #define Grab_Abnomal_Bias       0
 #define VGA_RATIO               5
 #define PARENT_NON_IIR          0
-#define CHANGE_TIA_RES          0  //for hardware modify
+#define CHANGE_TIA_RES          1  //for hardware modify
 // #define VGA_DEBUG_GAIN_VAL      8
 
 #define ABC_GPT                 0
@@ -39,7 +40,12 @@ extern "C" {
 extern uint16_t vga_debug_gain;
 
 #else
+
+#if CHANGE_TIA_RES && FS_22K_P1p8K_C1p1K             //modify hardware TIA/OPA/ FILTER
+#define VGA_DEBUG_GAIN_VAL      1
+#else
 #define VGA_DEBUG_GAIN_VAL      8
+#endif
 
 typedef struct{	
 	volatile const uint32_t ADCDAT[29];
@@ -63,7 +69,7 @@ enum
 };
 
 
-#if NEW_DITHER_FREQ
+#if FS_100K_P10K_C7K
 
 #define ABC_I_DIV           14    //period I, Freq_I =100/14=7.143kHz
 #define ABC_Q_DIV           35      //period Q, Freq_Q = 100/35 = 2.857kHz
@@ -71,7 +77,20 @@ enum
 #define ABC_LCM_LEN         70
 #define ABC_DATA_LEN        700   
 
+#elif FS_22K_P1p8K_C1p1K
+
+#define ABC_I_DIV           20    //period I, Freq_I =100/14=7.143kHz
+#define ABC_Q_DIV           30      //period Q, Freq_Q = 100/35 = 2.857kHz
+#define ABC_P_DIV           12    //period P, Freq_P = Freq_I+Freq_Q0=100/10=10kHz
+#define ABC_LCM_LEN         60
+#define ABC_DATA_LEN        600
+
+#define ADC_ITER            1
+#define ABC_ADC_ITER_NUM    3
+#define ABC_DATA_TOTAL_LEN  (ABC_DATA_LEN * ABC_ADC_ITER_NUM)
+
 #else
+
 #define ABC_I_DIV           21.6    //period I, Freq_I =160M/4/283/2/21.6 = 3.272kHz
 #define ABC_Q_DIV           36      //period Q, Freq_Q = 160M/4/283/2/36 = 1.963kHzz
 #define ABC_P_DIV           13.5    //period P, Freq_P = Freq_I+Freq_Q0=160M/4/283/2/13.5=5.235kHz
@@ -90,7 +109,11 @@ typedef struct
     float 	    ssLoSineTab[ABC_LCM_LEN];       //reference data for demod calc
     float 	    ssLoCosineTab[ABC_LCM_LEN];     //reference data for demod calc
     uint32_t 	uDitherSineTab[2][ABC_LCM_LEN]; //data buff for dac output(beating:Dual, fundamental:single), 0:ISineTab +OFFSET, 1:QSineTab +OFFSET 
+    #if ADC_ITER
+    uint32_t    uAdcDataTab[ABC_DATA_TOTAL_LEN];      //data buff for sampling demod adc from ucDmaAdcChan
+    #else
     uint32_t    uAdcDataTab[ABC_DATA_LEN];      //data buff for sampling demod adc from ucDmaAdcChan
+    #endif
     float       usDemodTab[ABC_LCM_LEN];        //data buff for Dma_Demod_Table, part of uAdcDataTab
     float       fAdcCalcTab[ABC_DATA_LEN];      //data buff for demod signal filter result based on uAdcDataTab
      

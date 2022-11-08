@@ -97,10 +97,22 @@ Timer::Timer() {
     NVIC_EnableIRQ(GPT1_IRQn);
     
     #else
-    #if NEW_DITHER_FREQ
+    #if FS_100K_P10K_C7K
     //Gpt0 for DMA_PLA CLOCK Source
     GptLd(pADI_GPT0, 200);//160M/4/200 = 200k, DMA PLA CLK= 200k/2 = 100k
     GptCfg(pADI_GPT0,ENUM_TMR_CON_CLK_HCLK, ENUM_TMR_CON_PRE_DIV1OR4,BITM_TMR_CON_MOD); //default stop GPT
+    // GptGo(pADI_GPT0);    //GPT
+    NVIC_EnableIRQ(GPT0_IRQn);
+
+    //Gpt1 for mod&demod
+    GptLd(pADI_GPT1, 125);//160M/256/125 = 5K
+    GptCfg(pADI_GPT1,ENUM_TMR_CON_CLK_HCLK, ENUM_TMR_CON_PRE_DIV256,BITM_TMR_CON_MOD); //default stop GPT
+    GptGo(pADI_GPT1);
+    NVIC_EnableIRQ(GPT1_IRQn);
+    #elif FS_22K_P1p8K_C1p1K
+        //Gpt0 for DMA_PLA CLOCK Source
+    GptLd(pADI_GPT0, 112);//PCLK0  80MHz, 80M/16/112/2, 22.32kHZ
+    GptCfg(pADI_GPT0,ENUM_TMR_CON_CLK_PCLK0, ENUM_TMR_CON_PRE_DIV1OR4,BITM_TMR_CON_MOD); //default stop GPT
     // GptGo(pADI_GPT0);    //GPT
     NVIC_EnableIRQ(GPT0_IRQn);
 
@@ -1126,8 +1138,10 @@ void ABC_Controller::initialize_default() {
     {
        if (0 == i || 3 == i) //parent
        {            
-           #if NEW_DITHER_FREQ
+           #if FS_100K_P10K_C7K
            abc_mzms[i].theta(85);
+           #elif FS_22K_P1p8K_C1p1K
+           abc_mzms[i].theta(90);  
            #else
            abc_mzms[i].theta(233);   // (245+240+225+235+225+225+235+235)/8 =233
            #endif
@@ -1138,8 +1152,10 @@ void ABC_Controller::initialize_default() {
        } 
        else    //child
        {            
-           #if NEW_DITHER_FREQ
+           #if FS_100K_P10K_C7K
            abc_mzms[i].theta(290);
+           #elif FS_22K_P1p8K_C1p1K
+           abc_mzms[i].theta(255);  
            #else
            abc_mzms[i].theta(70);  //55
            #endif
