@@ -31,6 +31,7 @@ extern "C" {
 #define VGA_RATIO               5
 #define PARENT_NON_IIR          0
 #define CHANGE_TIA_RES          0  //for hardware modify
+#define IRQ_TIME_MEASURE        0
 // #define VGA_DEBUG_GAIN_VAL      8
 
 #define ABC_GPT                 0
@@ -169,6 +170,7 @@ uint8_t * demod_copy_filter_buff();
 void demod_tab_ph_set(uint16_t ph);
 uint16_t demod_tab_ph_get();
 #endif
+uint64_t current_hrc_ticks();
 
 void AbcDma_DitherAmpSet(uint8_t ucChan, uint16_t usAmp_aval);
 uint16_t  AbcDma_DitherAmpGet(uint8_t ucChan);
@@ -196,6 +198,13 @@ extern ABC_FILTER_COEFF_t gChildDemodFilterCoeff;
 extern ABC_FILTER_COEFF_t gParentDemodFilterCoeff;
 extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
 extern uint16_t vga_debug_gain;
+
+#if IRQ_TIME_MEASURE 
+extern uint64_t ticks_used_DMA_TRIG0_Int_Handler;
+extern uint64_t ticks_used_DMA_ADC_Int_Handler;
+extern uint64_t ticks_used_GP_Tmr1_Int_Handler;
+extern uint64_t time_ticks_in_isr; //parent 3.45ms, child: 1.8ms
+#endif
 
 #endif //end of ABC_GPT
 

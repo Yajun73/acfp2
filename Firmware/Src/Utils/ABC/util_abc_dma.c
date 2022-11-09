@@ -11,6 +11,12 @@ ABC_CTRL_PARA_t gAbcCtrlPara __attribute__((section(".state_hitless"))) = {0};
 ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara __attribute__((section(".state_hitless"))) = {0};
 uint16_t vga_debug_gain = VGA_DEBUG_GAIN_VAL;
 // uint16_t parent_sin_freq_div = 1;
+#if IRQ_TIME_MEASURE
+uint64_t time_ticks_in_isr = 0;
+uint64_t ticks_used_DMA_TRIG0_Int_Handler = 0;
+uint64_t ticks_used_DMA_ADC_Int_Handler = 0;
+uint64_t ticks_used_GP_Tmr1_Int_Handler = 0;
+#endif
 
 DMA_SETUP_t gDmaSetup =
 {
@@ -555,23 +561,23 @@ void AbcDma_DacSingleInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,u
     // NVIC_SetPriority(DMA_TRIG0_IRQn,3);
 
     // DioCfgPin(pADI_GPIO0,PIN5,P0_5_PLA3_OUT);
-    pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN0;//channel 0 eanbled
+    pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN0;//GPT and PLA DMA Request 0 enabled
 
-    //element 3 setup, e3 = not e1 & PLA_CLK
+    //element 3 setup, e3 = not e1 & PLA_CLK(Flip Flop)
     pADI_PLA->PLA_ELEM3 = (ENUM_PLA_PLA_ELEM_N__MUX1_ELEM1<<BITP_PLA_PLA_ELEM_N__MUX1) \
                                                     |(ENUM_PLA_PLA_ELEM_N__MUX3_ODD<<BITP_PLA_PLA_ELEM_N__MUX3) \
                                                     |(ENUM_PLA_PLA_ELEM_N__MUX4_FF<<BITP_PLA_PLA_ELEM_N__MUX4)  \  
                                                     |(ENUM_PLA_PLA_ELEM_N__TBL_NOTB<<BITP_PLA_PLA_ELEM_N__TBL);
-    pADI_PLA->PLA_CLK |= ENUM_PLA_PLA_CLK_BLOCK0_T0<<BITP_PLA_PLA_CLK_BLOCK0;
+    pADI_PLA->PLA_CLK |= ENUM_PLA_PLA_CLK_BLOCK0_T0<<BITP_PLA_PLA_CLK_BLOCK0;  //PLA_CLK Select Timer0 for block0
     //element 1 setup, assign element 1 output = element 3 output
     pADI_PLA->PLA_ELEM1 = (ENUM_PLA_PLA_ELEM_N__MUX1_ELEM3<<BITP_PLA_PLA_ELEM_N__MUX1) \
                                                     |(ENUM_PLA_PLA_ELEM_N__MUX3_ODD<<BITP_PLA_PLA_ELEM_N__MUX3) \
                                                     |(ENUM_PLA_PLA_ELEM_N__MUX4_BYPASS<<BITP_PLA_PLA_ELEM_N__MUX4)  \
                                                     |(ENUM_PLA_PLA_ELEM_N__TBL_B<<BITP_PLA_PLA_ELEM_N__TBL);
 
-    pADI_PLA->PLA_IRQ0 = (BITM_PLA_PLA_IRQ0_IRQ0_EN|3);   //request from PLA3
-    pADI_DMAREQ->REQ0SEL = ENUM_DMAREQ_REQ0SEL_DMA_REQ0_SEL_PLA_REQ0;//select PLA DMA request 0
-    pADI_DMAREQ->PLAREQEN |= BITM_DMAREQ_PLAREQEN_PLA_DMA_REQ0_EN; 
+    pADI_PLA->PLA_IRQ0 = (BITM_PLA_PLA_IRQ0_IRQ0_EN|3);   //PLA IRQ0 Enabled, PLA IRQ0 Source Select = E3
+    pADI_DMAREQ->REQ0SEL = ENUM_DMAREQ_REQ0SEL_DMA_REQ0_SEL_PLA_REQ0;//PLA DMA Request 0 Select, request from PLA_IRQ0(which PLA source to trigger a DMA via the TRIG0 channel)
+    pADI_DMAREQ->PLAREQEN |= BITM_DMAREQ_PLAREQEN_PLA_DMA_REQ0_EN; //PLA DMA Request 0 enabled
 }
 
 void AbcDma_DacDualInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,ADI_DACx_TypeDef *pDacPort2, uint32_t *pDac2DataBuff,uint16_t usDacDataLen)
@@ -619,28 +625,29 @@ void AbcDma_DacDualInit(ADI_DACx_TypeDef *pDacPort1, uint32_t *pDac1DataBuff,ADI
     // NVIC_SetPriority(DMA_TRIG0_IRQn,3);
 
     //DioCfgPin(pADI_GPIO0,PIN5,P0_5_PLA3_OUT);
-    pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN0;//channel 0 eanbled
+    pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN0;//GPT and PLA DMA Request 0 enabled
 
-    //element 3 setup
+    //element 3 setup, E3 = !E1 && PLA_CLK(Flip Flop)
     pADI_PLA->PLA_ELEM3 = (ENUM_PLA_PLA_ELEM_N__MUX1_ELEM1<<BITP_PLA_PLA_ELEM_N__MUX1) \
                             |(ENUM_PLA_PLA_ELEM_N__MUX3_ODD<<BITP_PLA_PLA_ELEM_N__MUX3) \
                             |(ENUM_PLA_PLA_ELEM_N__MUX4_FF<<BITP_PLA_PLA_ELEM_N__MUX4)  \
                             |(ENUM_PLA_PLA_ELEM_N__TBL_NOTB<<BITP_PLA_PLA_ELEM_N__TBL);
-    pADI_PLA->PLA_CLK |= ENUM_PLA_PLA_CLK_BLOCK0_T0<<BITP_PLA_PLA_CLK_BLOCK0;
-    //element 1 setup, assign element 1 output = element 3 output
+    pADI_PLA->PLA_CLK |= ENUM_PLA_PLA_CLK_BLOCK0_T0<<BITP_PLA_PLA_CLK_BLOCK0; //PLA_CLK Select Timer0 for block0
+    //element 1 setup, assign element 1 output = element 3 output, E1 = E3
     pADI_PLA->PLA_ELEM1 = (ENUM_PLA_PLA_ELEM_N__MUX1_ELEM3<<BITP_PLA_PLA_ELEM_N__MUX1) \
                             |(ENUM_PLA_PLA_ELEM_N__MUX3_ODD<<BITP_PLA_PLA_ELEM_N__MUX3) \
                             |(ENUM_PLA_PLA_ELEM_N__MUX4_BYPASS<<BITP_PLA_PLA_ELEM_N__MUX4)  \
                             |(ENUM_PLA_PLA_ELEM_N__TBL_B<<BITP_PLA_PLA_ELEM_N__TBL);
 
-    pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN0;//channel 0 eanbled
-    pADI_PLA->PLA_IRQ0 = (BITM_PLA_PLA_IRQ0_IRQ0_EN|3);   //request from PLA3	
-    pADI_DMAREQ->REQ0SEL = ENUM_DMAREQ_REQ0SEL_DMA_REQ0_SEL_PLA_REQ0;//select PLA DMA request 0
-    pADI_DMAREQ->PLAREQEN |= BITM_DMAREQ_PLAREQEN_PLA_DMA_REQ0_EN; 
+    pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN0;    //GPT and PLA DMA Request 0 enabled
+    pADI_PLA->PLA_IRQ0 = (BITM_PLA_PLA_IRQ0_IRQ0_EN|3);   //IRQ0 of PLA_IRQ0 Enabled, IRQ0 Source Select = E3, IRQ1 of PLA_IRQ0 disabled
+    pADI_DMAREQ->REQ0SEL = ENUM_DMAREQ_REQ0SEL_DMA_REQ0_SEL_PLA_REQ0;//select PLA DMA request 0, request from IRQ0 of PLA_IRQ0(which PLA source to trigger a DMA via the TRIG0 channel),
+    //PLA_REQ0(means IRQ0 of PLA_IRQ0), PLA_REQ1(means IRQ1 of PLA_IRQ0), PLA_REQ2(means IRQ2 of PLA_IRQ1), PLA_REQ3(means IRQ3 of PLA_IRQ1)
+    pADI_DMAREQ->PLAREQEN |= BITM_DMAREQ_PLAREQEN_PLA_DMA_REQ0_EN; //PLA request 0 enabled
 
-    pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN1;//channel 1 eanbled
-    pADI_PLA->PLA_IRQ1 = (BITP_PLA_PLA_IRQ0_IRQ1_EN|3);   //request from PLA3
-    pADI_DMAREQ->REQ1SEL = ENUM_DMAREQ_REQ0SEL_DMA_REQ0_SEL_PLA_REQ0;//select PLA DMA request 1
+    pADI_DMAREQ->REQEN |=BITM_DMAREQ_REQEN_GPLA_DMA_EN1;    //GPT and PLA DMA Request 1 enabled
+    // pADI_PLA->PLA_IRQ1 = (BITP_PLA_PLA_IRQ0_IRQ1_EN|3);   //request from PLA3, PLA_IRQ1 no used
+    pADI_DMAREQ->REQ1SEL = ENUM_DMAREQ_REQ0SEL_DMA_REQ0_SEL_PLA_REQ0;//select PLA DMA request 1, request from IRQ0 of PLA_IRQ0
 // pADI_DMAREQ->PLAREQEN |= BITM_DMAREQ_PLAREQEN_PLA_DMA_REQ1_EN; 
 }
 
@@ -689,7 +696,10 @@ void AbcDma_AdcInit(uint8_t ucAdcChl, uint32_t *pAdcDataBuff, uint16_t usAdcData
 
 // dma done for a cycle(ABC_LCM_LEN points output completed)
 void DMA_TRIG0_Int_Handler(void)
-{    
+{   
+    #if IRQ_TIME_MEASURE
+    uint64_t ticks_start= current_hrc_ticks();
+    #endif
     if ((gAbcCtrlPara.ucCtrlChan == PH_XP) || (gAbcCtrlPara.ucCtrlChan == PH_YP))
     {
         DmaDesc *Desc0;
@@ -732,15 +742,21 @@ void DMA_TRIG0_Int_Handler(void)
         GptStop(pADI_GPT0);
         gAbcDmaCtrlPara.ucDmaTxCnts = 0;
     }	
+    #if IRQ_TIME_MEASURE
+    uint64_t ticks_used = current_hrc_ticks() - ticks_start;
+    ticks_used_DMA_TRIG0_Int_Handler += ticks_used;   //count=10,child_period = 73/5=15us, parent_period = 93/5=19us
+    time_ticks_in_isr +=ticks_used_DMA_TRIG0_Int_Handler;
+    #endif
 }
 
 //dma adc complete
-void DMA_ADC_Int_Handler()
-{	
+void DMA_ADC_Int_Handler() {	
+    #if IRQ_TIME_MEASURE
+    uint64_t ticks_start= current_hrc_ticks();
+    #endif
     gAbcDmaCtrlPara.ssDmaAdcLeftCnts -= 1024;
 
-    if(gAbcDmaCtrlPara.ssDmaAdcLeftCnts <= 0)
-    {
+    if(gAbcDmaCtrlPara.ssDmaAdcLeftCnts <= 0) {
         AdcGo(ENUM_ADC_ADCCON_CONVTYPE_IDLE);		
         #if ADC_ITER
         gAbcDmaCtrlPara.ssDmaAdcLeftCnts = ABC_DATA_TOTAL_LEN; 
@@ -750,5 +766,10 @@ void DMA_ADC_Int_Handler()
         gAbcDmaCtrlPara.ucDmaAdcDone = 1;
         dmadone_set(true);
     }
+    #if IRQ_TIME_MEASURE
+    uint64_t ticks_used = current_hrc_ticks() - ticks_start;
+    ticks_used_DMA_ADC_Int_Handler += ticks_used;  //count=2, period = 14/5= 3us
+    time_ticks_in_isr +=ticks_used_DMA_ADC_Int_Handler;
+    #endif
 }
 #endif

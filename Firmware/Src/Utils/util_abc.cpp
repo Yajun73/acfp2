@@ -161,7 +161,15 @@ void Timer::isr0(void) //Gpt0 for DMA_PLA CLOCK Source
 
 void Timer::isr1(void) //GPT1 for DMA Dither trigger(dither mod/demod)
 {
+    #if IRQ_TIME_MEASURE
+    uint64_t ticks_start = sys_hrc.current();
+    #endif
     abc_servo.DmaStart();
+    #if IRQ_TIME_MEASURE
+    uint64_t ticks_used = sys_hrc.current() - ticks_start;
+    ticks_used_GP_Tmr1_Int_Handler += ticks_used; //parent_period = 3.3ms, child_period = 1.7ms
+    time_ticks_in_isr += ticks_used;
+    #endif
 }
 #endif
 
@@ -868,7 +876,9 @@ F32 MZ_Controller_PID::x(void) {
 
     abc_servo.dmaPhase(_ph);
     abc_servo.enable_dither(true);
-
+    #if IRQ_TIME_MEASURE
+    uint64_t ticks_start = sys_hrc.current();
+    #endif
     for(uint8_t i = 0; i < 100; i++)
     {
         utils::rtos::delay(2); 
@@ -877,7 +887,9 @@ F32 MZ_Controller_PID::x(void) {
             i = 100;            
         }
     }
-
+    #if IRQ_TIME_MEASURE
+    last_hrc_tick = sys_hrc.current() - ticks_start; //measure time: parent=19.8ms, child=17.8ms
+    #endif
     abc_servo.enable_dither(false);
     abc_servo.dmaInProcess(false);
 
@@ -1181,8 +1193,14 @@ void ABC_Controller::spin(void) {
         for (int i = 0; i < 6; i++) 
         {
             utils::rtos::delay(20);
-            _breath_ticks ++;            
-            abc_mzms[i].service_incremental();
+            _breath_ticks ++;  
+            #if IRQ_TIME_MEASURE
+            time_ticks_in_isr = 0;   
+            ticks_used_DMA_TRIG0_Int_Handler = 0;
+            ticks_used_DMA_ADC_Int_Handler = 0;
+            ticks_used_GP_Tmr1_Int_Handler = 0;  
+            #endif     
+            abc_mzms[i].service_incremental(); //timing based on log: interval between each phase =40ms, interval of one phase = 240ms
             #if ABC_DEBUG & !Grab_Abnomal_Bias
                 if (abc_mzms[i].active()){ // log
                     abc_debug.logging(i);
@@ -1538,5 +1556,6 @@ uint8_t * demod_copy_filter_buff() {return (uint8_t *)(abc_debug.filtered_demod_
 void demod_tab_ph_set(uint16_t ph) { abc_debug.demod_tab_ph(ph); }
 uint16_t demod_tab_ph_get() { return abc_debug.demod_tab_ph(); }
 #endif
+uint64_t current_hrc_ticks() {return sys_hrc.current();}
 }
 #endif
