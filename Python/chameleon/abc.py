@@ -4,7 +4,7 @@ import math
 import time
 import os
 
-METHOD = 2 # 0:DMA_fs_70k_Parent_5.2k,  1:GPT_fs_22k_parent_1.86k, 2: DMA_fs_22k_parent_1.86k
+METHOD = 0 # 0:DMA_fs_70k_Parent_5.2k,  1:GPT_fs_22k_parent_1.86k, 2: DMA_fs_22k_parent_1.86k
 
 def y_update_scale_value(temp, position):
     # result = temp / 1000

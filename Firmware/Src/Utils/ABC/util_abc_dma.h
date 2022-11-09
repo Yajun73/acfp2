@@ -26,11 +26,11 @@ extern "C" {
 #define IIR_ORDER               0
 #define GRAB_ABNORMAL_DEMOD     0
 #define FS_100K_P10K_C7K        0   //fs: 100k, Freq_P = 100/10=10kHz, Freq_I =100/14=7.143kHz, Freq_Q = 100/35 = 2.857kHz
-#define FS_22K_P1p8K_C1p1K      1   //fs: 22.32k, Freq_P = 22.32k/12= 1.86k, Freq_I =22.32k/20=1.116k, Freq_Q = 22.32k/30=0.744k
+#define FS_22K_P1p8K_C1p1K      0   //fs: 22.32k, Freq_P = 22.32k/12= 1.86k, Freq_I =22.32k/20=1.116k, Freq_Q = 22.32k/30=0.744k
 #define Grab_Abnomal_Bias       0
 #define VGA_RATIO               5
 #define PARENT_NON_IIR          0
-#define CHANGE_TIA_RES          1  //for hardware modify
+#define CHANGE_TIA_RES          0  //for hardware modify
 // #define VGA_DEBUG_GAIN_VAL      8
 
 #define ABC_GPT                 0
