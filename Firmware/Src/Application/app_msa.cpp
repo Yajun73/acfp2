@@ -1119,7 +1119,7 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         uint16_t demod_tar_parent = sys_msa.internal_read(0xd81f);
         uint16_t demod_tar_offset_parent = sys_msa.internal_read(0xd820);
         imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false);
-        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 5, false);
+        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 12, false);
     }
 
     return true;
@@ -5284,10 +5284,10 @@ void MSA::regs_init() {
     
     //TODO:move to after hitless under next magic version
     internal_word_write_sub(0xD81B, 200, REG_TYPE::VENDOR_0xD800);
-    internal_word_write_sub(0xD81C, 1000, REG_TYPE::VENDOR_0xD800);
-    internal_word_write_sub(0xD81D, 300, REG_TYPE::VENDOR_0xD800);
-    internal_word_write_sub(0xD81F, 80, REG_TYPE::VENDOR_0xD800);
-    internal_word_write_sub(0xD820, 24, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD81C, 1100, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD81D, 110, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD81F, 70, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0xD820, 7, REG_TYPE::VENDOR_0xD800);
 #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;

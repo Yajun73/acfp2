@@ -1261,12 +1261,16 @@ bool IMC_ABC::search_best_vga_gain_base(uint16_t* vga_range_low, uint16_t* vga_r
             cali_converged =true;
             break;
         }
-
-        if(!select_min) { // search the vga range if not select the vga with min demod offset
-            if (0 == idx && real_demod > (demod_tar + tar_offset)) { // select first val if already exceed demod range
-                *vga_range_low = 0 * vga_step;
-                *vga_range_high = vga_gain_base_set;
-
+        if(select_min) { //force to select the vga with min demod offset
+            if (real_demod > (demod_tar + tar_offset)) { // break if already exceed demod range
+                break;
+            }
+        } else { // search the vga range if not select the vga with min demod offset
+            if (real_demod > (demod_tar + tar_offset)) { // break if already exceed demod range
+                if(0 == idx) {  //init vga range if first vga already exceed demod range
+                    *vga_range_low = 0 * vga_step;
+                    *vga_range_high = vga_gain_base_set;
+                }
                 break;
             }
             if (real_demod <= (demod_tar - tar_offset)) { //refresh vga range only if demod below demod range
@@ -1278,7 +1282,6 @@ bool IMC_ABC::search_best_vga_gain_base(uint16_t* vga_range_low, uint16_t* vga_r
                     cali_converged = true;
                     break;
                 }
-
             }
         }
         idx ++;

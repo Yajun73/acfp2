@@ -1,5 +1,10 @@
 
 # Release Note for ACFP2 Module Firmware
+
+### 2022-11-08
+    Release 01020001(v0.1.2.0.1), customer version (1.2.0), hitless_magic_version = 0x20221103
+    1.special release for ABC noise analysis, using DMA with FS_22K_P1p8K_C1p1K and adc iteration, for modified hardware(TIA, OPA, Filter)
+
 ### 2022-11-04
     Release 01020000(v0.1.2.0.0), customer version (1.2.0), hitless_magic_version = 0x20221103
     1.supported 300G16QAMps, updated 0x900B,0x9005 and config-tab format
