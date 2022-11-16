@@ -129,7 +129,7 @@ class hrc {
     }
 
     uint64_t current(void);
-    void wait_us(int);
+    void wait_us(int, uint64_t start_ticks=0);
     void sync(void);
     uint64_t gettime_diff(uint64_t start);
     void delay(uint32_t ms);

@@ -81,15 +81,31 @@ void AD5592::cmd_tx(uint16_t cmd) {
     sys_hrc.wait_us(1);
     _cs.state(mcu::gpio::State::HIGH);
 }
-
+// static uint16_t adc_convert_us_used = 0;
+// static uint16_t adc_convert_us_used_ch8 = 0;
 //ADC dval_READ
 uint16_t AD5592::dval_adc(int channel) { // read adc as adc value
     _mutex.acquire(osWaitForever);
+    #if HAS_AD5592_ADC_DELAY
+    static uint64_t adc_convert_last_ticks = sys_hrc.current();  //TWO AD5292 share the spi bus, could use one common last_ticks
+    #endif
     uint8_t buf[2] = {0};
     uint16_t res = 0;
 
     for(int i = 0; i < adcChannels; i++){
+        #if HAS_AD5592_ADC_DELAY
+        uint16_t convert_min_us = 8==channel? 22:3; //The temperature conversion takes 20 μs when the buffer is disabled,other chan need 2us
+        sys_hrc.wait_us(convert_min_us, adc_convert_last_ticks);
+        // if(8== channel) {
+        //     adc_convert_us_used_ch8 = (sys_hrc.current() - adc_convert_last_ticks)/utils::clock::hrc::US_IN_TICKS;
+        // } else {
+        //     adc_convert_us_used = (sys_hrc.current() - adc_convert_last_ticks)/utils::clock::hrc::US_IN_TICKS;
+        // }
+        #endif
         _cs.state(mcu::gpio::State::LOW);
+        #if HAS_AD5592_ADC_DELAY
+        adc_convert_last_ticks = sys_hrc.current();
+        #endif
         rx(buf, 2);
         _cs.state(mcu::gpio::State::HIGH);
         res = (buf[0] << 8) | buf[1];

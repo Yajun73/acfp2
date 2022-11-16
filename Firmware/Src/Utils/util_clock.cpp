@@ -127,10 +127,11 @@ uint64_t hrc::current() { //200ns
   return res;
 }
 
-void hrc::wait_us(int us) {
+void hrc::wait_us(int us, uint64_t start_ticks) {
   int ticks = us * US_IN_TICKS;
-  uint64_t ep1 = current();
-  uint64_t ep2;
+  // uint64_t ep1 = current();
+  uint64_t ep1, ep2;
+  ep1 = 0==start_ticks? current(): start_ticks;
   while (true) {
     ep2 = current();
     if (ep2 > ep1 && (ep2 - ep1) > ticks){
