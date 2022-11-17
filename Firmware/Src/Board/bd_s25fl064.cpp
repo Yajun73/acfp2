@@ -246,7 +246,7 @@ void S25FL064::enable_write(void) {
     _cs.state(mcu::gpio::State::LOW);
     tx(_preamble.tx.bytes, 1);
     _cs.state(mcu::gpio::State::HIGH);
-    while (!(status() & STATUS_WRITE_ENABLED)) //TODO�timeout
+    while (!(status() & STATUS_WRITE_ENABLED)) 
         ;
 }
 

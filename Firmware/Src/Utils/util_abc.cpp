@@ -500,8 +500,7 @@ void Servo::demod_calc(int method, int ph, F32 &real, F32 &img) {
         if ((ph == 0) || (ph == 3)) {
             // vga_gain = VGA_RATIO * vga_debug_gain;
             vga_gain = vga_debug_gain;
-            // iir_numerators(0.006989f,0,-0.006989f);         //TODO: edited
-            // iir_denominators(1.0f, -1.91840f, 0.98602f);    //TODO: edited
+
             iir_numerators(0.01546629f,  0.0f, -0.01546629f);   
             iir_denominators(1.0f, -1.70547281f, 0.96906742f);    
         } else {

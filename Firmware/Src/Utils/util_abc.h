@@ -448,7 +448,7 @@ class ABC_Controller : public utils::ActiveObject {
     #endif
     uint16_t vga_base;
     uint16_t vga_gain_base;       //for child
-    uint8_t vga_gain_base_parent; //for parent
+    uint8_t vga_gain_base_parent; //for parent, TODO: better change to uint16_t in next hitless version
     
   private:
     static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;

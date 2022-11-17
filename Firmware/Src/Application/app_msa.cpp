@@ -731,7 +731,6 @@ void init_900C_900D() {
         utils::debug::printf("dsp=%x \n", rsp->dFirmwareVersion);
 #endif
     } else /*DENEB DSP*/{         
-        //todo
     }
 #if HAS_ODCC
     MSA::internal_write(0x9522, MSA::internal_read(0x900C));
@@ -1287,7 +1286,6 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
                 }
             }
         } else /*LowSr*/{
-            //todo
         }
         #endif
         //workround in qdd
@@ -1298,7 +1296,6 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
 
 
     } else /*DENEB DSP*/{ 
-        //TODO
     }
     sys_msa.internal_write(addr, val_final);
     return true;
@@ -1389,7 +1386,6 @@ bool set_4frames_loopback_func(uint16_t addr, uint16_t val, uint16_t oldVal) {
         }
     
     } else /*DENEB DSP*/{ 
-        //TODO
     }
     sys_msa.internal_write(addr, val_final);
     return true;
@@ -1450,7 +1446,6 @@ bool cb_9012(uint16_t val, uint16_t oldVal) {
             dsp_canopus.SetHostIngressLanePolarity(sys_ddm.ddm_other_inram.host_ingress_lane_polarity);
         }
     } else /*DENEB DSP*/{ 
-        //TODO
     }
     
     MSA::internal_write(0x9012, val);
@@ -1475,7 +1470,6 @@ bool cb_9013_func(uint16_t val, uint16_t oldVal) {
         }
         dsp_canopus.SetFlexoGroupConfig(channel_sync);
     } else /*DENEB DSP*/{ 
-        //TODO
     }
     sys_msa.the9013ValOld = val_final;
     MSA::internal_write(0x9013, val_final);
@@ -1520,7 +1514,6 @@ bool cb_9014_func(uint16_t val, uint16_t oldVal) {
             } 
         }
     } else /*DENEB DSP*/{ 
-        //TODO
     }
     val_final = mainten_signal;
     sys_msa.the9014ValOld = val_final;
@@ -1656,7 +1649,6 @@ bool cb_9015_func(uint16_t val, uint16_t oldVal) {
             }
         }
     } else /*DENEB DSP*/{ 
-        //TODO
     }
     sys_msa.the9015ValOld = val_final;
     MSA::internal_write(0x9015, val_final);
@@ -1703,7 +1695,6 @@ bool cb_9016_func(uint16_t val, uint16_t oldVal) {
             val_final |= (marker_val << (4*framer));          
         }
     } else /*DENEB DSP*/{ 
-        //TODO
     }
     sys_msa.the9016ValOld = val_final;
     MSA::internal_write(0x9016, val_final);
@@ -3337,7 +3328,7 @@ bool cb_9603(uint16_t val, uint16_t oldVal) {
         utils::rtos::delay(10); //HAS_DSP_DELAY            
     }
     if (1 == enable_gen && 1 == enable_checker ) {
-        sys_ddm.core_cfec_enable = true; //TODO, ONLY enable_checker?
+        sys_ddm.core_cfec_enable = true; 
     } else {
         sys_ddm.core_cfec_enable = false; //clear flag
     }
@@ -3484,7 +3475,7 @@ bool cb_960A(uint16_t val, uint16_t oldVal) {
         // GetHostPulseResponse
         sys_ddm.host_pulse_resp_hostlane[i] = i==dsp_lane? 1:0;
     }
-    //TODO RelinkHostEgress all the lane
+    //RelinkHostEgress all the lane
     if((val>>8) & 1) {
         for (int i =0; i<8; i++) {
             dsp_canopus.RelinkHostEgress(i);

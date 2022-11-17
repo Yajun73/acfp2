@@ -682,8 +682,6 @@ void Deneb_DSP::avs() {
 #ifdef DEBUG
             utils::debug::printf("good \n");
 #endif
-            // sys_msa.internal_write_bit(0x901E, 1, 1); //TODO: NEW-REG, NEW -CYCLE
-            // avs_cycle = 2.0f;
             break;
         case DENEB_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
 #ifdef DEBUG

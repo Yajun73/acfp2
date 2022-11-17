@@ -357,10 +357,7 @@ float AIN::aval_raw(void) {
 float AIN::aval(void) {
     float aval = aval_raw(); 
 #if defined(MCU_MAIN)
-    // if (_id == MZ_MPD_AC_ADC) { // TODO?
-    //     auto r = 180000.0f * 51 * (100000.0f / 1000.0f + 1);
-    //     return aval / r;
-    // }
+
     if (_id == MOD_THERM_ADC) {
         float r = 10000.0f / (2.5f / aval - 1);
         return 1.0f / (log(r / 10000.0f) / 3892.0f + 1.0f / (25.0f + 273.15f)) - 273.15f; // change 3900 into 3892

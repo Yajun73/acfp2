@@ -1700,7 +1700,6 @@ void DDM::get_dsp_ism_status() {
         }
 #endif
     } else /*DENEB DSP*/{ 
-        //TODO
     }
     utils::rtos::delay(10); //HAS_DSP_DELAY
 
@@ -1984,7 +1983,6 @@ void DDM::get_PM_Framer_flag() {
             // }
         }     
     } else /*DENEB DSP*/{
-        //TODO 
     }
 }
 
@@ -2087,7 +2085,6 @@ void DDM::GetOtnOhpAlarms(){
         }
         
     } else /*DENEB DSP*/{
-        //TODO 
     }
     sys_msa.val_97e0.bit.tim |= alm_tim_odu;
     sys_msa.val_97e0.bit.bdi |= alm_bdi_odu;
