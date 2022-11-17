@@ -102,3 +102,72 @@ class DDM:
     @property
     def osnr(self):
         return self._b.mdio_read(0xBA00)/10
+
+    def tx_power_c(self,offset_chan_list=None,offset_temp_list=None):
+        tx_power_raw = self.tx_power
+        if int(tx_power_raw) == -40:
+            return -40.0
+        if offset_chan_list is None:
+            offset_chan_list = [0.50, 0.34, 0.17]  # chan 1, 369, 777 in temp_35
+
+        if offset_temp_list is None:
+            offset_temp_list = [0.672, 0.34, 0.112]  # temp 0, 35, 70 in chan_369
+        offset_temp_35 = offset_temp_list[1]
+        for i in range(len(offset_temp_list)):
+            offset_temp_list[i] -= offset_temp_35 # offset with temp_35
+        chan_list = [1,369,777]
+        temp_list = [0,35,70]
+        msa_chan = self._b.mdio_read(0xb400) &0x3ff
+        temp = self.case_temp
+        offset_chan_compen = linear(chan_list,offset_chan_list, msa_chan)
+        # print("chan={}, offset_chan_compen={}".format(msa_chan, offset_chan_compen))
+        offset_temp_compen = linear(temp_list, offset_temp_list, temp)
+        # print("temp={}, offset_temp_compen={}".format(temp,offset_temp_compen))
+        offset_total_compen = offset_temp_compen + offset_chan_compen
+        return offset_total_compen + tx_power_raw
+
+
+
+def linear(x_ref, y_ref, x_input):
+    if len(x_ref) != len(y_ref):
+        print("error reference")
+        return
+
+    len_ref = len(x_ref)
+    for i in range(len(x_ref) - 1):
+        for j in range(i+1, len(x_ref)):
+            if x_ref[i] == x_ref[j]:
+                print("error reference")
+                return
+    if x_ref[0] > x_ref[1]:
+        dir = 1 # dicrease
+        if x_input < x_ref[-1]:
+            output = y_ref[len_ref-1] + (y_ref[len_ref-1] - y_ref[len_ref-2]) * (x_input - x_ref[len_ref-1]) / (
+                        x_ref[len_ref-1] - x_ref[len_ref-2])
+        elif x_input > x_ref[0]:
+            output = y_ref[0] + (y_ref[0] - y_ref[1]) * (x_input - x_ref[0]) / (
+                        x_ref[0] - x_ref[1])
+        else:
+            for i in range(len_ref-1):
+                if x_ref[i] >= x_input >= x_ref[i + 1]:
+                    output = y_ref[i + 1] + (y_ref[i] - y_ref[i + 1]) * (x_input - x_ref[i + 1]) / (x_ref[i] - x_ref[i + 1])
+                    break
+    else:
+        dir = 0 # increase
+        if x_input > x_ref[-1]:
+            output = y_ref[len_ref-1] + (y_ref[len_ref-1] - y_ref[len_ref-2]) * (x_input - x_ref[len_ref-1]) / (
+                        x_ref[len_ref-1] - x_ref[len_ref-2])
+        elif x_input < x_ref[0]:
+            output = y_ref[0] + (y_ref[0] - y_ref[1]) * (x_input - x_ref[0]) / (
+                        x_ref[0] - x_ref[1])
+        else:
+            for i in range(len_ref-1):
+                if x_ref[i + 1] >= x_input >= x_ref[i]:
+                    # print("output= {} + ({} - {}) * ({} - {}) / ({} - {})".format(y_ref[i],y_ref[i + 1],
+                    #                                                               y_ref[i],x_input,x_ref[i],
+                    #                                                               x_ref[i+1],x_ref[i]))
+                    output = y_ref[i] + (y_ref[i + 1] - y_ref[i]) * (x_input - x_ref[i]) / (x_ref[i+1] - x_ref[i])
+                    break
+    return output
+
+

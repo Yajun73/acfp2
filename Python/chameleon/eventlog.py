@@ -441,6 +441,7 @@ class EventLog:
             result["id"] = DPin.IDS[elog_id]
             result["info"] = struct.unpack('<H', elog_recordraw[0:2])[0]
         else:
+            result["id"] = 0
             result["info"] = "unknown"
         if self.supported_fsm_state:
             fsm_id = struct.unpack('<B', elog_recordraw[7:8])[0]

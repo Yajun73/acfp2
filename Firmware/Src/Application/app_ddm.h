@@ -88,8 +88,8 @@ typedef struct __attribute__((__packed__)) {
     double rxB;
     //TxRx Power Power Temp Compesation
     float tx_pwr_c_casetemp[3];
-    uint16_t tx_pwr_c_en;
-    float tx_pwr_c_realpower[3];
+    uint16_t tx_pwr_temp_c_en;
+    float tx_pwr_offset_temp[3];
     uint16_t rx_pwr_c_en;
     float rx_pwr_c_ddmpower[3];
     //VCC linefit coeffs
@@ -124,7 +124,9 @@ typedef struct __attribute__((__packed__)) {
     DDM_EQ_BALANCE eq_balance[30];
     uint16_t cdm_type;
     int16_t module_case_overtemp;
-    uint8_t reserved[0x400]; //reserved for new hitless params
+    uint16_t tx_pwr_chan_c_en;
+    float tx_pwr_offset_chan[3];
+    uint8_t reserved[0x400 - 2 - 3*4]; //reserved for new hitless params
 }DDM_COMMON_V1;
 
 

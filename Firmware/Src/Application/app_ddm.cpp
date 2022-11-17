@@ -128,8 +128,8 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     .rxB = -83.8309616,
     //TxRx Power Power Temp Compesation
     .tx_pwr_c_casetemp = {0,35,70},
-    .tx_pwr_c_en = 0,
-    .tx_pwr_c_realpower = {-6.5f,-7.1f,-7.2f},
+    .tx_pwr_temp_c_en = 0,
+    .tx_pwr_offset_temp = {-6.5f,-7.1f,-7.2f},
     .rx_pwr_c_en = 0,
     .rx_pwr_c_ddmpower = {-6.5f,-7.1f,-7.2f},
     //VCC linefit coeffs
@@ -1390,6 +1390,24 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
 float DDM::getDDMTxPower() {
     app::vio::AIN tx_adc(app::vio::AIN::ID::TX_MPD_DC_ADC);
     float dbm = (float) (ddm_common_inram.txK * tx_adc.dval() + ddm_common_inram.txB);
+    if( 1== sys_ddm.ddm_common_inram.tx_pwr_temp_c_en) {
+        float offset_temp_list[3] = {0.0};
+        float temp_list[3] = {0.0f, 35.0f, 70.0f};
+        float offset_temp_compen =0.0f;
+        for(uint8_t i =0; i<3; i++){
+            offset_temp_list[i] = sys_ddm.ddm_common_inram.tx_pwr_offset_temp[i] - sys_ddm.ddm_common_inram.tx_pwr_offset_temp[1];
+        }
+        float case_temp = sys_ddm.getDDMCaseTemperature();
+        offset_temp_compen = linear_n(temp_list, offset_temp_list, case_temp, 3, 3, X_INCREASE);    //increase
+        dbm += offset_temp_compen;
+    }
+    if( 1== sys_ddm.ddm_common_inram.tx_pwr_chan_c_en) {
+        uint16_t chan_list[3] = {1, 369, 777};
+        float offset_chan_compen =0.0f;
+        uint16_t msa_chan = sys_msa.internal_read(0xb400) &0x3ff;
+        offset_chan_compen = linear_n(chan_list, sys_ddm.ddm_common_inram.tx_pwr_offset_chan, msa_chan, 3, 3, X_INCREASE);    //increase
+        dbm += offset_chan_compen;
+    }
     if (task_fsm.is_TxTurnOnOrAbove_MSA()) {
         sys_msa.internal_write(0xB4A0, (int16_t)(dbm * 100));
         sys_msa.internal_write(0xB330, (int16_t)(dbm * 100));

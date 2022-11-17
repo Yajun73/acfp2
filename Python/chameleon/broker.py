@@ -35,6 +35,31 @@ class Broker(serial.Serial):
     HOST_EG_CON2DSP_V1 = [0, 1, 2, 3, 5, 4, 7, 6] # idx: con_TX_PIN_NUM, val: dsp_TXDATA_PIN_NUM
     HOST_ING_DSP2CON_V1 = [1, 0, 2, 3, 4, 5, 7, 6] # idx: dsp_RXDATA_PIN_NUM, val: con_RX_PIN_NUM
     HOST_ING_CON2DSP_V1 = [1, 0, 2, 3, 4, 5, 7, 6] # idx: con_RX_PIN_NUM, val: dsp_RXDATA_PIN_NUM
+    FAULT_B01E_INFO = {
+        1: "FAULT_CRC_CHECKSUM",
+        5: "FAULT_POWER_SUPPLY",
+        6: "FAULT_FLASH_INIT",
+        7:"FAULT_DSP_JUN_TEMP",
+        8: "FAULT_LASER_TEMP",
+        9: "FAULT_CASE_TEMP",
+        10:"FAULT_DSP_VCC",
+        11: "FAULT_CDM_TEC",
+        15:"FAULT_OTHER",
+    }
+    FAULT_OTHER_INFO = {
+        1: "FAULT_OTHER_I2C",
+        2: "FAULT_OTHER_SPI",
+        3: "FAULT_OTHER_UART",
+        4: "FAULT_OTHER_LTC_RW",
+        5: "FAULT_OTHER_RSVD5",
+        6: "FAULT_OTHER_RSVD6",
+        7: "FAULT_OTHER_RSVD7",
+        8: "FAULT_OTHER_UART_ITLA",
+        9: "FAULT_OTHER_CDM_REGW",
+        10: "FAULT_OTHER_RSVD10",
+        11: "FAULT_OTHER_IMC",
+        12: "FAULT_OTHER_INVALID_DSP_FW",
+    }
 
     def is_ddb(self, addr):
         return (addr >= self.DDB_BASEADDR) and (addr < self.DDB_BASEADDR + self.DDB_SIZE)
@@ -1059,6 +1084,90 @@ class Broker(serial.Serial):
 
     def is_vendor_verified(self):
         return self.mdio_read(0xd800)&0b1 ==1 and self.mdio_read(0xd800) !=0xffff
+
+    def FaultInfo(self,val_b01e=None,val_90df=None):
+        # if self.mdio_read(0xb016) != 0x40:
+        #     print("not fault state")
+        #     return
+        if val_b01e is None:
+            val_b01e = self.mdio_read(0xb01e)
+        if val_90df is None:
+            val_90df = self.mdio_read(0x90df) # supported in fw >= 0x01010C00. pre-version is 0xD808
+        b01e_bit_high_list = []
+        for bit in range(16):
+            if (1 << bit) & val_b01e:
+                b01e_bit_high_list.append(bit)
+        if 0 == len(b01e_bit_high_list):
+            print("no fault info in 0xb01e")
+            return
+        ret_info = []
+        for bit_High in b01e_bit_high_list:
+            if bit_High in self.FAULT_B01E_INFO.keys():
+                ret_info.append(self.FAULT_B01E_INFO[bit_High])
+                # print(self.FAULT_B01E_INFO[bit_High])
+                if 15 == bit_High:
+                    if val_90df in self.FAULT_OTHER_INFO.keys():
+                        ret_info.append(self.FAULT_OTHER_INFO[val_90df])
+                        # print(self.FAULT_OTHER_INFO[val_90df])
+        return ret_info
+
+    def HostLaneInfo(self):
+        signal_type = [0] * 4
+        htx_mapping = [0] * 4
+        hrx_mapping = [0] * 4
+        host_ingress_lane_used_flag =[0]*8
+        host_egress_lane_used_flag = [0] * 8
+        val_9003 = self.mdio_read(0x9003)
+        val_9002 = self.mdio_read(0x9002)
+        framer_used_flag = [0] *4
+        for i in range(4):
+            signal_type[i] = val_9003>>(4*i) & 0xf
+            htx_mapping[i] = val_9002>>(2*i) & 0b11
+            hrx_mapping[i] = val_9002 >> (8+2 * i) & 0b11
+            framer_used_flag[i] = 1 if 0 != signal_type[i] else 0
+
+        for i in range(4):
+            host_ingress_lane_used_flag[htx_mapping[i]*2] = framer_used_flag[i]
+            host_ingress_lane_used_flag[htx_mapping[i] * 2 + 1] = framer_used_flag[i]
+            host_egress_lane_used_flag[hrx_mapping[i]*2] = framer_used_flag[i]
+            host_egress_lane_used_flag[hrx_mapping[i] * 2 + 1] = framer_used_flag[i]
+        host_ingresslane_avail =0
+        host_egresslane_avail = 0
+        for i in range(8):
+            host_ingresslane_avail |= host_ingress_lane_used_flag[i]<<i
+            host_egresslane_avail |= host_egress_lane_used_flag[i] << i
+        ret={}
+        ret['signal_type'] = signal_type
+        ret['htx_mapping'] = htx_mapping
+        ret['hrx_mapping'] = hrx_mapping
+        ret['framer_used_flag'] = framer_used_flag
+        ret['host_ingress_lane_used_flag'] = host_ingress_lane_used_flag
+        ret['host_egress_lane_used_flag'] = host_egress_lane_used_flag
+        ret['host_ingresslane_avail'] = host_ingresslane_avail
+        ret['host_egresslane_avail'] = host_egresslane_avail
+        return ret
+
+    def ad5592_temp_test(self,timeout=600):
+        min_temp = self.mdio_read(0x9221)/256
+        max_temp = min_temp
+        time_start = time.time()
+        while 1:
+            temp = self.mdio_read(0x9221)/256
+            if temp < min_temp:
+                min_temp = temp
+            if temp > max_temp:
+                max_temp = temp
+            print("\rCurrent={:.2f}, \tmin= {:.2f}, \t max={:.2f}, \tPeaktoPeak={:.2f}".format(temp,
+                                                                                               min_temp,
+                                                                                               max_temp,
+                                                                                               max_temp-min_temp),
+                  end='          ')
+            if (time.time() - time_start) > timeout:
+                print()
+                break
+            time.sleep(0.5)
+
+
 # def sort_array(arr, length):
 #     for i in range(length -1):
 #         for j in range(length -1 -i):
