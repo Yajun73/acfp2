@@ -76,7 +76,7 @@ ad5592_u59, pin assignment: REF_INTER2V5
 
 #define REF_INTER2V5      1
 #define REF_OUT3V         0
-#define HAS_AD5592_ADC_DELAY     1
+#define HAS_AD5592_ADC_DELAY     0
 
 namespace bd {
 namespace aio {
