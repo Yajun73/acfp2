@@ -103,20 +103,29 @@ class DDM:
     def osnr(self):
         return self._b.mdio_read(0xBA00)/10
 
-    def tx_power_c(self,offset_chan_list=None,offset_temp_list=None):
+    @property
+    def tx_power_raw(self):
+        val = self._b.mdio_read(0x922b)
+        return ctypes.c_int16(val).value / 100.0
+
+    def tx_power_c(self,offset_chan_list=None,offset_temp_list=None, temp_list=None, chan_list=None):
         tx_power_raw = self.tx_power
         if int(tx_power_raw) == -40:
             return -40.0
+
+        if temp_list is None:
+            temp_list = [22, 46.8, 72]  # case_temp reference
+        if chan_list is None:
+            chan_list = [1, 369, 777]  # channel reference
         if offset_chan_list is None:
-            offset_chan_list = [0.50, 0.34, 0.17]  # chan 1, 369, 777 in temp_35
+            offset_chan_list = [-0.213,-0.138,-0.088]  # chan 1, 369, 777 in temp_list[1], realpower - ddm
 
         if offset_temp_list is None:
-            offset_temp_list = [0.672, 0.34, 0.112]  # temp 0, 35, 70 in chan_369
-        offset_temp_35 = offset_temp_list[1]
+            offset_temp_list = [-0.282, -0.138, -0.039]  # temp 5(22.5), 30(47.4), 55(72) in chan_369, realpower - ddm
+        offset_temp_mid = offset_temp_list[1]
         for i in range(len(offset_temp_list)):
-            offset_temp_list[i] -= offset_temp_35 # offset with temp_35
-        chan_list = [1,369,777]
-        temp_list = [0,35,70]
+            offset_temp_list[i] -= offset_temp_mid # offset with temp_list[1]
+        
         msa_chan = self._b.mdio_read(0xb400) &0x3ff
         temp = self.case_temp
         offset_chan_compen = linear(chan_list,offset_chan_list, msa_chan)
@@ -124,8 +133,7 @@ class DDM:
         offset_temp_compen = linear(temp_list, offset_temp_list, temp)
         # print("temp={}, offset_temp_compen={}".format(temp,offset_temp_compen))
         offset_total_compen = offset_temp_compen + offset_chan_compen
-        return offset_total_compen + tx_power_raw
-
+        return tx_power_raw + offset_total_compen
 
 
 def linear(x_ref, y_ref, x_input):

@@ -16,7 +16,7 @@ from .broker import Broker
 from .flash import Flash
 from .version import Version
 from .canopus import Canopus
-
+import math
 import struct
 from chameleon.crc32 import insertCrc32Ahead
 
@@ -190,7 +190,7 @@ DSP_CFG_PARAMETERS = [
 
 COMMON_PARAMETERS = [
     ('crc32_common', 0, 4, '<I', IS_INT, '', '', ''),
-    ('cfg_version', 4, 4, '<i', IS_INT, '', 'Configure Table Version, 1: init, 2:add 300G 16QAMps', 'D002'),
+    ('cfg_version', 4, 4, '<i', IS_INT, '', 'Configure Table Version', 'D002'),
     ('dsp_mode', 8, 2, '<h', IS_INT, 'Default_DSP_WorkMode',
      'Canopus(bit3:0): 0: 200G-QPSK HP, 1: 200G-16QAMps, 2: 400G-16QAM-SDFEC, 3: 400G-16QAMps-67Gbd, 4: 400G-16QAMps-69Gbd, 5: 400G-16QAM-ZR_400GE, 6: 400G-16QAM-ZR_4x100GE, 7: 300G_16QAMps; Deneb(bit7:4): 16: 400G-16QAM ZR, 17: 100G-QPSK OpenZR+, 18: 200G-QPSK OpenZR+, 19: 300G-8QAM OpenZR+, 20: 400G-16QAM OpenZR+, 21: 100G-QPSK OpenRoadm, 22: 200G-16QAM OpenRoadm, 23: 200G-QPSK OpenRoadm, 24: 300G-8QAM OpenRoadm, 25: 400G-16QAM OpenRoadm',
      'D004'),
@@ -201,17 +201,17 @@ COMMON_PARAMETERS = [
     ('rxK', 30, 8, '<d', IS_DOUBLE, 'RX MPD linefit coeffs', 'RX_MPD_K', 'D00F'),
     ('rxB', 38, 8, '<d', IS_DOUBLE, '', 'RX_MPD_B', 'D013'),
     ('tx_pwr_c_casetemp[0]', 46, 4, '<f', IS_FLOAT, 'TxRx Power Power Temp Compesation',
-     'TxPowerCompesation_CaseTemp_0 (0.01 Celsius)', 'D017'),
-    ('tx_pwr_c_casetemp[1]', 50, 4, '<f', IS_FLOAT, '', 'TxPowerCompesation_CaseTemp_1 (0.01 Celsius)', 'D019'),
-    ('tx_pwr_c_casetemp[2]', 54, 4, '<f', IS_FLOAT, '', 'TxPowerCompesation_CaseTemp_2 (0.01 Celsius)', 'D01B'),
-    ('tx_pwr_c_en', 58, 2, '<h', IS_INT, '', 'TxPowerCompesation_enable', 'D01D'),
-    ('tx_pwr_c_realpower[0]', 60, 4, '<f', IS_FLOAT, '', 'TxPowerCompesation_RealPower_0   (0.01dBm)', 'D01E'),
-    ('tx_pwr_c_realpower[1]', 64, 4, '<f', IS_FLOAT, '', 'TxPowerCompesation_RealPower_1   (0.01dBm)', 'D020'),
-    ('tx_pwr_c_realpower[2]', 68, 4, '<f', IS_FLOAT, '', 'TxPowerCompesation_RealPower_2   (0.01dBm)', 'D022'),
+     'TxPowerCompesation_CaseTemp_0 (Celsius)', 'D017'),
+    ('tx_pwr_c_casetemp[1]', 50, 4, '<f', IS_FLOAT, '', 'TxPowerCompesation_CaseTemp_1 (Celsius)', 'D019'),
+    ('tx_pwr_c_casetemp[2]', 54, 4, '<f', IS_FLOAT, '', 'TxPowerCompesation_CaseTemp_2 (Celsius)', 'D01B'),
+    ('tx_pwr_temp_c_en', 58, 2, '<h', IS_INT, '', 'TxPowerTempCompesation Enable(1),Disable(0/-1)', 'D01D'),
+    ('tx_pwr_offset_temp[0]', 60, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at Temp 0', 'D01E'),
+    ('tx_pwr_offset_temp[1]', 64, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at Temp 1', 'D020'),
+    ('tx_pwr_offset_temp[2]', 68, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at Temp 2', 'D022'),
     ('rx_pwr_c_en', 72, 2, '<h', IS_INT, '', 'RxPowerCompesation_enable', 'D024'),
-    ('rx_pwr_c_ddmpower[0]', 74, 4, '<f', IS_FLOAT, '', 'RxPowerCompesation_DDMPower_0   (0.01dBm)', 'D025'),
-    ('rx_pwr_c_ddmpower[1]', 78, 4, '<f', IS_FLOAT, '', 'RxPowerCompesation_DDMPower_1   (0.01dBm)', 'D027'),
-    ('rx_pwr_c_ddmpower[2]', 82, 4, '<f', IS_FLOAT, '', 'RxPowerCompesation_DDMPower_2   (0.01dBm)', 'D029'),
+    ('rx_pwr_c_ddmpower[0]', 74, 4, '<f', IS_FLOAT, '', 'RxPowerCompesation_DDMPower_0', 'D025'),
+    ('rx_pwr_c_ddmpower[1]', 78, 4, '<f', IS_FLOAT, '', 'RxPowerCompesation_DDMPower_1 ', 'D027'),
+    ('rx_pwr_c_ddmpower[2]', 82, 4, '<f', IS_FLOAT, '', 'RxPowerCompesation_DDMPower_2  ', 'D029'),
     ('vccK', 86, 8, '<d', IS_DOUBLE, 'VCC linefit coeffs', 'VCC_K', 'D02B'),
     ('vccB', 94, 8, '<d', IS_DOUBLE, '', 'VCC   B', 'D02F'),
     ('txVoa_vmin', 102, 4, '<f', IS_FLOAT, 'Tx VOA Att sweep', 'TX VOA  VOL MIN      (V)', 'D033'),
@@ -396,6 +396,14 @@ COMMON_PARAMETERS = [
     ('eq_x[29]', 696, 4, '<f', IS_FLOAT, '', '(V)', 'D15C'),
     ('cdm_type', 700, 2, '<h', IS_INT, 'cdm type', '0: aCDM; 1:CDM', 'D15E'),
     ('module_case_overtemp', 702, 2, '<h', IS_INT, 'short term case_overtemp', 'celsius degree', 'D15F'),
+    ('tx_pwr_chan_c_en', 704, 2, '<h', IS_INT, 'tx_power channel compensation',
+     'TxPowerChanCompensation, Enable(1), Disable(0/-1)', 'D160'),
+    ('tx_pwr_c_chan[0]', 706, 2, '<h', IS_INT, '', 'channel 0', 'D161'),
+    ('tx_pwr_c_chan[1]', 708, 2, '<h', IS_INT, '', 'channel 1', 'D162'),
+    ('tx_pwr_c_chan[2]', 710, 2, '<h', IS_INT, '', 'channel 2', 'D163'),
+    ('tx_pwr_offset_chan[0]', 712, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at channel 0', 'D164'),
+    ('tx_pwr_offset_chan[1]', 716, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at channel 1', 'D166'),
+    ('tx_pwr_offset_chan[2]', 720, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at channel 2', 'D168'),
 
 ]
 
@@ -503,7 +511,10 @@ class Configuration:
         self.config[title] = {}
         for entry in entries:
             # self.config[title][entry[0]] = struct.unpack(entry[3], self.raw_data[entry[1]:entry[1] + entry[2]])[0]
-            self.config[title][entry[IDX_NAME]] = struct.unpack(entry[IDX_PACK_CODE], self.raw_data[entry[IDX_OFFSET]:entry[IDX_OFFSET] + entry[IDX_BLEN]])[0]
+            val = struct.unpack(entry[IDX_PACK_CODE], self.raw_data[entry[IDX_OFFSET]:entry[IDX_OFFSET] + entry[IDX_BLEN]])[0]
+            if math.isnan(val):
+                val = 0  # saved as 0 if is nan
+            self.config[title][entry[IDX_NAME]] = val
             # print("{} : {}".format(entry[IDX_NAME], self.config[title][entry[IDX_NAME]]))
         print("{} load completed".format(title))
 

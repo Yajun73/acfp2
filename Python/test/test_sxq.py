@@ -85,6 +85,125 @@ class cfpTest(unittest.TestCase):
                 break
         return input
 
+    def est_txpower_calib(self):
+        from pyinst import ModelMC711, ModelN7744A
+        ts = ModelMC711('COM1')
+        pm = ModelN7744A('USB0::0x0957::0x3718::MY48102246::INSTR', 3)
+        run_ver = Version(b)
+        b.enter_vendor_password()
+        support_fw_compen = run_ver.active_fw_version() >= 0x01020002 # support fw internal compensation
+        
+        testMode = 0 # 0:dis fw compensation, 1: en fw compensation(need >= 0x01020002)
+        
+        chan_list=[1,369,777]
+        offset_chan_list=[-0.219, -0.092, 0.061]
+        temp_list=[22.6, 45.8, 72]
+        offset_temp_list=[-0.107, -0.092, -0.129]
+        
+        if 0 ==testMode:
+            print("using external compensation")
+            b.mdio_write(0xd01d, 0) #dis FW temperature compensation
+            b.mdio_write(0xd160, 0) #dis FW channel compensation
+        else:
+            if support_fw_compen:
+                print("using fw internal compensation")
+                b.mdio_write_float_cfg(0xd017, temp_list[0])
+                b.mdio_write_float_cfg(0xd019, temp_list[1])
+                b.mdio_write_float_cfg(0xd01B, temp_list[2])
+                b.mdio_write_float_cfg(0xd01e, offset_temp_list[0])
+                b.mdio_write_float_cfg(0xd020, offset_temp_list[1])
+                b.mdio_write_float_cfg(0xd022, offset_temp_list[2])
+                b.mdio_write(0xd01d, 1) #en FW temperature compensation
+
+                b.mdio_write(0xd161, chan_list[0])
+                b.mdio_write(0xd162, chan_list[1])
+                b.mdio_write(0xd163, chan_list[2])
+                b.mdio_write_float_cfg(0xd164, offset_chan_list[0])
+                b.mdio_write_float_cfg(0xd166, offset_chan_list[1])
+                b.mdio_write_float_cfg(0xd168, offset_chan_list[2])
+                b.mdio_write(0xd160, 1) #en FW channel  compensation
+
+            else:
+                print("current fw version do not support internal txpower compensation")
+                return
+
+        en_temp_compen = 1 ==b.mdio_read(0xd01d)
+        en_chan_compen = 1==b.mdio_read(0xd160)
+        fw_compen_en = en_temp_compen | en_chan_compen
+
+        test_dir = "../../TestLog/TXPowerCalib"
+        if not (os.path.exists(test_dir)):
+            os.makedirs(test_dir)
+        log_file = open(os.path.join(test_dir, "SN({})_FW({})_{}.csv".format(b.get_module_sn(),
+                                                                          hex(run_ver.active_fw_version()),
+                                                                          time.strftime("%Y%m%d%H%M%S"))), 'w')
+        log_file.write('DspMode,TempSet, TempCase, Channel, TXpowerTarget, TXPower_DDM_raw, TXPower_DDM_c, TXPower_pm, deta, deta_c\n')
+        dspmode = b.get_current_dsp_mode()
+        wait_module_ready(180)
+        # for temp_set in [5, 20, 30, 40, 55]: # [55, 45, 35, 25, 15, 5, 35]
+        for temp_set in [5, 30, 55]: 
+        # for temp_set in [30]: #5, 30, 55
+            ts.set_target_temp(temp_set)
+            time_start = time.time()
+            while True:
+                if abs(ts.get_current_temp() - temp_set) < 1:
+                    break
+                if time.time() - time_start > 60*60:
+                    print("temp set timeout")
+                    return
+                time.sleep(5)
+            # for chan_set in range(1, 777, 10):
+            for chan_set in [1,369,777]:
+                print("TempSet = {:.2f} \tChan ={} ".format(temp_set, chan_set),end='', flush=True)
+                if not wait_9008_ready():
+                    return 
+                b.mdio_write(0xb400, 0xa000 + chan_set)
+                if not wait_9008_ready():
+                    return
+                time.sleep(10) # wait apc locked stably
+                looptimes = 10
+                
+                ddm_txpower_raw_aver = 0
+                pm_txpower_aver = 0
+                ddm_txpower_c_aver = 0
+                offset = 0
+                offset_c = 0
+                for loop in range(looptimes):
+
+                    ddm_txpower_raw = ddm.tx_power_raw if support_fw_compen else ddm.tx_power
+                    ddm_txpower_c = ddm.tx_power if 1==testMode else ddm.tx_power_c(offset_chan_list=offset_chan_list,
+                                                                                    offset_temp_list=offset_temp_list, 
+                                                                                    temp_list=temp_list, 
+                                                                                    chan_list=chan_list)
+                    pm_txpower = pm.get_dbm_value()  
+
+                    ddm_txpower_raw_aver +=ddm_txpower_raw
+                    ddm_txpower_c_aver += ddm_txpower_c
+                    pm_txpower_aver += pm_txpower
+                    offset += (pm_txpower-ddm_txpower_raw)
+                    offset_c += (pm_txpower-ddm_txpower_c)
+                ddm_txpower_raw_aver /= looptimes
+                ddm_txpower_c_aver /= looptimes
+                pm_txpower_aver /= looptimes
+                offset /= looptimes
+                offset_c /= looptimes
+                print("\tddm_txpower_raw ={:.3f}\tddm_txpower_c ={:.3f}\t pm_txpower={:.3f}\toffset={:.3f}\toffset_c={:.3f}".format(ddm_txpower_raw_aver,
+                                                                                                                                    ddm_txpower_c_aver,
+                                                                                                                                    pm_txpower,
+                                                                                                                                    offset,
+                                                                                                                                    offset_c))
+                log_file.write("{},{},{:.1f},{},{},{},{},{},{},{}\n".format(dspmode,
+                                                              temp_set,
+                                                              ddm.case_temp,
+                                                              chan_set,
+                                                              ddm.tx_power_target,
+                                                              ddm_txpower_raw_aver, 
+                                                              ddm_txpower_c_aver,
+                                                              pm_txpower_aver, 
+                                                              offset,
+                                                              offset_c))
+                log_file.flush()
+        log_file.close()
 
     def est_read_input(self):
         cycle = 0

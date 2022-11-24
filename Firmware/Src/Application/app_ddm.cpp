@@ -162,7 +162,9 @@ DDM_COMMON_V1 ddm_common_v1_default ={
     .eq_balance ={{0,0,0}},
     .cdm_type = 0,
     .module_case_overtemp = 75,
-
+    .tx_pwr_chan_c_en = 0,
+    .tx_pwr_c_chan = {1,369,777},
+    .tx_pwr_offset_chan = {0,0,0},
 };
 
 DDM_OTHER_V1 ddm_other_v1_default = {
@@ -1390,22 +1392,30 @@ void DDM::calc_eq_xy(int32_t frequency, float *y, float *x) {
 float DDM::getDDMTxPower() {
     app::vio::AIN tx_adc(app::vio::AIN::ID::TX_MPD_DC_ADC);
     float dbm = (float) (ddm_common_inram.txK * tx_adc.dval() + ddm_common_inram.txB);
+    sys_msa.internal_write(0x922B, (int16_t)(dbm * 100)); //raw data without compensation
     if( 1== sys_ddm.ddm_common_inram.tx_pwr_temp_c_en) {
-        float offset_temp_list[3] = {0.0};
-        float temp_list[3] = {0.0f, 35.0f, 70.0f};
+        float tx_pwr_offset_temp[3] = {0.0};
         float offset_temp_compen =0.0f;
+        float tx_pwr_c_casetemp[3] = {0.0};
+
         for(uint8_t i =0; i<3; i++){
-            offset_temp_list[i] = sys_ddm.ddm_common_inram.tx_pwr_offset_temp[i] - sys_ddm.ddm_common_inram.tx_pwr_offset_temp[1];
+            tx_pwr_offset_temp[i] = sys_ddm.ddm_common_inram.tx_pwr_offset_temp[i] - sys_ddm.ddm_common_inram.tx_pwr_offset_temp[1];
+            tx_pwr_c_casetemp[i] = sys_ddm.ddm_common_inram.tx_pwr_c_casetemp[i];
         }
         float case_temp = sys_ddm.getDDMCaseTemperature();
-        offset_temp_compen = linear_n(temp_list, offset_temp_list, case_temp, 3, 3, X_INCREASE);    //increase
+        offset_temp_compen = linear_n(tx_pwr_c_casetemp, tx_pwr_offset_temp, case_temp, 3, 3, X_INCREASE);    //increase
         dbm += offset_temp_compen;
     }
     if( 1== sys_ddm.ddm_common_inram.tx_pwr_chan_c_en) {
-        uint16_t chan_list[3] = {1, 369, 777};
+        uint16_t tx_pwr_c_chan[3] = {1, 369, 777};
+        float tx_pwr_offset_chan[3] = {0.0};
         float offset_chan_compen =0.0f;
+        for(uint8_t i =0; i<3; i++){
+            tx_pwr_c_chan[i] = sys_ddm.ddm_common_inram.tx_pwr_c_chan[i];
+            tx_pwr_offset_chan[i] = sys_ddm.ddm_common_inram.tx_pwr_offset_chan[i];
+        }
         uint16_t msa_chan = sys_msa.internal_read(0xb400) &0x3ff;
-        offset_chan_compen = linear_n(chan_list, sys_ddm.ddm_common_inram.tx_pwr_offset_chan, msa_chan, 3, 3, X_INCREASE);    //increase
+        offset_chan_compen = linear_n(tx_pwr_c_chan, tx_pwr_offset_chan, msa_chan, 3, 3, X_INCREASE);    //increase
         dbm += offset_chan_compen;
     }
     if (task_fsm.is_TxTurnOnOrAbove_MSA()) {

@@ -1,5 +1,8 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-11-23
+    Release 01020002(v0.1.2.0.2), customer version (1.2.0), hitless_magic_version = 0x20221103
+    1.added TXpower compensation based on temperature and frequency
 
 ### 2022-11-08
     Release 01020001(v0.1.2.0.1), customer version (1.2.0), hitless_magic_version = 0x20221103

@@ -7,4 +7,4 @@ Webview/*.zip
 Webview/php/*.bin
 Firmware/Release
 Firmware/Segger/Output
-
+/TestLog
