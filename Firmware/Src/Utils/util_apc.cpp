@@ -271,8 +271,7 @@ float APC_SOA::x(void) {
                                         7, 
                                         X_INCREASE);
     // _curr_dac_voa = _dac_voa.aval();
-    app::vio::AIN tx_adc(app::vio::AIN::ID::TX_MPD_DC_ADC);
-    float tx_power_dbm = (float) (sys_ddm.ddm_common_inram.txK * tx_adc.dval() + sys_ddm.ddm_common_inram.txB);
+    float tx_power_dbm = sys_ddm.getDDMTxPower();
     return voa_att + tx_power_dbm; //tx total power
 
 }
