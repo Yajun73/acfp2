@@ -303,7 +303,9 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     #if CHANGE_TIA_RES
     float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800 / 10;
     #else
-    float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800; //2 for debug_gain=8, 1for debug_gain=16
+    // float fDemodDivisor = 5.0f / 65535 * 1000 * 0x800; //2 for debug_gain=8, 1for debug_gain=16
+    float fDemodDivisor = 160; //vga_debug_gain=8
+    // float fDemodDivisor = 200; //vga_debug_gain=25
     #endif
     uint16_t vga_gain = 1;  //except vga_base
     ABC_FILTER_COEFF_t *pAbcFilterCoeff_t;

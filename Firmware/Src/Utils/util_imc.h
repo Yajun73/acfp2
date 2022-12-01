@@ -183,6 +183,9 @@ class IMC_ABC {
     void vga_gain_base_parent(uint16_t val); //vga_dval with gain  for parent
     uint16_t vga_gain_base_parent(void);     //vga_dval with gain for parent
     
+    void vga_debug_gain(uint16_t val); //vga_debug_gain
+    uint16_t vga_debug_gain(void);      //vga_debug_gain
+
     void ServoMethod(uint8_t);
     uint16_t ServoMethod();
 

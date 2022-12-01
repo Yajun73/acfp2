@@ -1100,6 +1100,7 @@ uint16_t ABC_Debug::export_abc_tab(uint8_t *buf, size_t buf_size, uint16_t index
 ABC_Controller::ABC_Controller()
     : utils::ActiveObject{"ABC_CTRL", osPriorityNormal, ABC_CTRL_STACKSIZE}
     {
+        initialize_default();
     #if HAS_MODULE_HITLESS
         if(a_cfp2::hitless_flag) {
             return;
@@ -1108,7 +1109,7 @@ ABC_Controller::ABC_Controller()
         vga_base = 0x1;
         vga_gain_base = vga_base * vga_debug_gain;
         vga_gain_base_parent = vga_base * vga_debug_gain * VGA_RATIO;
-        initialize_default();
+        // initialize_default();
     }
 
 void ABC_Controller::initialize_default() {
@@ -1145,36 +1146,43 @@ void ABC_Controller::initialize_default() {
     // if(Servo::METHOD_DMA == abc_servo.ServoMethod()) { /*Method_DMA*/  
         AbcDma_ParamsInit();
     // }
+
     for(uint8_t i = 0; i < 6; i++)
     {
-       if (0 == i || 3 == i) //parent
-       {            
-           #if FS_100K_P10K_C7K
-           abc_mzms[i].theta(85);
-           #elif FS_22K_P1p8K_C1p1K
-           abc_mzms[i].theta(90);  
-           #else
-           abc_mzms[i].theta(233);   // (245+240+225+235+225+225+235+235)/8 =233
-           #endif
-           abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
-           abc_mzms[i].polarity(1);
-           abc_mzms[i].gain(0, 1e-5, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);, max demod ripple =200, max bias ripple = 0.002, 0.002/200=1e-5
-           abc_mzms[i].integral_range(-2500.0f, 2500.0f);
-       } 
-       else    //child
-       {            
-           #if FS_100K_P10K_C7K
-           abc_mzms[i].theta(290);
-           #elif FS_22K_P1p8K_C1p1K
-           abc_mzms[i].theta(255);  
-           #else
-           abc_mzms[i].theta(70);  //55
-           #endif
-           abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
-           abc_mzms[i].polarity(1);
-           abc_mzms[i].gain(1.5e-6, 2.5e-6, 0);
-           abc_mzms[i].integral_range(-15000.0f, 15000.0f);
-       }
+        if (0 == i || 3 == i) //parent
+        {            
+            #if FS_100K_P10K_C7K
+            abc_mzms[i].theta(85);
+            #elif FS_22K_P1p8K_C1p1K
+            abc_mzms[i].theta(90);  
+            #else
+            abc_mzms[i].theta(233);   // (245+240+225+235+225+225+235+235)/8 =233
+            #endif
+            abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
+            abc_mzms[i].polarity(1);
+            abc_mzms[i].gain(0, 1e-5, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);, max demod ripple =200, max bias ripple = 0.002, 0.002/200=1e-5
+            abc_mzms[i].integral_range(-2500.0f, 2500.0f);
+            abc_mzms[i].fineThresh(80);   //50.0
+            abc_mzms[i].fFineStepThreshold = 0.0008;
+            abc_mzms[i].fCoarStepThreshold = 0.0015;
+        } 
+        else    //child
+        {            
+            #if FS_100K_P10K_C7K
+            abc_mzms[i].theta(290);
+            #elif FS_22K_P1p8K_C1p1K
+            abc_mzms[i].theta(255);  
+            #else
+            abc_mzms[i].theta(70);  //55
+            #endif
+            abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
+            abc_mzms[i].polarity(1);
+            abc_mzms[i].gain(1.5e-6, 2.5e-6, 0);
+            abc_mzms[i].integral_range(-15000.0f, 15000.0f);
+            abc_mzms[i].fineThresh(500);   //50.0
+            abc_mzms[i].fFineStepThreshold = 0.001;
+            abc_mzms[i].fCoarStepThreshold = 0.002;
+        }
        //  abc_mzms[i].active(true);
     }
 

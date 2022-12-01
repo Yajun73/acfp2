@@ -1134,14 +1134,18 @@ class ABC:
             ax = plt.gca()
             ax.xaxis.set_major_locator(MultipleLocator(2500))  # 坐标轴间隔
             ax.xaxis.set_major_formatter(FuncFormatter(x_update_scale_value))  # 坐标轴数字格式
+            ax.yaxis.set_major_locator(MultipleLocator(5))  # 坐标轴间隔
+            # ax.yaxis.set_major_formatter(FuncFormatter(y_update_scale_value))  # 坐标轴数字格式
             plt.savefig(csv_path.replace('.csv', '_freq_domain.png'))
             plt.close()
 
     def auto_catch_and_analyse_stable_demod_tab(self, ph, fs=FS, log_dir='../Release/ABC_Debug',log_file_name=None):
         #Refresh demod tab
+        endacset_origin = self.enDacSet
+        self.enDacSet = 0
         self.demod_tab_phase = ph
         self.refresh_demod_tab()
-
+        self.enDacSet = endacset_origin
         from .version import Version
         run_ver = Version(self._b)
         ph_name = ['XP', 'XI', 'XQ', 'YP', 'YI', 'YQ']
@@ -1156,12 +1160,15 @@ class ABC:
 
     def auto_catch_and_analyse_trans_demod_tab(self, ph, offset=0.1,fs=FS, log_dir='../Release/ABC_Debug', log_file_name=None, theta=None, cali_theta=False):
         # Refresh demod tab
+        endacset_origin = self.enDacSet
+        self.enDacSet = 0
         self.demod_tab_phase = ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
         from .aout import Aout
         bias_aout = Aout(self._b, bias_list[ph])
         bias_aout.aval = bias_aout.aval + offset # 0.1v offset
         self.refresh_demod_tab()
+        self.enDacSet = endacset_origin
 
         from .version import Version
         run_ver = Version(self._b)
@@ -1787,7 +1794,7 @@ class ABC:
                     self._b.mdio_read(0xd44b),
                     ))
             vga_start_coarse = 1 * vga_debug_gain_val
-            vga_end_coarse = 6 * vga_debug_gain_val # (0xff//vga_debug_gain_val) * vga_debug_gain_val
+            vga_end_coarse = (0xff//vga_debug_gain_val) * vga_debug_gain_val # (0xff//vga_debug_gain_val) * vga_debug_gain_val
             vga_step_coarse = vga_debug_gain_val
             vga_step_fine = 1
         else:   # parent
@@ -1796,7 +1803,7 @@ class ABC:
                     self._b.mdio_read(0xd52d)
                     ))
             vga_start_coarse = 1 * vga_debug_gain_val * self.VGA_RATIO
-            vga_end_coarse = 6 * vga_debug_gain_val * self.VGA_RATIO # (0xff//(vga_debug_gain_val* self.VGA_RATIO)) * (vga_debug_gain_val* self.VGA_RATIO)
+            vga_end_coarse = (0xff//(vga_debug_gain_val* self.VGA_RATIO)) * (vga_debug_gain_val* self.VGA_RATIO) # (0xff//(vga_debug_gain_val* self.VGA_RATIO)) * (vga_debug_gain_val* self.VGA_RATIO)
             vga_step_coarse = vga_debug_gain_val * self.VGA_RATIO
 
             vga_step_fine = self.VGA_RATIO

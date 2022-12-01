@@ -4074,27 +4074,30 @@ success:
 /*0xD400 - 0xD800  */
 //vga
 bool cb_D44B(uint16_t val, uint16_t oldVal) {
-
-    uint16_t d_val_with_gain = uint16_t((float)val *VGA_DEBUG_GAIN_VAL / 100000.0f * 0xff);  //notice precision loss compensation of float
-    uint16_t d_oldval_with_gain = uint16_t((float)oldVal*VGA_DEBUG_GAIN_VAL / 100000.0f * 0xff); //notice precision loss compensation of float
+    uint16_t vga_debug_gain = imc_abc.vga_debug_gain();
+    uint16_t d_val_with_gain = uint16_t((float)val *vga_debug_gain / 100000.0f * 0xff);  //notice precision loss compensation of float
+    uint16_t d_oldval_with_gain = uint16_t((float)oldVal*vga_debug_gain / 100000.0f * 0xff); //notice precision loss compensation of float
 
     if(d_oldval_with_gain != d_val_with_gain) {
-        if(d_val_with_gain < (0xff / VGA_RATIO)) { //VGA_BASE MAX = 255/5
-            imc_abc.vga_gain_base(d_val_with_gain);
-        }   
+        if(d_val_with_gain > 0xff) {
+            d_val_with_gain = 0xff;
+        }
+        imc_abc.vga_gain_base(d_val_with_gain); 
     }
     return true;
 }
 
 bool cb_D52D(uint16_t val, uint16_t oldVal) {
-
-    uint16_t d_val_with_gain_parent = uint16_t((float)val *VGA_DEBUG_GAIN_VAL*VGA_RATIO / 100000.0f * 0xff);  //notice precision loss compensation of float
-    uint16_t d_oldval_with_gain_parent = uint16_t((float)oldVal*VGA_DEBUG_GAIN_VAL*VGA_RATIO / 100000.0f * 0xff); //notice precision loss compensation of float
+    uint16_t vga_debug_gain = imc_abc.vga_debug_gain();
+    uint16_t d_val_with_gain_parent = uint16_t((float)val *vga_debug_gain*VGA_RATIO / 100000.0f * 0xff);  //notice precision loss compensation of float
+    uint16_t d_oldval_with_gain_parent = uint16_t((float)oldVal*vga_debug_gain*VGA_RATIO / 100000.0f * 0xff); //notice precision loss compensation of float
 
     if(d_oldval_with_gain_parent != d_val_with_gain_parent) {
-        if(d_val_with_gain_parent < 0xff) { //VGA_BASE MAX = 0xff
-            imc_abc.vga_gain_base_parent(d_val_with_gain_parent);
-        }   
+        if(d_val_with_gain_parent > 0xff) { //VGA_BASE MAX = 0xff
+            d_val_with_gain_parent = 0xff;
+        }
+        imc_abc.vga_gain_base_parent(d_val_with_gain_parent);
+  
     }
     return true;
 }

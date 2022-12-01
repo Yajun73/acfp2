@@ -1009,6 +1009,47 @@ loop:
         goto loop;
     } 
 }
+void IMC_ABC::vga_debug_gain(uint16_t val){ //vga_debug_gain
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x22);
+    imc_master.regw(0x9c03, val);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+    
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();  
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+uint16_t IMC_ABC::vga_debug_gain(void){     //vga_debug_gain
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x22);
+    imc_master.regw(0x9c01, 1);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    // assert(imc_master.regr(0x9c01) == 1);
+    if (imc_master.crc_check()) {
+        uint16_t vga_debug_gain = imc_master.regr(0x9c02);
+        imc_master.mutex_release();
+        return vga_debug_gain;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
 
 void IMC_ABC::ServoMethod(uint8_t method) { 
     imc_master.mutex_acquire();
@@ -1308,21 +1349,21 @@ void IMC_ABC::calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_typ
     uint16_t vga_cfg_result = 0;
     uint16_t vga_range_low, vga_range_high, min_offset;
     uint16_t vga_start_coarse,vga_end_coarse,vga_step_coarse,vga_step_fine;
-    
+    uint16_t vga_debug_gain = imc_abc.vga_debug_gain();
     if (0 == vga_type) { //child
 
-        vga_start_coarse = 1 * VGA_DEBUG_GAIN_VAL;
-        vga_end_coarse = 6 * VGA_DEBUG_GAIN_VAL; // (0xff//vga_debug_gain_val) * vga_debug_gain_val
-        vga_step_coarse = VGA_DEBUG_GAIN_VAL;
+        vga_start_coarse = 1 * vga_debug_gain;
+        vga_end_coarse = (uint16_t)(0xff/vga_debug_gain) * vga_debug_gain; 
+        vga_step_coarse = vga_debug_gain;
         vga_step_fine = 1;
     } else{ // parent
 
-        vga_start_coarse = 1 * VGA_DEBUG_GAIN_VAL * VGA_RATIO;
-        vga_end_coarse = 6 * VGA_DEBUG_GAIN_VAL * VGA_RATIO; // (0xff//(vga_debug_gain_val* self.VGA_RATIO)) * (vga_debug_gain_val* self.VGA_RATIO)
-        vga_step_coarse = VGA_DEBUG_GAIN_VAL * VGA_RATIO;
+        vga_start_coarse = 1 * vga_debug_gain * VGA_RATIO;
+        vga_end_coarse = (uint16_t)(0xff/vga_debug_gain*VGA_RATIO) * vga_debug_gain * VGA_RATIO; 
+        vga_step_coarse = vga_debug_gain * VGA_RATIO;
         vga_step_fine = VGA_RATIO;
     }
-    // Coarse calibraion in step=vga_debug_gain_val
+    // Coarse calibraion in step=vga_debug_gain
     if (! search_best_vga_gain_base(&vga_range_low, &vga_range_high, &min_offset, &vga_gain_base_result, 
                                     demod_tar, tar_offset, vga_type,
                                     vga_start_coarse, vga_end_coarse, vga_step_coarse, 
@@ -1335,12 +1376,12 @@ void IMC_ABC::calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_typ
 
     }
     if (0 == vga_type){ // child
-        vga_cfg_result = (uint16_t)((float)(vga_gain_base_result)/VGA_DEBUG_GAIN_VAL*100000.0f/(float)0xff) + 1;
+        vga_cfg_result = (uint16_t)((float)(vga_gain_base_result)/vga_debug_gain*100000.0f/(float)0xff) + 1;
         vga_gain_base(vga_gain_base_result);
         sys_msa.internal_write(0xD44B, vga_cfg_result);
         sys_msa.internal_write(0xD81e, min_offset); 
     } else { //parent
-        vga_cfg_result = (uint16_t)((float)(vga_gain_base_result)/(VGA_DEBUG_GAIN_VAL*VGA_RATIO)*100000.0f/(float)0xff) + 1;
+        vga_cfg_result = (uint16_t)((float)(vga_gain_base_result)/(vga_debug_gain*VGA_RATIO)*100000.0f/(float)0xff) + 1;
         vga_gain_base_parent(vga_gain_base_result);
         sys_msa.internal_write(0xD52D, vga_cfg_result);
         sys_msa.internal_write(0xD821, min_offset);

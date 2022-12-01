@@ -1144,13 +1144,17 @@ int DDB::abc(uint16_t _9c00) {
         sys_msa.internal_write(0xD44B, (uint16_t)(vga_base*100000.0f/0xff) + 1); //add 1 for precision loss compensation of float
     }
     if(_regs[2] == 0x24 && _regs[1] == 2) { //vga_gain_base set
-        uint16_t vga_gain_base = _regs[3];
-        uint16_t vga_cfg = (uint16_t)((float)(vga_gain_base)/VGA_DEBUG_GAIN_VAL*100000.0f/(float)0xff) + 1; //add 1 for precision loss compensation of float
+        uint16_t vga_gain_base = _regs[3] > 0xff? 0xff : _regs[3];
+
+        uint16_t vga_debug_gain = imc_abc.vga_debug_gain();
+        uint16_t vga_cfg = (uint16_t)((float)(vga_gain_base)/vga_debug_gain*100000.0f/(float)0xff) + 1; //add 1 for precision loss compensation of float
         sys_msa.internal_write(0xD44B, vga_cfg);
     }
     if(_regs[2] == 0x25 && _regs[1] == 2) { //vga_gain_base_parent set
-        uint16_t vga_gain_base_parent = _regs[3];
-        uint16_t vga_parent_cfg = (uint16_t)((float)(vga_gain_base_parent)/(VGA_DEBUG_GAIN_VAL*VGA_RATIO)*100000.0f/(float)0xff) + 1; //add 1 for precision loss compensation of float
+        uint16_t vga_gain_base_parent = _regs[3] > 0xff? 0xff : _regs[3];
+
+        uint16_t vga_debug_gain = imc_abc.vga_debug_gain();
+        uint16_t vga_parent_cfg = (uint16_t)((float)(vga_gain_base_parent)/(vga_debug_gain*VGA_RATIO)*100000.0f/(float)0xff) + 1; //add 1 for precision loss compensation of float
         sys_msa.internal_write(0xD52D, vga_parent_cfg);
     }
     imc_master.forward_to_slave(_9c00);
@@ -1723,7 +1727,7 @@ int DDB::abc(uint16_t _9c00) {
 
     case 0x24: {  //vga_gain_base
         if (_regs[1] == 2) { /* set vga_gain_base  */
-            abc_control.vga_gain_base = _regs[3];
+            abc_control.vga_gain_base = _regs[3] > 0xff? 0xff: _regs[3];
             abc_control.vga_base = abc_control.vga_gain_base/vga_debug_gain; //sync
             _regs[1] = 0;
         } else if (_regs[1] == 1) { /* get vga_gain_base */
@@ -1733,7 +1737,7 @@ int DDB::abc(uint16_t _9c00) {
     } break;
     case 0x25: {  //vga_gain_base_parent
         if (_regs[1] == 2) { /* set vga_gain_base_parent  */
-            abc_control.vga_gain_base_parent = _regs[3];
+            abc_control.vga_gain_base_parent = _regs[3] > 0xff? 0xff: _regs[3];
             _regs[1] = 0;
         } else if (_regs[1] == 1) { /* get vga_gain_base_parent */
             _regs[2] = abc_control.vga_gain_base_parent;
