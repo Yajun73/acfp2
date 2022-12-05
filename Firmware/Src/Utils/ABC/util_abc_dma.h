@@ -22,6 +22,8 @@ extern "C" {
 #endif
 
 #define ABC_DITHER_AMP_TO_CODE(x)   (uint16_t)(49.385 * x)
+#define VGA_DVAL2AVAL           392.157   //(float)(100e3/0xff)
+#define REAL_GAIN(vga_with_gain, gain) (VGA_DVAL2AVAL*vga_with_gain + 1)/(VGA_DVAL2AVAL*vga_with_gain/gain + 1) 
 #define ABC_DEBUG               1
 #define IIR_ORDER               0
 #define GRAB_ABNORMAL_DEMOD     0
@@ -31,6 +33,7 @@ extern "C" {
 #define VGA_RATIO               5
 #define PARENT_NON_IIR          0
 #define CHANGE_TIA_RES          0  //for hardware modify
+#define CHANGE_OPA_FILTER       0  //for hardware modify
 #define IRQ_TIME_MEASURE        0
 // #define VGA_DEBUG_GAIN_VAL      8
 
@@ -45,7 +48,7 @@ extern uint16_t vga_debug_gain;
 #if CHANGE_TIA_RES && FS_22K_P1p8K_C1p1K             //modify hardware TIA/OPA/ FILTER
 #define VGA_DEBUG_GAIN_VAL      1
 #else
-#define VGA_DEBUG_GAIN_VAL      8
+#define VGA_DEBUG_GAIN_VAL      20 //8,16,20
 #endif
 
 typedef struct{	
@@ -162,6 +165,8 @@ void AbcDma_Trigger(uint8_t ucAbcChan);
 void dmadone_set(bool done);
 bool dmadone_get();
 uint16_t vga_base();
+uint16_t vga_child();
+uint16_t vga_parent();
 #if ABC_DEBUG
 void demod_copy_set(bool en);
 bool demod_copy_get();
@@ -198,6 +203,7 @@ extern ABC_FILTER_COEFF_t gChildDemodFilterCoeff;
 extern ABC_FILTER_COEFF_t gParentDemodFilterCoeff;
 extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
 extern uint16_t vga_debug_gain;
+extern float demodCalcFactor;
 
 #if IRQ_TIME_MEASURE 
 extern uint64_t ticks_used_DMA_TRIG0_Int_Handler;

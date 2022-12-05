@@ -75,6 +75,7 @@ class ABC:
         ver = Version(self._b)
         self.support_vga_gain_base = ver.active_fw_version() >= 0x01011306
         self.support_vga_debug_gain = ver.active_fw_version() >= 0x01011201
+        self.support_demodCalcFactor = ver.active_fw_version() >= 0x01020003
 
             
     # @property
@@ -1134,7 +1135,7 @@ class ABC:
             ax = plt.gca()
             ax.xaxis.set_major_locator(MultipleLocator(2500))  # 坐标轴间隔
             ax.xaxis.set_major_formatter(FuncFormatter(x_update_scale_value))  # 坐标轴数字格式
-            ax.yaxis.set_major_locator(MultipleLocator(5))  # 坐标轴间隔
+            # ax.yaxis.set_major_locator(MultipleLocator(10))  # 坐标轴间隔
             # ax.yaxis.set_major_formatter(FuncFormatter(y_update_scale_value))  # 坐标轴数字格式
             plt.savefig(csv_path.replace('.csv', '_freq_domain.png'))
             plt.close()
@@ -1168,6 +1169,7 @@ class ABC:
         bias_aout = Aout(self._b, bias_list[ph])
         bias_aout.aval = bias_aout.aval + offset # 0.1v offset
         self.refresh_demod_tab()
+        bias_aout.aval = bias_aout.aval - offset
         self.enDacSet = endacset_origin
 
         from .version import Version
@@ -1506,6 +1508,34 @@ class ABC:
         while self._b.ddb_cip():
             pass
 
+    @property
+    def demodCalcFactor(self):
+        if not self.support_demodCalcFactor:
+            print("unsupported")
+            return 156.0
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x26)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read_float(0x9c02, 0)
+
+    @demodCalcFactor.setter
+    def demodCalcFactor(self, val):
+        if not self.support_demodCalcFactor:
+            print("unsupported")
+            return
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x26)
+        self._b.mdio_write_float(0x9c03, val, 0) #little endian
+        self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
     def get_all_demod(self):
         result={}
         for i in range(6):
@@ -1539,9 +1569,11 @@ class ABC:
     def get_average_demod(self, cycle=10,en_print=True):
         data=[0]*6
         data_abs=[0]*6
+        data_list = [[0] * 6] * cycle
         for idx in range(cycle):
             ret=self.get_all_demod()
             for ph in range(6):
+                data_list[idx][ph] = ret[ph]
                 data[ph] += (ret[ph])  
                 data_abs[ph] += abs(ret[ph])  
                 if en_print:
@@ -1551,7 +1583,7 @@ class ABC:
         for ph in range(6):
             data[ph] /=cycle
             data_abs[ph] /=cycle
-        return data,data_abs
+        return data,data_abs,data_list
 
     def wait_ready(self,timeout=60):
         self.service=0x3f
@@ -1635,7 +1667,7 @@ class ABC:
             self.vga_gain_base_parent = vga_gain_base_set
             print("vga_gain_base_parent_set={}".format(vga_gain_base_set))
 
-        demod, _ = self.get_average_demod(cycle,en_print)
+        demod, _, _ = self.get_average_demod(cycle,en_print)
 
         if 0 == vga_type:
             self.vga_gain_base = vga_gain_base_origin
@@ -1988,5 +2020,78 @@ class ABC:
             self._b.mdio_read(0xd52d),
             self._b.mdio_read(0xd821),
             time.time() - time_start))
+
+    def test_demod_sensitivity(self,bias_offset=0.002,cycle=10,en_print=False):
+        vga_gain_base_origin = self.vga_gain_base
+        demod_min_list =[0.0]*6
+        demod_max_list = [0.0] * 6
+        demod_sum = [0.0] * 6
+        for idx in range(cycle):
+            print("cycle {}".format(idx))
+            demod = self.test_demod_under_offset_and_vga_gain_base(vga_gain_base_origin,0,bias_offset,en_print=en_print)
+            print(demod)
+            for ph in range(6):
+                if 0==idx:
+                    demod_min_list[ph] = demod['all'][ph]
+                    demod_max_list[ph] = demod['all'][ph]
+                else:
+                    if demod['all'][ph] < demod_min_list[ph]:
+                        demod_min_list[ph] = demod['all'][ph]
+                    if demod['all'][ph] > demod_max_list[ph]:
+                        demod_max_list[ph] = demod['all'][ph]
+                demod_sum[ph] += demod['all'][ph]
+
+        for ph in range(6):
+            demod_sum[ph] /=cycle
+
+        # ret = {}
+        ret_all = {}
+        for ph in range(6):
+            ret = {}
+            ret['min'] = demod_min_list[ph]
+            ret['max'] = demod_max_list[ph]
+            ret['mean'] = demod_sum[ph]
+            ret['ripple'] = (ret['max'] - ret['min'])/abs(ret['mean'])
+            ret_all[self.phase_name[ph]] = ret
+
+        return ret_all
+
+    def demod_sensitivity_log(self,log_dir=None):
+        from .version import Version
+        if log_dir is None:
+            log_dir = "../TestLog/DemodSensitivity"
+        run_ver = Version(self._b)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        log_file = open(os.path.join(log_dir, "SN({})_FW({})_{}.csv".format(self._b.get_module_sn(),
+                                                                             hex(run_ver.active_fw_version()),
+                                                                             time.strftime("%Y%m%d%H%M%S"))), 'w')
+        log_file.write(
+            'vga_child, vga_parent, bias_offset,phase, min_demod, max_demod, mean, ripple\n')
+        demodCalcFactorList=[160,172,176]
+        vgaDebugGainList=[8,16,20]
+        for idx,vga_gain in enumerate(vgaDebugGainList):
+            self.demodCalcFactor = demodCalcFactorList[idx]
+            self.vga_debug_gain = vga_gain
+            vga_parent = self.vga_gain_base_parent
+            vga_child = self.vga_gain_base
+            time.sleep(5) # wait bias stable
+            for bias_offset in [0.002, 0.003, 0.004]:
+                ret = self.test_demod_sensitivity(bias_offset)
+                for phase, info in ret.items():
+
+                    line = "{},{},{},{},{},{},{},{}\n".format(vga_child,
+                                                         vga_parent,
+                                                         bias_offset,
+                                                         phase,
+                                                         info['min'],
+                                                         info['max'],
+                                                         info['mean'],
+                                                         info['ripple'],)
+                    print(line)
+                    log_file.write(line)
+                    log_file.flush()
+        log_file.close()
+
 
 

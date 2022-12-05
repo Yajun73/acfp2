@@ -5,6 +5,7 @@ import unittest
 import time
 import random
 import ctypes
+import os
 
 from chameleon.broker import Broker
 from chameleon.ddm import DDM
@@ -16,11 +17,12 @@ from chameleon.cbreg import CBREG
 from chameleon.apc import APC
 from chameleon.aout import Aout
 from chameleon.ain import Ain
+from chameleon.version import Version
 # from CaliScript.CaliCondition import *
 # from CaliScript.Common import COMMON
 # from CaliScript.TestCase import TESTCASE
 # from pyinst import ModelMC711
-class TestTempSweep(unittest.TestCase): 
+class TestTempSweep(unittest.TestCase):
     def setUp(self):
         '''
         Setup test environment for each test
@@ -31,7 +33,7 @@ class TestTempSweep(unittest.TestCase):
         # self.common = COMMON(self.broker)
         # self.testcase = TESTCASE(self.broker)
         self.broker.port = input("Input evb com port:")
-        self.test_time = int(input("Input test time(s):"))
+        # self.test_time = int(input("Input test time(s):"))
         # self.SOA_CURR = int(input("Input SOA Current(mA):"))
         self.ddm = DDM(self.broker)
         self.abc = ABC(self.broker)
@@ -41,6 +43,7 @@ class TestTempSweep(unittest.TestCase):
         self.ca = CanopusApi(self.dsp)
         self.apc = APC(self.broker)
         self.SNR = 35
+        self.ver = Version(self.broker)
         SN = ''
         for i in range(16):
             RegVal = self.broker.mdio_read(0x8044 + i)
@@ -51,7 +54,15 @@ class TestTempSweep(unittest.TestCase):
         # TC = round(self.tc.get_current_temp())
         TC = 0
         val_900b = self.broker.mdio_read(0x900b)
-        self.log_file = open(SN+"-{}-Soaking-{}C-{}.csv".format(val_900b,round(TC),time.strftime("%Y%m%d%H%M%S")), 'w')
+        test_dir = "../../TestLog/Soaking"
+        if not (os.path.exists(test_dir)):
+            os.makedirs(test_dir)
+
+        self.log_file = open(os.path.join(test_dir,"{}-{}-FW({:#010x})-Soaking-{}C-{}.csv".format(SN,
+                                                                                            val_900b,
+                                                                                            self.ver.active_fw_version(),
+                                                                                            round(TC),
+                                                                                            time.strftime("%Y%m%d%H%M%S"))), 'w')
         # self.broker.MOD_RSTn = 0
         # self.broker.MOD_RSTn = 1
         # time.sleep(2)
@@ -75,15 +86,15 @@ class TestTempSweep(unittest.TestCase):
         while not (self.broker.mdio_read(0xB016) == 32):
             time.sleep(1)
             print("\r",round(time.time() - time_start,0),'s......',end = "",flush=True)
-        if self.broker.mdio_read_bit(0xB051,12):
-            FW_Ver = self.broker.mdio_read_int32(0xD806,1)
-        else:
-            FW_Ver = self.broker.mdio_read_int32(0xD804,1)
-        DSP_Ver = self.broker.mdio_read_int32(0x900C,1)
-        self.log_file.write('FW Ver:')
-        self.log_file.write("{},{}\n".format(' ', hex(FW_Ver)))
-        self.log_file.write('DSP Ver:')
-        self.log_file.write("{},{}\n".format(' ', hex(DSP_Ver)))
+        # if self.broker.mdio_read_bit(0xB051,12):
+        #     FW_Ver = self.broker.mdio_read_int32(0xD806,1)
+        # else:
+        #     FW_Ver = self.broker.mdio_read_int32(0xD804,1)
+        # DSP_Ver = self.broker.mdio_read_int32(0x900C,1)
+        # self.log_file.write('FW Ver:')
+        # self.log_file.write("{},{}\n".format(' ', hex(FW_Ver)))
+        # self.log_file.write('DSP Ver:')
+        # self.log_file.write("{},{}\n".format(' ', hex(DSP_Ver)))
         # self.oha.test_902e(1)
         # self.oha.test_902e(2)
         # self.oha.test_9037(1)
@@ -129,27 +140,27 @@ class TestTempSweep(unittest.TestCase):
         # self.broker.MOD_LOPWR = 1
 
     def test_fault(self):
-        bcd = ctypes.c_short(self.broker.mdio_read(0x9005)).value
-        line_mode = ctypes.c_int16(self.broker.mdio_read(0x900b)).value
-        client_mode = ctypes.c_int16(self.broker.mdio_read(0x9003)).value
-        Frequency = ctypes.c_short(self.broker.mdio_read(0xb450)).value + ctypes.c_short(self.broker.mdio_read(0xb460)).value * 0.05 / 1000
-        Case_temp_KB = [ctypes.c_double(self.broker.mdio_read_double_cfg(0xD425)).value, ctypes.c_double(self.broker.mdio_read_double_cfg(0xD429)).value]
-        self.log_file.write('Line Mode:')
-        self.log_file.write("{}\n".format(hex(line_mode)))
-        self.log_file.write('Client Mode:')
-        self.log_file.write("{}\n".format(hex(client_mode)))
-        self.log_file.write('BCD:')
-        self.log_file.write("{}\n".format(bcd))
-        self.log_file.write('Frequency (THz):')
-        self.log_file.write("{}\n".format(Frequency))
-        self.log_file.write('TX:')
-        self.log_file.write("{}\n".format(self.ddm.tx_power))
-        self.log_file.write('RX:')
-        self.log_file.write("{}\n".format(self.ddm.rx_power))
-        self.log_file.write('SOA:')
-        self.log_file.write("{}\n".format(self.SOA_CURR_ADC.aval))
-        self.log_file.write('Case_temp_KB:')
-        self.log_file.write("{},{},{}\n".format(' ', Case_temp_KB[0], Case_temp_KB[1]))
+        # bcd = ctypes.c_short(self.broker.mdio_read(0x9005)).value
+        # line_mode = ctypes.c_int16(self.broker.mdio_read(0x900b)).value
+        # client_mode = ctypes.c_int16(self.broker.mdio_read(0x9003)).value
+        # Frequency = ctypes.c_short(self.broker.mdio_read(0xb450)).value + ctypes.c_short(self.broker.mdio_read(0xb460)).value * 0.05 / 1000
+        # Case_temp_KB = [ctypes.c_double(self.broker.mdio_read_double_cfg(0xD425)).value, ctypes.c_double(self.broker.mdio_read_double_cfg(0xD429)).value]
+        # self.log_file.write('Line Mode:')
+        # self.log_file.write("{}\n".format(hex(line_mode)))
+        # self.log_file.write('Client Mode:')
+        # self.log_file.write("{}\n".format(hex(client_mode)))
+        # self.log_file.write('BCD:')
+        # self.log_file.write("{}\n".format(bcd))
+        # self.log_file.write('Frequency (THz):')
+        # self.log_file.write("{}\n".format(Frequency))
+        # self.log_file.write('TX:')
+        # self.log_file.write("{}\n".format(self.ddm.tx_power))
+        # self.log_file.write('RX:')
+        # self.log_file.write("{}\n".format(self.ddm.rx_power))
+        # self.log_file.write('SOA:')
+        # self.log_file.write("{}\n".format(self.SOA_CURR_ADC.aval))
+        # self.log_file.write('Case_temp_KB:')
+        # self.log_file.write("{},{},{}\n".format(' ', Case_temp_KB[0], Case_temp_KB[1]))
         self.log_file.write("{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},{},\n".format(
                              'Time', 'TX_Power_DDM', 'TX_Power_PM','MZ_MPD','Pre-FEC-Ber', 'Post-FEC-Ber', 'self.Post_accumulated','TC', 'Case_Temp', 'aCDM_SOA_Current', 'aCDM_SOA_Voltage', \
                              'DSP_VDD_ADC', 'PH_XI_DAC', 'PH_XQ_DAC', 'PH_YI_DAC', 'PH_YQ_DAC', 'PH_XP_DAC', 'PH_YP_DAC','PH_XI_Demod', 'PH_XQ_Demod', 'PH_YI_Demod', 'PH_YQ_Demod', 'PH_XP_Demod', 'PH_YP_Demod', \
@@ -169,9 +180,10 @@ class TestTempSweep(unittest.TestCase):
         # self.tc_stable = False
         self.time_last = 0
         self.time_start = time.time()
+        cycle = 0
         while True:
             self.time_now = time.time()
-            flag = 1
+            cycle +=1
             self.time_last = self.time_now - self.time_start
             # if self.time_last > 1200:
             #     # self.broker.mdio_write_int16_cfg(0xD05A,80)\  
@@ -239,12 +251,13 @@ class TestTempSweep(unittest.TestCase):
             # LTC3884_Temp = self.broker.mdio_read(0x9222)/256.0
             # PCB_Bottom_Temp = self.broker.mdio_read(0x9047)/256.0
             DSP_VDD_ADC = self.DSP_VDD_ADC.aval
-            PH_XI_DAC = self.broker.mdio_read(0xB3A0)/500.0
-            PH_XQ_DAC = self.broker.mdio_read(0xB3B0)/500.0
-            PH_YI_DAC = self.broker.mdio_read(0xB3C0)/500.0
-            PH_YQ_DAC = self.broker.mdio_read(0xB3D0)/500.0
-            PH_XP_DAC = self.broker.mdio_read(0xB3E0)/500.0
-            PH_YP_DAC = self.broker.mdio_read(0xB3F0)/500.0
+            bias_all = self.abc.get_all_bias()
+            PH_XI_DAC = bias_all[1]
+            PH_XQ_DAC = bias_all[2]
+            PH_YI_DAC = bias_all[4]
+            PH_YQ_DAC = bias_all[5]
+            PH_XP_DAC = bias_all[0]
+            PH_YP_DAC = bias_all[3]
             # PH_XI_Demod = 0
             # PH_XQ_Demod = 0
             # PH_YI_Demod = 0
@@ -372,7 +385,7 @@ class TestTempSweep(unittest.TestCase):
             #     BER = self.broker.mdio_read_float(0x9050,1)
             #     print("Tuning SNR to",self.SNR)
             #     print("Tuning BER to",BER)
-            if round(self.time_last)%2:
+            if cycle%2:
                 print("\r"+"/ Running_Times:{},Running_Temp:{},Pre-fec-BER:{},Post:{},rOSNR:{}".format(round(self.time_last),Case_Temp,round(BER,4),self.Post_accumulated,round(rOSNR_PM,3)),end="",flush=True)
             else:
                 print("\r"+"\ Running_Times:{},Running_Temp:{},Pre-fec-BER:{},Post:{},rOSNR:{}".format(round(self.time_last),Case_Temp,round(BER,4),self.Post_accumulated,round(rOSNR_PM,3)),end="",flush=True)

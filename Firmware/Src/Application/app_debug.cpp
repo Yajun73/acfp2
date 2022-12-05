@@ -1710,7 +1710,14 @@ int DDB::abc(uint16_t _9c00) {
     } break;
     case 0x22: /* vga_debug_gain */ {
         if (_regs[1] == 2) { //set
+            uint16_t vga_debug_gain_old = vga_debug_gain;   
+            uint16_t vga_gain_base_old = abc_control.vga_gain_base;   
+            uint16_t vga_gain_base_parent_old = abc_control.vga_gain_base_parent;   
             vga_debug_gain = _regs[3];
+            uint16_t vga_gain_base_new = vga_gain_base_old * vga_debug_gain/vga_debug_gain_old;
+            uint16_t vga_gain_base_parent_new = vga_gain_base_parent_old * vga_debug_gain/vga_debug_gain_old;
+            abc_control.vga_gain_base = vga_gain_base_new >0xff? 0xff: vga_gain_base_new; //sync
+            abc_control.vga_gain_base_parent = vga_gain_base_parent_new >0xff? 0xff: vga_gain_base_parent_new; //sync
             _regs[1] = 0;
         } else if (_regs[1] == 1) {     //get
             _regs[2] = vga_debug_gain;
@@ -1742,6 +1749,15 @@ int DDB::abc(uint16_t _9c00) {
         } else if (_regs[1] == 1) { /* get vga_gain_base_parent */
             _regs[2] = abc_control.vga_gain_base_parent;
             _regs[1] = 1;
+        }
+    } break;
+    case 0x26: {  //demodCalcFactor
+        if (_regs[1] == 3) { /* set demodCalcFactor  */
+            memcpy(&demodCalcFactor, &_regs[3], sizeof(float));
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { /* get demodCalcFactor */
+            memcpy(&_regs[2], &demodCalcFactor, sizeof(float));
+            _regs[1] = 2;
         }
     } break;
     }; //end of switch

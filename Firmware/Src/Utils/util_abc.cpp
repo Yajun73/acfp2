@@ -1155,6 +1155,8 @@ void ABC_Controller::initialize_default() {
             abc_mzms[i].theta(85);
             #elif FS_22K_P1p8K_C1p1K
             abc_mzms[i].theta(90);  
+            #elif CHANGE_OPA_FILTER
+            abc_mzms[i].theta(150); // OPA&filter modified
             #else
             abc_mzms[i].theta(233);   // (245+240+225+235+225+225+235+235)/8 =233
             #endif
@@ -1172,8 +1174,10 @@ void ABC_Controller::initialize_default() {
             abc_mzms[i].theta(290);
             #elif FS_22K_P1p8K_C1p1K
             abc_mzms[i].theta(255);  
+            #elif CHANGE_OPA_FILTER
+            abc_mzms[i].theta(350);  // OPA&filter modified
             #else
-            abc_mzms[i].theta(70);  //55
+            abc_mzms[i].theta(70);  
             #endif
             abc_mzms[i].DitherAmp(5);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
@@ -1555,6 +1559,8 @@ extern "C" {
 void dmadone_set(bool done){ abc_servo.dmadone(done); }
 bool dmadone_get(){ return abc_servo.dmadone(); }
 uint16_t vga_base() {return abc_control.vga_base;}
+uint16_t vga_parent() {return abc_control.vga_gain_base_parent;}
+uint16_t vga_child() {return abc_control.vga_gain_base;}
 #if ABC_DEBUG
 void demod_copy_set(bool en){ abc_debug.en_demod_copy = en; }
 bool demod_copy_get(){ return abc_debug.en_demod_copy; }
