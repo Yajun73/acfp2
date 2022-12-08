@@ -23,7 +23,7 @@ extern "C" {
 
 #define ABC_DITHER_AMP_TO_CODE(x)   (uint16_t)(49.385 * x)
 #define VGA_DVAL2AVAL           392.157   //(float)(100e3/0xff)
-#define REAL_GAIN(vga_with_gain, gain) (VGA_DVAL2AVAL*vga_with_gain + 1)/(VGA_DVAL2AVAL*vga_with_gain/gain + 1) 
+#define REAL_GAIN(vga_with_gain, gain) (0.392*vga_with_gain + 1)/(VGA_DVAL2AVAL*vga_with_gain/gain + 1) 
 #define ABC_DEBUG               1
 #define IIR_ORDER               0
 #define GRAB_ABNORMAL_DEMOD     0
@@ -35,7 +35,7 @@ extern "C" {
 #define CHANGE_TIA_RES          0  //for hardware modify
 #define CHANGE_OPA_FILTER       0  //for hardware modify
 #define IRQ_TIME_MEASURE        0
-// #define VGA_DEBUG_GAIN_VAL      8
+#define VGA_DEBUG_GAIN_OLDVAL   8
 
 #define ABC_GPT                 0
 
@@ -167,6 +167,8 @@ bool dmadone_get();
 uint16_t vga_base();
 uint16_t vga_child();
 uint16_t vga_parent();
+float real_gain(float vga_with_gain, float gain);
+float gain_ratio(float vga_with_gain, float gain);
 #if ABC_DEBUG
 void demod_copy_set(bool en);
 bool demod_copy_get();

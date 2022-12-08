@@ -13,7 +13,7 @@ uint16_t vga_debug_gain = VGA_DEBUG_GAIN_VAL;
 #if CHANGE_TIA_RES | CHANGE_OPA_FILTER
 float demodCalcFactor = 15; //using debug_gain=8
 #else
-float demodCalcFactor = 176; //(vga_base=2),debug_gain 8, 16, 20, factor=160, 172,  176, old is fDemodDivisor = 5.0f / 65535 * 1000 * 0x800 = 156
+float demodCalcFactor = 156; //old is fDemodDivisor = 5.0f / 65535 * 1000 * 0x800 = 156
 #endif
 
 #if IRQ_TIME_MEASURE
@@ -296,6 +296,13 @@ void AbcDma_change_theta(float fDivlen, uint16_t usTheta, uint16_t usDatalen) {
     }
 }
 
+float real_gain(float vga_with_gain, float gain) {
+    return (0.392f*vga_with_gain + 1.0f)/(0.392f*vga_with_gain/gain + 1.0f);
+}
+float gain_ratio(float vga_with_gain, float gain) {
+    float ratio = real_gain(vga_with_gain, gain)/ real_gain(vga_with_gain/gain * VGA_DEBUG_GAIN_OLDVAL, VGA_DEBUG_GAIN_OLDVAL);
+    return ratio;
+}
 //calculate demod data
 void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
 {
@@ -305,16 +312,16 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
     float fCalcTempSine = 0.0;
     float fCalcTempCosine = 0.0;    
     float fLoSignalDiv = 0.0;
-    uint16_t vga_gain = 1;  //except vga_base
-    // float vga_gain = 1.0f;
+    // uint16_t vga_gain = 1;  //except vga_base
+    float vga_gain = 1.0f;
     ABC_FILTER_COEFF_t *pAbcFilterCoeff_t;
     switch(ucAbcChan)
     {
         case PH_XP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
             fLoSignalDiv = ABC_P_DIV;
-            vga_gain = VGA_RATIO * vga_debug_gain;  //except vga_base
-            // vga_gain = REAL_GAIN(vga_parent(), VGA_RATIO * vga_debug_gain);
+            // vga_gain = VGA_RATIO * vga_debug_gain;  //except vga_base
+            vga_gain = VGA_RATIO * VGA_DEBUG_GAIN_OLDVAL * gain_ratio(vga_parent(), vga_debug_gain); //compatible with VGA_DEBUG_GAIN_OLDVAL 8
             #if IIR_ORDER
             order =3;
             #endif
@@ -322,8 +329,8 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_YP:
             pAbcFilterCoeff_t = &gParentDemodFilterCoeff;
             fLoSignalDiv = ABC_P_DIV;
-            vga_gain = VGA_RATIO * vga_debug_gain;
-            // vga_gain = REAL_GAIN(vga_parent(), VGA_RATIO * vga_debug_gain);
+            // vga_gain = VGA_RATIO * vga_debug_gain;
+            vga_gain = VGA_RATIO * VGA_DEBUG_GAIN_OLDVAL * gain_ratio(vga_parent(), vga_debug_gain);
             #if IIR_ORDER
             order =3;
             #endif
@@ -331,8 +338,8 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_XI:
             fLoSignalDiv = ABC_I_DIV;
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;
-            vga_gain = vga_debug_gain;  
-            // vga_gain = REAL_GAIN(vga_child(), vga_debug_gain);          
+            // vga_gain = vga_debug_gain;  
+            vga_gain = VGA_DEBUG_GAIN_OLDVAL * gain_ratio(vga_child(), vga_debug_gain);       
             #if IIR_ORDER
             order =5;
             #endif
@@ -340,8 +347,8 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_XQ: 
             fLoSignalDiv = ABC_I_DIV; 
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff; 
-            vga_gain = vga_debug_gain;
-            // vga_gain = REAL_GAIN(vga_child(), vga_debug_gain);  
+            // vga_gain = vga_debug_gain;
+            vga_gain = VGA_DEBUG_GAIN_OLDVAL * gain_ratio(vga_child(), vga_debug_gain);     
             #if IIR_ORDER
             order =5;
             #endif       
@@ -349,8 +356,8 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_YI: 
             fLoSignalDiv = ABC_I_DIV;
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;  
-            vga_gain = vga_debug_gain;
-            // vga_gain = REAL_GAIN(vga_child(), vga_debug_gain);  
+            // vga_gain = vga_debug_gain;
+            vga_gain = VGA_DEBUG_GAIN_OLDVAL * gain_ratio(vga_child(), vga_debug_gain);     
             #if IIR_ORDER
             order =5;
             #endif
@@ -358,8 +365,8 @@ void AbcDma_DemodCalc(uint8_t ucAbcChan,float *pDemodBuff)
         case PH_YQ:
             pAbcFilterCoeff_t = &gChildDemodFilterCoeff;
             fLoSignalDiv = ABC_I_DIV;
-            vga_gain = vga_debug_gain;
-            // vga_gain = REAL_GAIN(vga_child(), vga_debug_gain);  
+            // vga_gain = vga_debug_gain;
+            vga_gain = VGA_DEBUG_GAIN_OLDVAL * gain_ratio(vga_child(), vga_debug_gain);     
             #if IIR_ORDER
             order =5;
             #endif
