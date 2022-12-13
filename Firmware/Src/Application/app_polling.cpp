@@ -120,7 +120,7 @@ void siop_check_VOA_flag(float siopDbm) {
 
 void siop_ctrl_loop() {
     icr_pi_ctrl_loop();
-    if (sys_ddm.ddm_other_inram.rxvoa_att[0]==0xffffffff) { // if siop parameters does not exists in config table
+    if (isnan(sys_ddm.ddm_other_inram.rxvoa_att[0])) { // if siop parameters does not exists in config table
         return;
     }
     static float ATT_NOW = 0, ATT_STEP, DDMSiop;
@@ -279,7 +279,7 @@ void soa_pw_ctrl_loop() {
 #endif // HAS_SOA_PW_CTRL_LOOP
 
 void check_alarm_siop(int16_t siop_dbm) {
-    if (sys_ddm.ddm_other_inram.siop_low_alarm == 0xffffffff) { // if siop alarm threshold does not exist in config table
+    if (isnan(sys_ddm.ddm_other_inram.siop_low_alarm)) { // if siop alarm threshold does not exist in config table
         return;
     }
     int16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;

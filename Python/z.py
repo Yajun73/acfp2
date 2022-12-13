@@ -31,6 +31,7 @@ from chameleon.odcc import ODCC
 from chameleon.oha import OHA
 from chameleon.cbreg import CBREG
 import configparser
+import argparse
 
 cf = configparser.ConfigParser()
 if os.path.exists("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
@@ -45,9 +46,21 @@ elif os.path.exists("../Webview/python/settings.ini"):
 else:
     SER_PORT = 'COM3'
 
+parser = argparse.ArgumentParser(description='')
+parser.add_argument('-p',
+                    '--port',
+                    action='store',
+                    default='None',
+                    help='COM Port name of host EVB')
+arguments = parser.parse_args()
+
+
 b = Broker()
-b.port = SER_PORT
-# b.mdio_write_set_ready()
+if arguments.port != 'None':
+    b.port = arguments.port
+else:
+    b.port = SER_PORT
+
 flash = Flash(b)
 imc = IMC(b)
 abc = ABC(b)

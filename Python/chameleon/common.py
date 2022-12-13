@@ -90,9 +90,15 @@ def getSheetDataStream(wb, sheetName):
         elif IS_INT == itemsValTypeList[i] and 4 == itemsByteLenList[i]:    # int32
             sheetDataStream.extend(struct.pack('<i', value))
         elif IS_FLOAT32 == itemsValTypeList[i]:
-            sheetDataStream.extend(struct.pack('<f', value))        # float32
+            if 'NAN' == value:
+                sheetDataStream.extend(b'\xff\xff\xff\xff')
+            else:
+                sheetDataStream.extend(struct.pack('<f', value))        # float32
         elif IS_DOUBLE == itemsValTypeList[i]:
-            sheetDataStream.extend(struct.pack('<d', value))        # double
+            if 'NAN' == value:
+                sheetDataStream.extend(b'\xff\xff\xff\xff\xff\xff\xff\xff')
+            else:
+                sheetDataStream.extend(struct.pack('<d', value))        # double
         else:
             print("error,unsupported data type")
             sys.exit(1)
