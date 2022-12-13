@@ -447,8 +447,8 @@ class ABC_Controller : public utils::ActiveObject {
     uint64_t _start_ticks;
     #endif
     uint16_t vga_base;
-    uint16_t vga_gain_base;       //for child
-    uint8_t vga_gain_base_parent; //for parent, TODO: better change to uint16_t in next hitless version
+    uint16_t vga_gain_base;       //for child, based on VGA_DEBUG_GAIN_OLDVAL
+    uint8_t vga_gain_base_parent; //for parent, TODO: better change to uint16_t in next hitless version, based on VGA_DEBUG_GAIN_OLDVAL
     
   private:
     static constexpr int ABC_CTRL_STACKSIZE = 4 * 256;
@@ -548,9 +548,12 @@ class ABC_polling : public utils::ActiveObject {
     static constexpr int PD_AVERAGE_COUNT = 5;
     uint16_t peak_dector[4][PD_AVERAGE_COUNT];
     float peak_dector_average[4];
-    uint16_t gain[4];
+    uint16_t gain[4]; //reserved point
+    //below is new added params
+    float demodCalcFactor_child;
+    float demodCalcFactor_parent;
     //reserved for new hitless params
-    uint8_t reserved[4*0x400];
+    uint8_t reserved[4*0x400 - 4 - 4];
 
     float get_average_peak(uint16_t ch);
 

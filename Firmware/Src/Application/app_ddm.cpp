@@ -216,7 +216,7 @@ DDM_OTHER_V1 ddm_other_v1_default = {
     .PeakControl = 20,
     .VDR_bias_vol = 4.5,
     .tecTargetTemp = 50,
-    .vga = 1200,
+    .vga = 393,
     .TxPowerTargetDefault = -8,
     .default_ph_xi_dac = 2.2,
     .default_ph_xq_dac = 2.2,
@@ -270,6 +270,9 @@ DDM_OTHER_V1 ddm_other_v1_default = {
     .soa_fit_coeff_a1 = -1685.69395416758,
     .soa_fit_coeff_a0 = 163152.9547,
     .osnr_cali_type = 0,
+    .vga_parent = 393,
+    .demodCalcFactor_child = 156,
+    .demodCalcFactor_parent = 156,
 
 };
 
@@ -481,7 +484,7 @@ void DDM::initializeCommon() {
     if(-1 == ddm_common_inram.module_case_overtemp) {
         ddm_common_inram.module_case_overtemp = 75;
     }
-    tx_voa_shutdown = ddm_common_inram.txVoa_vmax == 0xffffffff? 7.0f:ddm_common_inram.txVoa_vmax;
+    tx_voa_shutdown = isnan(ddm_common_inram.txVoa_vmax)? 7.0f:ddm_common_inram.txVoa_vmax;
     rxLosEn = true;
     
     for (int i =0; i < MAX_DDM_EQ_NUM; i++){
@@ -569,7 +572,7 @@ void DDM::initializeOther(bool overwrite_all, bool overwrite_900b) {
     }
 #endif
     //rx_voa
-    rx_voa_turnon_vol = ddm_other_inram.rxvoa_vol[6] ==0xffffffff? 3.3f: ddm_other_inram.rxvoa_vol[6];
+    rx_voa_turnon_vol = isnan(ddm_other_inram.rxvoa_vol[6])? 3.3f: ddm_other_inram.rxvoa_vol[6];
     //SetLineIngressLosConfig
     los_thres = 5;
     // default itla freq

@@ -303,6 +303,32 @@ loop:
     return;
 }
 
+void IMC_Master::regw_float(uint16_t start_addr, float data, uint8_t endian) {
+    uint16_t ratioInt[2];
+    memcpy(ratioInt, &data, sizeof(float));
+    if (endian == pdBIG_ENDIAN)  // https://www.h-schmidt.net/FloatConverter/IEEE754.html
+    {  
+        regw(start_addr, ratioInt[1]);
+        regw(start_addr + 1, ratioInt[0]);
+    } else {
+        regw(start_addr, ratioInt[0]);
+        regw(start_addr + 1, ratioInt[1]);
+    }
+}
+float IMC_Master::regr_float(uint16_t start_addr, uint8_t endian) {
+    uint16_t temp[2];
+    float val;  
+    if (endian == pdBIG_ENDIAN)  
+    {  
+        temp[0] = regr(start_addr);
+        temp[1] = regr(start_addr + 1);
+    } else {
+        temp[1] = regr(start_addr);
+        temp[0] = regr(start_addr + 1);
+    }  
+    memcpy(&val, temp, sizeof(float));  
+    return val;
+}
 
 void IMC_Master::crc_insert() {
     uint32_t crc_accum = DEFAULT_CRC32_INIT_VALUE;
@@ -772,6 +798,32 @@ loop:
 }
 #endif
 
+float IMC_ABC::curr_demod(uint16_t ph) { 
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0xb);
+    imc_master.regw(0x9c03, ph);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        float curr_demod;
+        uint16_t b[2];
+        b[0] = imc_master.regr(0x9c02);
+        b[1] = imc_master.regr(0x9c03);
+        memcpy(&curr_demod, b, 4);
+        imc_master.mutex_release();
+        return curr_demod;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
 void IMC_ABC::theta(uint16_t ph, int t) {
     imc_master.mutex_acquire();
 loop:    
@@ -926,6 +978,212 @@ loop:
     } 
 }
 
+void IMC_ABC::ServoMethod(uint8_t method) { 
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x13);
+    imc_master.regw(0x9c03, method);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+uint16_t IMC_ABC::ServoMethod() { 
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x13);
+    imc_master.regw(0x9c01, 1);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    // assert(imc_master.regr(0x9c01) == 1);
+    if (imc_master.crc_check()) {
+        uint16_t val = imc_master.regr(0x9c02);
+        imc_master.mutex_release();
+        return val;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+void IMC_ABC::enDacSet(bool en) {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x14);
+    imc_master.regw(0x9c03, en? 1: 0);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+bool IMC_ABC::enDacSet() {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x14);
+    imc_master.regw(0x9c01, 1);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        uint16_t val = imc_master.regr(0x9c02);
+        imc_master.mutex_release();
+        return val==1;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+void IMC_ABC::pid_initialize() {
+    imc_master.mutex_acquire();
+    uint16_t b[19];
+loop:
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x15);
+    #if 0
+    //load from config tab
+    for(int j=0; j<2; j++) {
+        memcpy(b, &sys_ddm.ddm_common_inram.abc_pid[j], sizeof(sys_ddm.ddm_common_inram.abc_pid[j]));
+        for(int i = 0; i<13; i++) {
+            imc_master.regw(0x9c03 + i+ j*13, b[i]);
+        }
+    }
+    #endif
+    // default value
+    typedef struct __attribute__((__packed__)) { 
+        float p;
+        float i;
+        float d;
+        float i_range;
+        float ditherAmp;
+        int16_t polarity;
+        int16_t theta;
+        int16_t fineThresh;
+    } DDM_ABC_PID;
+    DDM_ABC_PID abc_pid[2]; //0:parent, 1:child
+
+    abc_pid[0].p = 0.0f;//0, 1e-5, 0
+    abc_pid[0].i = 6e-6; //1e-5
+    abc_pid[0].d = 0.0f;
+    abc_pid[0].i_range = 2500.0f;
+    abc_pid[0].ditherAmp = 8;
+    abc_pid[0].polarity = 1;
+    abc_pid[0].theta = 233;   
+    abc_pid[0].fineThresh = 80;
+
+    abc_pid[1].p = 1.5e-6;//1.5e-6, 2.5e-6, 0
+    abc_pid[1].i = 2.5e-6;
+    abc_pid[1].d = 0.0f;
+    abc_pid[1].i_range = 15000.0f;
+    abc_pid[1].ditherAmp = 5;
+    abc_pid[1].polarity = 1;
+    abc_pid[1].theta = 70;   
+    abc_pid[1].fineThresh = 500;
+    for(int j=0; j<2; j++) {
+        memcpy(b, &abc_pid[j], sizeof(abc_pid[j]));
+        for(int i = 0; i<13; i++) { //13 = sizeof(DDM_ABC_PID)/2
+            imc_master.regw(0x9c03 + i+ j*13, b[i]);
+        }
+    }
+    //demodCalcFactor
+    if(isnan(sys_ddm.ddm_other_inram.demodCalcFactor_child)) {
+        // if(mcu_flash.hardware_version_id() <= 2) {
+            sys_ddm.ddm_other_inram.demodCalcFactor_child = DEMODCALCFACTOR_DEFAULT1;
+        // } else {
+        //     sys_ddm.ddm_other_inram.demodCalcFactor_child = 15.0f;
+        // }        
+    }
+    if(isnan(sys_ddm.ddm_other_inram.demodCalcFactor_parent)) {
+        // if(mcu_flash.hardware_version_id() <= 2) {
+            sys_ddm.ddm_other_inram.demodCalcFactor_parent = DEMODCALCFACTOR_DEFAULT1;
+        // } else {
+        //     sys_ddm.ddm_other_inram.demodCalcFactor_parent = 15.0f;
+        // }        
+    }
+    imc_master.regw_float(0x9c03 + 13*2, sys_ddm.ddm_other_inram.demodCalcFactor_child, pdLITTLE_ENDIAN);
+    imc_master.regw_float(0x9c03 + 13*2 +2, sys_ddm.ddm_other_inram.demodCalcFactor_parent, pdLITTLE_ENDIAN);
+
+    imc_master.regw(0x9c01, 1 + 13*2 + 2*2 ); //0x9c02 + pid + demodCalcFactor*2
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }  
+}
+
+void IMC_ABC::vga_debug_gain(uint16_t val){ //vga_debug_gain
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x22);
+    imc_master.regw(0x9c03, val);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+    
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();  
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
+
+uint16_t IMC_ABC::vga_debug_gain(void){     //vga_debug_gain
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x22);
+    imc_master.regw(0x9c01, 1);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    // assert(imc_master.regr(0x9c01) == 1);
+    if (imc_master.crc_check()) {
+        uint16_t vga_debug_gain = imc_master.regr(0x9c02);
+        imc_master.mutex_release();
+        return vga_debug_gain;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    } 
+}
 void IMC_ABC::vga_gain_base(uint16_t val) {
     imc_master.mutex_acquire();
 loop: 
@@ -1009,31 +1267,30 @@ loop:
         goto loop;
     } 
 }
-void IMC_ABC::vga_debug_gain(uint16_t val){ //vga_debug_gain
+void IMC_ABC::demodCalcFactor_child(float val) {
     imc_master.mutex_acquire();
 loop: 
     imc_master.wait_for_idle();
-    imc_master.regw(0x9c02, 0x22);
-    imc_master.regw(0x9c03, val);
-    imc_master.regw(0x9c01, 2);
+    imc_master.regw(0x9c02, 0x26);
+    imc_master.regw_float(0x9c03, val, pdLITTLE_ENDIAN);
+    imc_master.regw(0x9c01, 3);
     imc_master.crc_insert();
     imc_master.regw(0x9c00, 0x0f08);
     sys_hrc.delay(2);
     imc_master.wait_for_idle();
-    
+
     if (imc_master.crc_check()) {
         imc_master.mutex_release();  
     } else {
         sys_hrc.delay(1);
         goto loop;
-    } 
+    }
 }
-
-uint16_t IMC_ABC::vga_debug_gain(void){     //vga_debug_gain
+float IMC_ABC::demodCalcFactor_child(void) {
     imc_master.mutex_acquire();
 loop: 
     imc_master.wait_for_idle();
-    imc_master.regw(0x9c02, 0x22);
+    imc_master.regw(0x9c02, 0x26);
     imc_master.regw(0x9c01, 1);
     imc_master.crc_insert();
     imc_master.regw(0x9c00, 0x0f08);
@@ -1042,110 +1299,53 @@ loop:
 
     // assert(imc_master.regr(0x9c01) == 1);
     if (imc_master.crc_check()) {
-        uint16_t vga_debug_gain = imc_master.regr(0x9c02);
-        imc_master.mutex_release();
-        return vga_debug_gain;
-    } else {
-        sys_hrc.delay(1);
-        goto loop;
-    } 
-}
-
-void IMC_ABC::ServoMethod(uint8_t method) { 
-    imc_master.mutex_acquire();
-loop: 
-    imc_master.wait_for_idle();
-    imc_master.regw(0x9c02, 0x13);
-    imc_master.regw(0x9c03, method);
-    imc_master.regw(0x9c01, 2);
-    imc_master.crc_insert();
-    imc_master.regw(0x9c00, 0x0f08);
-    sys_hrc.delay(2);
-    imc_master.wait_for_idle();
-
-    if (imc_master.crc_check()) {
-        imc_master.mutex_release();
-    } else {
-        sys_hrc.delay(1);
-        goto loop;
-    } 
-}
-
-uint16_t IMC_ABC::ServoMethod() { 
-    imc_master.mutex_acquire();
-loop: 
-    imc_master.wait_for_idle();
-    imc_master.regw(0x9c02, 0x13);
-    imc_master.regw(0x9c01, 1);
-    imc_master.crc_insert();
-    imc_master.regw(0x9c00, 0x0f08);
-    sys_hrc.delay(2);
-    imc_master.wait_for_idle();
-
-    // assert(imc_master.regr(0x9c01) == 1);
-    if (imc_master.crc_check()) {
-        uint16_t val = imc_master.regr(0x9c02);
-        imc_master.mutex_release();
+        float val = imc_master.regr_float(0x9c03, pdLITTLE_ENDIAN);
         return val;
     } else {
         sys_hrc.delay(1);
         goto loop;
-    } 
-}
+    }     
+}    
 
-void IMC_ABC::pid_initialize() {
-    imc_master.mutex_acquire();
-    uint16_t b[19];
-loop:
-    imc_master.wait_for_idle();
-    imc_master.regw(0x9c02, 0x15);
-
-    for(int j=0; j<2; j++) {
-        memcpy(b, &sys_ddm.ddm_common_inram.abc_pid[j], sizeof(sys_ddm.ddm_common_inram.abc_pid[j]));
-        for(int i = 0; i<13; i++) {
-            imc_master.regw(0x9c03 + i+ j*13, b[i]);
-        }
-    }
-
-    imc_master.regw(0x9c01, 27); //last reg: 0x9c1c
-    imc_master.crc_insert();
-    imc_master.regw(0x9c00, 0x0f08);
-    sys_hrc.delay(2);
-    imc_master.wait_for_idle();
-
-    if (imc_master.crc_check()) {
-        imc_master.mutex_release();
-    } else {
-        sys_hrc.delay(1);
-        goto loop;
-    }  
-}
-
-float IMC_ABC::curr_demod(uint16_t ph) { 
+void IMC_ABC::demodCalcFactor_parent(float val) {
     imc_master.mutex_acquire();
 loop: 
     imc_master.wait_for_idle();
-    imc_master.regw(0x9c02, 0xb);
-    imc_master.regw(0x9c03, ph);
-    imc_master.regw(0x9c01, 2);
+    imc_master.regw(0x9c02, 0x27);
+    imc_master.regw_float(0x9c03, val, pdLITTLE_ENDIAN);
+    imc_master.regw(0x9c01, 3);
     imc_master.crc_insert();
     imc_master.regw(0x9c00, 0x0f08);
     sys_hrc.delay(2);
     imc_master.wait_for_idle();
 
     if (imc_master.crc_check()) {
-        float curr_demod;
-        uint16_t b[2];
-        b[0] = imc_master.regr(0x9c02);
-        b[1] = imc_master.regr(0x9c03);
-        memcpy(&curr_demod, b, 4);
-        imc_master.mutex_release();
-        return curr_demod;
+        imc_master.mutex_release();  
     } else {
         sys_hrc.delay(1);
         goto loop;
-    } 
+    }    
 }
+float IMC_ABC::demodCalcFactor_parent(void) {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x27);
+    imc_master.regw(0x9c01, 1);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f08);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    // assert(imc_master.regr(0x9c01) == 1);
+    if (imc_master.crc_check()) {
+        float val = imc_master.regr_float(0x9c03, pdLITTLE_ENDIAN);
+        return val;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }     
+} 
 
 void IMC_ABC::average_all_demod(float* demod, uint16_t cycle_count) {
     if(cycle_count == 0) {
@@ -1161,47 +1361,6 @@ void IMC_ABC::average_all_demod(float* demod, uint16_t cycle_count) {
         demod_tmp[ph] /=cycle_count;
         demod[ph] = demod_tmp[ph];
     }
-}
-
-void IMC_ABC::enDacSet(bool en) {
-    imc_master.mutex_acquire();
-loop: 
-    imc_master.wait_for_idle();
-    imc_master.regw(0x9c02, 0x14);
-    imc_master.regw(0x9c03, en? 1: 0);
-    imc_master.regw(0x9c01, 2);
-    imc_master.crc_insert();
-    imc_master.regw(0x9c00, 0x0f08);
-    sys_hrc.delay(2);
-    imc_master.wait_for_idle();
-
-    if (imc_master.crc_check()) {
-        imc_master.mutex_release();
-    } else {
-        sys_hrc.delay(1);
-        goto loop;
-    } 
-}
-
-bool IMC_ABC::enDacSet() {
-    imc_master.mutex_acquire();
-loop: 
-    imc_master.wait_for_idle();
-    imc_master.regw(0x9c02, 0x14);
-    imc_master.regw(0x9c01, 1);
-    imc_master.crc_insert();
-    imc_master.regw(0x9c00, 0x0f08);
-    sys_hrc.delay(2);
-    imc_master.wait_for_idle();
-
-    if (imc_master.crc_check()) {
-        uint16_t val = imc_master.regr(0x9c02);
-        imc_master.mutex_release();
-        return val==1;
-    } else {
-        sys_hrc.delay(1);
-        goto loop;
-    } 
 }
 
 bool IMC_ABC::wait_ready(uint16_t timeout_s) {

@@ -75,7 +75,7 @@ class ABC:
         ver = Version(self._b)
         self.support_vga_gain_base = ver.active_fw_version() >= 0x01011306
         self.support_vga_debug_gain = ver.active_fw_version() >= 0x01011201
-        self.support_demodCalcFactor = ver.active_fw_version() >= 0x01020003
+        self.support_demodCalcFactor = ver.active_fw_version() >= 0x01020004
 
             
     # @property
@@ -1509,7 +1509,7 @@ class ABC:
             pass
 
     @property
-    def demodCalcFactor(self):
+    def demodCalcFactor_child(self):
         if not self.support_demodCalcFactor:
             print("unsupported")
             return 156.0
@@ -1522,14 +1522,42 @@ class ABC:
             pass
         return self._b.mdio_read_float(0x9c02, 0)
 
-    @demodCalcFactor.setter
-    def demodCalcFactor(self, val):
+    @demodCalcFactor_child.setter
+    def demodCalcFactor_child(self, val):
         if not self.support_demodCalcFactor:
             print("unsupported")
             return
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x26)
+        self._b.mdio_write_float(0x9c03, val, 0) #little endian
+        self._b.mdio_write(0x9c01, 3)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+
+    @property
+    def demodCalcFactor_parent(self):
+        if not self.support_demodCalcFactor:
+            print("unsupported")
+            return 156.0
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x27)
+        self._b.mdio_write(0x9c01, 1)
+        self._b.mdio_write(0x9c00, 0x0f08)
+        while self._b.ddb_cip():
+            pass
+        return self._b.mdio_read_float(0x9c02, 0)
+
+    @demodCalcFactor_parent.setter
+    def demodCalcFactor_parent(self, val):
+        if not self.support_demodCalcFactor:
+            print("unsupported")
+            return
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0x27)
         self._b.mdio_write_float(0x9c03, val, 0) #little endian
         self._b.mdio_write(0x9c01, 3)
         self._b.mdio_write(0x9c00, 0x0f08)
@@ -1569,11 +1597,11 @@ class ABC:
     def get_average_demod(self, cycle=10,en_print=True):
         data=[0]*6
         data_abs=[0]*6
-        data_list = [[0] * 6] * cycle
+        # data_list = [[0] * 6] * cycle
         for idx in range(cycle):
             ret=self.get_all_demod()
             for ph in range(6):
-                data_list[idx][ph] = ret[ph]
+                # data_list[idx][ph] = ret[ph]
                 data[ph] += (ret[ph])  
                 data_abs[ph] += abs(ret[ph])  
                 if en_print:
@@ -1583,7 +1611,7 @@ class ABC:
         for ph in range(6):
             data[ph] /=cycle
             data_abs[ph] /=cycle
-        return data,data_abs,data_list
+        return data,data_abs
 
     def wait_ready(self,timeout=60):
         self.service=0x3f
@@ -1648,11 +1676,13 @@ class ABC:
     #     ret['child_mean'] = (demod[1] + demod[2]+ demod[4]+ demod[5]) / 4
     #     return ret
 
-    def test_demod_under_offset_and_vga_gain_base(self, vga_gain_base_set=1, vga_type=0, bias_offset=0.05, cycle=10, en_print=False):
+    def test_demod_under_offset_and_vga_gain_base(self, vga_gain_base_set=1, vga_type=0, bias_offset=0.05, cycle=10, en_print=False, demodFactor=156.0, en_demodfactor=False):
         if not self.wait_ready():
             return
         self.enDacSet = 0
         vga_gain_base_origin = self.vga_gain_base if 0==vga_type else self.vga_gain_base_parent
+        # if self.support_demodCalcFactor and en_demodfactor:
+        demodcalcfactor_origin = self.demodCalcFactor_child if 0==vga_type else self.demodCalcFactor_parent
         bias_list_origin = self.get_all_bias()
         bias_set_list=[]
         for ph in range(6):
@@ -1663,16 +1693,26 @@ class ABC:
         if 0 == vga_type:
             self.vga_gain_base = vga_gain_base_set
             print("vga_gain_base_set={}".format(vga_gain_base_set))
+            if self.support_demodCalcFactor and en_demodfactor:
+                self.demodCalcFactor_child = demodFactor
+                print("demodCalcFactor_child={}".format(demodFactor))
         else:
             self.vga_gain_base_parent = vga_gain_base_set
             print("vga_gain_base_parent_set={}".format(vga_gain_base_set))
+            if self.support_demodCalcFactor and en_demodfactor:
+                self.demodCalcFactor_parent = demodFactor
+                print("demodCalcFactor_parent={}".format(demodFactor))
 
-        demod, _, _ = self.get_average_demod(cycle,en_print)
+        demod, _ = self.get_average_demod(cycle,en_print)
 
         if 0 == vga_type:
             self.vga_gain_base = vga_gain_base_origin
+            if self.support_demodCalcFactor and en_demodfactor:
+                self.demodCalcFactor_child = demodcalcfactor_origin
         else:
             self.vga_gain_base_parent = vga_gain_base_origin
+            if self.support_demodCalcFactor and en_demodfactor:
+                self.demodCalcFactor_parent = demodcalcfactor_origin
 
         self.set_all_bias(bias_list_origin)
         self.enDacSet = 1
@@ -1747,7 +1787,8 @@ class ABC:
         vga_range_high = 0
         ret = {}
         vga_cali = 1 * 8
-
+        DemodCalcFactorAdj =False
+        DemodCalcFactor_ratio = 1.0
         vga_range_len = int((vga_end - vga_start) / vga_step) + 1
         idx = 0
         for vga_idx in range(vga_range_len):
@@ -1781,6 +1822,9 @@ class ABC:
 
             if select_min: # force to select the vga with min demod offset
                 if real_demod > (demod_tar + tar_offset):  # break if already exceed demod range
+                    if vga_gain_base_set == vga_step and (real_demod - demod_tar) > 3* tar_offset: # min vga still far away from range
+                        DemodCalcFactorAdj =True
+                        DemodCalcFactor_ratio = demod_tar / real_demod
                     break
             else: # search the vga range if not force select the vga with min demod offset
                 if real_demod > (demod_tar + tar_offset): # break if already exceed demod range
@@ -1793,6 +1837,9 @@ class ABC:
                     vga_range_low = vga_gain_base_set
                     vga_range_high = vga_gain_base_set + vga_step
                     if (vga_range_len - 1) == vga_idx:  # select last vga val if still below demod range
+                        if abs(real_demod - demod_tar) > 3 * tar_offset:  # max vga still far away from range
+                            DemodCalcFactorAdj = True
+                            DemodCalcFactor_ratio = demod_tar / real_demod
                         vga_cali = vga_gain_base_set
                         cali_converged = True
                         break
@@ -1802,6 +1849,8 @@ class ABC:
             ret["min_offset"] = min_offset
             ret["vga_cali"] = vga_cali
             ret["cali_converged"] = True
+            ret["DemodCalcFactorAdj"] = DemodCalcFactorAdj
+            ret["DemodCalcFactor_ratio"] = DemodCalcFactor_ratio
             print(ret)
             return ret
         ret["cali_converged"] = False
@@ -1811,7 +1860,7 @@ class ABC:
         return ret
 
 
-    def calib_vga_gain_base(self,demod_tar=1000, tar_offset=300, vga_type=0, bias_offset=0.05, cycle=10, en_print=False, save_cfg=False):
+    def calib_vga_gain_base(self,demod_tar=1000, tar_offset=300, vga_type=0, bias_offset=0.05, cycle=10, en_print=False, save_cfg=False,en_check=False):
         if not self.support_vga_gain_base:
             print("unsupported")
             return
@@ -1843,6 +1892,7 @@ class ABC:
         vga_gain_base_result = 0
         min_offset = 0
         vga_cfg_result = 0
+        demodFactor_result = 0.0
 
         # Coarse calibraion
         ret1 = self.search_best_vga(demod_tar=demod_tar,
@@ -1858,6 +1908,8 @@ class ABC:
         if ret1["cali_converged"]:
             vga_gain_base_result = ret1["vga_cali"]
             min_offset = ret1["min_offset"]
+            DemodCalcFactorAdj = ret1["DemodCalcFactorAdj"]
+            DemodCalcFactor_ratio = ret1["DemodCalcFactor_ratio"]
         else:
             # Fine calibraion
             ret2 = self.search_best_vga(demod_tar=demod_tar,
@@ -1872,21 +1924,64 @@ class ABC:
                                         select_min=True)
             vga_gain_base_result = ret2["vga_cali"]
             min_offset = ret2["min_offset"]
+            DemodCalcFactorAdj = ret2["DemodCalcFactorAdj"]
+            DemodCalcFactor_ratio = ret2["DemodCalcFactor_ratio"]
+
+        # check or not?
+        if en_check:
+            demodFactor_result = DemodCalcFactor_ratio * self.demodCalcFactor_child if 0 ==vga_type else DemodCalcFactor_ratio * self.demodCalcFactor_parent
+            check_ret = self.test_demod_under_offset_and_vga_gain_base(vga_gain_base_set=vga_gain_base_result,
+                                                                   vga_type=vga_type,
+                                                                   bias_offset=bias_offset,
+                                                                   cycle=cycle,
+                                                                   en_print=en_print,
+                                                                   demodFactor=demodFactor_result,
+                                                                   en_demodfactor= DemodCalcFactorAdj)
+            print("check result: parent_mean_demod={:.1f}, child_mean demod={:.1f}".format(check_ret['parent_mean'],
+                                                                                           check_ret['child_mean'],))
+            check_demod = check_ret['child_mean'] if 0 == vga_type else check_ret['parent_mean']
+            check_offset = 2*tar_offset if 0 == vga_type else 4*tar_offset # parent has bigger demod ripple
+            if abs(check_demod - demod_tar) <= check_offset:
+                print('check passed')
+            else:
+                print("check failed, demod out of range, please retry")
+                return
 
         if 0 == vga_type:  # child
             vga_cfg_result = int(vga_gain_base_result / vga_debug_gain_val * 100000.0 / 0xff) + 1
-            print("[child] cali result: vga_gain_base = {}, vga_cfg = {}, demod offset={:.1f}".format(vga_gain_base_result,
-                                                                                         vga_cfg_result,
-                                                                                         min_offset))
+            # print("[child] cali result: vga_gain_base = {}, vga_cfg = {}, demod offset={:.1f}".format(vga_gain_base_result,
+            #                                                                              vga_cfg_result,
+            #                                                                              min_offset))
             self.vga_gain_base = vga_gain_base_result
             self._b.mdio_write(0xD44B, vga_cfg_result)
+            if self.support_demodCalcFactor and DemodCalcFactorAdj:
+                self.demodCalcFactor_child = DemodCalcFactor_ratio * self.demodCalcFactor_child
+                self._b.mdio_write_float_cfg(0xd52e, self.demodCalcFactor_child)
+            print("[child] cali result: vga_gain_base = {}, vga_cfg = {}, demod offset={:.1f}, "
+                  "DemodCalcFactorAdj={}, demodCalcFactor_child={:.1f}".format(  vga_gain_base_result,
+                                                                                vga_cfg_result,
+                                                                                min_offset,
+                                                                                DemodCalcFactorAdj,
+                                                                                self.demodCalcFactor_child,
+                                                                                ))
         else: #parent
             vga_cfg_result = int(vga_gain_base_result / (self.VGA_RATIO*vga_debug_gain_val) * 100000.0 / 0xff) + 1
-            print("[parent] cali result: vga_gain_base_parent = {}, vga_cfg_parent = {}, demod offset={:.1f}".format(vga_gain_base_result,
-                                                                                         vga_cfg_result,
-                                                                                         min_offset))
+            # print("[parent] cali result: vga_gain_base_parent = {}, vga_cfg_parent = {}, demod offset={:.1f}".format(vga_gain_base_result,
+            #                                                                              vga_cfg_result,
+            #                                                                              min_offset))
             self.vga_gain_base_parent = vga_gain_base_result
             self._b.mdio_write(0xD52D, vga_cfg_result)
+            if self.support_demodCalcFactor and DemodCalcFactorAdj:
+                self.demodCalcFactor_parent = DemodCalcFactor_ratio * self.demodCalcFactor_parent
+                self._b.mdio_write_float_cfg(0xd530, self.demodCalcFactor_parent)
+            print("[parent] cali result: vga_gain_base_parent = {}, vga_cfg = {}, demod offset={:.1f}, "
+                  "DemodCalcFactorAdj={}, demodCalcFactor_parent={:.1f}".format(  vga_gain_base_result,
+                                                                                vga_cfg_result,
+                                                                                min_offset,
+                                                                                DemodCalcFactorAdj,
+                                                                                self.demodCalcFactor_parent,
+                                                                                ))
+
         if save_cfg:
             self._b.store_other_cfg_regs_to_exflash()
             time.sleep(1)
@@ -1895,9 +1990,9 @@ class ABC:
 
     def calib_vga(self, en_print=False, save_cfg=False):
         self.calib_vga_gain_base(demod_tar=1100, tar_offset=int(1100*0.1), vga_type=0, bias_offset=0.05, cycle=10,
-                                 en_print=en_print, save_cfg=save_cfg)
+                                 en_print=en_print, save_cfg=save_cfg, en_check=True)
         self.calib_vga_gain_base(demod_tar=70, tar_offset=int(70*0.1), vga_type=1, bias_offset=0.05, cycle=10,
-                                 en_print=en_print, save_cfg=save_cfg)
+                                 en_print=en_print, save_cfg=save_cfg, en_check=True)
 
     def calib_theta(self, theta, csv_path, ref_len=ABC_LCM_LEN, p_div=ABC_P_DIV, i_div=ABC_I_DIV, method=Theta_Method):
         # if not self.support_debug:
@@ -2021,42 +2116,54 @@ class ABC:
             self._b.mdio_read(0xd821),
             time.time() - time_start))
 
-    def test_demod_sensitivity(self,bias_offset=0.002,cycle=10,en_print=False):
+    def test_demod_sensitivity(self,bias_offset=0.002,cycle=10,aver_times=10,en_print=False):
         vga_gain_base_origin = self.vga_gain_base
-        demod_min_list =[0.0]*6
-        demod_max_list = [0.0] * 6
-        demod_sum = [0.0] * 6
+        demod_min_list =[0.0]*8
+        demod_max_list = [0.0] * 8
+        demod_sum = [0.0] * 8
+        key_list = self.phase_name
+        key_list.append('parent_mean')
+        key_list.append('child_mean')
+
         for idx in range(cycle):
             print("cycle {}".format(idx))
-            demod = self.test_demod_under_offset_and_vga_gain_base(vga_gain_base_origin,0,bias_offset,en_print=en_print)
+            demod = self.test_demod_under_offset_and_vga_gain_base(vga_gain_base_origin,0,
+                                                                   bias_offset,
+                                                                   cycle=aver_times,
+                                                                   en_print=en_print)
             print(demod)
-            for ph in range(6):
-                if 0==idx:
-                    demod_min_list[ph] = demod['all'][ph]
-                    demod_max_list[ph] = demod['all'][ph]
+            for ph in range(8):
+                if ph < 6:
+                    demod_val = demod['all'][ph]
+                elif ph == 6:
+                    demod_val = demod['parent_mean']
                 else:
-                    if demod['all'][ph] < demod_min_list[ph]:
-                        demod_min_list[ph] = demod['all'][ph]
-                    if demod['all'][ph] > demod_max_list[ph]:
-                        demod_max_list[ph] = demod['all'][ph]
-                demod_sum[ph] += demod['all'][ph]
+                    demod_val = demod['child_mean']
+                if 0 == idx:
+                    demod_min_list[ph] = demod_val
+                    demod_max_list[ph] = demod_val
+                else:
+                    if demod_val < demod_min_list[ph]:
+                        demod_min_list[ph] = demod_val
+                    if demod_val > demod_max_list[6]:
+                        demod_max_list[ph] = demod_val
+                demod_sum[ph] += demod_val
 
-        for ph in range(6):
-            demod_sum[ph] /=cycle
+        for idx in range(len(demod_sum)):
+            demod_sum[idx] /=cycle
 
-        # ret = {}
         ret_all = {}
-        for ph in range(6):
+        for idx in range(len(demod_sum)):
             ret = {}
-            ret['min'] = demod_min_list[ph]
-            ret['max'] = demod_max_list[ph]
-            ret['mean'] = demod_sum[ph]
+            ret['min'] = demod_min_list[idx]
+            ret['max'] = demod_max_list[idx]
+            ret['mean'] = demod_sum[idx]
             ret['ripple'] = (ret['max'] - ret['min'])/abs(ret['mean'])
-            ret_all[self.phase_name[ph]] = ret
+            ret_all[key_list[idx]] = ret
 
         return ret_all
 
-    def demod_sensitivity_log(self,log_dir=None):
+    def demod_sensitivity_log(self, vgaDebugGainList=None, biasoffsetlist=None, log_dir=None):
         from .version import Version
         if log_dir is None:
             log_dir = "../TestLog/DemodSensitivity"
@@ -2068,15 +2175,19 @@ class ABC:
                                                                              time.strftime("%Y%m%d%H%M%S"))), 'w')
         log_file.write(
             'vga_child, vga_parent, bias_offset,phase, min_demod, max_demod, mean, ripple\n')
-        demodCalcFactorList=[160,172,176]
-        vgaDebugGainList=[8,16,20]
-        for idx,vga_gain in enumerate(vgaDebugGainList):
-            self.demodCalcFactor = demodCalcFactorList[idx]
+        if vgaDebugGainList is None:
+            vgaDebugGainList =[8,16,20]
+        if biasoffsetlist is None:
+            biasoffsetlist=[0.002, 0.003, 0.004]
+        demodCalcFactorDict= {8:160,16:172,20:176}
+
+        for vga_gain in vgaDebugGainList:
+            self.demodCalcFactor = demodCalcFactorDict[vga_gain]
             self.vga_debug_gain = vga_gain
             vga_parent = self.vga_gain_base_parent
             vga_child = self.vga_gain_base
             time.sleep(5) # wait bias stable
-            for bias_offset in [0.002, 0.003, 0.004]:
+            for bias_offset in biasoffsetlist:
                 ret = self.test_demod_sensitivity(bias_offset)
                 for phase, info in ret.items():
 
@@ -2093,5 +2204,24 @@ class ABC:
                     log_file.flush()
         log_file.close()
 
+    def mpd_resp(self):
+        from .apc import APC
+        from .aout import Aout
+        from .ain import Ain
+        from .ddm import DDM
+        apc = APC(self._b)
+        ddm = DDM(self._b)
+        apc.service = 0
+        txvoa = Aout(self._b, 'TX_VOA_DAC')
+        mpd_dc = Ain(self._b, 'MZ_MPD_DC_ADC')
+        origin_val = txvoa.aval
+        txvoa.aval = 0
+        time.sleep(2)
+        # cdmtxpower_mw = 10 **(ddm.tx_power/10)
+        # cdm_current_ua = mpd_dc.aval/20*1e3
+        resp = mpd_dc.aval/20*1e3/(10 **(ddm.tx_power/10)) # cdm_current_ua/cdmtxpower_mw
+        # resp = cdm_current_ua/cdmtxpower_mw  # cdm_current_ua/cdmtxpower_mw
+        txvoa.aval = origin_val
+        apc.service = 1
 
-
+        return resp   

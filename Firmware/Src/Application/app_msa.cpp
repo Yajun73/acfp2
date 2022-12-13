@@ -597,6 +597,8 @@ REG_CALLBACK reg_cb[] = {
 
     {0xD44B, cb_D44B},
     {0xD52D, cb_D52D},
+    {0xD52F, cb_D52F},
+    {0xD531, cb_D531},
 /*0xD800 - 0xDA00  */
     {0xD800, cb_D800},
     {0xD801, cb_D801},
@@ -4101,6 +4103,16 @@ bool cb_D52D(uint16_t val, uint16_t oldVal) {
     }
     return true;
 }
+bool cb_D52F(uint16_t val, uint16_t oldVal) {
+    float demodCalcFactor_child = sys_msa.internal_read_float(0xd52e, pdLITTLE_ENDIAN);
+    imc_abc.demodCalcFactor_child(demodCalcFactor_child);
+    return true;
+}
+bool cb_D531(uint16_t val, uint16_t oldVal) {
+    float demodCalcFactor_parent = sys_msa.internal_read_float(0xd530, pdLITTLE_ENDIAN);
+    imc_abc.demodCalcFactor_parent(demodCalcFactor_parent);
+    return true;
+}
 /*0xD800 - 0xDA00  */
 bool cb_D800(uint16_t val, uint16_t oldVal) {
     if (!sys_msa.vendorNvrPasswordVerified) {
@@ -7010,6 +7022,22 @@ uint64_t MSA::internal_read_uint64(uint16_t start_addr, uint8_t endian) {
         return ((uint64_t)sys_msa.internal_read(start_addr) << 48) | ((uint64_t)sys_msa.internal_read(start_addr + 1) << 32) | ((uint64_t)sys_msa.internal_read(start_addr + 2) << 16)| (uint64_t)sys_msa.internal_read(start_addr + 3);
     }
 }
+
+float MSA::internal_read_float(uint16_t start_addr, uint8_t endian) {
+    float val;
+    uint16_t temp[2];
+    if (endian == pdLITTLE_ENDIAN) {
+        temp[0] = sys_msa.internal_read(start_addr);
+        temp[1] = sys_msa.internal_read(start_addr +1);
+        memcpy(&val, temp, sizeof(float));
+        return val;
+    } else {
+        temp[1] = sys_msa.internal_read(start_addr);
+        temp[0] = sys_msa.internal_read(start_addr +1);
+        memcpy(&val, temp, sizeof(float));
+        return val;    }    
+}
+
 // external read, with cor at last
 uint16_t MSA::external_read(uint16_t addr) { // add cor func at last
     REG_TYPE regType = within(addr);

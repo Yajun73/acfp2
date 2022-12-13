@@ -252,6 +252,8 @@ bool cb_9615(uint16_t val, uint16_t oldVal);
 /*0xD400 - 0xD800  */
 bool cb_D44B(uint16_t val, uint16_t oldVal);
 bool cb_D52D(uint16_t val, uint16_t oldVal);
+bool cb_D52F(uint16_t val, uint16_t oldVal);
+bool cb_D531(uint16_t val, uint16_t oldVal);
 
 /*0xD800 - 0xDA00  */
 bool cb_D800(uint16_t val, uint16_t oldVal);
@@ -933,11 +935,12 @@ class MSA {
     // internal read
     static uint16_t internal_read(uint16_t addr); //internal read, no cor
     static uint16_t internal_read_sub(uint16_t addr, REG_TYPE regType); // internal read, no cor
-    static inline bool internal_read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(internal_read(addr) >> bit_idx & 1); }                      
+    static inline bool internal_read_bit(uint16_t addr, uint8_t bit_idx) { return (bool)(internal_read(addr) >> bit_idx & 1); }                
     static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
     static uint64_t internal_read_uint48(uint16_t start_addr, uint8_t endian);
     static uint64_t internal_read_uint64(uint16_t start_addr, uint8_t endian);
     static void internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *data, uint8_t endian);
+    static float internal_read_float(uint16_t start_addr, uint8_t endian);   
 
     //external_read
     static uint16_t external_read(uint16_t addr);

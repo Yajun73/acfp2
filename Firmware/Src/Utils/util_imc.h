@@ -81,7 +81,8 @@ class IMC_Master {
     uint16_t regr(uint16_t addr);
     void regw_dld(uint16_t reg_addr, const uint8_t *datap, size_t len);
     void regr_dld(uint16_t reg_addr, uint8_t *datap, size_t len);
-
+    void regw_float(uint16_t start_addr, float data, uint8_t endian);
+    float regr_float(uint16_t start_addr, uint8_t endian);
     bool wait_for_idle();
     // uint8_t wait_for_cip();
     void imc_reset(); // notify abc to reset i2c
@@ -182,7 +183,13 @@ class IMC_ABC {
     
     void vga_gain_base_parent(uint16_t val); //vga_dval with gain  for parent
     uint16_t vga_gain_base_parent(void);     //vga_dval with gain for parent
-    
+
+    void demodCalcFactor_child(float val); 
+    float demodCalcFactor_child(void);     
+
+    void demodCalcFactor_parent(float val); 
+    float demodCalcFactor_parent(void); 
+
     void vga_debug_gain(uint16_t val); //vga_debug_gain
     uint16_t vga_debug_gain(void);      //vga_debug_gain
 

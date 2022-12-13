@@ -36,6 +36,8 @@ extern "C" {
 #define CHANGE_OPA_FILTER       0  //for hardware modify
 #define IRQ_TIME_MEASURE        0
 #define VGA_DEBUG_GAIN_OLDVAL   8
+#define DEMODCALCFACTOR_DEFAULT1        156.0
+#define DEMODCALCFACTOR_DEFAULT2        15.0
 
 #define ABC_GPT                 0
 
@@ -48,7 +50,7 @@ extern uint16_t vga_debug_gain;
 #if CHANGE_TIA_RES && FS_22K_P1p8K_C1p1K             //modify hardware TIA/OPA/ FILTER
 #define VGA_DEBUG_GAIN_VAL      1
 #else
-#define VGA_DEBUG_GAIN_VAL      20 //8,16,20
+#define VGA_DEBUG_GAIN_VAL      8 //8,16,20
 #endif
 
 typedef struct{	
@@ -169,6 +171,8 @@ uint16_t vga_child();
 uint16_t vga_parent();
 float real_gain(float vga_with_gain, float gain);
 float gain_ratio(float vga_with_gain, float gain);
+float demodCalcFactor_child();
+float demodCalcFactor_parent();
 #if ABC_DEBUG
 void demod_copy_set(bool en);
 bool demod_copy_get();
@@ -205,7 +209,6 @@ extern ABC_FILTER_COEFF_t gChildDemodFilterCoeff;
 extern ABC_FILTER_COEFF_t gParentDemodFilterCoeff;
 extern ABC_DMA_CTRL_PARA_t gAbcDmaCtrlPara;
 extern uint16_t vga_debug_gain;
-extern float demodCalcFactor;
 
 #if IRQ_TIME_MEASURE 
 extern uint64_t ticks_used_DMA_TRIG0_Int_Handler;

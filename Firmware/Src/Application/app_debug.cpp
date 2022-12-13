@@ -1157,6 +1157,16 @@ int DDB::abc(uint16_t _9c00) {
         uint16_t vga_parent_cfg = (uint16_t)((float)(vga_gain_base_parent)/(vga_debug_gain*VGA_RATIO)*100000.0f/(float)0xff) + 1; //add 1 for precision loss compensation of float
         sys_msa.internal_write(0xD52D, vga_parent_cfg);
     }
+    if(_regs[2] == 0x26 && _regs[1] == 3) { //demodCalcFactor_child set
+        float demodCalcFactor_child;
+        memcpy(&demodCalcFactor_child, &_regs[3], sizeof(float));
+        sys_msa.internal_write_float(0xd52e, demodCalcFactor_child, pdLITTLE_ENDIAN);
+    }
+    if(_regs[2] == 0x27 && _regs[1] == 3) { //demodCalcFactor_parent set
+        float demodCalcFactor_parent;
+        memcpy(&demodCalcFactor_parent, &_regs[3], sizeof(float));
+        sys_msa.internal_write_float(0xD530, demodCalcFactor_parent, pdLITTLE_ENDIAN);
+    }
     imc_master.forward_to_slave(_9c00);
     return 0;
 }
@@ -1530,7 +1540,7 @@ int DDB::abc(uint16_t _9c00) {
         }
     } break;  
     case 0x15: /* pid initialize all*/ {
-        if (_regs[1] == 27) {
+        if (_regs[1] == (1 + 13*2 + 2*2)) {
             typedef struct __attribute__((__packed__)) { 
                 float p;
                 float i;
@@ -1562,6 +1572,8 @@ int DDB::abc(uint16_t _9c00) {
                     abc_mzms[i].integral_range(-1*abc_pid[1].i_range, abc_pid[1].i_range);
                 }
             }
+            memcpy( &abc_polling.demodCalcFactor_child, &_regs[3+13*2], sizeof(float)); //13 =sizeof(DDM_ABC_PID)/2
+            memcpy( &abc_polling.demodCalcFactor_parent, &_regs[3+13*2 +2], sizeof(float));
             _regs[1] = 0;
         } else {
             _regs[1] = 0;
@@ -1751,12 +1763,21 @@ int DDB::abc(uint16_t _9c00) {
             _regs[1] = 1;
         }
     } break;
-    case 0x26: {  //demodCalcFactor
-        if (_regs[1] == 3) { /* set demodCalcFactor  */
-            memcpy(&demodCalcFactor, &_regs[3], sizeof(float));
+    case 0x26: {  //demodCalcFactor_child
+        if (_regs[1] == 3) { /* set demodCalcFactor_child  */
+            memcpy(&abc_polling.demodCalcFactor_child, &_regs[3], sizeof(float));
             _regs[1] = 0;
-        } else if (_regs[1] == 1) { /* get demodCalcFactor */
-            memcpy(&_regs[2], &demodCalcFactor, sizeof(float));
+        } else if (_regs[1] == 1) { /* get demodCalcFactor_child */
+            memcpy(&_regs[2], &abc_polling.demodCalcFactor_child, sizeof(float));
+            _regs[1] = 2;
+        }
+    } break;
+    case 0x27: {  //demodCalcFactor_parent
+        if (_regs[1] == 3) { /* set demodCalcFactor_parent  */
+            memcpy(&abc_polling.demodCalcFactor_parent, &_regs[3], sizeof(float));
+            _regs[1] = 0;
+        } else if (_regs[1] == 1) { /* get demodCalcFactor_parent */
+            memcpy(&_regs[2], &abc_polling.demodCalcFactor_parent, sizeof(float));
             _regs[1] = 2;
         }
     } break;

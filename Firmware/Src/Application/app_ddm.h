@@ -124,6 +124,7 @@ typedef struct __attribute__((__packed__)) {
     DDM_EQ_BALANCE eq_balance[30];
     uint16_t cdm_type;
     int16_t module_case_overtemp; //reserved point
+    //below is new added
     uint16_t tx_pwr_chan_c_en;
     uint16_t tx_pwr_c_chan[3];
     float tx_pwr_offset_chan[3];
@@ -234,8 +235,11 @@ typedef struct __attribute__((__packed__)) {
     double soa_fit_coeff_a1;
     double soa_fit_coeff_a0;
     int16_t osnr_cali_type;
-    uint16_t vga_parent;
-    uint8_t reserved[2*0x400]; //reserved for new hitless params
+    uint16_t vga_parent; //reserved point
+    //below is new added
+    float demodCalcFactor_child;
+    float demodCalcFactor_parent;
+    uint8_t reserved[2*0x400 -4 -4]; //reserved for new hitless params
 }DDM_OTHER_V1;
 
 
