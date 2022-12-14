@@ -552,8 +552,10 @@ class ABC_polling : public utils::ActiveObject {
     //below is new added params
     float demodCalcFactor_child;
     float demodCalcFactor_parent;
+    uint16_t vga_gain_base_new;
+    uint16_t vga_gain_base_parent_new;    
     //reserved for new hitless params
-    uint8_t reserved[4*0x400 - 4 - 4];
+    uint8_t reserved[4*0x400 - 4 - 4 - 2 - 2];
 
     float get_average_peak(uint16_t ch);
 

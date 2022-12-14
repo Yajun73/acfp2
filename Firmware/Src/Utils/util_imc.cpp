@@ -1089,7 +1089,7 @@ loop:
     DDM_ABC_PID abc_pid[2]; //0:parent, 1:child
 
     abc_pid[0].p = 0.0f;//0, 1e-5, 0
-    abc_pid[0].i = 6e-6; //1e-5
+    abc_pid[0].i = 1e-5; //1e-5
     abc_pid[0].d = 0.0f;
     abc_pid[0].i_range = 2500.0f;
     abc_pid[0].ditherAmp = 8;
@@ -1554,6 +1554,28 @@ void IMC_ABC::calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_typ
         sys_ddm.store_cfg_other_to_exflash();
         utils::rtos::delay(10);
     }
+}
+
+void IMC_ABC::init_vga() {
+    uint16_t vga_debug_gain_val = vga_debug_gain();
+    uint16_t vga_gain_base_val = (uint16_t)(vga_debug_gain_val * sys_ddm.ddm_other_inram.vga * 0xff / 100000.0f); //notice precision loss compensation of float
+    if(0xff <= vga_gain_base_val) {
+        vga_gain_base_val = 0xff;
+    } else if (0 == vga_gain_base_val) {
+        vga_gain_base_val = 1; //min
+    } 
+    vga_gain_base(vga_gain_base_val);   
+    
+    if(0xffff == sys_ddm.ddm_other_inram.vga_parent) {
+        sys_ddm.ddm_other_inram.vga_parent = sys_ddm.ddm_other_inram.vga * VGA_RATIO;
+    } 
+    uint16_t vga_gain_base_parent_val = (uint16_t)(vga_debug_gain_val * VGA_RATIO * sys_ddm.ddm_other_inram.vga_parent * 0xff / 100000.0f);
+    if(0xff <= vga_gain_base_parent_val) {
+        vga_gain_base_parent_val = 0xff;
+    } else if (0 == vga_gain_base_parent_val) {
+        vga_gain_base_parent_val = 1; //min
+    } 
+    vga_gain_base_parent(vga_gain_base_parent_val); 
 }
 
 void IMC_CDM_DRV::initialize_cfg() {

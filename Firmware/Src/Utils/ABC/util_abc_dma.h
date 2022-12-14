@@ -50,7 +50,7 @@ extern uint16_t vga_debug_gain;
 #if CHANGE_TIA_RES && FS_22K_P1p8K_C1p1K             //modify hardware TIA/OPA/ FILTER
 #define VGA_DEBUG_GAIN_VAL      1
 #else
-#define VGA_DEBUG_GAIN_VAL      8 //8,16,20
+#define VGA_DEBUG_GAIN_VAL      16 //8,16,20
 #endif
 
 typedef struct{	

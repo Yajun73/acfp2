@@ -379,6 +379,7 @@ void DDM::initializeAll() {
                     4);
        
     load_cfg_nvr_to_mcu_rom();
+    memset(reserved, 0, sizeof(reserved));
     #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;

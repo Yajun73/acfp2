@@ -380,26 +380,7 @@ void State_HighPowerUp::enter(void) {
     oc_cdm.tec.active(true);
     task_fsm.point(120);
 
-    // uint16_t vga_dset = (uint16_t)((sys_ddm.ddm_other_inram.vga / 100000.0f) * (float)0xff);
-    // imc_abc.vga_base(vga_dset);   
-    uint16_t vga_debug_gain = imc_abc.vga_debug_gain();
-    uint16_t vga_gain_base = (uint16_t)(vga_debug_gain * sys_ddm.ddm_other_inram.vga * 0xff / 100000.0f); //notice precision loss compensation of float
-    if(0xff <= vga_gain_base) {
-        vga_gain_base = 0xff;
-    }
-    imc_abc.vga_gain_base(vga_gain_base);   
-    
-    uint16_t vga_gain_base_parent;
-    if(0xffff == sys_ddm.ddm_other_inram.vga_parent) {
-        vga_gain_base_parent = vga_gain_base * VGA_RATIO;
-
-    } else {
-        vga_gain_base_parent = (uint16_t)(vga_debug_gain * VGA_RATIO * sys_ddm.ddm_other_inram.vga_parent * 0xff / 100000.0f); //notice precision loss compensation of float
-    }
-    if(0xff <= vga_gain_base_parent) {
-        vga_gain_base_parent = 0xff;
-    }
-    imc_abc.vga_gain_base_parent(vga_gain_base_parent); 
+    imc_abc.init_vga();
     // utils::rtos::delay(50);
     // itla.write(oc::itla::ITLA::CMD_RESET_ENABLE, 0x00);
 
@@ -899,6 +880,8 @@ FSM::FSM()
             #endif
             pm_timer.enable();
             sys_ddm.init_hardware_version_id();
+            imc_abc.init_vga();         //reload vga from cfg
+            imc_abc.pid_initialize();   //reload demodcalcfactor from cfg
 
         // } else if (0x2 /* Low-Power */ == sys_msa.internal_read(0xb016)) {
         } else if (ms_LowPower == sys_msa.msm_cur_state) {
@@ -906,6 +889,8 @@ FSM::FSM()
             dsp_canopus.state(0);
             pm_timer.disable();
             sys_ddm.init_hardware_version_id();
+            imc_abc.init_vga();         //reload vga from cfg
+            imc_abc.pid_initialize();   //reload demodcalcfactor from cfg
         // } else if (0x8 /* TX-Off */ == sys_msa.internal_read(0xb016)) {
         } else if (ms_TxOff == sys_msa.msm_cur_state) {
             to_state(&utils::cfpmsa::fsm::state_TxOff, true, true);
@@ -914,6 +899,8 @@ FSM::FSM()
             NVIC_EnableIRQ(PLA0_IRQn);              
             #endif
             sys_ddm.init_hardware_version_id();
+            imc_abc.init_vga();         //reload vga from cfg
+            imc_abc.pid_initialize();   //reload demodcalcfactor from cfg
         } else {
             to_state(&utils::cfpmsa::fsm::state_Reset, true);
         }

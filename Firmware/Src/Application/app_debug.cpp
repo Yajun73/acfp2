@@ -1723,13 +1723,16 @@ int DDB::abc(uint16_t _9c00) {
     case 0x22: /* vga_debug_gain */ {
         if (_regs[1] == 2) { //set
             uint16_t vga_debug_gain_old = vga_debug_gain;   
-            uint16_t vga_gain_base_old = abc_control.vga_gain_base;   
-            uint16_t vga_gain_base_parent_old = abc_control.vga_gain_base_parent;   
+            uint16_t vga_gain_base_old = abc_polling.vga_gain_base_new;   
+            uint16_t vga_gain_base_parent_old = abc_polling.vga_gain_base_parent_new;   
             vga_debug_gain = _regs[3];
             uint16_t vga_gain_base_new = vga_gain_base_old * vga_debug_gain/vga_debug_gain_old;
             uint16_t vga_gain_base_parent_new = vga_gain_base_parent_old * vga_debug_gain/vga_debug_gain_old;
-            abc_control.vga_gain_base = vga_gain_base_new >0xff? 0xff: vga_gain_base_new; //sync
-            abc_control.vga_gain_base_parent = vga_gain_base_parent_new >0xff? 0xff: vga_gain_base_parent_new; //sync
+            abc_polling.vga_gain_base_new = vga_gain_base_new >0xff? 0xff: vga_gain_base_new; 
+            abc_polling.vga_gain_base_parent_new = vga_gain_base_parent_new >0xff? 0xff: vga_gain_base_parent_new; 
+
+            abc_control.vga_gain_base = abc_polling.vga_gain_base_new * VGA_DEBUG_GAIN_OLDVAL / vga_debug_gain; //sync
+            abc_control.vga_gain_base_parent = abc_polling.vga_gain_base_parent_new * VGA_DEBUG_GAIN_OLDVAL / vga_debug_gain; //sync
             _regs[1] = 0;
         } else if (_regs[1] == 1) {     //get
             _regs[2] = vga_debug_gain;
@@ -1746,20 +1749,37 @@ int DDB::abc(uint16_t _9c00) {
 
     case 0x24: {  //vga_gain_base
         if (_regs[1] == 2) { /* set vga_gain_base  */
-            abc_control.vga_gain_base = _regs[3] > 0xff? 0xff: _regs[3];
-            abc_control.vga_base = abc_control.vga_gain_base/vga_debug_gain; //sync
+            if (_regs[3] > 0xff) {
+                abc_polling.vga_gain_base_new = 0xff;
+            } else if (_regs[3] ==0) {
+                abc_polling.vga_gain_base_new = 1;
+            } else {
+                abc_polling.vga_gain_base_new = _regs[3];
+            }
+            abc_control.vga_gain_base = abc_polling.vga_gain_base_new * VGA_DEBUG_GAIN_OLDVAL / vga_debug_gain; //old val sync
+            abc_control.vga_gain_base = 0== abc_control.vga_gain_base? 1: abc_control.vga_gain_base; // limit
+            abc_control.vga_base = abc_polling.vga_gain_base_new/vga_debug_gain; //old val sync
+            abc_control.vga_base = 0== abc_control.vga_base? 1: abc_control.vga_base; //limit
             _regs[1] = 0;
         } else if (_regs[1] == 1) { /* get vga_gain_base */
-            _regs[2] = abc_control.vga_gain_base;
+            _regs[2] = abc_polling.vga_gain_base_new;
             _regs[1] = 1;
         }
     } break;
     case 0x25: {  //vga_gain_base_parent
         if (_regs[1] == 2) { /* set vga_gain_base_parent  */
-            abc_control.vga_gain_base_parent = _regs[3] > 0xff? 0xff: _regs[3];
+            if (_regs[3] > 0xff) {
+                abc_polling.vga_gain_base_parent_new = 0xff;
+            } else if (_regs[3] ==0) {
+                abc_polling.vga_gain_base_parent_new = 1;
+            } else {
+                abc_polling.vga_gain_base_parent_new = _regs[3];
+            }
+            abc_control.vga_gain_base_parent = abc_polling.vga_gain_base_parent_new * VGA_DEBUG_GAIN_OLDVAL / vga_debug_gain; //old val sync
+            abc_control.vga_gain_base_parent = 0== abc_control.vga_gain_base_parent? 1: abc_control.vga_gain_base_parent;  // limit
             _regs[1] = 0;
         } else if (_regs[1] == 1) { /* get vga_gain_base_parent */
-            _regs[2] = abc_control.vga_gain_base_parent;
+            _regs[2] = abc_polling.vga_gain_base_parent_new;
             _regs[1] = 1;
         }
     } break;

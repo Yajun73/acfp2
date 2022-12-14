@@ -865,10 +865,10 @@ F32 MZ_Controller_PID::x(void) {
 
     if( (0 == _ph) || (3 == _ph)) {
         // ucVgaSet = abc_control.vga_base *vga_debug_gain* VGA_RATIO;
-        ucVgaSet = abc_control.vga_gain_base_parent;
+        ucVgaSet = abc_polling.vga_gain_base_parent_new;
     } else {
         // ucVgaSet = abc_control.vga_base*vga_debug_gain;
-        ucVgaSet = abc_control.vga_gain_base;
+        ucVgaSet = abc_polling.vga_gain_base_new;
     }
 
     ad5274.dval(ucVgaSet);
@@ -1103,17 +1103,6 @@ ABC_Controller::ABC_Controller()
         // initialize_default();
     #if HAS_MODULE_HITLESS
         if(a_cfp2::hitless_flag) {
-            if(0x20221103 == a_cfp2::hitless_state.magic_version
-             && 0x01020000 >= utils::version::Inactive_version() 
-             && 0x01020000 < utils::version::Active_version()) {
-                for(uint8_t i = 0; i < 6; i++) {
-                    if (0 == i || 3 == i) {    //parent         
-                        abc_mzms[i].gain(0, 6e-6, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);
-                    } else {   //child        
-                        abc_mzms[i].gain(1.5e-6, 2.5e-6, 0);
-                    }
-                }
-            }
             return;
         }
     #endif
@@ -1137,7 +1126,7 @@ void ABC_Controller::initialize_default() {
             abc_mzms[i].theta(210);
             abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
-            abc_mzms[i].gain(0, 6e-6, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);
+            abc_mzms[i].gain(0, 1e-5, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);
             abc_mzms[i].integral_range(-2500.0f, 2500.0f);
         } 
         else    //child
@@ -1173,7 +1162,7 @@ void ABC_Controller::initialize_default() {
             #endif
             abc_mzms[i].DitherAmp(8);   //dither amp , unit mV
             abc_mzms[i].polarity(1);
-            abc_mzms[i].gain(0, 6e-6, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);, max demod ripple =200, max bias ripple = 0.002, 0.002/200=1e-5
+            abc_mzms[i].gain(0, 1e-5, 0);  // (0, 1e-5, 0); (2e-5, 3.3e-5, 0);, max demod ripple =200, max bias ripple = 0.002, 0.002/200=1e-5
             abc_mzms[i].integral_range(-2500.0f, 2500.0f);
             abc_mzms[i].fineThresh(80);   //50.0
             abc_mzms[i].fFineStepThreshold = 0.0008;
@@ -1246,6 +1235,18 @@ ABC_polling::ABC_polling()
             if(0 == demodCalcFactor_parent) {
                 demodCalcFactor_parent = DEMODCALCFACTOR_DEFAULT1;
             }
+            if(0 == vga_gain_base_new) { //default value in ram
+                vga_gain_base_new = (uint16_t)((float)abc_control.vga_gain_base * (float)(vga_debug_gain) / VGA_DEBUG_GAIN_OLDVAL);
+            }
+            if(0 == vga_gain_base_parent_new) {
+                vga_gain_base_parent_new = (uint16_t)((float)abc_control.vga_gain_base_parent * (float)(vga_debug_gain) / VGA_DEBUG_GAIN_OLDVAL);
+            }
+            if(0x20221103 == a_cfp2::hitless_state.magic_version
+             && 0x01020000 == utils::version::Inactive_version() 
+             && 0x01020000 < utils::version::Active_version()) {
+                vga_gain_base_new = (uint16_t)((float)abc_control.vga_gain_base * (float)(vga_debug_gain) / VGA_DEBUG_GAIN_OLDVAL);
+                vga_gain_base_parent_new = (uint16_t)((float)abc_control.vga_gain_base_parent * (float)(vga_debug_gain) / VGA_DEBUG_GAIN_OLDVAL);
+            }
             return;
         }
     #endif
@@ -1254,6 +1255,8 @@ ABC_polling::ABC_polling()
         write_msa_float(0x9303, 1.0f, 1);
         demodCalcFactor_child = DEMODCALCFACTOR_DEFAULT1; //15 for TIA/ OPA increased
         demodCalcFactor_parent = DEMODCALCFACTOR_DEFAULT1;
+        vga_gain_base_new = (uint16_t)((float)abc_control.vga_gain_base * (float)(vga_debug_gain) / VGA_DEBUG_GAIN_OLDVAL);
+        vga_gain_base_parent_new = (uint16_t)((float)abc_control.vga_gain_base_parent * (float)(vga_debug_gain) / VGA_DEBUG_GAIN_OLDVAL);
     }
 
 void ABC_polling::spin(void) {
@@ -1580,8 +1583,8 @@ extern "C" {
 void dmadone_set(bool done){ abc_servo.dmadone(done); }
 bool dmadone_get(){ return abc_servo.dmadone(); }
 uint16_t vga_base() {return abc_control.vga_base;}
-uint16_t vga_parent() {return abc_control.vga_gain_base_parent;}
-uint16_t vga_child() {return abc_control.vga_gain_base;}
+uint16_t vga_parent() {return abc_polling.vga_gain_base_parent_new;}
+uint16_t vga_child() {return abc_polling.vga_gain_base_new;}
 float demodCalcFactor_child() {return abc_polling.demodCalcFactor_child;}
 float demodCalcFactor_parent() {return abc_polling.demodCalcFactor_parent;}
 #if ABC_DEBUG
