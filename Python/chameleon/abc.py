@@ -2179,10 +2179,10 @@ class ABC:
             vgaDebugGainList =[8,16,20]
         if biasoffsetlist is None:
             biasoffsetlist=[0.002, 0.003, 0.004]
-        demodCalcFactorDict= {8:160,16:172,20:176}
+        # demodCalcFactorDict= {8:160,16:172,20:176}
 
         for vga_gain in vgaDebugGainList:
-            self.demodCalcFactor = demodCalcFactorDict[vga_gain]
+            # self.demodCalcFactor = demodCalcFactorDict[vga_gain]
             self.vga_debug_gain = vga_gain
             vga_parent = self.vga_gain_base_parent
             vga_child = self.vga_gain_base

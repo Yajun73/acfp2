@@ -1,8 +1,15 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2022-11-23
-    Release 01020002(v0.1.2.0.2), customer version (1.2.0), hitless_magic_version = 0x20221103
+### 2022-12-14
+    Release 01020005(v0.1.2.0.5), customer version (1.2.0), hitless_magic_version = 0x20221103
+    1.enabled cdm driver gain loop control in low temperature(<50 celsius degree)
+    
+### 2022-12-14
+    Release 01020004(v0.1.2.0.4), customer version (1.2.0), hitless_magic_version = 0x20221103
     1.added TXpower compensation based on temperature and frequency
+    2.adjusted internal vga gain to improve bias voltage control stability
+    3.added demodCalcFactor to solve the limited options problem in vga calibration.
+    4.fixed the bug in export, import and backwards compatibility of config tab when the parameter's type is float or double 
 
 ### 2022-11-08
     Release 01020001(v0.1.2.0.1), customer version (1.2.0), hitless_magic_version = 0x20221103

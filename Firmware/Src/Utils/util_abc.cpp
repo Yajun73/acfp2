@@ -1390,7 +1390,7 @@ void ABC_polling::adjust_cdm_drv_gain() {
     for (uint8_t ch = 0; ch < 4; ch++) {
         float aver_pd = abc_polling.get_average_peak(ch);
         if (aver_pd < 10) return;
-        #if 1
+        #if 0
         float delta = 0.0f;
         if(temperature < 50) {
             return; //disable gain adjust in low temperature
