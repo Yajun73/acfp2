@@ -206,9 +206,9 @@ class IMC_ABC {
 
     bool wait_ready(uint16_t timeout_s =10);
     bool force_relock(uint16_t vga_base_set=1);
-    void test_demod_under_offset_and_vga_gain_base(uint16_t* child_demod, uint16_t *parent_demod, uint16_t vga_gain_base_set=8, uint8_t vga_type=0, float bias_offset=0.05, uint16_t cycle=10);
-    bool search_best_vga_gain_base(uint16_t* vga_range_low, uint16_t* vga_range_high, uint16_t* min_offset, uint16_t* vga_cali, uint16_t demod_tar=1000, uint16_t tar_offset=300, uint8_t vga_type=0, uint16_t vga_start=1*8, uint16_t vga_end=6*8, uint16_t vga_step=1*8, float bias_offset=0.05, uint16_t cycle=10, bool select_min=false);
-    void calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_type=0, float bias_offset=0.05, uint16_t cycle=10, bool save_cfg=false);
+    void test_demod_under_offset_and_vga_gain_base(uint16_t* child_demod, uint16_t *parent_demod, uint16_t vga_gain_base_set=8, uint8_t vga_type=0, float bias_offset=0.05, uint16_t cycle=10, float demodFactor=156.0f, bool en_demodfactor=false);
+    bool search_best_vga_gain_base(uint8_t *DemodCalcFactorAdj, float *DemodCalcFactor_ratio, uint16_t* vga_range_low, uint16_t* vga_range_high, uint16_t* min_offset, uint16_t* vga_cali, uint16_t demod_tar=1000, uint16_t tar_offset=300, uint8_t vga_type=0, uint16_t vga_start=1*8, uint16_t vga_end=6*8, uint16_t vga_step=1*8, float bias_offset=0.05, uint16_t cycle=10, bool select_min=false);
+    void calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_type=0, float bias_offset=0.05, uint16_t cycle=10, bool save_cfg=false, bool en_check=false);
     void init_vga();
     
     uint64_t service_start_ticks = 0;

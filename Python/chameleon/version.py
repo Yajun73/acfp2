@@ -174,9 +174,11 @@ class Version:
         DSP_ENCRYPT_STR=['No Encrypt', 'Encrypt']
         hw_ver_id = self._b.mdio_read(0xd811)
         hw_dsp_encryption_type = self._b.mdio_read(0xd815)
-        results['HW_info'] = {  'HW_VER':HW_VER_STR[hw_ver_id],
+        hw_ver_info = HW_VER_STR[hw_ver_id] if hw_ver_id < len(HW_VER_STR) else "unkown"
+        dsp_encrpt_type_info = DSP_ENCRYPT_STR[hw_dsp_encryption_type] if hw_dsp_encryption_type < len(DSP_ENCRYPT_STR) else "unkown"
+        results['HW_info'] = {  'HW_VER':hw_ver_info,
                                 'HW_VER_ID':hw_ver_id,
-                                'DSP':DSP_ENCRYPT_STR[hw_dsp_encryption_type],
+                                'DSP':dsp_encrpt_type_info,
                                 "DSP_ENCRYPT_TYPE": hw_dsp_encryption_type }
         for key in results.keys():
             print(key, results[key])
