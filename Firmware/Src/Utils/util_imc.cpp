@@ -1094,7 +1094,11 @@ loop:
     abc_pid[0].i_range = 2500.0f;
     abc_pid[0].ditherAmp = 8;
     abc_pid[0].polarity = 1;
-    abc_pid[0].theta = 233;   
+    if(mcu_flash.hardware_version_id() <= 2) {
+        abc_pid[0].theta = 233;   
+    } else {
+        abc_pid[0].theta = 150;
+    }
     abc_pid[0].fineThresh = 80;
 
     abc_pid[1].p = 1.5e-6;//1.5e-6, 2.5e-6, 0
@@ -1103,7 +1107,11 @@ loop:
     abc_pid[1].i_range = 15000.0f;
     abc_pid[1].ditherAmp = 5;
     abc_pid[1].polarity = 1;
-    abc_pid[1].theta = 70;   
+    if(mcu_flash.hardware_version_id() <= 2) {
+        abc_pid[1].theta = 70;   
+    } else {
+        abc_pid[1].theta = 350;   
+    }
     abc_pid[1].fineThresh = 500;
     for(int j=0; j<2; j++) {
         memcpy(b, &abc_pid[j], sizeof(abc_pid[j]));
@@ -1113,18 +1121,18 @@ loop:
     }
     //demodCalcFactor
     if(isnan(sys_ddm.ddm_other_inram.demodCalcFactor_child)) {
-        // if(mcu_flash.hardware_version_id() <= 2) {
+        if(mcu_flash.hardware_version_id() <= 2) {
             sys_ddm.ddm_other_inram.demodCalcFactor_child = DEMODCALCFACTOR_DEFAULT1;
-        // } else {
-        //     sys_ddm.ddm_other_inram.demodCalcFactor_child = 15.0f;
-        // }        
+        } else {
+            sys_ddm.ddm_other_inram.demodCalcFactor_child = DEMODCALCFACTOR_DEFAULT2;
+        }        
     }
     if(isnan(sys_ddm.ddm_other_inram.demodCalcFactor_parent)) {
-        // if(mcu_flash.hardware_version_id() <= 2) {
+        if(mcu_flash.hardware_version_id() <= 2) {
             sys_ddm.ddm_other_inram.demodCalcFactor_parent = DEMODCALCFACTOR_DEFAULT1;
-        // } else {
-        //     sys_ddm.ddm_other_inram.demodCalcFactor_parent = 15.0f;
-        // }        
+        } else {
+            sys_ddm.ddm_other_inram.demodCalcFactor_parent = DEMODCALCFACTOR_DEFAULT2;
+        }        
     }
     imc_master.regw_float(0x9c03 + 13*2, sys_ddm.ddm_other_inram.demodCalcFactor_child, pdLITTLE_ENDIAN);
     imc_master.regw_float(0x9c03 + 13*2 +2, sys_ddm.ddm_other_inram.demodCalcFactor_parent, pdLITTLE_ENDIAN);

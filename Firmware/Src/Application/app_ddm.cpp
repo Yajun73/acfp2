@@ -332,7 +332,7 @@ void DDM::init_hardware_version_id() {
     #endif
     app::vio::AIN hw_version_adc(app::vio::AIN::ID::HW_VER_ADC);
     float hw_ver_aval = hw_version_adc.aval();
-
+    flag_hwVer3FromBeta01 = 0;
     if (hw_ver_aval >=0.0 && hw_ver_aval < 0.2) {
         hw_version_id = 0;
         dsp_encryption_type = 0;
@@ -348,6 +348,16 @@ void DDM::init_hardware_version_id() {
     } else if (hw_ver_aval >=0.5 && hw_ver_aval < 0.6 ) {
         hw_version_id = 2;
         dsp_encryption_type = 0;
+    } else if (hw_ver_aval >=0.6 && hw_ver_aval < 0.7 ) {   //update ABC OPA based on beta002
+        hw_version_id = 3;
+        dsp_encryption_type = 1;
+    } else if (hw_ver_aval >=0.7 && hw_ver_aval < 0.8 ) {   //update ABC OPA based on beta002
+        hw_version_id = 3;
+        dsp_encryption_type = 0;
+    } else if (hw_ver_aval > 2.45 && hw_ver_aval < 2.55 ) { // special hareware, update ABC OPA based on beta001
+        hw_version_id = 3;
+        dsp_encryption_type = 0;
+        flag_hwVer3FromBeta01 = 1;
     }
     
     if(hw_version_id != mcu_flash.hardware_version_id()) {

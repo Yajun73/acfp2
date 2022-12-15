@@ -2145,7 +2145,7 @@ class ABC:
                 else:
                     if demod_val < demod_min_list[ph]:
                         demod_min_list[ph] = demod_val
-                    if demod_val > demod_max_list[6]:
+                    if demod_val > demod_max_list[ph]:
                         demod_max_list[ph] = demod_val
                 demod_sum[ph] += demod_val
 

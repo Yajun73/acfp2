@@ -170,7 +170,7 @@ class Version:
                  'release': self.get_dsp_release_str(self._b_dsp_image),
                  'encrypt': dsp_b_is_encrypt,
                  'active': dsp_running_is_B}
-        HW_VER_STR = ['Alpha','Beta001', 'Beta002']
+        HW_VER_STR = ['Alpha','Beta001', 'Beta002', 'Beta003']
         DSP_ENCRYPT_STR=['No Encrypt', 'Encrypt']
         hw_ver_id = self._b.mdio_read(0xd811)
         hw_dsp_encryption_type = self._b.mdio_read(0xd815)

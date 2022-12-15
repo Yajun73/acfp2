@@ -363,8 +363,10 @@ class DDM {
     float EQy;
     float txPowerTarget; 
     float siopCal_delta;
-    
-    uint8_t reserved[3*0x400]; //reserved for new hitless params
+    //reserved point, below is new-added params
+    uint8_t flag_hwVer3FromBeta01; // special hardware flag, modify OPA based on beta001(normal is beta002)
+
+    uint8_t reserved[3*0x400 - 1]; //reserved for new hitless params
 
     void init_hardware_version_id();
     void initializeAll();

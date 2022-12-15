@@ -342,14 +342,14 @@ void State_HighPowerUp::enter(void) {
     sys_msa.dis_vcc_detect = true;
     utils::rtos::delay(100);
     if(1 <= mcu_flash.hardware_version_id()) {  //beta 001 + beta 002
-        if(1 < mcu_flash.hardware_version_id()) { //beta 002
+        if(1 < mcu_flash.hardware_version_id() && 0 ==sys_ddm.flag_hwVer3FromBeta01) { //beta 002, beta003
             en_ps.state(app::vio::DIO::State::HIGH);
             utils::rtos::delay(100); 
             en_soa_pw.state(app::vio::DIO::State::HIGH);
             utils::rtos::delay(100);  
             en_5v_tx.state(app::vio::DIO::State::HIGH);
             utils::rtos::delay(100);         
-        } else {                                //beta 001
+        } else {                                //beta 001 + special beta003(based on beta001)
             en_5v_tx.state(app::vio::DIO::State::HIGH);
             utils::rtos::delay(100);
             en_soa_pw.state(app::vio::DIO::State::HIGH);
