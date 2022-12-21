@@ -892,7 +892,12 @@ class Broker(serial.Serial):
         ver = big << 16 | small << 8 | little
         print("module version = {:#08x}({}.{}.{}.{})".format(ver, big>>8, big&0xff, small, little))
         if self.mdio_read(0xB016) == 0x20:
-            print('dsp version=', hex(self.mdio_read_uint32(0x900C, 1)))
+            dsp_ver = self.mdio_read_uint32(0x900C, 1)
+            print('dsp version={:#08x}({}.{}.{}.{})'.format(dsp_ver,
+                                                            dsp_ver >> 24 & 0xff,
+                                                            dsp_ver >> 16 & 0xff,
+                                                            dsp_ver >> 8 & 0xff,
+                                                            dsp_ver & 0xff,))
 
     def mdio_read_swap(self, addr):
         tmp = self.mdio_read(addr)

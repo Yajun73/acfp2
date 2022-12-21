@@ -1119,8 +1119,8 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         uint16_t demod_tar_offset_child = sys_msa.internal_read(0xd81d);
         uint16_t demod_tar_parent = sys_msa.internal_read(0xd81f);
         uint16_t demod_tar_offset_parent = sys_msa.internal_read(0xd820);
-        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false);
-        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 12, false);
+        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false, true);
+        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 30, false, true);
     }
 
     return true;
@@ -4216,8 +4216,8 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
         uint16_t demod_tar_offset_child = sys_msa.internal_read(0xd81d);
         uint16_t demod_tar_parent = sys_msa.internal_read(0xd81f);
         uint16_t demod_tar_offset_parent = sys_msa.internal_read(0xd820);
-        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false);
-        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 5, true);
+        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false, true);
+        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 30, true, true);
     } 
     if ((val >> 3 & 1) == 1) { // bit 3
         utils::debug::write_log("test fault");
@@ -4260,6 +4260,12 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
         sys_msa.internal_write_uint32(COMMON_API_ADDR + 2, *((uint32_t*)addr), pdBIG_ENDIAN);
     }
 #endif
+    if ((val >> 8 & 1) == 1) { // bit 8 
+        uint16_t child_demod, parent_demod;
+        uint16_t vga_gain_base = imc_abc.vga_gain_base();
+        imc_abc.test_demod_under_offset_and_vga_gain_base(&child_demod, &parent_demod, vga_gain_base, 0, 0.05, 30);
+        debug_printf("check result: parent_demod= %d, child_demod=%d\n", parent_demod, child_demod);
+    }
 #if 0
     if ((val >> 8 & 1) == 1) { // bit 8 reload common from flash    
         sys_ddm.load_cfg_common_to_mcu_ram();

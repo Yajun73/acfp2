@@ -1308,6 +1308,7 @@ loop:
     // assert(imc_master.regr(0x9c01) == 1);
     if (imc_master.crc_check()) {
         float val = imc_master.regr_float(0x9c03, pdLITTLE_ENDIAN);
+        imc_master.mutex_release(); 
         return val;
     } else {
         sys_hrc.delay(1);
@@ -1348,6 +1349,7 @@ loop:
     // assert(imc_master.regr(0x9c01) == 1);
     if (imc_master.crc_check()) {
         float val = imc_master.regr_float(0x9c03, pdLITTLE_ENDIAN);
+        imc_master.mutex_release(); 
         return val;
     } else {
         sys_hrc.delay(1);
@@ -1360,9 +1362,14 @@ void IMC_ABC::average_all_demod(float* demod, uint16_t cycle_count) {
         return;
     }
     float demod_tmp[6] = {0.0};
+    float demod_temp;
     for(uint8_t i=0; i< cycle_count; i++) {
         for(uint8_t ph=0; ph< 6; ph++) {
-            demod_tmp[ph] += curr_demod(ph);
+            // demod_tmp[ph] += curr_demod(ph);
+            
+            demod_temp = curr_demod(ph);
+            demod_temp = demod_temp >0? demod_temp:0;
+            demod_tmp[ph] += demod_temp;
         }
     }
     for(uint8_t ph=0; ph< 6; ph++) {
@@ -1413,6 +1420,7 @@ void IMC_ABC::test_demod_under_offset_and_vga_gain_base(uint16_t* child_demod, u
         bias_list_origin[ph] = bias_dac[ph].aval();
         bias_dac[ph].aval(bias_list_origin[ph] + bias_offset);
     }
+    // utils::rtos::delay(800);
     if(0 == vga_type) { //child
         vga_gain_base(vga_gain_base_set);
         if(en_demodfactor) {
@@ -1425,7 +1433,7 @@ void IMC_ABC::test_demod_under_offset_and_vga_gain_base(uint16_t* child_demod, u
         }
     }
     
-    utils::rtos::delay(800);
+    utils::rtos::delay(1000);
     float all_demod[6];
     average_all_demod(all_demod, cycle);
     *child_demod = (uint16_t)((all_demod[1] + all_demod[2] + all_demod[4] + all_demod[5])/4);
@@ -1448,7 +1456,7 @@ void IMC_ABC::test_demod_under_offset_and_vga_gain_base(uint16_t* child_demod, u
     enDacSet(true);
     wait_ready();
     if(vga_calib_print) {
-        debug_printf("vga_gain_base=%d, demodcalcfactor = %f, child_demod=%d, parent_demod=%d\n", vga_gain_base_set, demodFactor, *child_demod, *parent_demod);
+        debug_printf("vga_gain_base=%d, demodcalcfactor = %.2f, child_demod=%d, parent_demod=%d\n", vga_gain_base_set, demodFactor, *child_demod, *parent_demod);
     }
 }
 
@@ -1574,7 +1582,7 @@ void IMC_ABC::calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_typ
         uint16_t child_demod, parent_demod, real_demod;
         test_demod_under_offset_and_vga_gain_base(&child_demod, &parent_demod, vga_gain_base_result, vga_type, bias_offset, cycle,demodFactor_result,DemodCalcFactorAdj);
         if(vga_calib_print) {
-            debug_printf("check result: parent_demod= %f, child_demod=%f\n", parent_demod, child_demod);
+            debug_printf("check result: parent_demod= %d, child_demod=%d\n", parent_demod, child_demod);
         }
 
 
@@ -1582,11 +1590,11 @@ void IMC_ABC::calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_typ
         uint16_t check_offset = 0 == vga_type? 2*tar_offset : 4*tar_offset; // parent has bigger demod ripple
         if (abs(check_demod - demod_tar) <= check_offset) {
             if(vga_calib_print) {
-                debug_printf("check passed");
+                debug_printf("check passed \n");
             }
         } else {
             if(vga_calib_print) {
-                debug_printf("check failed, demod out of range, please retry");
+                debug_printf("check failed, demod out of range, please retry\n");
             }
             return;
         }
@@ -1612,7 +1620,7 @@ void IMC_ABC::calib_vga(uint16_t demod_tar, uint16_t tar_offset, uint8_t vga_typ
     }
     
     if(vga_calib_print) {
-        debug_printf("vga_gain_base_result=%d, vga_cfg_result=%d, demodFactor_result = %f, min_offset=%d\n", vga_gain_base_result, vga_cfg_result, demodFactor_result, min_offset);
+        debug_printf("vga_gain_base_result=%d, vga_cfg_result=%d, demodFactor_result = %.2f, min_offset=%d\n", vga_gain_base_result, vga_cfg_result, demodFactor_result, min_offset);
     }
 
     if(save_cfg) {
