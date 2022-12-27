@@ -299,7 +299,7 @@ const uint16_t BCD_C_400G_16QAM_ZR_400GE[] = { //unit:10ps/nm
 };
 const uint16_t BCD_C_300G_16QAMps[] ={//unit:10ps/nm 
     240, 300, 400, 600, 720, 800, 1080, 1300, 1400, 1600, 1800, 
-    2000, 2200, 2400,
+    2000, 2400,
 };
 //for alpha,beta001,beta002
 const uint8_t HOST_EG_POLARITY_V1 = 251; //decided by hardware -version 0b11111011
