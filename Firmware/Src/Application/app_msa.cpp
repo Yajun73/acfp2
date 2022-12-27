@@ -491,6 +491,7 @@ REG_CALLBACK reg_cb[] = {
     {0x90E6, cb_90E6},
     {0x90E7, cb_90E7},
     {0x90EB, cb_90EB},
+    {0x90EF, cb_90EF},
     // {0x9074, cb_9074},
 /*0x9200 - 0x9400*/
     {0x9302, cb_9302},
@@ -1119,8 +1120,8 @@ bool cb_900A(uint16_t val, uint16_t oldVal) { // test
         uint16_t demod_tar_offset_child = sys_msa.internal_read(0xd81d);
         uint16_t demod_tar_parent = sys_msa.internal_read(0xd81f);
         uint16_t demod_tar_offset_parent = sys_msa.internal_read(0xd820);
-        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false, true);
-        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 30, false, true);
+        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, true, true);
+        imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 30, true, true);
     }
 
     return true;
@@ -2980,6 +2981,13 @@ success:
     return true;
 }
 
+bool cb_90EF(uint16_t val, uint16_t oldVal) {
+    if((val >> 15) & 1) { //Bit 15: RW/SC, Set high to refresh all bits status
+        s25fl064.refresh_vga_calib_flag();
+    }
+    return true;
+}
+
 /*0x9200 - 0x9400*/
 bool imc_write(uint16_t addr, uint16_t val, uint16_t oldVal) {
     if (!sys_msa.vendorNvrPasswordVerified) {
@@ -4216,7 +4224,7 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
         uint16_t demod_tar_offset_child = sys_msa.internal_read(0xd81d);
         uint16_t demod_tar_parent = sys_msa.internal_read(0xd81f);
         uint16_t demod_tar_offset_parent = sys_msa.internal_read(0xd820);
-        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, false, true);
+        imc_abc.calib_vga(demod_tar_child, demod_tar_offset_child, 0, 0.05, 5, true, true);
         imc_abc.calib_vga(demod_tar_parent, demod_tar_offset_parent, 1, 0.05, 30, true, true);
     } 
     if ((val >> 3 & 1) == 1) { // bit 3
@@ -6734,6 +6742,8 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
                 regMask = 0xf0C3; //0b1111000011000011
             } else if (addr == 0x90EB) {
                 regMask = 0xf003; //0b1111000000000011
+            }  else if (addr == 0x90EF) {
+                regMask = 0x7FFF; //only bit15 RW
             } else if ((addr >= 0x90A8 && addr <= 0x90AB)
                         || (addr >= 0x90AD && addr <= 0x90B2)
                         || (addr >= 0x90D4 && addr <= 0x90DA)

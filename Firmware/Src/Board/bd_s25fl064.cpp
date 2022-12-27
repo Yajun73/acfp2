@@ -552,6 +552,58 @@ uint32_t S25FL064::crc32(uint32_t start_addr, size_t len) {
     }
     return crcAccum;
 }
+//status:1:Done, 0:none
+void S25FL064::record_vga_calib_log(uint8_t status, uint8_t vga_type, uint16_t dsp_mode) {
+    // typedef struct {
+    //     uint16_t status : 2; // 0b11:none, 0b00: success, 0b01:lock_fail, 0b10:check_fail
+    //     uint16_t demodfactor_update_flag : 1;
+    //     uint16_t phase : 1;  //0:child, 1:parent
+    //     uint16_t reserved : 4;
+    //     uint16_t dspmode : 8;    
+    // } CALIB_VGA_LOG;
+    // CALIB_VGA_LOG vga_log;
+    // memset(&vga_log, 0, sizeof(vga_log));
+    // vga_log.status = status;
+    // vga_log.demodfactor_update_flag = demodfactor_update_flag;
+    // vga_log.phase = vga_type;
+    // vga_log.dspmode = sys_ddm.ddm_common_inram.dsp_mode;
+    // uint16_t log_offset = sys_ddm.ddm_common_inram.dsp_mode * 4 + vga_type*2 + bd::flash::S25FL064::VGA_CALIB_C_200G_QPSK_CHILD;
+    // s25fl064.sector_flags_write(log_offset, 
+    //                             (uint8_t*)&vga_log, 
+    //                             sizeof(vga_log),  
+    //                             bd::flash::S25FL064::VGA_CALIB_STATUS_BASEADDR,
+    //                             bd::flash::S25FL064::VGA_CALIB_STAT_BUF_NUM);
+    
+    uint16_t status_sum_offset = 0 ==vga_type? bd::flash::S25FL064::VGA_CALIB_STATUS_CHILD_SUM: bd::flash::S25FL064::VGA_CALIB_STATUS_PARENT_SUM;
+    uint16_t old_status;
+    read(bd::flash::S25FL064::VGA_CALIB_STATUS_BASEADDR + status_sum_offset, (uint8_t *)&old_status, sizeof(old_status));
+    if(0xffff == old_status) {
+        old_status = 0;
+    }
+    bool cali_flag = 1 ==status;
+    uint16_t new_status = (old_status & ~(1<<dsp_mode)) | (cali_flag<< dsp_mode);
+
+    sector_flags_write(status_sum_offset, 
+                            (uint8_t*)&new_status, 
+                            sizeof(new_status),  
+                            bd::flash::S25FL064::VGA_CALIB_STATUS_BASEADDR,
+                            bd::flash::S25FL064::VGA_CALIB_STAT_BUF_NUM);
+    refresh_vga_calib_flag();
+}
+
+void S25FL064::refresh_vga_calib_flag() {
+    uint16_t status_child;
+    read(VGA_CALIB_STATUS_BASEADDR + VGA_CALIB_STATUS_CHILD_SUM, (uint8_t *)&status_child, sizeof(status_child));
+    if(0xffff == status_child) {
+        status_child = 0;
+    }
+    uint16_t status_parent;
+    read(VGA_CALIB_STATUS_BASEADDR + VGA_CALIB_STATUS_PARENT_SUM, (uint8_t *)&status_parent, sizeof(status_parent));
+    if(0xffff == status_parent) {
+        status_parent = 0;
+    }
+    sys_msa.internal_write(0x90ef, (status_child & status_parent) & 0xff);
+}
 
 void S25FL064::msa_upgrade_flags_write(uint8_t val) {
 #if !HAS_S25FL064

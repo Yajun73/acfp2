@@ -49,7 +49,7 @@ DSP_CFG_PARAMETERS = [
     ('pilot_symbol_separation', 24, 2, '<h', IS_INT, '', 'Only Canopus', 'D40C'),
     ('line_shaping', 26, 2, '<h', IS_INT, '', 'Only Canopus', 'D40D'),
     ('line_modulation', 28, 2, '<h', IS_INT, '', '4:QPSK, 6:QAM8, 8: QAM16', 'D40E'),
-    ('bcd_mode', 30, 4, '<i', IS_INT, '', '', 'D40F'),
+    ('bcd_mode', 30, 4, '<i', IS_INT, '', 'ps/nm', 'D40F'),
     ('ltx_osr', 34, 2, '<h', IS_INT, '', '1:highsr  0/2: lowsr', 'D411'),
     ('lrx_osr', 36, 2, '<h', IS_INT, '', '', 'D412'),
     ('reference_clock', 38, 4, '<i', IS_INT, '', '', 'D413'),
@@ -193,7 +193,7 @@ DSP_CFG_PARAMETERS = [
 
 COMMON_PARAMETERS = [
     ('crc32_common', 0, 4, '<I', IS_INT, '', '', ''),
-    ('cfg_version', 4, 4, '<i', IS_INT, '', 'Configure Table Version', 'D002'),
+    ('cfg_version', 4, 4, '<i', IS_INT, '', 'Configure Table Version, 1: init, 2:add 300G 16QAMps', 'D002'),
     ('dsp_mode', 8, 2, '<h', IS_INT, 'Default_DSP_WorkMode',
      'Canopus(bit3:0): 0: 200G-QPSK HP, 1: 200G-16QAMps, 2: 400G-16QAM-SDFEC, 3: 400G-16QAMps-67Gbd, 4: 400G-16QAMps-69Gbd, 5: 400G-16QAM-ZR_400GE, 6: 400G-16QAM-ZR_4x100GE, 7: 300G_16QAMps; Deneb(bit7:4): 16: 400G-16QAM ZR, 17: 100G-QPSK OpenZR+, 18: 200G-QPSK OpenZR+, 19: 300G-8QAM OpenZR+, 20: 400G-16QAM OpenZR+, 21: 100G-QPSK OpenRoadm, 22: 200G-16QAM OpenRoadm, 23: 200G-QPSK OpenRoadm, 24: 300G-8QAM OpenRoadm, 25: 400G-16QAM OpenRoadm',
      'D004'),

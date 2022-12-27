@@ -855,6 +855,16 @@ int DDB::flash() {
         _regs[1] = 0;
     } break;
 */
+    case 0x0f /* record_vga_calib_log */: {
+        if(4==_regs[1]) {   
+            uint16_t status = _regs[3];
+            uint16_t vga_type = _regs[4];
+            uint16_t dsp_mode = _regs[5];
+            s25fl064.record_vga_calib_log(status, vga_type, dsp_mode);
+            _regs[1] = 0;
+        }        
+    } break;
+
     case 0x10 /* MCU Flash Erase */: {
         uint32_t addr = _regs[3] | (_regs[4] << 16);
         mcu_flash.page_erase(addr);

@@ -108,6 +108,11 @@ class Flash:
     MODULE_STATUS_BASEADDR = 0x447000  # reserve 1 sector
     MODULE_OPERATION_TIME = MODULE_STATUS_BASEADDR + 0  # MODULE_OPERATION_TIME, offset = 0 len = 2
     MODULE_ALARM_TEMP_DAYS = MODULE_OPERATION_TIME + 2  # MODULE_ALARM_TEMP_DAYS, offset = 2 len = 2
+    
+    VGA_CALIB_STATUS_BASEADDR = 0x448000
+    VGA_CALIB_STAT_BUF_NUM = 4     # total bytes
+    VGA_CALIB_STATUS_CHILD_SUM = 0 + VGA_CALIB_STATUS_BASEADDR
+    VGA_CALIB_STATUS_PARENT_SUM = VGA_CALIB_STATUS_CHILD_SUM + 2
 
     # new cfg-canopus
     CFG_ADDR_COMMON = 0x500000  # common parameters, 1 sectors, from 0x500000 ~ 0x501000
@@ -799,3 +804,50 @@ class Flash:
     def overtemp_days(self):
         overtemp_days = struct.unpack('<H', self.rb2(Flash.MODULE_ALARM_TEMP_DAYS, 2))[0]
         return overtemp_days
+
+    def record_vga_calib_log(self,status, vga_type, dsp_mode):  # status:1:Done, 0:none
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c02, 0xf)
+        self._b.mdio_write(0x9c03, status)
+        self._b.mdio_write(0x9c04, vga_type)
+        self._b.mdio_write(0x9c05, dsp_mode)
+        self._b.mdio_write(0x9c01, 4)
+        self._b.mdio_write(0x9c00, 0x0f06)
+        while self._b.ddb_cip():
+            pass
+
+    def clear_vga_calib_flag(self):
+        self.erase_sector(self.VGA_CALIB_STATUS_BASEADDR//self.SECTOR_SIZE)
+
+    def vga_status_child(self):
+        status = struct.unpack('<H', self.rb2(Flash.VGA_CALIB_STATUS_CHILD_SUM, 2))[0]
+        info={}
+        if 0xffff == status:
+            return status,"non-initialized"
+        for mode in self.availModes:
+            if 1<< mode[2] & status:
+                info[mode[0]] = "Done"
+            else:
+                info[mode[0]] = "None"
+
+        return status,info
+
+    def vga_status_parent(self):
+        status = struct.unpack('<H', self.rb2(Flash.VGA_CALIB_STATUS_PARENT_SUM, 2))[0]
+        info={}
+        if 0xffff == status:
+            return status,"non-initialized"
+        for mode in self.availModes:
+            if 1<< mode[2] & status:
+                info[mode[0]] = "Done"
+            else:
+                info[mode[0]] = "None"
+
+        return status,info
+
+    def vga_status(self):
+        ret = {}
+        ret['child'] = self.vga_status_child()
+        ret['parent'] = self.vga_status_parent()
+        return ret

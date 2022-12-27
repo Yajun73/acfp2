@@ -1945,6 +1945,10 @@ class ABC:
                 print('check passed')
             else:
                 print("check failed, demod out of range, please retry")
+                from .flash import Flash
+                f = Flash(self._b)
+                f.record_vga_calib_log(0, vga_type, self._b.mdio_read(0x900b) & 0xff)
+                time.sleep(1)
                 return
 
         if 0 == vga_type:  # child
@@ -1985,10 +1989,14 @@ class ABC:
         if save_cfg:
             self._b.store_other_cfg_regs_to_exflash()
             time.sleep(1)
+            from .flash import Flash
+            f = Flash(self._b)
+            f.record_vga_calib_log(1, vga_type, self._b.mdio_read(0x900b) & 0xff)
+            time.sleep(1)
             print("Update config tab[sheet: {}] successfully".format(self._b.get_current_dsp_mode()))
         return vga_gain_base_result
 
-    def calib_vga(self, en_print=False, save_cfg=False):
+    def calib_vga(self, en_print=False, save_cfg=True):
         self.calib_vga_gain_base(demod_tar=1100, tar_offset=int(1100*0.1), vga_type=0, bias_offset=0.05, cycle=10,
                                  en_print=en_print, save_cfg=save_cfg, en_check=True)
         self.calib_vga_gain_base(demod_tar=70, tar_offset=int(70*0.1), vga_type=1, bias_offset=0.05, cycle=10,
@@ -2097,7 +2105,9 @@ class ABC:
         if self._b.mdio_read(0xd81e) == 0xeeee or self._b.mdio_read(0xd821) == 0xeeee:
             print("failed to cali, code[0xeeee]: ABC unlock")
             return
-
+        if self._b.mdio_read(0xd81e) == 0xefef or self._b.mdio_read(0xd821) == 0xefef:
+            print("failed to cali, code[0xefef]: check failed")
+            return
         if save_cfg:
             self._b.store_other_cfg_regs_to_exflash()
             time.sleep(1)

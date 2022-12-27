@@ -126,6 +126,11 @@ class S25FL064 {
     static constexpr U32 MODULE_OPERATION_TIME = 0;          // MODULE_OPERATION_TIME, offset = 0 len = 2
     static constexpr U32 MODULE_ALARM_TEMP_DAYS = MODULE_OPERATION_TIME + 2;          // MODULE_ALARM_TEMP_DAYS, offset = 2 len = 2
 
+    static constexpr U32 VGA_CALIB_STATUS_BASEADDR = 0x448000;
+    static constexpr U32 VGA_CALIB_STAT_BUF_NUM = 4;                           // total bytes
+    static constexpr U32 VGA_CALIB_STATUS_CHILD_SUM = 0;
+    static constexpr U32 VGA_CALIB_STATUS_PARENT_SUM = VGA_CALIB_STATUS_CHILD_SUM + 2;
+
     // new cfg-common
     static constexpr U32 CFG_ADDR_COMMON = 0x500000;      // common parameters, 1 sectors, from 0x500000 ~ 0x501000  
     // new cfg-canopus
@@ -237,7 +242,8 @@ class S25FL064 {
     void sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 sector_start_addr, U32 max_num);
     uint32_t get_mode_cfg_address(ec::dsp::dsp_mode mode);
     uint32_t crc32(uint32_t start_addr, size_t len);
-
+    void record_vga_calib_log(uint8_t status, uint8_t vga_type, uint16_t dsp_mode);//status:1:Done, 0:none
+    void refresh_vga_calib_flag();
     S25FL064(mcu::spi::SPI_BasicMaster &, utils::rtos::mutex &, mcu::gpio::ID );
     ~S25FL064() = default;
 
