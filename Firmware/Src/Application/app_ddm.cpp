@@ -354,9 +354,9 @@ void DDM::init_hardware_version_id() {
     } else if (hw_ver_aval >=0.7 && hw_ver_aval < 0.8 ) {   //update ABC OPA based on beta002
         hw_version_id = 3;
         dsp_encryption_type = 0;
-    } else if (hw_ver_aval > 2.45 && hw_ver_aval < 2.55 ) { // special hareware, update ABC OPA based on beta001
+    } else if (hw_ver_aval > 2.45 && hw_ver_aval < 2.55 ) { // special hareware, update ABC OPA based on beta001 with encryption
         hw_version_id = 3;
-        dsp_encryption_type = 0;
+        dsp_encryption_type = 1;
         flag_hwVer3FromBeta01 = 1;
     }
     
