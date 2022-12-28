@@ -11,6 +11,7 @@
     7.fixed the bug in export, import and backwards compatibility of config tab when the parameter's value is n*0xff(nan) and type is float or double 
     8.enabled cdm driver gain loop control in low temperature(<50 celsius degree), which is disabled in previous version.
     9.removed invalid option(22000ps/nm) of 0x9005(BCD setting) in 300G-16QAMps
+    10.fixed bug that during the FW upgrade between the same hitless version(without dsp bundle), if only one valid dsp image existed, module would be forced to restart hitfully by mistake.
 
 ### 2022-12-26(Temporary version)
     Release 01020007(v0.1.2.0.7), customer version (1.2.0), hitless_magic_version = 0x20221103
