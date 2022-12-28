@@ -1,27 +1,39 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2022-12-26
-    Release 01020005(v0.1.2.0.7), customer version (1.2.0), hitless_magic_version = 0x20221103
+### 2022-12-27(Formal version)
+    Release 01020100(v0.1.2.1.0), customer version (1.2.1), hitless_magic_version = 0x20221103
+    1.added TXpower compensation based on case temperature and itla frequency.
+    2.optimized ABC performance in bias voltage control stability, by adjusting internal vga gain to improve demod snr.
+    3.added demodCalcFactor to solve the limited options problem in vga calibration.
+    4.supported hardware version-Beta003, ABC demodCalcFactor, demod theta will differ from previous hardware
+    5.updated vga self calibration process via 0x900a.bit4, demodCalcFactor will be adjusted if all vga options cannot reach the demod target.
+    6.added 0x90ef for VGA calibration flag, flags of all dsp mode will be refreshed if set 0x90ef.bit15 High
+    7.fixed the bug in export, import and backwards compatibility of config tab when the parameter's value is n*0xff(nan) and type is float or double 
+    8.enabled cdm driver gain loop control in low temperature(<50 celsius degree), which is disabled in previous version.
+    9.removed invalid option(22000ps/nm) of 0x9005(BCD setting) in 300G-16QAMps
+
+### 2022-12-26(Temporary version)
+    Release 01020007(v0.1.2.0.7), customer version (1.2.0), hitless_magic_version = 0x20221103
     1.supported hardware version-beta003, ABC demodCalcFactor, demod theta will differ from previous hardware
     2.updated vga self calibration process via 0x900a.bit4, demodCalcFactor will be adjusted if all vga options cannot reach the demod target.
     3.added 0x90ef for VGA calibration flag, flags of all dsp mode will be refreshed if set 0x90ef.bit15 High
 
-### 2022-12-14
+### 2022-12-14(Temporary version)
     Release 01020005(v0.1.2.0.5), customer version (1.2.0), hitless_magic_version = 0x20221103
     1.enabled cdm driver gain loop control in low temperature(<50 celsius degree)
     
-### 2022-12-14
+### 2022-12-14(Temporary version)
     Release 01020004(v0.1.2.0.4), customer version (1.2.0), hitless_magic_version = 0x20221103
     1.added TXpower compensation based on temperature and frequency
     2.adjusted internal vga gain to improve bias voltage control stability
     3.added demodCalcFactor to solve the limited options problem in vga calibration.
     4.fixed the bug in export, import and backwards compatibility of config tab when the parameter's value is n*0xff(nan) and type is float or double 
 
-### 2022-11-08
+### 2022-11-08(Temporary version)
     Release 01020001(v0.1.2.0.1), customer version (1.2.0), hitless_magic_version = 0x20221103
     1.special release for ABC noise analysis, using DMA with FS_22K_P1p8K_C1p1K and adc iteration, for modified hardware(TIA, OPA, Filter)
 
-### 2022-11-04
+### 2022-11-04(Formal version)
     Release 01020000(v0.1.2.0.0), customer version (1.2.0), hitless_magic_version = 0x20221103
     1.supported 300G16QAMps, updated 0x900B,0x9005 and config-tab format
     2.fixed a potential bug, which may cause mdio write halt in non-Ready if write any dsp function registers during the transient from TXOff/Ready to Lowpwr state
@@ -32,40 +44,40 @@
     7.optimized hitless forward compatibility
     8.added num of EQ balance compensation frequency points from 12 to 30 
 
-### 2022-11-04
+### 2022-11-04(Temporary version)
     Release 01011306(v0.1.1.19.6), customer version (1.1.19), hitless_magic_version = 0x20221103
     1.added vga_parent in calibration tab, parent and child phase in ABC may use individual vga value 
     2.added 0x900A.bit4 for auto vga(child &parent) calibration, need time 20~100 seconds, need vendor password verified
     3.updated dsp c-lib and py-lib to 1.31.0.0
     4.optimized hitless compatibility
 
-### 2022-11-02
+### 2022-11-02(Temporary version)
     Release 01011305(v0.1.1.19.5), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.special release for GPT-IIR ABC implement instead of DMA ABC, need special hardware modified, used for Noise Analysis
 
-### 2022-10-31
+### 2022-10-31(Temporary version)
     Release 01011304(v0.1.1.19.4), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.added 300G16QAMps
     2.added ABC theta calibration
     3.added ABC vga calibration
 
-### 2022-10-21
+### 2022-10-21(Temporary version)
     Release 01011303(v0.1.1.19.3), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.optimized ABC pid
 
-### 2022-10-21
+### 2022-10-21(Temporary version)
     Release 01011302(v0.1.1.19.2), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.reduce vga_debug_gain to 8, optimized ABC PID parameters
 
-### 2022-10-21
+### 2022-10-21(Formal version)
     Release 01011301(v0.1.1.19.1), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.special release for modified hardware about TIA resistance 
     
-### 2022-10-13
+### 2022-10-13(Formal version)
     Release 01011300(v0.1.1.19.0), customer version (1.1.19), hitless_magic_version = 0x20220928
     1.special release for hitless test with v1.1.18, with the same hitless_magic_version(0x20220928)
 
-### 2022-09-30
+### 2022-09-30(Formal version)
     Release 01011200(v0.1.1.18.1), customer version (1.1.18), hitless_magic_version = 0x20220928
     1.optimized Bias Control stability, including demod filter, demod caculation and pid parameters, added several ABC debug interface
 
@@ -73,7 +85,7 @@
     Release 01011200(v0.1.1.18.0), customer version (1.1.18), hitless_magic_version = 0x20220928
     1.optimized Bias Control stability, including demod filter, demod caculation and pid parameters, added several ABC debug interface
     
-### 2022-09-06
+### 2022-09-06(Formal version)
     Release 01011101(v0.1.1.17.1), customer version (1.1.17)
     1.fixed potential bug in watchdog, it may cause mdio read return 0xffff while repeated switching of state machine
 
@@ -83,13 +95,13 @@
     2.disabled DSP hitless downgrade(backwards upgrade from higher version to lower), module will auto reset if trial run from higher dsp version image to lower one, due to upgrade notes of canopus dsp.
     3.fixed bug that case temperature was temporarily abnormal(close to 0) when just poweron or soft-reset  
 
-### 2022-08-22
+### 2022-08-22(Formal version)
     Release 01011000(v0.1.1.16.0), customer version (1.1.16), hitless_magic_version = 0x20220822
     1.added 0x9E00~0x9F67 for OtnOhpPmCounters
     2.supported 0x90EA&0x90A6 in Txoff-State 
     3.optimized DSP api delay time of performance monitor task
     4.updated c/python dsp lib to version 1.28.0.1
-### 2022-08-15
+### 2022-08-15(Formal version)
     Release 01010F00(v0.1.1.15.0), customer version (1.1.15), hitless_magic_version = 0x20220729
     1.added 0x90EA as OtuServerTestPatternChecker PRBS sync status
     2.added 0x9100~0x91AE as Alarms latch registers
@@ -98,7 +110,7 @@
     5.0xB5CF(SIOP) will report -40dBm if ultra low Rxpower (< -34dBm)
     6.fixed bug that 400GE mode did not report OtnOhpAlarm in framer A/B/C/D
 
-### 2022-07-29
+### 2022-07-29(Formal version)
     Release 01010E00(v0.1.1.14.0), customer version (1.1.14), hitless_magic_version = 0x20220729
     1.added WatchDog to monitor FW tasks running status
     2.added 0x9615 for OtuServerTestPattern configuration
@@ -108,11 +120,11 @@
     6.added short-term overtemp protect of case temperature, module will enter Fault if continuous high temperature(default 75) operation for 110 hours
     7.added 0x921E as CDM Tie Temperature
 
-### 2022-07-11
+### 2022-07-11(Formal version)
     Release 01010D00(v0.1.1.13.0), customer version (1.1.13), hitless_magic_version = 0x20220711
     1.fixed potential bug of internal SPI design, which may cause module mcu crash in long-term run
 
-### 2022-07-06
+### 2022-07-06(Formal version)
     Release 01010C00(v0.1.1.12.0), customer version (1.1.12), hitless_magic_version = 0x20220701
     1.added 0x90DE-0x90E5 for module type and running info, details in MIS
     2.redefined 0x97E0 for OTUCn/OTU4 alarm
@@ -125,7 +137,7 @@
     9.updated DSP lib to 1.25.2
 
 
-### 2022-06-14
+### 2022-06-14(Formal version)
     Release 01010B02(v0.1.1.11.2), customer version (1.1.11), hitless_magic_version = 0x20220527
     1.fixed hardfault bug by deleting (2.optimized I2C communication procedure with LTC3884, FW will get IC busy status before writting registers)
 
@@ -148,7 +160,7 @@
     10.added low temperature compensation of CDM driver Gain loop control 
 
 
-### 2022-05-10
+### 2022-05-10(Formal version)
     Release 01010A02(v0.1.1.10.2), customer version (1.1.10), hitless_magic_version = 0x20220429
     1.updated dsp lib to 1.22.2
 
@@ -171,7 +183,7 @@
     9.updated dsp library to v1.21.2
     10.added FAULT info(0xd808==12) if no valid dsp fw to be loaded 
 
-### 2022-04-15
+### 2022-04-15(Formal version)
     Release 01010901(v0.1.1.9.1), customer version (1.1.9), hitless_magic_version = 0x20220408
     1.fixed bug that module entered Fault-State by mistake under low Laser temperature
 
@@ -190,7 +202,7 @@
     11.supported PCBA beta-002 hardware
 
 
-### 2022-03-22
+### 2022-03-22(Formal version)
     Release 01010800(v0.1.1.8.0), customer version (1.1.8), hitless_magic_version = 0x20220318
     1.Fixed bug in switching laser frequency(added grid limit in 0xb400)
     2.Fixed bug that relations between some FAWS regs(0xB180,0xB01F,0xB01D) and state-machine did not meet MSA.
@@ -206,7 +218,7 @@
    
 
 
-### 2022-03-04
+### 2022-03-04(Formal version)
     Release 01010700(v0.1.1.7.0), customer version (1.1.7), hitless_magic_version = 0x20220225
     1. Fixed bug about RxNetworkLOL(0xb01d)
     2. supported “EventLog”, added vendor register “0xd816” to config EventLog (erase, enable ,level)
@@ -216,7 +228,7 @@
     6. Added regs 0x97dc~0x97e2 for alarms of SerDes/Ethernet/FlexO/OTU4/ODU.
 
 
-### 2022-02-16
+### 2022-02-16(Formal version)
     Release 01010601(v0.1.1.6.1), customer version (1.1.6), hitless_magic_version = 0x20220215
     1.fixed bug in polling itla and modulator bias voltage(0xb3a0-0xb3f0) 
     2.fixed bug in reg(0x903d) for setLineIngressBps
@@ -237,7 +249,7 @@
     8.fixed bug in 0x9039(GetFlexeOhaConfig)
 
 
-### 2022-01-21
+### 2022-01-21(Formal version)
     Release 01010501(v0.1.1.5.1), customer version (1.1.5), hitless_magic_version = 0x20220113
     based on v0.1.1.5.0
     1.optimized apc-soa control loop PID parameter to be more steady
