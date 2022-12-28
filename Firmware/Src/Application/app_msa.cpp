@@ -6007,8 +6007,9 @@ uint8_t MSA::run_image_A() {
 #ifdef DEBUG
         utils::debug::printf("run_image_A() from SB3 \n");
 #endif
-        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
-        bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
+        bool has_two_valid_dsp_img = (0xffffffff != s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A)) && (0xffffffff != s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B));
+        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff() && has_two_valid_dsp_img;
+        bool degrade_dsp_fw = (s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B)) && has_two_valid_dsp_img;
         if(upgrade_with_itla 
             || upgrade_between_encrrypt_unencrypt_dsp   //unsupport hitless upgrade between encrypt and unencrypt fw
             || (degrade_dsp_fw && !sys_msa.ENABLE_DSP_HITLESS_DOWNGRADE())) { //if disable DSP_HITLESS_DOWNGRADE
@@ -6031,9 +6032,10 @@ uint8_t MSA::run_image_A() {
 #ifdef DEBUG
         utils::debug::printf("run_image_A() from SA4 \n");
 #endif
-        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
-        bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B);
-        
+        bool has_two_valid_dsp_img = (0xffffffff != s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A)) && (0xffffffff != s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B));
+        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff() && has_two_valid_dsp_img;
+        bool degrade_dsp_fw = (s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B)) && has_two_valid_dsp_img;
+
         if(upgrade_with_itla 
             || upgrade_between_encrrypt_unencrypt_dsp   //unsupport hitless upgrade between encrypt and unencrypt fw
             || (degrade_dsp_fw && !sys_msa.ENABLE_DSP_HITLESS_DOWNGRADE())) { //if disable DSP_HITLESS_DOWNGRADE
@@ -6080,8 +6082,9 @@ uint8_t MSA::run_image_B() {
 #ifdef DEBUG
         utils::debug::printf("run_image_B() from SA3 \n");
 #endif
-        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
-        bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+        bool has_two_valid_dsp_img = (0xffffffff != s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A)) && (0xffffffff != s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B));      
+        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff() && has_two_valid_dsp_img;
+        bool degrade_dsp_fw = (s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A)) && has_two_valid_dsp_img;
         
         if(upgrade_with_itla 
             || upgrade_between_encrrypt_unencrypt_dsp   //unsupport hitless upgrade between encrypt and unencrypt fw
@@ -6105,8 +6108,9 @@ uint8_t MSA::run_image_B() {
 #ifdef DEBUG
         utils::debug::printf("run_image_B() from SB4 \n");
 #endif
-        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff();
-        bool degrade_dsp_fw = s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A);
+        bool has_two_valid_dsp_img = (0xffffffff != s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A)) && (0xffffffff != s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B));      
+        upgrade_between_encrrypt_unencrypt_dsp = s25fl064.dsp_AB_encrypt_type_is_diff() && has_two_valid_dsp_img;
+        bool degrade_dsp_fw = (s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_B) < s25fl064.get_dsp_fw_image_ver(bd::flash::S25FL064::DSP_IMAGE_ID_A)) && has_two_valid_dsp_img;
         
         if(upgrade_with_itla 
             || upgrade_between_encrrypt_unencrypt_dsp   //unsupport hitless upgrade between encrypt and unencrypt fw
