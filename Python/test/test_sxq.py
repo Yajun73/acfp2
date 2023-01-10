@@ -87,7 +87,7 @@ class cfpTest(unittest.TestCase):
 
 
 
-    def test_txpower_calib(self):
+    def est_txpower_calib(self):
         TxPowerParamsDict = {
             'A0522600007': {"chan_list": [1, 369, 777],
                             "offset_chan_list": [-0.469, -0.408, -0.334],
@@ -224,6 +224,34 @@ class cfpTest(unittest.TestCase):
                                                                             offset_c))
                 log_file.flush()
         log_file.close()
+
+    def est_pm_sync(self, pm_interval=3):
+        #config pm interval
+        curr_pm_interval = (b.mdio_read(0xb00b)>>4) &0b111111 +1
+        if pm_interval != curr_pm_interval:
+            b.mdio_write_bitx(0xb00b, 9, 4, pm_interval -1)
+            time.sleep(2)
+
+        for idx in range(50):
+            print("loop: ", idx)
+            # clear complete latch
+            b.mdio_read(0xb023)
+            # wait for 2 interval completes, to ensure data collected
+            #sync PM via 0xb00b.bit11
+            b.mdio_write_bit(0xb00b, 11 , 1)
+            print('1 ->', time.strftime('%Y%m%d_%H%M%S', time.localtime()))
+            # time.sleep(1)
+            wait_for_pm_interval_complete(pm_interval)
+            time_2 = time.time()
+            print('2 ->', time.strftime('%Y%m%d_%H%M%S', time.localtime()))
+            wait_for_pm_interval_complete(pm_interval)
+            time_3 = time.time()
+            print('3 ->', time.strftime('%Y%m%d_%H%M%S', time.localtime()))
+            # wait_for_pm_interval_complete(pm_interval)
+            # print('4 ->', time.strftime('%Y%m%d_%H%M%S', time.localtime()))
+            if time_3 - time_2 < pm_interval-1:
+                print("abnormal interval= {:.1f}, idx = {}".format(time_3 - time_2, idx))
+                break
 
     def est_read_input(self):
         cycle = 0
@@ -698,7 +726,7 @@ class cfpTest(unittest.TestCase):
         log_sum_file.close()
 
     #Laser power stable check at ready state after setting power and channel at LOW-POWER state.
-    def test_FVT0102001(self):
+    def est_FVT0102001(self):
         b.btn_set_cfpwroff(1)
         time.sleep(1)
         b.btn_set_cfpwroff(0)
@@ -1849,8 +1877,21 @@ def odcc_9400_otn_dm(framer, map, dm_subfield, control):
         return "Failed!"
 
 
+def wait_for_pm_interval_complete(pm_interval):
+    check_interval = 0.1  # s
+    time_passed = 0
+    while True:
+        if b.mdio_read(0xb023) &0b100:
+            break
+        if time_passed > 3 * pm_interval:
+            raise TimeoutError('No assert of Performance Monitor Interval Complete Latch after 3 PM intervals.')
+        else:
+            time.sleep(check_interval)
+            time_passed += check_interval
+
 if __name__ == '__main__':
     import configparser
+    import argparse
 
     cf = configparser.ConfigParser()
     if os.path.exists("C:/NEO-GUI-Runtime-Win64/A-CFP2-DCO-Chameleon/Webview/python/settings.ini"):
@@ -1865,8 +1906,20 @@ if __name__ == '__main__':
     else:
         SER_PORT = 'COM3'
 
+    parser = argparse.ArgumentParser(description='')
+    parser.add_argument('-p',
+                        '--port',
+                        action='store',
+                        default='None',
+                        help='COM Port name of host EVB')
+    arguments = parser.parse_args()
+
     b = Broker()
-    b.port = SER_PORT
+    if arguments.port != 'None':
+        b.port = arguments.port
+    else:
+        b.port = SER_PORT
+
     dsp = Canopus(b)
     ca = CanopusApi(dsp)
     abc = ABC(b)

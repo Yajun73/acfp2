@@ -1167,9 +1167,10 @@ class ABC:
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
         from .aout import Aout
         bias_aout = Aout(self._b, bias_list[ph])
-        bias_aout.aval = bias_aout.aval + offset # 0.1v offset
+        bias_origin = bias_aout.aval
+        bias_aout.aval = bias_origin + offset # 0.1v offset
         self.refresh_demod_tab()
-        bias_aout.aval = bias_aout.aval - offset
+        bias_aout.aval = bias_origin
         self.enDacSet = endacset_origin
 
         from .version import Version
@@ -1275,7 +1276,8 @@ class ABC:
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
         from .aout import Aout
         bias_aout = Aout(self._b, bias_list[ph])
-        bias_aout.aval = bias_aout.aval + offset # 0.1v offset
+        bias_origin = bias_aout.aval
+        bias_aout.aval = bias_origin + offset # 0.1v offset
         time.sleep(0.1)
         self.service = 0
         from .version import Version
@@ -1288,6 +1290,7 @@ class ABC:
                                                                          offset,
                                                                          time.strftime("%Y%m%d-%H-%M-%S"))
         log_path = self.exportDemodTab_iter(ph, log_dir=log_dir,log_file_name=log_file_name)
+        bias_aout.aval = bias_origin
         self.service = 0x3f
 
         self.analyse_demod_freq_domain_iter(csv_path=log_path,fs=fs)

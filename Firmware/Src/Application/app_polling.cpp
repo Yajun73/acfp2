@@ -1349,7 +1349,7 @@ void POLLING::spin() {
         static uint32_t polling_count = 0;
         app::msa::print_loop_time(&polling_last_time, &polling_count, "polling", 10);
 
-        p.end(100, 0x9ce0, 0x9ce1);
+        p.end(100, 0x9ce0, 0x9ce1); // 150 ~190ms
 #endif
     }
 }
@@ -1485,7 +1485,7 @@ void POLLING_SLOW::spin() {
         static uint32_t polling_slow_count = 0;
         app::msa::print_loop_time(&polling_slow_last_time, &polling_slow_count, "poll_slow", 10);
 
-        p.end(100, 0x9ce2, 0x9ce3);
+        p.end(100, 0x9ce2, 0x9ce3); //10 ~ 300ms, mean value 200ms
 #endif
 
     }

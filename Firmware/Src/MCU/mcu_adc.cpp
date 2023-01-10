@@ -226,8 +226,16 @@ uint16_t ADC_Sequencer::dval(int id, bool wait) {
     
 }
 
+// static uint64_t last_ticks = sys_hrc.current();
+// static uint64_t ticks_used;
+// static uint64_t ticks_used_isr;
+
+// adc total period measured as 291-300 ticks, 58-60us,
+// Main MCU adc_sequence period calc as 15 * 1/(32M/16) + 4 *1/(32M/80) = 17.5us
+// sequence_isr() used 90ticks, 18us
 void ADC_Sequencer::sequence_isr(void)
 {
+    // uint64_t ticks_start = sys_hrc.current();
     uint32_t status = pADI_ADC->ADCIRQSTAT;
 
     if(status & (1<<BITP_ADC_ADCIRQSTAT_SEQIRQSTAT)){
@@ -254,6 +262,8 @@ void ADC_Sequencer::sequence_isr(void)
             }
 
             #if defined(MCU_MAIN)
+                // ticks_used = sys_hrc.current() - last_ticks;
+                // last_ticks = sys_hrc.current();                 //adc period measured as 291-300 ticks, 58-60us, adc_sequence period calc as 15 * 1/(32M/16) + 4 *1/(32M/80) = 17.5us,
                 siop_rxLosCheck();
                 pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN); 
             #elif defined(MCU_ABC)
@@ -283,6 +293,7 @@ void ADC_Sequencer::sequence_isr(void)
     }
     // AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
     // pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);
+    // ticks_used_isr = sys_hrc.current() - ticks_start; // 90ticks, 18us
 
 }
 #if defined(MCU_ABC)
@@ -416,7 +427,7 @@ void ADC_Sequencer::siop_rxLosCheck(){
                 }
             } else if (!sys_ddm.has_rx_los && value < sys_ddm.ddm_other_inram.rxLosAssert) {
                 rxLosAssertAdc_times++;
-                if (rxLosAssertAdc_times >= 3) {
+                if (rxLosAssertAdc_times >= 3) {   //Timing = rxLosAssertAdc_times*SAMPLE_COUNT*period = 3 * 8 * 60us = 1440us(max), min_time is 3 *8/2 * 60us = 720us(min)
                     sys_ddm.has_rx_los = 1;
                     sys_msa.rxLosStaus = true;
                     // handle_rx_los();

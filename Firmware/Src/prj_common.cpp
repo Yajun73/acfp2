@@ -75,7 +75,7 @@ extern "C" void Swap_and_Reset(uint8_t cmd){
     __NOP();
     
     // __ASM("b.w #0x16c");
-    __ASM("b.w #0x1ec");
+    __ASM("b.w #0x1ec"); //addr of Reset_Handler in MAP
     while(1){
 
     }

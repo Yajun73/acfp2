@@ -135,6 +135,32 @@ class DDM:
         offset_total_compen = offset_temp_compen + offset_chan_compen
         return tx_power_raw + offset_total_compen
 
+    def rx_power_c_poly(self, coeff=None):
+        if coeff is None:
+            coeff = [- 249.75, 970.96, -1630.0, 1273.0, -369.79] # A0522600007
+        rx_adc = Ain(self._b, "RX_MPD_ADC")
+        rx_adc_aval = rx_adc.aval
+        calc_rxPower = 0.0
+        for idx, coef in enumerate(coeff):
+            calc_rxPower += coef * (rx_adc_aval**idx)
+        return calc_rxPower
+
+    def rx_power_c_leakpower(self, leakpowerlist=None, casetemplist=None, m=0):
+        if leakpowerlist is None:
+            leakpowerlist= [-35.0, -33.5, -33, -33.3]   # A0522600007
+        if casetemplist is None:
+            casetemplist = [-1.5, 17.0, 46.0, 65.0]     # A0522600007
+        temp = self.case_temp
+        rx_power_origin = self.rx_power
+        leakpower = linear(casetemplist, leakpowerlist, temp)
+        if rx_power_origin > leakpower:
+            calc_rxPower = 10 * math.log10(10**(rx_power_origin/10) - 10**(leakpower/10))
+        else:
+            calc_rxPower = rx_power_origin
+        if 0==m:
+            return calc_rxPower
+        else:
+            return calc_rxPower, leakpower
 
 def linear(x_ref, y_ref, x_input):
     if len(x_ref) != len(y_ref):

@@ -81,6 +81,7 @@
 ### 2022-09-30(Formal version)
     Release 01011200(v0.1.1.18.1), customer version (1.1.18), hitless_magic_version = 0x20220928
     1.optimized Bias Control stability, including demod filter, demod caculation and pid parameters, added several ABC debug interface
+    2. updated case temp monitor interval, from 500ms to 200ms
 
 ### 2022-09-30(Cancelled)
     Release 01011200(v0.1.1.18.0), customer version (1.1.18), hitless_magic_version = 0x20220928
