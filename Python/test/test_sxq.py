@@ -85,7 +85,24 @@ class cfpTest(unittest.TestCase):
                 break
         return input
 
-
+    def est_dither_demod(self): # only used in PCBA Test, PH_XI/PH_XQ/PH_YI/PH_YQ connected to ABC_MPD_C
+        test_phase = int(input("Input phase(0~5):"))
+        test_vga = int(input("Input vga_gain_base(<255):"))
+        psen = DPin(b,'EN_PS')
+        en5vtx = DPin(b, 'EN_5V_TX')
+        enn4v = DPin(b, 'EN_N4V')
+        psen.state = 1
+        en5vtx.state = 1
+        enn4v.state = 1
+        abc.enDacSet = 0
+        abc.set_all_bias([0.1,0.1,0.1,0.1,0.1,0.1])
+        abc.service = 0
+        if test_phase in [0,3]:
+            abc.vga_gain_base_parent = test_vga
+        else:
+            abc.vga_gain_base = test_vga
+        # abc.service = 1 << test_phase
+        abc.auto_catch_and_analyse_stable_demod_tab_iter(test_phase,log_dir='../../Release/ABC_Debug')
 
     def est_txpower_calib(self):
         TxPowerParamsDict = {

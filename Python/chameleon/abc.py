@@ -1254,6 +1254,7 @@ class ABC:
 
     def auto_catch_and_analyse_stable_demod_tab_iter(self, ph, fs=FS,log_dir='../Release/ABC_Debug',log_file_name=None):
         #Refresh demod tab
+        service_orgin = self.service
         self.service = 0b1<<ph
         time.sleep(0.1)
         self.service = 0
@@ -1266,12 +1267,13 @@ class ABC:
                                                                          ph_name[ph],
                                                                          time.strftime("%Y%m%d-%H-%M-%S"))
         log_path = self.exportDemodTab_iter(ph, log_dir=log_dir,log_file_name=log_file_name)
-        self.service = 0x3f
+        self.service = service_orgin
 
         self.analyse_demod_freq_domain_iter(csv_path=log_path,fs=fs)
 
     def auto_catch_and_analyse_trans_demod_tab_iter(self, ph, offset=0.1,fs=FS,log_dir='../Release/ABC_Debug', log_file_name=None):
         # Refresh demod tab
+        service_orgin = self.service
         self.service = 0b1<<ph
         bias_list = [ "PH_XP_DAC","PH_XI_DAC","PH_XQ_DAC","PH_YP_DAC","PH_YI_DAC","PH_YQ_DAC",]
         from .aout import Aout
@@ -1291,7 +1293,7 @@ class ABC:
                                                                          time.strftime("%Y%m%d-%H-%M-%S"))
         log_path = self.exportDemodTab_iter(ph, log_dir=log_dir,log_file_name=log_file_name)
         bias_aout.aval = bias_origin
-        self.service = 0x3f
+        self.service = service_orgin
 
         self.analyse_demod_freq_domain_iter(csv_path=log_path,fs=fs)
 
