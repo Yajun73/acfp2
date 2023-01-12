@@ -197,6 +197,55 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def GetLineIngressAgcStatus(avertimes=1):
+    ret2 = {
+        'amplitude_hi': 0,
+        "amplitude_hq": 0,
+        "amplitude_vi": 0,
+        "amplitude_vq": 0,
+        "gain_hi": 0,
+        "gain_hq": 0,
+        "gain_vi": 0,
+        "gain_vq": 0,
+    }
+    for i in range(avertimes):
+        ret = ca.GetLineIngressAgcStatus()
+        for key in ret2.keys():
+            ret2[key] += ret[key]
+    for key in ret2.keys():
+        # ret2[key] /= avertimes
+        ret2[key] = int(ret2[key]/avertimes)
+    return ret2
+
+def getRMSoffset(looptimes=10, avertimes=1):
+    ret = {
+        'amplitude_hi': {"min":0, 'max':0, 'mean':0, 'offset':0},
+        "amplitude_hq": {"min":0, 'max':0, 'mean':0, 'offset':0},
+        "amplitude_vi": {"min":0, 'max':0, 'mean':0, 'offset':0},
+        "amplitude_vq": {"min":0, 'max':0, 'mean':0, 'offset':0},
+        "gain_hi": {"min":0, 'max':0, 'mean':0, 'offset':0},
+        "gain_hq": {"min":0, 'max':0, 'mean':0, 'offset':0},
+        "gain_vi": {"min":0, 'max':0, 'mean':0, 'offset':0},
+        "gain_vq": {"min":0, 'max':0, 'mean':0, 'offset':0},
+    }
+    for idx in range(looptimes):
+        ret1 = GetLineIngressAgcStatus(avertimes)
+        for key in ret.keys():
+            ret[key]['mean'] += ret1[key]
+            if 0 == idx:
+                ret[key]['min'] = ret1[key]
+                ret[key]['max'] = ret1[key]
+            else:
+                if ret1[key] < ret[key]['min']:
+                    ret[key]['min'] = ret1[key]
+                if ret1[key] > ret[key]['max']:
+                    ret[key]['max'] = ret1[key]
+    for key in ret.keys():
+        ret[key]['offset'] = ret[key]['max'] - ret[key]['min']
+        # ret[key]['mean'] /= looptimes
+        ret[key]['mean'] = int(ret[key]['mean'] / looptimes)
+    return ret
+
 
 # vga_base_dval_init = abc.vga_base
 # def set_vga_gain(gain):

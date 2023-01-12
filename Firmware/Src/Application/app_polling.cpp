@@ -208,12 +208,17 @@ void icr_pi_ctrl_loop() {
         app::vio::AIN(app::vio::AIN::ID::PI_YI), 
         app::vio::AIN(app::vio::AIN::ID::PI_YQ)
     };
-    float icr_pi_target[4] ={
-        sys_ddm.ddm_other_inram.tia_peaking_xi,
-        sys_ddm.ddm_other_inram.tia_peaking_xq,
-        sys_ddm.ddm_other_inram.tia_peaking_yi,
-        sys_ddm.ddm_other_inram.tia_peaking_yq
-    };
+    // float icr_pi_target[4] ={
+    //     sys_ddm.ddm_other_inram.tia_peaking_xi,
+    //     sys_ddm.ddm_other_inram.tia_peaking_xq,
+    //     sys_ddm.ddm_other_inram.tia_peaking_yi,
+    //     sys_ddm.ddm_other_inram.tia_peaking_yq
+    // };
+    sys_ddm.icr_pi_target_dval[0] = AVAL2DVAL(sys_ddm.ddm_other_inram.tia_peaking_xi);
+    sys_ddm.icr_pi_target_dval[1] = AVAL2DVAL(sys_ddm.ddm_other_inram.tia_peaking_xq);
+    sys_ddm.icr_pi_target_dval[2] = AVAL2DVAL(sys_ddm.ddm_other_inram.tia_peaking_yi);
+    sys_ddm.icr_pi_target_dval[3] = AVAL2DVAL(sys_ddm.ddm_other_inram.tia_peaking_yq);
+
     app::vio::AOUT oa[4] = {
         app::vio::AOUT(app::vio::AOUT::ID::OA_XI),
         app::vio::AOUT(app::vio::AOUT::ID::OA_XQ),
@@ -226,21 +231,63 @@ void icr_pi_ctrl_loop() {
         app::vio::AIN(app::vio::AIN::ID::GA_YI), 
         app::vio::AIN(app::vio::AIN::ID::GA_YQ)
     };
+    uint16_t dsp_rms_current[4] = {0}; // 0: XI_vq, 1:XQ_vi, 2:YI_hq, 3:YQ_hi
+    //get current dsp AGC RMS
+    if( 1 == sys_ddm.ddm_other_inram.en_rms_loop_ctrl) {
+        if (!ec::dsp::dsp_is_ready()) {
+            return;
+        }
+        if(sys_ddm.is_canopus()) /*CANOPUS DSP*/{
+            const uint8_t average_times = 4;
+            uint8_t sample_count = 0;
+            canopus::IPHI_GetLineIngressAgcStatus_rsp_t buf;
+            canopus::IPHI_GetLineIngressAgcStatus_rsp_t *rsp;
+            for (uint8_t i=0; i < average_times; i++) {
+                rsp = dsp_canopus.GetLineIngressAgcStatus((canopus::IPHI_GetLineIngressAgcStatus_rsp_t *)&buf);
+                if(NULL != rsp) {
+                    dsp_rms_current[0] += rsp->amplitude_vq;
+                    dsp_rms_current[1] += rsp->amplitude_vi;
+                    dsp_rms_current[2] += rsp->amplitude_hq;
+                    dsp_rms_current[3] += rsp->amplitude_hi;
+                    sample_count ++;
+                    // utils::rtos::delay(DSP_DELAY_MS) //dsp delay or not
+                }
+            }
+            if (0 != sample_count) {
+                for (uint8_t lane = 0; lane < 4; lane++) {
+                    dsp_rms_current[lane] /= sample_count;
+                }
+            } else {
+                return;  //dsp api error
+            }
+        }
+    }
+
     for (uint8_t lane = 0; lane < 4; lane++) {
+        float ga_aval = ga[lane].aval();
+        // sys_msa.internal_write(0x9203 + lane, (uint16_t)(pi[lane].aval()*1000));
+        // sys_msa.internal_write(0x9207 + lane, (uint16_t)(ga_aval*1000));
+        // sys_msa.internal_write(0x920B + lane, (uint16_t)(oa[lane].aval()*1000));
+        if (ga_aval < sys_ddm.ddm_other_inram.tia_ga_min || ga_aval > sys_ddm.ddm_other_inram.tia_ga_max) {
+            continue;
+        }
         // float target_delta = pi[lane].aval() - icr_pi_target[lane];
         
         // if (fabs(target_delta) < 0.002f) { //0.005f
         //     continue;
         // }
-        sys_msa.internal_write(0x9203 + lane, (uint16_t)(pi[lane].aval()*1000));
-        int16_t target_delta_dval = pi[lane].dval() - sys_ddm.icr_pi_target_dval[lane];
-        if (abs(target_delta_dval) < AVAL2DVAL(0.001f)) { 
-            continue;
-        }
-        float ga_aval = ga[lane].aval();
-        sys_msa.internal_write(0x9207 + lane, (uint16_t)(ga_aval*1000));
-        if (ga_aval < sys_ddm.ddm_other_inram.tia_ga_min || ga_aval > sys_ddm.ddm_other_inram.tia_ga_max) {
-            continue;
+        
+        int16_t target_delta_dval = 0;
+        if( 1 == sys_ddm.ddm_other_inram.en_rms_loop_ctrl) {
+            target_delta_dval = dsp_rms_current[lane] - sys_ddm.ddm_other_inram.rms_target_dval[lane];
+            if (abs(target_delta_dval) < sys_ddm.ddm_other_inram.rms_tar_dval_offset[lane]) { 
+                continue;
+            }
+        } else {
+            target_delta_dval = pi[lane].dval() - sys_ddm.icr_pi_target_dval[lane];
+            if (abs(target_delta_dval) < AVAL2DVAL(0.001f)) { 
+                continue;
+            }
         }
         // float step = (target_delta > 0 ? -1 : 1) * 0.001f;
         int16_t step_dval = (target_delta_dval > 0 ? -1 : 1);
@@ -249,7 +296,6 @@ void icr_pi_ctrl_loop() {
 #endif            
         // oa[lane].aval(oa[lane].aval() + step);
         oa[lane].dval(oa[lane].dval() + step_dval);
-        sys_msa.internal_write(0x920B + lane, (uint16_t)(oa[lane].aval()*1000));
     }
 }
 
@@ -703,7 +749,7 @@ void monitor_components_main() {
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC); // AD5592-U59 side
     sys_msa.internal_write(0x9202, (uint16_t)(rx_voa.aval() * 1000));
     
-    if (app::msa::MSA::DISABLE_SIOP_CTRL_LOOP()) { //ICR monitor moved to icr_pi_ctrl_loop()
+    // if (app::msa::MSA::DISABLE_SIOP_CTRL_LOOP()) { //ICR monitor moved to icr_pi_ctrl_loop()
         app::vio::AIN pi[4] = {
             app::vio::AIN(app::vio::AIN::ID::PI_XI), 
             app::vio::AIN(app::vio::AIN::ID::PI_XQ), 
@@ -727,7 +773,7 @@ void monitor_components_main() {
             sys_msa.internal_write(0x9207 + lane, (uint16_t)(ga[lane].aval() * 1000));
             sys_msa.internal_write(0x920B + lane, (uint16_t)(oa[lane].aval() * 1000));
         }
-    }
+    // }
 
     app::vio::AIN soa_curr(app::vio::AIN::ID::SOA_CURR_ADC);
     sys_msa.internal_write(0x920F, (uint16_t)(soa_curr.aval() * 1000));
