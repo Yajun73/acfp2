@@ -514,6 +514,7 @@ void GPIO_INTA_Int_Handler(void) {
 #elif defined(MCU_ABC)
 //MCU_INT1
 void Ext_Int8_Handler(void) {
+    EiClr(EXTINT8);
     mcu::gpio::Pin mcu_int_abc(mcu::gpio::ID::MCU_INT_SLAVE);
     if (mcu::gpio::State::LOW == mcu_int_abc.state()) { //imc recovery notify
         i2cs0.reset();
