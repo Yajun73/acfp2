@@ -2631,7 +2631,8 @@ void DDM::GetErrorCorrectionStatistics(){
         uint8_t host_egress_count = 0;
         app::msa::PM_STAT_ALL pm_count_all[2] = {0};    //0:ingress(line), 1:egress(host), clear per PM interval
         // memset(pm_count_all, 0 ,sizeof(pm_count_all)); //clear every period
-
+        bool dsp_ingress_data_valid = true; // if all ingress data is valid
+        bool dsp_egress_data_valid = true;  // if all egress data is valid
         for(int framer_idx =0; framer_idx < 5; framer_idx ++){          //A/B/C/D/X00GE
             for(int direct_idx =0; direct_idx < 2; direct_idx ++) {     //0:ingress(LINE), 1:egress(HOST)
                 if(0 != err_corr_stat_frm_dir[framer_idx][direct_idx]) {
@@ -2639,6 +2640,12 @@ void DDM::GetErrorCorrectionStatistics(){
 
                     if(rsp->accum_bit_count > 0 && rsp != NULL) { // valid rsp
                     // if (rsp != NULL) {
+                        bool current_data_valid = (1 != rsp->accum_bit_count || 1 != rsp->accum_uncorrected_codeword_count); // if unlock, all value will be 1, invalid data, no need to accumulate
+                        if(0 == direct_idx) { //0:ingress(LINE)
+                            dsp_ingress_data_valid &= current_data_valid; 
+                        } else { //1:egress(HOST)
+                            dsp_egress_data_valid &= current_data_valid;
+                        }
                         #if HAS_ODCC
                         if(direct_idx ==1) {
                             memcpy(&sys_odcc.HostErrorCorrection_buf[framer_idx], &buf, sizeof(buf));
@@ -2648,7 +2655,9 @@ void DDM::GetErrorCorrectionStatistics(){
                         sys_msa.internal_write_uint64(0x9804 + direct_idx*16 + framer_idx*16*2, rsp->accum_corrected_error_count, pdBIG_ENDIAN);        // 0x9804-0x9807
                         sys_msa.internal_write_uint64(0x9808 + direct_idx*16 + framer_idx*16*2, rsp->accum_uncorrected_codeword_count, pdBIG_ENDIAN);   // 0x9808-0x980B
                         sys_msa.internal_write_uint64(0x980C + direct_idx*16 + framer_idx*16*2, rsp->accum_codeword_count, pdBIG_ENDIAN);               // 0x980C-0x980F
-                        pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum += rsp->accum_uncorrected_codeword_count;
+                        if( current_data_valid ) { // only accum while data valid
+                            pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum += rsp->accum_uncorrected_codeword_count;
+                        }
                         sys_msa.internal_write_uint64(0x906E + direct_idx*4 + framer_idx*4*2, pm_count[framer_idx][direct_idx].accum_uncorrected_codeword_count_accum, pdBIG_ENDIAN); 
                                             
                         pm_count_all[direct_idx].accum_corrected_error_count += rsp->accum_corrected_error_count;
@@ -2704,8 +2713,12 @@ void DDM::GetErrorCorrectionStatistics(){
             sys_msa.internal_write_float(0x909C, pm_count_all[1].accum_postfec_ber/host_egress_count, pdBIG_ENDIAN);
         }
 
-        accum_uncorrect_ingress_allframer_accum += pm_count_all[0].accum_uncorrected_codeword_count;
-        accum_uncorrect_egress_allframer_accum += pm_count_all[1].accum_uncorrected_codeword_count;
+        if(dsp_ingress_data_valid) {
+            accum_uncorrect_ingress_allframer_accum += pm_count_all[0].accum_uncorrected_codeword_count;
+        }
+        if(dsp_egress_data_valid) {
+            accum_uncorrect_egress_allframer_accum += pm_count_all[1].accum_uncorrected_codeword_count;
+        }
         sys_msa.internal_write_uint64(0x9052, pm_count_all[0].accum_uncorrected_codeword_count, pdBIG_ENDIAN);
         sys_msa.internal_write_uint64(0x9056, accum_uncorrect_ingress_allframer_accum, pdBIG_ENDIAN);  
         sys_msa.internal_write_uint64(0x909E, pm_count_all[1].accum_uncorrected_codeword_count, pdBIG_ENDIAN);
