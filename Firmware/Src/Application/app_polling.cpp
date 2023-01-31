@@ -156,7 +156,7 @@ void siop_ctrl_loop() {
         }
     }
 
-    float rx_power = sys_ddm.getDDMRxPower();
+    float rx_power = sys_ddm.DDMRxPower();
     if (rx_power < sys_ddm.ddm_other_inram.rxvoa_siop_target) {
         ATT_NOW = sys_ddm.ddm_other_inram.rxvoa_att[6];
     }
@@ -378,7 +378,16 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
         itla.getCaseTemperatures();
         // sys_ddm.checkLaserTemperature(((int16_t)sys_msa.internal_read(0x904A)) / 256.0f); // monitor laser case temperature instead of laser TEC temperature B340
     
+    } else {
+        float floatValue = sys_ddm.DDMRxPower();
+        sys_msa.internal_write(0xB4E0, (int16_t)(floatValue * 100));         // DDM RX Power, LSB=0.01dbm
+        sys_msa.internal_write(0xB4F0, (int16_t)(floatValue * 100));  // average
+        sys_msa.internal_write(0xB500, (int16_t)(floatValue * 100));  // minimum
+        sys_msa.internal_write(0xB510, (int16_t)(floatValue * 100));  // maximum
+        uint16_t uInt16Value = (uint16_t)(app::ddm::DDM::dbm2mw(floatValue) * 10000); // dbm -> 0.1uw
+        sys_msa.internal_write(0xB350, (uint16_t)(uInt16Value));             // DDM RX Power, LSB = 0.1uw
     }
+
     if (task_fsm.is_faws_type_C_state()) {
         check_alarm_laser_tx_power_c();
     }
@@ -705,7 +714,7 @@ void check_alarm_module_rx_power_b() {
     lowWarningTh = MSA::read_nvr_word(0x80c4);
     lowAlarmTh = MSA::read_nvr_word(0x80c6);
 
-    floatValue = sys_ddm.getDDMRxPower();
+    floatValue = sys_ddm.DDMRxPower();
     sys_msa.internal_write(0xB4E0, (int16_t)(floatValue * 100));         // DDM RX Power, LSB=0.01dbm
     uInt16Value = (uint16_t)(app::ddm::DDM::dbm2mw(floatValue) * 10000); // dbm -> 0.1uw
     sys_msa.internal_write(0xB350, (uint16_t)(uInt16Value));             // DDM RX Power, LSB = 0.1uw

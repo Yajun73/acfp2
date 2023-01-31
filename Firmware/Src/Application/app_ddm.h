@@ -128,7 +128,16 @@ typedef struct __attribute__((__packed__)) {
     uint16_t tx_pwr_chan_c_en;
     uint16_t tx_pwr_c_chan[3];
     float tx_pwr_offset_chan[3];
-    uint8_t reserved[0x400 - 2 - 2*3 - 3*4]; //reserved for new hitless params
+    int16_t rx_4_order_c_en;
+    float rxmpd_aval_th_low;
+    float rxmpd_aval_th_high;
+    double rx_x4param;
+    double rx_x3param;
+    double rx_x2param;
+    double rx_x1param;
+    double rx_x0param;
+
+    uint8_t reserved[0x400 - 2 - 3*2 - 3*4 - 2 - 2*4 - 5*8]; //reserved for new hitless params
 }DDM_COMMON_V1;
 
 
@@ -256,6 +265,9 @@ typedef struct __attribute__((__packed__)) {
 #define X_INCREASE   0 
 #define X_DECREASE   1
 
+#define RXPOWER_1_ORDER_CALIB   0
+#define RXPOWER_4_ORDER_CALIB   1
+
 static constexpr int C_Idx2Frm[5] = {
     CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_A, 
     CANOPUS_IPHI_FRAMER_CHANNEL_FRAMER_CH_B,
@@ -368,8 +380,10 @@ class DDM {
     float siopCal_delta;
     //reserved point, below is new-added params
     uint8_t flag_hwVer3FromBeta01; // special hardware flag, modify OPA based on beta001(normal is beta002)
-
-    uint8_t reserved[3*0x400 - 1]; //reserved for new hitless params
+    uint8_t rxpower_calib_type;     // 0:RXPOWER_1_ORDER_CALIB   1:RXPOWER_4_ORDER_CALIB
+    uint8_t reserved1[2];           // reserved, for 4 byte alignment
+    volatile float rx_power_ddm;    // global rxpwer, refreshed in mcu_adc.sequence_isr() 
+    uint8_t reserved[3*0x400 - 4 - 4]; //reserved for new hitless params, consider addr alignment(4byte)
 
     void init_hardware_version_id();
     void initializeAll();
@@ -438,6 +452,7 @@ class DDM {
     //DDM monitor
     float getDDMTxPower();
     float getDDMRxPower();
+    float DDMRxPower();
     float getDDMVcc();
 
     #define TEMP_AVER_CNT   64

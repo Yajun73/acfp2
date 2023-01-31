@@ -225,17 +225,21 @@ uint16_t ADC_Sequencer::dval(int id, bool wait) {
 
     
 }
+#define Measure_adc_timing  0
 
-// static uint64_t last_ticks = sys_hrc.current();
-// static uint64_t ticks_used;
-// static uint64_t ticks_used_isr;
-
-// adc total period measured as 291-300 ticks, 58-60us,
+#if Measure_adc_timing
+static uint64_t last_ticks = sys_hrc.current();
+static uint64_t ticks_used;
+static uint64_t ticks_used_isr;
+#endif
+// adc total period measured as 58-60us(291-300 ticks); 78us(after adding rxpower_calib)
 // Main MCU adc_sequence period calc as 15 * 1/(32M/16) + 4 *1/(32M/80) = 17.5us
-// sequence_isr() used 90ticks, 18us
+// sequence_isr() used 18us(90ticks); 36us(after adding rxpower_calib)
 void ADC_Sequencer::sequence_isr(void)
 {
-    // uint64_t ticks_start = sys_hrc.current();
+    #if Measure_adc_timing
+    uint64_t ticks_start = sys_hrc.current();
+    #endif
     uint32_t status = pADI_ADC->ADCIRQSTAT;
 
     if(status & (1<<BITP_ADC_ADCIRQSTAT_SEQIRQSTAT)){
@@ -262,8 +266,10 @@ void ADC_Sequencer::sequence_isr(void)
             }
 
             #if defined(MCU_MAIN)
-                // ticks_used = sys_hrc.current() - last_ticks;
-                // last_ticks = sys_hrc.current();                 //adc period measured as 291-300 ticks, 58-60us, adc_sequence period calc as 15 * 1/(32M/16) + 4 *1/(32M/80) = 17.5us,
+                #if Measure_adc_timing
+                ticks_used = sys_hrc.current() - last_ticks;
+                last_ticks = sys_hrc.current();                 //adc period measured as 291-300 ticks, 58-60us, adc_sequence period calc as 15 * 1/(32M/16) + 4 *1/(32M/80) = 17.5us,
+                #endif
                 siop_rxLosCheck();
                 pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN); 
             #elif defined(MCU_ABC)
@@ -293,7 +299,9 @@ void ADC_Sequencer::sequence_isr(void)
     }
     // AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
     // pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);
-    // ticks_used_isr = sys_hrc.current() - ticks_start; // 90ticks, 18us
+    #if Measure_adc_timing
+    ticks_used_isr = sys_hrc.current() - ticks_start; // 90ticks, 18us
+    #endif
 
 }
 #if defined(MCU_ABC)
@@ -350,8 +358,10 @@ void ADC_Sequencer::handle_rx_los() {
         sys_ddm.has_rx_lof_los = (sys_ddm.has_rx_los || sys_ddm.has_rx_lof)? 1: 0;
     }
     //refresh pin.state
-    app::vio::DIO rx_los_pin(app::vio::DIO::ID::RX_LOS);
-    rx_los_pin.state(sys_ddm.has_rx_lof_los? app::vio::DIO::State::HIGH: app::vio::DIO::State::LOW);
+    // app::vio::DIO rx_los_pin(app::vio::DIO::ID::RX_LOS);
+    // rx_los_pin.state(sys_ddm.has_rx_lof_los? app::vio::DIO::State::HIGH: app::vio::DIO::State::LOW);
+    mcu::gpio::Pin rx_los_pin(mcu::gpio::ID::RX_LOS);
+    rx_los_pin.state(sys_ddm.has_rx_lof_los? mcu::gpio::State::HIGH: mcu::gpio::State::LOW);
     #if 0
     if (sys_ddm.has_rx_lof_los_last != sys_ddm.has_rx_lof_los) {
         app::vio::DIO rx_los_pin(app::vio::DIO::ID::RX_LOS);
@@ -400,32 +410,19 @@ void ADC_Sequencer::siop_rxLosCheck(){
         // uint32_t * adcResStart = (uint32_t *)ADI_ADC_BASE;
         // value = (adcResStart[rxLosAin] >> 4) & FULLSCALE;
         // value  = (adcResStart[ADC_CHANNEL[rxLos_id]] >> 4) & FULLSCALE;
-        float value = (float)(sys_ddm.ddm_common_inram.rxK * (double)mcu_adc.dval(rxLos_id) + sys_ddm.ddm_common_inram.rxB);
-        #if 0
-        static uint8_t index = 0;
-        sys_ddm.rx_power_adc[index++] = value;
-        if(index >= app::ddm::DDM::AVERAGE_COUNT) {
-            index = 0;
-        }
-        float sum =0;
-        uint8_t count = 0;
-        for(uint8_t i=0; i<app::ddm::DDM::AVERAGE_COUNT;i++) {
-            if(sys_ddm.rx_power_adc[i] !=0){
-                sum +=sys_ddm.rx_power_adc[i];
-                count ++;
-            }
-        }
-        sys_ddm.rx_power_adc_average = sum/count;
-        #endif
+        // float value = (float)(sys_ddm.ddm_common_inram.rxK * (double)mcu_adc.dval(rxLos_id) + sys_ddm.ddm_common_inram.rxB);
+        
+
         if (sys_ddm.ddm_other_inram.rxLosSrc == 0) {
-            if (sys_ddm.has_rx_los && value > sys_ddm.ddm_other_inram.rxLosDeassert) {
+            float rxpower = sys_ddm.getDDMRxPower(); 
+            if (sys_ddm.has_rx_los && rxpower > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;
                 if (rxLosDeassertAdc_times >= 3) {
                     sys_ddm.has_rx_los = 0;
                     sys_msa.rxLosStaus = false;
                     // handle_rx_los();
                 }
-            } else if (!sys_ddm.has_rx_los && value < sys_ddm.ddm_other_inram.rxLosAssert) {
+            } else if (!sys_ddm.has_rx_los && rxpower < sys_ddm.ddm_other_inram.rxLosAssert) {
                 rxLosAssertAdc_times++;
                 if (rxLosAssertAdc_times >= 3) {   //Timing = rxLosAssertAdc_times*SAMPLE_COUNT*period = 3 * 8 * 60us = 1440us(max), min_time is 3 *8/2 * 60us = 720us(min)
                     sys_ddm.has_rx_los = 1;
@@ -436,9 +433,7 @@ void ADC_Sequencer::siop_rxLosCheck(){
                 rxLosAssertAdc_times = 0;
                 rxLosDeassertAdc_times = 0;
             }
-        } else { // TODO: potential bug, will cause rtos::delay() in ISR
-            // siopValue = sys_ddm.siopCal();
-            // rxLosSop = sys_ddm.siopCal();
+        } else {
             rxLosSop = sys_ddm.siopCalTotal();
             if (sys_ddm.has_rx_los && rxLosSop > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;

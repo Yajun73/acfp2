@@ -7613,7 +7613,7 @@ void MSA::stat_pm_over_interval() {
     float outputMW;
 
     outputDBM = (int16_t)(sys_ddm.getDDMTxPower() * 100);
-    inputDBM = (int16_t)(sys_ddm.getDDMRxPower() * 100);
+    inputDBM = (int16_t)(sys_ddm.DDMRxPower() * 100);
     sys_msa.internal_write(0xB4B0, outputDBM); // avg, unit: 0.01dbm
     sys_msa.internal_write(0xB4C0, outputDBM); // minimum
     sys_msa.internal_write(0xB4D0, outputDBM); // maximum

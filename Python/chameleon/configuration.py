@@ -203,7 +203,7 @@ DSP_CFG_PARAMETERS = [
 
 COMMON_PARAMETERS = [
     ('crc32_common', 0, 4, '<I', IS_INT, '', '', ''),
-    ('cfg_version', 4, 4, '<i', IS_INT, '', 'Configure Table Version, 1: init, 2:add 300G 16QAMps', 'D002'),
+    ('cfg_version', 4, 4, '<I', IS_INT, '', 'Configure Table Version, 1: init, 2:add 300G 16QAMps', 'D002'),
     ('dsp_mode', 8, 2, '<h', IS_INT, 'Default_DSP_WorkMode',
      'Canopus(bit3:0): 0: 200G-QPSK HP, 1: 200G-16QAMps, 2: 400G-16QAM-SDFEC, 3: 400G-16QAMps-67Gbd, 4: 400G-16QAMps-69Gbd, 5: 400G-16QAM-ZR_400GE, 6: 400G-16QAM-ZR_4x100GE, 7: 300G_16QAMps; Deneb(bit7:4): 16: 400G-16QAM ZR, 17: 100G-QPSK OpenZR+, 18: 200G-QPSK OpenZR+, 19: 300G-8QAM OpenZR+, 20: 400G-16QAM OpenZR+, 21: 100G-QPSK OpenRoadm, 22: 200G-16QAM OpenRoadm, 23: 200G-QPSK OpenRoadm, 24: 300G-8QAM OpenRoadm, 25: 400G-16QAM OpenRoadm',
      'D004'),
@@ -417,6 +417,16 @@ COMMON_PARAMETERS = [
     ('tx_pwr_offset_chan[0]', 712, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at channel 0,Temp 1', 'D164'),
     ('tx_pwr_offset_chan[1]', 716, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at channel 1,Temp 1', 'D166'),
     ('tx_pwr_offset_chan[2]', 720, 4, '<f', IS_FLOAT, '', 'offset(RealPower-ddmTxPower) at channel 2,Temp 1', 'D168'),
+    ('rx_poly_c_en', 724, 2, '<h', IS_INT, 'rxPower polynomial calibration',
+     'Enable(1) or Disable(-1/0) rxpower 4-order polynomial calibration ', 'D16A'),
+    ('rxmpd_aval_th_low', 726, 4, '<f', IS_FLOAT, '', 'threshold_low(RxMpd.aval) to switch linear to 4-order', 'D16B'),
+    (
+    'rxmpd_aval_th_high', 730, 4, '<f', IS_FLOAT, '', 'threshold_high(RxMpd.aval) to switch 4-order to linear', 'D16D'),
+    ('rx_x4param', 734, 8, '<d', IS_DOUBLE, '', '', 'D16F'),
+    ('rx_x3param', 742, 8, '<d', IS_DOUBLE, '', '', 'D173'),
+    ('rx_x2param', 750, 8, '<d', IS_DOUBLE, '', '', 'D177'),
+    ('rx_x1param', 758, 8, '<d', IS_DOUBLE, '', '', 'D17B'),
+    ('rx_x0param', 766, 8, '<d', IS_DOUBLE, '', '', 'D17F'),
 
 ]
 

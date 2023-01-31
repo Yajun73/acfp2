@@ -118,7 +118,7 @@
 #define HAS_DSP_HLU_Upgrade     1
 #define HAS_OHA                 1
 #define SEPARATE_PRBS_PCS       1
-
+#define USE_GLOBAL_RXPOWER      1
 #endif
 
 

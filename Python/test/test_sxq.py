@@ -85,6 +85,49 @@ class cfpTest(unittest.TestCase):
                 break
         return input
 
+    def est_captureAbnormalCD(self):
+
+        timeout = int(input("please input timeout(unit:second), if forever input 1234: "))
+        forever = timeout == 1234
+        if forever:
+            print("loop forever")
+        timestart = time.time()
+        loop = 0
+        log_dir = "../../TestLog/captureAbnormalCD"
+        run_ver = Version(b)
+        if not (os.path.exists(log_dir)):
+            os.makedirs(log_dir)
+        log_file = open(os.path.join(log_dir, "SN({})_FW({:#010x})_DSP({:#010x})_{}.csv".format(b.get_module_sn(),
+                                                                            run_ver.active_fw_version(),
+                                                                            run_ver._active_dsp_image,
+                                                                            time.strftime("%Y%m%d%H%M%S"))), 'w')
+        log_file.write( 'loop, cd_average, cd_min, cd_max \n')
+        while 1:
+            ret = ca.GetLineOpticalChannelMonitorsAll()
+            cd_average = ret['cd_average']
+            cd_min = ret['cd_min']
+            cd_max = ret['cd_min']
+            log_file.write("{},{},{},{}\n".format(loop,
+                                                  cd_average,
+                                                  cd_min,
+                                                  cd_max))
+            log_file.flush()
+            if 0 != cd_average or 0 != cd_min or 0 != cd_max:
+                print("[ERR]:Abnormal CD, loop: {}, cd_average={}, cd_min={},cd_max={}".format(loop, cd_average, cd_min,
+                                                                                               cd_max))
+                log_file.close()
+                break
+            else:
+                print("[INFO]:\tloop: {}, \tcd_average={}, \tcd_min={}, \tcd_max={}".format(loop, cd_average, cd_min,
+                                                                                            cd_max))
+
+            if not forever:
+                if time.time() - timestart > timeout:
+                    print("timeout, exit")
+                    log_file.close()
+                    break
+            loop += 1
+
     def est_dither_demod(self): # only used in PCBA Test, PH_XI/PH_XQ/PH_YI/PH_YQ connected to ABC_MPD_C
         test_phase = int(input("Input phase(0~5):"))
         test_vga = int(input("Input vga_gain_base(<255):"))

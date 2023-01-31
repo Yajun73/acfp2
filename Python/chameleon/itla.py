@@ -416,3 +416,20 @@ class ITLA:
             self.download_complete()
 
             print("Itla upgrade complete, release = {:#010x}".format(self.get_release()))
+
+    def bip4(self, cmd, insert=False):
+        command =[0]*4
+        command[0] = cmd >> 24 & 0xff
+        command[1] = cmd >> 16 & 0xff
+        command[2] = cmd >> 8 & 0xff
+        command[3] = cmd >> 0 & 0xff
+
+        bip_8 = (command[0] & 0x0f) ^ command[1] ^ command[2] ^ command[3]
+        bip_4 = bip_8 ^ (bip_8 << 4)
+        if insert:
+            command[0] = (command[0] & 0x0f) | (bip_4 & 0xf0)
+
+        if (command[0] & 0xf0) == (bip_4 & 0xf0):
+            return True
+        else:
+            return False

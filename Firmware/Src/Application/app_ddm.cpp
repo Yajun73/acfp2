@@ -485,6 +485,7 @@ void DDM::initializeGlobal() {
     temp_index = 0;
     memset(temperature_case, 0, sizeof(temperature_case));
     #endif
+    rxpower_calib_type = RXPOWER_1_ORDER_CALIB; //default as 1-order(linear) 
 }
 
 void DDM::initializeCommon() {
@@ -1352,7 +1353,7 @@ float DDM::siopCalTotal() {
 #if SIOP_CTRL_LOOP_EN
     float ret = siopCal();
     app::vio::AIN GA_XI(app::vio::AIN::ID::GA_XI);
-    float rx_power = getDDMRxPower();
+    float rx_power = DDMRxPower();
 
     if (rx_power < -34.0f) {
         return -40;
@@ -1444,15 +1445,48 @@ float DDM::getDDMTxPower() {
 
 float DDM::getDDMRxPower() {
     app::vio::AIN rx_adc(app::vio::AIN::ID::RX_MPD_ADC);
-    float dbm = (float)(ddm_common_inram.rxK * (double)rx_adc.dval() + ddm_common_inram.rxB); //  unit: dbm
-    // if (dbm < ddm_other_inram.rxLosAssert - 2) {
-    if (dbm < -34.0f) {
-        return -40.0f;
+    float rx_adc_aval = rx_adc.aval();
+    uint16_t rx_adc_dval = rx_adc.dval();
+    float dbm = 0.0f;
+    if( 1 != ddm_common_inram.rx_4_order_c_en) {
+        dbm = (float)(ddm_common_inram.rxK * (double)rx_adc_dval + ddm_common_inram.rxB); //  unit: dbm
+    } else {
+        if( RXPOWER_1_ORDER_CALIB == rxpower_calib_type) {
+            if(rx_adc_aval < ddm_common_inram.rxmpd_aval_th_low) {
+                rxpower_calib_type = RXPOWER_4_ORDER_CALIB;
+            }
+        } else {
+            if(rx_adc_aval > ddm_common_inram.rxmpd_aval_th_high) {
+                rxpower_calib_type = RXPOWER_1_ORDER_CALIB;
+            }
+        }
+        if(RXPOWER_1_ORDER_CALIB == rxpower_calib_type) {
+            dbm = (float)(ddm_common_inram.rxK * (double)rx_adc_dval + ddm_common_inram.rxB);
+        } else {
+            dbm = (float)(  ddm_common_inram.rx_x4param * pow((double)rx_adc_aval, 4) 
+                            + ddm_common_inram.rx_x3param * pow((double)rx_adc_aval, 3)
+                            + ddm_common_inram.rx_x2param * pow((double)rx_adc_aval, 2)
+                            + ddm_common_inram.rx_x1param * pow((double)rx_adc_aval, 1)
+                            + ddm_common_inram.rx_x0param );
+        }
     }
-    #if 0
+    if (dbm < -34.0f) {
+        dbm = -40.0f;
+        // return -40.0f;
+    }
+    #if USE_GLOBAL_RXPOWER
     sys_ddm.rx_power_ddm = dbm;
     #endif
     return dbm;
+}
+
+float DDM::DDMRxPower() {
+    #if USE_GLOBAL_RXPOWER
+    if (sys_ddm.rxLosEn && task_fsm.is_txOffOrAbove() && (0 == sys_ddm.ddm_other_inram.rxLosSrc)) { //refresh val in mcu_adc.sequence_isr()
+        return sys_ddm.rx_power_ddm;
+    }
+    #endif
+    return getDDMRxPower();
 }
 
 float DDM::getDDMVcc() {

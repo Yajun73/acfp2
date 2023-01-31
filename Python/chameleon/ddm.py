@@ -5,8 +5,11 @@ import ctypes
 import math
 
 class DDM:
+    RXPOWER_1_ORDER_CALIB = 0
+    RXPOWER_4_ORDER_CALIB = 1
     def __init__(self, broker):
         self._b = broker
+        self._rxpower_calib_type = DDM.RXPOWER_1_ORDER_CALIB  # 0: 1_order, 1:4_order
 
     @property
     def tx_power(self):
@@ -135,15 +138,30 @@ class DDM:
         offset_total_compen = offset_temp_compen + offset_chan_compen
         return tx_power_raw + offset_total_compen
 
-    def rx_power_c_poly(self, coeff=None):
-        if coeff is None:
-            coeff = [- 249.75, 970.96, -1630.0, 1273.0, -369.79] # A0522600007
+    def rx_power_c_poly(self, th_low, th_high, coeff_1=None, coeff_4=None):
+        if coeff_4 is None:
+            # coeff_4 = [-249.75, 970.96, -1630.0, 1273.0, -369.79] # A0522600007
+            coeff_4 = [-111.34, 289.23, -392.92, 286.22, -77.925]  # A0422600089
+        if coeff_1 is None:
+            coeff_1 = [-57.5537737424897, 0.00194047259158609]  # A0422600089
         rx_adc = Ain(self._b, "RX_MPD_ADC")
         rx_adc_aval = rx_adc.aval
-        calc_rxPower = 0.0
-        for idx, coef in enumerate(coeff):
-            calc_rxPower += coef * (rx_adc_aval**idx)
-        return calc_rxPower
+        rx_adc_dval = rx_adc.dval
+        if DDM.RXPOWER_1_ORDER_CALIB == self._rxpower_calib_type:  # current is 1_order
+            if rx_adc_aval < th_low:
+                self._rxpower_calib_type = DDM.RXPOWER_4_ORDER_CALIB  # switch to 4_order
+        else:  # current is 4_order
+            if rx_adc_aval > th_high:
+                self._rxpower_calib_type = DDM.RXPOWER_1_ORDER_CALIB  # switch to 1_order
+
+        calc_rxPower1 = 0.0
+        calc_rxPower4 = 0.0
+        for idx, coef in enumerate(coeff_4):
+            calc_rxPower4 += coef * (rx_adc_aval ** idx)
+        for idx, coef in enumerate(coeff_1):
+            calc_rxPower1 += coef * (rx_adc_dval ** idx)
+        calc_rxPower = calc_rxPower1 if DDM.RXPOWER_1_ORDER_CALIB == self._rxpower_calib_type else calc_rxPower4
+        return calc_rxPower, calc_rxPower1, calc_rxPower4
 
     def rx_power_c_leakpower(self, leakpowerlist=None, casetemplist=None, m=0):
         if leakpowerlist is None:

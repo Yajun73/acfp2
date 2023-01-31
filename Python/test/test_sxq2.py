@@ -217,6 +217,32 @@ def GetLineIngressAgcStatus(avertimes=1):
         ret2[key] = int(ret2[key]/avertimes)
     return ret2
 
+def getTEC_Aval(tec):
+    r = 1000 * 10**(3892 * (1/(273.15+tec) - 1/(25+273.15)))
+    aval = 2.5/(10000/r + 1)
+    return aval
+
+def test_captureAbnormalCD(timeout=600, log_dir="../../TestLog", log_en=True):
+    import time
+    timestart =time.time()
+    loop = 0
+    while 1:
+        ret = ca.GetLineOpticalChannelMonitorsAll()
+        cd_average = ret['cd_average']
+        cd_min = ret['cd_min']
+        cd_max = ret['cd_min']
+        if 0 != cd_average or 0 != cd_min or 0 !=  cd_max:
+            print("[ERR]:Abnormal CD, loop: {}, cd_average={}, cd_min={},cd_max={}".format(loop, cd_average,cd_min,cd_max))
+            break
+        else:
+            print("[INFO]:\tloop: {}, \tcd_average={}, \tcd_min={}, \tcd_max={}".format(loop, cd_average,cd_min,cd_max))
+        if time.time() - timestart > timeout:
+            print("timeout, exit")
+            break
+        loop += 1
+
+
+
 def getRMSoffset(looptimes=10, avertimes=1):
     ret = {
         'amplitude_hi': {"min":0, 'max':0, 'mean':0, 'offset':0},
