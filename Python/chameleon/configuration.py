@@ -549,10 +549,10 @@ class Configuration:
             # multiply = pow(10, entry[5])
             # print(entry[0], self.config[title][entry[0]], multiply)
             if 'NAN' == self.config[title][entry[IDX_NAME]]:
-                if 'd' == entry[IDX_PACK_CODE]:
-                    self.save_data += 0xffffffffffffffff
-                elif 'f' == entry[IDX_PACK_CODE]:
-                    self.save_data += 0xffffffff
+                if '<d' == entry[IDX_PACK_CODE]:
+                    self.save_data += b'\xff\xff\xff\xff\xff\xff\xff\xff'
+                elif '<f' == entry[IDX_PACK_CODE]:
+                    self.save_data += b'\xff\xff\xff\xff'
                 else:
                     print("unexpected NAN, title={}, name = {}, pack_code = {}".format(title,
                                                                                        entry[IDX_NAME],
