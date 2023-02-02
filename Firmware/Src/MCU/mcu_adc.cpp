@@ -400,7 +400,7 @@ void ADC_Sequencer::siop_rxLosCheck(){
             }
             // rxLosAssertAdc = (sys_ddm.ddm_other_inram.rxLosAssert - sys_ddm.ddm_common_inram.rxB) / sys_ddm.ddm_common_inram.rxK;
             // rxLosDeassertAdc = (sys_ddm.ddm_other_inram.rxLosDeassert - sys_ddm.ddm_common_inram.rxB) / sys_ddm.ddm_common_inram.rxK;
-            rxLos_id = sys_ddm.ddm_other_inram.rxLosSrc == 0 ? (int)ID::RX_MPD_ADC: (int)ID::PI_XI;
+            // rxLos_id = sys_ddm.ddm_other_inram.rxLosSrc == 0 ? (int)ID::RX_MPD_ADC: (int)ID::PI_XI;
             initialized = true;
         }
 
@@ -415,6 +415,7 @@ void ADC_Sequencer::siop_rxLosCheck(){
 
         if (sys_ddm.ddm_other_inram.rxLosSrc == 0) {
             float rxpower = sys_ddm.getDDMRxPower(); 
+            float txpower = (float) (sys_ddm.ddm_common_inram.txK * (double)mcu_adc.dval((int)ID::TX_MPD_DC_ADC) + sys_ddm.ddm_common_inram.txB);
             if (sys_ddm.has_rx_los && rxpower > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;
                 if (rxLosDeassertAdc_times >= 3) {
@@ -427,6 +428,8 @@ void ADC_Sequencer::siop_rxLosCheck(){
                 if (rxLosAssertAdc_times >= 3) {   //Timing = rxLosAssertAdc_times*SAMPLE_COUNT*period = 3 * 8 * 60us = 1440us(max), min_time is 3 *8/2 * 60us = 720us(min)
                     sys_ddm.has_rx_los = 1;
                     sys_msa.rxLosStaus = true;
+                    utils::debug::write_log("rxLos power = %d *0.001dbm, tx= %d *0.001dbm ", (int)(rxpower*1000), (int)(txpower*1000));
+                    // debug_printf("rxLos power = %f dbm\n", rxpower);
                     // handle_rx_los();
                 }
             } else {
@@ -434,7 +437,7 @@ void ADC_Sequencer::siop_rxLosCheck(){
                 rxLosDeassertAdc_times = 0;
             }
         } else {
-            rxLosSop = sys_ddm.siopCalTotal();
+            rxLosSop = sys_ddm.siopCalTotal(); // TODO, potential bug, cause mutex.acquire in ISR
             if (sys_ddm.has_rx_los && rxLosSop > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;
                 if (rxLosDeassertAdc_times >= 3) {
