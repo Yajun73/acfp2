@@ -406,6 +406,7 @@ void ADC_Sequencer::siop_rxLosCheck(){
         // uint16_t value;
         static uint8_t rxLosAssertAdc_times = 0;
         static uint8_t rxLosDeassertAdc_times = 0;
+        uint16_t rxLos_max_times = 3;
         // uint32_t * adcResStart = (uint32_t *)ADI_ADC_BASE;
         // value = (adcResStart[rxLosAin] >> 4) & FULLSCALE;
         // value  = (adcResStart[ADC_CHANNEL[rxLos_id]] >> 4) & FULLSCALE;
@@ -414,20 +415,20 @@ void ADC_Sequencer::siop_rxLosCheck(){
 
         if (sys_ddm.ddm_other_inram.rxLosSrc == 0) {
             float rxpower = sys_ddm.getDDMRxPower(); 
-            float txpower = (float) (sys_ddm.ddm_common_inram.txK * (double)mcu_adc.dval((int)ID::TX_MPD_DC_ADC) + sys_ddm.ddm_common_inram.txB);
+            // float txpower = (float) (sys_ddm.ddm_common_inram.txK * (double)mcu_adc.dval((int)ID::TX_MPD_DC_ADC) + sys_ddm.ddm_common_inram.txB);
             if (sys_ddm.has_rx_los && rxpower > sys_ddm.ddm_other_inram.rxLosDeassert) {
                 rxLosDeassertAdc_times++;
-                if (rxLosDeassertAdc_times >= 3) {
+                if (rxLosDeassertAdc_times >= rxLos_max_times) {
                     sys_ddm.has_rx_los = 0;
                     sys_msa.rxLosStaus = false;
                     // handle_rx_los();
                 }
             } else if (!sys_ddm.has_rx_los && rxpower < sys_ddm.ddm_other_inram.rxLosAssert) {
                 rxLosAssertAdc_times++;
-                if (rxLosAssertAdc_times >= 3) {   //Timing = rxLosAssertAdc_times*SAMPLE_COUNT*period = 3 * 8 * 60us = 1440us(max), min_time is 3 *8/2 * 60us = 720us(min)
+                if (rxLosAssertAdc_times >= rxLos_max_times) {   //Timing = rxLosAssertAdc_times*SAMPLE_COUNT*period = 8 * 60us + 2*60 = 600us(max), min_time is 8/2 * 60us + 60 *2 = 360us(min)
                     sys_ddm.has_rx_los = 1;
                     sys_msa.rxLosStaus = true;
-                    utils::debug::write_log("rxLos power = %d *0.001dbm, tx= %d *0.001dbm ", (int)(rxpower*1000), (int)(txpower*1000));
+                    // utils::debug::write_log("rxLos power = %d *0.001dbm, tx= %d *0.001dbm ", (int)(rxpower*1000), (int)(txpower*1000));
                     // debug_printf("rxLos power = %f dbm\n", rxpower);
                     // handle_rx_los();
                 }
