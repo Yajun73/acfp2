@@ -198,6 +198,9 @@ DSP_CFG_PARAMETERS = [
     ('rms_tar_dval_offset_XQ_vi', 624, 2, '<H', IS_INT, '', 'rms control dval target offset for XQ(vi)', 'D538'),
     ('rms_tar_dval_offset_YI_hq', 626, 2, '<H', IS_INT, '', 'rms control dval target offset for YI(hq) ', 'D539'),
     ('rms_tar_dval_offset_YQ_hi', 628, 2, '<H', IS_INT, '', 'rms control dval target offset for YQ(hi) ', 'D53A'),
+    ('en_pdl_calib', 630, 2, '<h', IS_INT, 'PDL_calibration', '0/-1: disable calib, 1:enable', 'D53B'),
+    ('pdl_k', 632, 4, '<f', IS_FLOAT, '', '', 'D53C'),
+    ('pdl_b', 636, 4, '<f', IS_FLOAT, '', '', 'D53E'),
 
 ]
 

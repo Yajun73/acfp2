@@ -119,6 +119,7 @@
 #define HAS_OHA                 1
 #define SEPARATE_PRBS_PCS       1
 #define USE_GLOBAL_RXPOWER      1
+#define HAS_PDL_CALIB           1
 #endif
 
 #define HAS_DATA_COHERENCY          1

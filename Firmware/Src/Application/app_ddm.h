@@ -251,7 +251,10 @@ typedef struct __attribute__((__packed__)) {
     int16_t en_rms_loop_ctrl;
     uint16_t rms_target_dval[4]; // 0: XI_vq, 1:XQ_vi, 2:YI_hq, 3:YQ_hi
     uint16_t rms_tar_dval_offset[4]; // 0: XI_vq, 1:XQ_vi, 2:YI_hq, 3:YQ_hi
-    uint8_t reserved[2*0x400 -4*2-2-2*8]; //reserved for new hitless params
+    int16_t en_pdl_calib;
+    float pdl_k;
+    float pdl_b;
+    uint8_t reserved[2*0x400 -4*2-2-2*8 - 2 - 4*2]; //reserved for new hitless params
 }DDM_OTHER_V1;
 
 

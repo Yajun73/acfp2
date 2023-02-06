@@ -2468,11 +2468,25 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
         
         // sys_msa.internal_write(0x97B2, rsp->pdl_average * 10 / (1 << 8)); //0.1dB
         sys_msa.internal_write(0x97B2, rsp->pdl_average); //raw data
-        sys_msa.internal_write(0xB940, rsp->pdl_average * 10 / (1 << 8));
-        sys_msa.internal_write(0xB950, rsp->pdl_average * 10 / (1 << 8));
-        sys_msa.internal_write(0xB960, rsp->pdl_min * 10 / (1 << 8));
-        sys_msa.internal_write(0xB970, rsp->pdl_max * 10 / (1 << 8));
-
+        // sys_msa.internal_write(0xB940, rsp->pdl_average * 10 / (1 << 8));
+        // sys_msa.internal_write(0xB950, rsp->pdl_average * 10 / (1 << 8));
+        // sys_msa.internal_write(0xB960, rsp->pdl_min * 10 / (1 << 8));
+        // sys_msa.internal_write(0xB970, rsp->pdl_max * 10 / (1 << 8));
+        
+        uint16_t pdl_aver = rsp->pdl_average * 10 / (1 << 8);
+        uint16_t pdl_min = rsp->pdl_min * 10 / (1 << 8);
+        uint16_t pdl_max = rsp->pdl_max * 10 / (1 << 8);
+        #if HAS_PDL_CALIB
+        if(1 == sys_ddm.ddm_other_inram.en_pdl_calib) {
+            pdl_aver = sys_ddm.ddm_other_inram.pdl_b + sys_ddm.ddm_other_inram.pdl_k * pdl_aver;
+            pdl_min = sys_ddm.ddm_other_inram.pdl_b + sys_ddm.ddm_other_inram.pdl_k * pdl_min;
+            pdl_max = sys_ddm.ddm_other_inram.pdl_b + sys_ddm.ddm_other_inram.pdl_k * pdl_max;
+        }
+        #endif
+        sys_msa.internal_write(0xB940, pdl_aver);
+        sys_msa.internal_write(0xB950, pdl_aver);
+        sys_msa.internal_write(0xB960, pdl_min);
+        sys_msa.internal_write(0xB970, pdl_max);
         
         //HAS_OSNR_CALIBRATION
         if(sys_ddm.ddm_other_inram.num_calib > app::ddm::DDM::DDM_OSNR_CALIBRATE_MAX_NUM 
