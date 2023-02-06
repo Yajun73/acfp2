@@ -149,6 +149,7 @@ class CDB : public utils::ActiveObject {
     static void internal_write(uint16_t addr, uint16_t val);
     static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static void write_exponent_odcc(uint16_t addr, float val);
     static uint16_t internal_read(uint16_t addr);
     static uint32_t internal_read_uint32(uint16_t start_addr, uint8_t endian);
     static uint64_t internal_read_uint48(uint16_t start_addr, uint8_t endian);

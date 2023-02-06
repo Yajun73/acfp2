@@ -121,7 +121,11 @@
 #define USE_GLOBAL_RXPOWER      1
 #endif
 
+#define HAS_DATA_COHERENCY          1
+#define DATA_COHERENCY_TIMEOUT      20  //ms
+#define MULTI_WORD_WRITE_DIS_ISR    1   //1: disable ISR() during multiword writing
 
+#define TIMING_DEBUG            0
 
 namespace a_cfp2 {
     

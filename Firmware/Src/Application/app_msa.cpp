@@ -444,6 +444,116 @@ REG_MULTI reg_multi[] = {
     {0x909D, 2, 13},
 };
 
+//Note:
+/*
+    1. multi-word consistency design only towards Performance monitor regs which are auto updated periodically, except callback/ ddb/ cdb which is on demod
+    2. multi-word consistency design only towards statistics count related regs, except alarms regs whose value are in bit unit
+*/
+
+// const MULTI_WORD_REGS USER_NVR_MULTI_WORD_ADDR[] = {
+
+// };
+// const MULTI_WORD_REGS VENDOR_NVR_MULTI_WORD_ADDR[] = {
+
+// };
+const MULTI_WORD_REGS MODULE_VR1_MULTI_WORD_ADDR[] = {  //0xB000-B07F
+
+};
+const MULTI_WORD_REGS NETWORK_VR1_MULTI_WORD_ADDR[] = { //0xB180-B290
+
+};
+const MULTI_WORD_REGS NETWORK_VR2_MULTI_WORD_ADDR[] = { // 0xB300 - 0xB5D8
+    //uint48
+    {0xb5c0, 0xb5c2}, 
+    //uint32
+    {0xb5c3, 0xb5c4}, {0xb5c5, 0xb5c6}, {0xb5c7, 0xb5c8},
+    // uint64
+    {0xb5d0,0xb5d3}, {0xb5d4,0xb5d7},
+};
+const MULTI_WORD_REGS HOST_VR1_MULTI_WORD_ADDR[] = {  //0xB600-B750
+    //uint32
+    {0xb740, 0xb741}, {0xb742, 0xb743},
+};
+const MULTI_WORD_REGS NETWORK_PM_VR2_MULTI_WORD_ADDR[] = { //0xB800-BA40
+
+};
+const MULTI_WORD_REGS BULK_DATA_VR_MULTI_WORD_ADDR[] = { //0xBC00-BDFF
+
+};
+const MULTI_WORD_REGS BULK1_DATA_VR_MULTI_WORD_ADDR[] = { //0xBE00-BFFF
+
+};
+const MULTI_WORD_REGS VENDOR_PRIVATE_MULTI_WORD_ADDR[] = { //0x9000 - 0x91ff
+    // float
+    {0x9050,0x9051},
+    // uint64
+    {0x9052,0x9055}, {0x9056,0x9059}, 
+/*
+    // float, use rule instead of lookup table
+    {0x905a,0x905b}, {0x905c,0x905d}, {0x905e,0x905f}, {0x9060,0x9061}, {0x9062,0x9063}, {0x9064,0x9065}, {0x9066,0x9067}, {0x9068,0x9069}, {0x906a,0x906b}, {0x906c,0x906d}, 
+    // uint64, use rule instead of lookup table
+    {0x906e,0x9071}, {0x9072,0x9075}, {0x9076,0x9079}, {0x907a,0x907d}, {0x907e,0x9081}, {0x9082,0x9085}, {0x9086,0x9089}, {0x908a,0x908d}, {0x908e,0x9091}, {0x9092,0x9095},
+*/ 
+    // float
+    {0x9098,0x9099}, {0x909a,0x909b}, {0x909c,0x909d}, 
+    // uint64
+    {0x909e,0x90a1}, {0x90a2,0x90a5}, 
+    
+    // {0x90dc,0x90dd}, // ignored, consistency already guaranteed
+    
+    // 0x9100 - 0x91ff, ignore data consistency in alarm regs
+ 
+};
+const MULTI_WORD_REGS EXT_VENDOR_PRIVATE_MULTI_WORD_ADDR[] = { //0x9200 - 0x9400
+    //float, ignore debug regs
+    {0x9224,0x9225}, {0x9226,0x9227}, {0x9228,0x9229}, 
+};
+const MULTI_WORD_REGS ODCC_PRIVATE_MULTI_WORD_ADDR[] = {  //0x9400 - 0x95ff
+    //uint32
+    {0x9441, 0x9442},
+/*
+    //uint64, use rule instead of lookup table
+    {0x94dc, 0x94df}, {0x94E0, 0x94E3}, {0x94E5, 0x94E8}, {0x94E9, 0x94ec}, {0x94ee, 0x94f1}, {0x94f2, 0x94f5}, {0x9501, 0x9504}, {0x9505, 0x9508}, 
+    {0x950a, 0x950d}, {0x950e, 0x9511}, {0x9513, 0x9516}, {0x9517, 0x951a}, 
+*/
+};
+const MULTI_WORD_REGS VENDOR_0x9600_MULTI_WORD_ADDR[] = { //0x9600 - 0x96ff 
+/*
+    //uint64, use rule instead of lookup table
+    {0x9630,0x9633}, {0x9634,0x9637}, {0x9638,0x963b}, {0x963c,0x963f}, {0x9640,0x9643}, {0x9644,0x9647}, {0x9648,0x964b}, {0x964c,0x964f}, 
+    {0x9650,0x9653}, {0x9654,0x9657}, {0x9658,0x965b}, {0x965c,0x965f}, {0x9660,0x9663}, {0x9664,0x9667}, {0x9668,0x966b}, {0x966c,0x966f}, 
+    {0x9670,0x9673}, {0x9674,0x9677}, {0x9678,0x967b}, {0x967c,0x967f}, {0x9680,0x9683}, {0x9684,0x9687}, {0x9688,0x968b}, 
+*/
+
+    //uint32
+    {0x968c,0x968d}, {0x9699,0x969a},
+    
+/*
+    //uint64, use rule instead of lookup table 
+    {0x969b,0x969e}, {0x969f,0x96a2}, {0x96a3,0x96a6}, {0x96a7,0x96aa}, {0x96ab,0x96ae}, {0x96af,0x96b2}, {0x96b3,0x96b6}, {0x96b7,0x96ba}, 
+    {0x96bb,0x96be}, {0x96bf,0x96c2}, {0x96c3,0x96c6}, {0x96c7,0x96ca}, {0x96cb,0x96ce}, {0x96cf,0x96d2}, {0x96d3,0x96d6}, {0x96d7,0x96da},
+    {0x96db,0x96de}, {0x96df,0x96e2}, {0x96e3,0x96e6}, {0x96e7,0x96ea}, 
+*/
+};
+const MULTI_WORD_REGS VENDOR_0x9700_MULTI_WORD_ADDR[] = { //0x9700 - 0x97ff 
+    // ignore data consistency in alarm regs
+};
+const MULTI_WORD_REGS VENDOR_0x9800_MULTI_WORD_ADDR[] = { //0x9800 - 0x9bff, lookup table took too long time
+    // all uint64, use rule instead of lookup table
+};
+const MULTI_WORD_REGS VENDOR_0x9E00_MULTI_WORD_ADDR[] = { //0x9e00 - 0x9fff
+    // all uint64, use rule instead of lookup table
+};
+const MULTI_WORD_REGS CFG_COMMON_PRIVATE_MULTI_WORD_ADDR[] = { // 0xD000 - 0xD3ff 
+
+};
+const MULTI_WORD_REGS CFG_OTHER_PRIVATE_MULTI_WORD_ADDR[] = { // 0xD400 - 0xD7ff 
+
+};
+const MULTI_WORD_REGS VENDOR_0xD800_MULTI_WORD_ADDR[] = {  // 0xD800 - 0xD9ff
+
+};
+
 // REG_CALLBACK LIST
 REG_CALLBACK reg_cb[] = {
 /*0x9000 - 0x9100*/
@@ -6399,8 +6509,8 @@ MSA::REG_TYPE MSA::within(uint16_t addr) {
 #if HAS_ODCC        
     } else if ((addr >= ODCC_PRIVATE_BASEADDR && addr < ODCC_PRIVATE_BASEADDR + ODCC_PRIVATE_SIZE)) {
         return REG_TYPE::ODCC_PRIVATE;
-    // } else if ((addr >= VENDOR_0xAC00_BASEADDR && addr < VENDOR_0xAC00_BASEADDR + VENDOR_0xAC00_SIZE)) {
-    //     return REG_TYPE::VENDOR_0xAC00;
+    // } else if ((addr > cdb::CDB::CDB_BASEADDR && addr < cdb::CDB::CDB_BASEADDR + cdb::CDB::CDB_SIZE)) { // CDB_BASEADDR can only be set by CDB task, so !=CDB_BASEADDR
+    //     return REG_TYPE::CDB_0xAC00;
 #endif        
     } else if ((addr >= VENDOR_0x9600_BASEADDR && addr < VENDOR_0x9600_BASEADDR + VENDOR_0x9600_SIZE)) {
         return REG_TYPE::VENDOR_0x9600;
@@ -6505,7 +6615,125 @@ void MSA::write_command_error(uint16_t addr, uint16_t val, uint16_t status, bool
     }
 }
 
+void MSA::internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t datasize) {
+    REG_TYPE regType = within(start_addr);
+    if(regType != within(start_addr + (datasize / sizeof(uint16_t) - 1))) { // end_addr= start_addr + (datasize / sizeof(uint16_t) - 1)
+        return;
+    }
+
+    uint64_t startTick = sys_hrc.current();
+    while (sys_hrc.gettime_diff(startTick) < (DATA_COHERENCY_TIMEOUT * sys_hrc.MS_TICKS)) {
+        #if MULTI_WORD_WRITE_DIS_ISR
+        taskDISABLE_INTERRUPTS(); //dis read isr before check flag
+        #endif
+        if (!sys_msa.check_multi_word_read_flag(regType)) {
+
+            internal_write_multiword_sub(start_addr, data, datasize, regType);
+
+            #if MULTI_WORD_WRITE_DIS_ISR
+            taskENABLE_INTERRUPTS();
+            #endif
+            return;
+        }
+        #if MULTI_WORD_WRITE_DIS_ISR
+        taskENABLE_INTERRUPTS();
+        #endif
+    }
+    //if timeout, write val and clear flag
+    internal_write_multiword_sub(start_addr, data, datasize, regType);
+    sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0; 
+
+}
+
+void MSA::internal_write_multiword_sub(uint16_t start_addr, uint8_t* data, uint8_t datasize, REG_TYPE regType) {
+
+    if (REG_TYPE::INVALID_REG != regType) {
+        switch (regType /* expression */) {
+        case REG_TYPE::CFP_NVR /* value */:
+            //_cfp_nvr[addr - CFP_NVR_BASEADDR] = val;
+            break;
+        case REG_TYPE::USER_NVR /* All  */:
+            memcpy(&_user_nvr[start_addr - CFP_USER_NVR_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::MODULE_VR1 /* value */:
+            memcpy(&_module_vr1[start_addr - MODULE_VR1_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::NETWORK_VR1 /* value */:
+            memcpy(&_network_vr1[start_addr - NETWORK_VR1_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::NETWORK_VR2 /* value */:
+            memcpy(&_network_vr2[start_addr - NETWORK_VR2_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::HOST_VR1 /* value */:
+            memcpy(&_host_vr1[start_addr - HOST_VR1_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::NETWORK_PM_VR2 /* value */:
+            memcpy(&_network_pm_vr2[start_addr - NETWORK_PM_VR2_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::BULK_DATA_VR /* value */:
+            memcpy(&sys_ddbg._regs[start_addr - BULK_DATA_VR_BASEADDR + BULK_DATA_REDEFINE_OFFSET], data, datasize);
+            break;
+        case REG_TYPE::BULK1_DATA_VR /* value */:
+            memcpy(&sys_ddbg._regs[start_addr - BULK1_DATA_VR_BASEADDR + BULK_DATA_REDEFINE_OFFSET], data, datasize);
+            break;
+        case REG_TYPE::VENDOR_PRIVATE /* value */:
+            memcpy(&_vendor_private[start_addr - VENDOR_PRIVATE_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:
+            memcpy(&_ext_vendor_private[start_addr - EXT_VENDOR_PRIVATE_BASEADDR], data, datasize);
+            break;
+#if HAS_ODCC                
+        case REG_TYPE::ODCC_PRIVATE /* value */:
+            memcpy(&_odcc_private[start_addr - ODCC_PRIVATE_BASEADDR], data, datasize);
+            break;
+        // case REG_TYPE::CDB_0xAC00 /* value */:
+        //     *((uint64_t *)&sys_cdb._regs[start_addr - cdb::CDB::CDB_BASEADDR]) = mem_data;
+        //     break;
+#endif            
+        case REG_TYPE::VENDOR_0x9600 /* value */:
+            memcpy(&_vendor_0x9600[start_addr - VENDOR_0x9600_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::VENDOR_0x9700 /* value */:
+            memcpy(&_vendor_0x9700[start_addr - VENDOR_0x9700_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::VENDOR_0x9800 /* value */:
+            memcpy(&_vendor_0x9800[start_addr - VENDOR_0x9800_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::VENDOR_0x9E00 /* value */:
+            memcpy(&_vendor_0x9E00[start_addr - VENDOR_0x9E00_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::CFG_COMMON_PRIVATE /* value */:
+            memcpy(&sys_msa._cfp_cfg_common_ptr[start_addr - CFG_COMMON_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::CFG_OTHER_PRIVATE /* value */:
+            memcpy(&sys_msa._cfp_cfg_other_ptr[start_addr - CFG_OTHER_BASEADDR], data, datasize);
+            break;
+        case REG_TYPE::VENDOR_0xD800 /* value */:
+            memcpy(&sys_msa._vendor_0xD800[start_addr - VENDOR_0xD800_BASEADDR], data, datasize);
+            break;
+        }
+    }
+  
+
+}
+
 void MSA::internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian) {
+    #if HAS_DATA_COHERENCY
+    uint16_t memdata[4];
+
+    if (endian == pdLITTLE_ENDIAN) { 
+        memcpy(memdata, &data, sizeof(memdata));
+    } else {
+        memdata[0] = (data >> 48 & 0xffff);
+        memdata[1] = (data >> 32 & 0xffff);
+        memdata[2] = (data >> 16 & 0xffff);
+        memdata[3] = (data >> 0 & 0xffff);
+    }
+
+    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata));
+    
+    #else
+
     if (endian == pdLITTLE_ENDIAN) {  
         MSA::internal_write(start_addr, (data >> 0) & 0xffff);
         MSA::internal_write(start_addr + 1, (data >> 16) & 0xffff);
@@ -6517,9 +6745,25 @@ void MSA::internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endi
         MSA::internal_write(start_addr + 2, (data >> 16) & 0xffff);
         MSA::internal_write(start_addr + 3, (data >> 0) & 0xffff);
     }
+    #endif
 }
 
 void MSA::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian) {
+    #if HAS_DATA_COHERENCY
+    uint16_t memdata[3];
+
+    if (endian == pdLITTLE_ENDIAN) { 
+        memcpy(memdata, &data, sizeof(memdata));
+    } else {
+        memdata[0] = (data >> 32 & 0xffff);
+        memdata[1] = (data >> 16 & 0xffff);
+        memdata[2] = (data >> 0 & 0xffff);
+    }
+
+    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata));
+    
+    #else
+
     if (endian == pdLITTLE_ENDIAN) {  
         MSA::internal_write(start_addr, (data >> 0) & 0xffff);
         MSA::internal_write(start_addr + 1, (data >> 16) & 0xffff);
@@ -6529,6 +6773,7 @@ void MSA::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endi
         MSA::internal_write(start_addr + 1, (data >> 16) & 0xffff);
         MSA::internal_write(start_addr + 2, (data >> 0) & 0xffff);
     }
+    #endif
 }
 
 void MSA::internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len, uint8_t endian) { // data_len must be a even number
@@ -6560,6 +6805,20 @@ void MSA::internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *d
 }
 
 void MSA::internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian) {
+    #if HAS_DATA_COHERENCY
+    uint16_t memdata[2];
+
+    if (endian == pdLITTLE_ENDIAN) { 
+        memcpy(memdata, &data, sizeof(memdata));
+    } else {
+        memdata[0] = (data >> 16 & 0xffff);
+        memdata[1] = (data >> 0 & 0xffff);
+    }
+
+    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata));
+    
+    #else
+
     if (endian == pdLITTLE_ENDIAN) {  
         MSA::internal_write(start_addr, (data >> 0) & 0xffff);
         MSA::internal_write(start_addr + 1, (data >> 16) & 0xffff);
@@ -6567,6 +6826,8 @@ void MSA::internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endi
         MSA::internal_write(start_addr, (data >> 16) & 0xffff);
         MSA::internal_write(start_addr + 1, (data >> 0) & 0xffff);
     }
+
+    #endif
 }
 
 void MSA::internal_write_uint32_latch(uint16_t start_addr, uint32_t data, uint8_t endian) {
@@ -6577,6 +6838,22 @@ void MSA::internal_write_uint32_latch(uint16_t start_addr, uint32_t data, uint8_
 }
 
 void MSA::internal_write_float(uint16_t start_addr, float data, uint8_t endian) {
+    #if HAS_DATA_COHERENCY
+    uint16_t memdata[2];
+
+    if (endian == pdLITTLE_ENDIAN) { 
+        memcpy(memdata, &data, sizeof(memdata));
+    } else {
+        uint16_t ratioInt[2];
+        memcpy(ratioInt, &data, 4);
+        memdata[0] = ratioInt[1];
+        memdata[1] = ratioInt[0];
+    }
+
+    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata));
+    
+    #else
+
     uint16_t ratioInt[2];
     memcpy(ratioInt, &data, 4);
     if (endian == pdBIG_ENDIAN)  // https://www.h-schmidt.net/FloatConverter/IEEE754.html
@@ -6587,15 +6864,17 @@ void MSA::internal_write_float(uint16_t start_addr, float data, uint8_t endian) 
         sys_msa.internal_write(start_addr, ratioInt[0]);
         sys_msa.internal_write(start_addr + 1, ratioInt[1]);
     }
+    #endif
 }
 
 void MSA::internal_word_write(uint16_t addr, uint16_t val) { // internal write, without regMask/RegCb
     REG_TYPE regType = within(addr);
     if(REG_TYPE::INVALID_REG != regType) {
         internal_word_write_sub(addr, val, regType);
-    } else if (cdb::CDB::within(addr)) {
-        cdb::CDB::internal_write(addr, val);
-    }
+    } 
+    // else if (cdb::CDB::within(addr)) { 
+    //     cdb::CDB::internal_write(addr, val);
+    // }
 }
 
 void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
@@ -6638,8 +6917,8 @@ void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType)
         case REG_TYPE::ODCC_PRIVATE /* value */:
             _odcc_private[addr - ODCC_PRIVATE_BASEADDR] = val;
             break;
-        // case REG_TYPE::VENDOR_0xAC00 /* value */:
-        //     _vendor_0xAC00[addr - VENDOR_0xAC00_BASEADDR] = val;
+        // case REG_TYPE::CDB_0xAC00 /* value */:
+        //     sys_cdb._regs[addr - cdb::CDB::CDB_BASEADDR] = val;
         //     break;
 #endif            
         case REG_TYPE::VENDOR_0x9600 /* value */:
@@ -7068,7 +7347,18 @@ uint16_t MSA::external_read(uint16_t addr) { // add cor func at last
     return external_read_sub(addr, regType);
 }
 
-uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor func at last
+#if TIMING_DEBUG
+static uint64_t mdio_read_ticks_used;
+#endif
+
+uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor func at last, exec in mdio ISR
+    #if TIMING_DEBUG
+    uint64_t tickstart =sys_hrc.current();
+    #endif
+
+    #if HAS_DATA_COHERENCY
+    auto_set_multi_word_read_flag(addr, regType);
+    #endif
     // uint16_t ret = 0;
     uint16_t ret = 0xffff;
     switch (regType) {
@@ -7176,7 +7466,9 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         } else if(0x90e9 == addr) {
             return (uint16_t)(sys_msa.overtemp_hour_keep & 0xffff);
         }
+        #if !HAS_DATA_COHERENCY
         sys_msa.set_multi_word_flag(addr);
+        #endif
         ret = _vendor_private[addr - VENDOR_PRIVATE_BASEADDR];
         break;
     case REG_TYPE::EXT_VENDOR_PRIVATE /* value */:     
@@ -7258,13 +7550,16 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
         break;
     }
     sys_msa.cor_sub(addr, regType);
+    #if TIMING_DEBUG
+    mdio_read_ticks_used = sys_hrc.gettime_diff(tickstart); //max 45ticks/5= 9us
+    #endif
     return ret;
 }
 //multi-word(float) read
 void MSA::set_multi_word_flag(uint16_t addr) {
-    if (   !(addr >=0x905A && addr <= 0x906D) 
-        || !(addr >=0x9098 && addr <= 0x909D)
-        || !(addr >=0x9050 && addr <= 0x9051) ){
+    if (!(  (addr >=0x905A && addr <= 0x906D) 
+         || (addr >=0x9098 && addr <= 0x909D)
+         || (addr >=0x9050 && addr <= 0x9051) )){
         return;
     }
     for (int i = 0; i < (sizeof(reg_multi) / sizeof(REG_MULTI)); i++) {
@@ -7276,12 +7571,13 @@ void MSA::set_multi_word_flag(uint16_t addr) {
             }
         }
     }
+
 }
 
 bool MSA::check_multi_word_flag(uint16_t addr) {
-    if (   !(addr >=0x905A && addr <= 0x906D) 
-        || !(addr >=0x9098 && addr <= 0x909D)
-        || !(addr >=0x9050 && addr <= 0x9051) ){
+    if (!(  (addr >=0x905A && addr <= 0x906D) 
+         || (addr >=0x9098 && addr <= 0x909D)
+         || (addr >=0x9050 && addr <= 0x9051) )){
         return false;
     }
     for (int i = 0; i < (sizeof(reg_multi) / sizeof(REG_MULTI)); i++) {
@@ -7290,6 +7586,138 @@ bool MSA::check_multi_word_flag(uint16_t addr) {
         }
     }
     return false;
+}
+
+#if TIMING_DEBUG
+static uint64_t readflag_ticks_used;
+#endif
+//exec in mdio ISR, need short time consuming 
+void MSA::auto_set_multi_word_read_flag(uint16_t addr, REG_TYPE regType) {
+    #if TIMING_DEBUG 
+    uint64_t tick_start = sys_hrc.current();
+    #endif
+    switch (regType) {
+    case REG_TYPE::NETWORK_VR2: {
+        for(uint16_t i = 0; i < (sizeof(NETWORK_VR2_MULTI_WORD_ADDR)/sizeof(MULTI_WORD_REGS)); i ++) {
+            if(addr == NETWORK_VR2_MULTI_WORD_ADDR[i].startAddr) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+                // sys_msa.multi_word_flag((int)(regType) - 1, true);
+            } else if(addr == NETWORK_VR2_MULTI_WORD_ADDR[i].endAddr) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+                // sys_msa.multi_word_flag((int)(regType) - 1, false);
+            }
+        } 
+    } break; 
+    case REG_TYPE::HOST_VR1: {
+        for(uint16_t i = 0; i < (sizeof(HOST_VR1_MULTI_WORD_ADDR)/sizeof(MULTI_WORD_REGS)); i ++) {
+            if(addr == HOST_VR1_MULTI_WORD_ADDR[i].startAddr) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+            } else if(addr == HOST_VR1_MULTI_WORD_ADDR[i].endAddr) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+            }
+        } 
+    } break;
+    case REG_TYPE::VENDOR_PRIVATE: {
+        if(addr >= 0x905a && addr <= 0x906d) {  // 0x905a - 0x906d
+            if(0 == (addr - 0x905a) %2) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+                // sys_msa.multi_word_flag((int)(regType) - 1, true);
+            } else if(0 == (addr - 0x905b) %2) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+                // sys_msa.multi_word_flag((int)(regType) - 1, false);
+            }
+        } else if (addr >= 0x906e && addr <= 0x9095) { // 0x906e - 0x9095
+            if(0 == (addr - 0x906e) %4) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+                // sys_msa.multi_word_flag((int)(regType) - 1, true);
+            } else if(0 == (addr - 0x9071) %4) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+                // sys_msa.multi_word_flag((int)(regType) - 1, false);
+            }
+        } else {
+            for(uint16_t i = 0; i < (sizeof(VENDOR_PRIVATE_MULTI_WORD_ADDR)/sizeof(MULTI_WORD_REGS)); i ++) {
+                if(addr == VENDOR_PRIVATE_MULTI_WORD_ADDR[i].startAddr) {
+                    sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+                    // sys_msa.multi_word_flag((int)(regType) - 1, true);
+                } else if(addr == VENDOR_PRIVATE_MULTI_WORD_ADDR[i].endAddr) {
+                    sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+                    // sys_msa.multi_word_flag((int)(regType) - 1, false);
+                }
+            } 
+        }       
+    } break;
+    case REG_TYPE::ODCC_PRIVATE: {
+        if(addr >= 0x94dc && addr <= 0x951a) {  // 0x94dc - 0x951a
+            if((0 == (addr - 0x94dc) %9 ) || (0 == (addr - 0x94e0) %9 )) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+            } else if((0 == (addr - 0x94df) %9 ) || (0 == (addr - 0x94e3) %9 )) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+            }
+        } else {
+            for(uint16_t i = 0; i < (sizeof(ODCC_PRIVATE_MULTI_WORD_ADDR)/sizeof(MULTI_WORD_REGS)); i ++) {
+                if(addr == ODCC_PRIVATE_MULTI_WORD_ADDR[i].startAddr) {
+                    sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+                } else if(addr == ODCC_PRIVATE_MULTI_WORD_ADDR[i].endAddr) {
+                    sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+                }
+            } 
+        }
+    } break;
+    case REG_TYPE::VENDOR_0x9600: {
+        if(addr >= 0x9630 && addr <= 0x968b) {  // 0x9630 - 0x968b
+            if(0 == (addr - 0x9630) %4) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+            } else if(0 == (addr - 0x9633) %4) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+            }
+        } else if (addr >= 0x969b && addr <= 0x96ea) { // 0x969b - 0x96ea
+            if(0 == (addr - 0x969b) %4) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+            } else if(0 == (addr - 0x969e) %4) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+            }
+        } else {
+            for(uint16_t i = 0; i < (sizeof(VENDOR_0x9600_MULTI_WORD_ADDR)/sizeof(MULTI_WORD_REGS)); i ++) {
+                if(addr == VENDOR_0x9600_MULTI_WORD_ADDR[i].startAddr) {
+                    sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+                } else if(addr == VENDOR_0x9600_MULTI_WORD_ADDR[i].endAddr) {
+                    sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+                }
+            }
+        }
+    } break;
+    case REG_TYPE::VENDOR_0x9800: {
+        if(addr <= 0x9BEF) { //lookup table takes too long
+            if(0 == (addr - 0x9800) % 4) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+            } else if (0 == (addr - 0x9803) % 4) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+            } 
+        }
+    } break;
+
+    case REG_TYPE::VENDOR_0x9E00: {
+        if(addr <= 0x9f66) { //lookup table takes too long
+            if((0 == (addr - 0x9e00) % 9) || (0 == (addr - 0x9e04) % 9)){
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+            } else if ((0 == (addr - 0x9e03) % 9) || (0 == (addr - 0x9e07) % 9)) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+            } 
+        }
+    } break;
+
+    } //end of switch
+    #if TIMING_DEBUG
+    readflag_ticks_used = sys_hrc.gettime_diff(tick_start);
+    #endif
+}
+void MSA::set_multi_word_read_flag(REG_TYPE regType, uint8_t val) {
+    sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = val;
+}
+
+bool MSA::check_multi_word_read_flag(REG_TYPE regType) {
+    return 1 == sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1];
+    // return sys_msa.multi_word_flag((int)(regType) - 1);
 }
 
 //Clear-On-Read

@@ -491,7 +491,7 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
     uint64_t mac_destination_address_mask;
     uint16_t mac_ethertype;
     uint16_t mac_ethertype_mask;
-    uint16_t rw_start_addr = 0xAC02;
+    // uint16_t rw_start_addr = 0xAC02;
 
     channel = BITS(val, 15, 12);
     direction = BITS(val, 11, 8);
@@ -511,9 +511,9 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
             ec::dsp::canopus::IPHI_GetEthernetPacketTrapConfig_rsp_t *rsp,buff;
             rsp = dsp_canopus.GetEthernetPacketTrapConfig(channel, direction, &buff);
             if (rsp != NULL) {
-                sys_msa.internal_write_uint48(0xAC04, rsp->mac_source_address, pdBIG_ENDIAN);
-                sys_msa.internal_write_uint48(0xAC07, rsp->mac_destination_address, pdBIG_ENDIAN);
-                sys_msa.internal_write(0xAC0A, rsp->mac_ethertype & 0xffff);
+                sys_cdb.internal_write_uint48(0xAC04, rsp->mac_source_address, pdBIG_ENDIAN);
+                sys_cdb.internal_write_uint48(0xAC07, rsp->mac_destination_address, pdBIG_ENDIAN);
+                sys_cdb.internal_write(0xAC0A, rsp->mac_ethertype & 0xffff);
                 sys_msa.internal_write_uint48(0x90D4,rsp->mac_source_address_mask,pdBIG_ENDIAN); //LLDP_mac_source_address_mask
                 sys_msa.internal_write_uint48(0x90D7,rsp->mac_destination_address_mask,pdBIG_ENDIAN); //LLDP_mac_destination_address_mask
                 sys_msa.internal_write(0x90DA,rsp->mac_ethertype_mask);  //LLDP_mac_ethertype_mask
@@ -521,9 +521,9 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
                 goto err;
             }
         } else if (action == ODCC_ACTION_SET) {
-            mac_source_address = sys_msa.internal_read_uint48(0xAC04, pdBIG_ENDIAN);
-            mac_destination_address = sys_msa.internal_read_uint48(0xAC07, pdBIG_ENDIAN);
-            mac_ethertype = sys_msa.internal_read(0xAC0A);
+            mac_source_address = sys_cdb.internal_read_uint48(0xAC04, pdBIG_ENDIAN);
+            mac_destination_address = sys_cdb.internal_read_uint48(0xAC07, pdBIG_ENDIAN);
+            mac_ethertype = sys_cdb.internal_read(0xAC0A);
             mac_source_address_mask = sys_msa.internal_read_uint48(0x90D4, pdBIG_ENDIAN);
             mac_destination_address_mask = sys_msa.internal_read_uint48(0x90D7, pdBIG_ENDIAN);
             mac_ethertype_mask = sys_msa.internal_read(0x90DA);
@@ -537,11 +537,11 @@ bool cb_9445(uint16_t val, uint16_t oldVal) { // LLDP
             ec::dsp::canopus::IPHI_ReadEthernetPacketTrap_rsp_t _buf, *rsp; 
             rsp = dsp_canopus.ReadEthernetPacketTrap(channel, direction, clean_memory, &_buf);
             if (rsp != NULL) {
-                sys_msa.internal_write(0xAC02, rsp->frame_size);
-                sys_msa.internal_write(0xAC03, rsp->remaining_bytes);
+                sys_cdb.internal_write(0xAC02, rsp->frame_size);
+                sys_cdb.internal_write(0xAC03, rsp->remaining_bytes);
                 for (int i = 0; i < 128; i++) {
-                    // sys_msa.internal_write(0xAC0B, (rsp->data[2 * i] << 8) | rsp->data[2 * i + 1]); //big-endian
-                    sys_msa.internal_write(0xAC0B + i, (rsp->data[2 * i + 1] << 8) | rsp->data[2 * i]);  //little-endian
+                    // sys_cdb.internal_write(0xAC0B, (rsp->data[2 * i] << 8) | rsp->data[2 * i + 1]); //big-endian
+                    sys_cdb.internal_write(0xAC0B + i, (rsp->data[2 * i + 1] << 8) | rsp->data[2 * i]);  //little-endian
                 }
             }
             #endif

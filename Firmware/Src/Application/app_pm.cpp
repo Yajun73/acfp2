@@ -96,6 +96,10 @@ using namespace ec::dsp; // in order to solve register.cpp include m200.h
 namespace app {
 namespace msa {
 
+#if TIMING_DEBUG
+static uint64_t pm_ticks_used;
+#endif
+
 void PM::spin() {
 
 #ifdef DEBUG
@@ -113,6 +117,9 @@ void PM::spin() {
             switch (flags) {
             case pm_int:
                 if (task_fsm.is_Ready() && !sys_msa.DISABLE_PM()) {
+                    #if TIMING_DEBUG
+                    uint64_t tick_start = sys_hrc.current();
+                    #endif
                     sys_msa.stat_pm_over_interval();
                                         
                     if (ec::dsp::dsp_is_ready()) {
@@ -150,6 +157,9 @@ void PM::spin() {
                     static uint64_t pm_last_time = 0;
                     static uint32_t pm_count = 0;
                     app::msa::print_loop_time(&pm_last_time, &pm_count, "pm", 60);
+                    #endif
+                    #if TIMING_DEBUG
+                    pm_ticks_used = sys_hrc.gettime_diff(tick_start);
                     #endif
                 }
                 break;

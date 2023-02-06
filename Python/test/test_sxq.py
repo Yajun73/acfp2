@@ -85,6 +85,84 @@ class cfpTest(unittest.TestCase):
                 break
         return input
 
+    def test_data_coherency(self):
+        Float_start_addr = [0x9050, 0x9098, 0x909a, 0x909c, 0x905a, 0x905c, 0x905e, 0x9060, 0x9062, 0x9064, 0x9066,
+                            0x9068, 0x906a, 0x906c]
+        Uint32_start_addr = [0xb5c3,0xb5c5,0xb5c7, 0xb740, 0xb742, 0x9441, 0x968c, 0x9699]
+        Uint48_start_addr = [0xb5c0]
+        Uint64_start_addr = [0xb5d0, 0xb5d4, 0x9052, 0x9056, 0x906e, 0x9072, 0x9076, 0x907a, 0x907e, 0x9082, 0x9086,
+                             0x908a, 0x908e, 0x9092, 0x909e, 0x90a2, 0x94dc, 0x94E0, 0x94E5, 0x94E9, 0x94ee, 0x94f2,
+                             0x9501, 0x9505, 0x950a, 0x950e, 0x9513, 0x9517]
+        for i in range(23): # 0x9630 - 0x968b
+            Uint64_start_addr.append(0x9630 + i * 4)
+        for i in range(20): # 0x969b - 0x96ea
+            Uint64_start_addr.append(0x969b + i * 4)
+        for i in range(252): # 0x9800 - 0x9BEF
+            Uint64_start_addr.append(0x9800 + i * 4)
+        for i in range(40): # 0x9e00 - 0x9f5f
+            Uint64_start_addr.append(0x9e00 + i * 9)
+        for i in range(40): # 0x9e04 - 0x9f63
+            Uint64_start_addr.append(0x9e04 + i * 9)
+
+        # for addr in Float_start_addr:
+        # TODO
+        looptimes = 1000
+        ratio = 1e7
+        berA_read_last = 0
+        berA_read_int_last = 0
+        corr_count_A_last = 0
+        bit_count_A_last = 1
+        for i in range(looptimes):
+            corr_count_A= b.mdio_read_uint64(0x9804, 1)
+            bit_count_A = b.mdio_read_uint64(0x9800, 1)
+            berA_cal = corr_count_A / bit_count_A
+            berA_cal_last1 = corr_count_A_last / bit_count_A
+            berA_cal_last2 = corr_count_A / bit_count_A_last
+            berA_cal_last3 = corr_count_A_last / bit_count_A_last
+            berA_cal_int_last1 = int(ratio * berA_cal_last1)
+            berA_cal_int_last2 = int(ratio * berA_cal_last2)
+            berA_cal_int_last3 = int(ratio * berA_cal_last3)
+            berA_cal_int = int(ratio *berA_cal)
+            berA_read= b.mdio_read_float(0x905a, 1)
+            berA_int_read = int(ratio * berA_read)
+
+            if berA_int_read not in [berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3]\
+                    and berA_read_int_last not in [berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3]:
+                print("loop:{}, do not match, berA_cal:{}, last1={}, last2={}, last3={}, "
+                      "corr_count_A=({}, {}), bit_count_A= ({},{}), "
+                      "berA_read= ({}, {})".format(i, berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3,
+                                             corr_count_A,corr_count_A_last,bit_count_A, bit_count_A_last, berA_int_read, berA_read_int_last))
+                # raise ValueError("multi word do not match")
+                # break
+            else:
+                corr_count_A_last = corr_count_A
+                bit_count_A_last = bit_count_A
+                berA_read_last = berA_read
+                berA_read_int_last = berA_int_read
+                print("loop:{}, berA_cal={},berA_read={}, corr_count_A={}, bit_count_A={}".format(i, berA_cal, berA_read,
+                                                                                                  corr_count_A, bit_count_A))
+
+    def est_mdio_write_stress(self):
+        print('current mdio_speed=', b.mdio_speed)
+        if (b.mdio_speed != 2):
+            print('set mdio_speed = 2')
+            b.mdio_speed = 2
+        self.assertEqual(b.mdio_speed, 2) # 0:1M, 1:2.5M, 2:4.5M
+        # b.mdio_speed = 1
+        print('MDIOX')
+        limit = 10
+        for index in range(limit):
+            print('index=', index)
+            self.assertEqual(b.mdiox_stress_test(0xbc01, 5000), 'pass')
+
+        print('MDIOY')
+        limit = 10
+        for index in range(limit):
+            print('index=', index)
+            self.assertEqual(b.mdioy_stress_test(0xbd00, 0x40, random.randint(0, 0x100)), 'pass')
+            self.assertEqual(b.mdioy_stress_test(0xbd40, 0x40, random.randint(0, 0x100)), 'pass')
+            # self.assertEqual(b.mdioy_stress_test(0xbc00, 512, index), 'pass')
+
     def est_captureAbnormalCD(self):
 
         timeout = int(input("please input timeout(unit:second), if forever input 1234: "))

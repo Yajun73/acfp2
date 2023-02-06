@@ -2724,7 +2724,11 @@ void DDM::GetErrorCorrectionStatistics(){
                             host_egress_count ++;
                         }
                         uint16_t prefec_ber_addr = 0x905A + direct_idx*2 + framer_idx*2*2; // pre-fec Ber of every framer 
-                        if (!sys_msa.check_multi_word_flag(prefec_ber_addr)) {  
+                        #if HAS_DATA_COHERENCY
+                        if (0 < rsp->accum_bit_count) {
+                        #else
+                        if (!sys_msa.check_multi_word_flag(prefec_ber_addr) && 0 < rsp->accum_bit_count) {  
+                        #endif
                             sys_msa.internal_write_float(prefec_ber_addr, (float)rsp->accum_corrected_error_count / (float)rsp->accum_bit_count, pdBIG_ENDIAN); 
                         }
                     }
@@ -2733,17 +2737,32 @@ void DDM::GetErrorCorrectionStatistics(){
                 }
             }
         }
-
+        #if HAS_DATA_COHERENCY
+        if (0 < line_ingress_count) {
+        #else
         if (line_ingress_count > 0 && (!sys_msa.check_multi_word_flag(0x9050)) ) {
+        #endif
             sys_msa.internal_write_float(0x9050, pm_count_all[0].accum_prefec_ber/line_ingress_count, pdBIG_ENDIAN);
         }
+        #if HAS_DATA_COHERENCY
+        if (0 < line_ingress_count) {
+        #else
         if (line_ingress_count > 0 && (!sys_msa.check_multi_word_flag(0x9098)) ) {
+        #endif
             sys_msa.internal_write_float(0x9098, pm_count_all[0].accum_postfec_ber/line_ingress_count, pdBIG_ENDIAN);
         }
+        #if HAS_DATA_COHERENCY
+        if (0 < host_egress_count) {
+        #else
         if (host_egress_count > 0 && (!sys_msa.check_multi_word_flag(0x909A)) ) {
+        #endif
             sys_msa.internal_write_float(0x909A, pm_count_all[1].accum_prefec_ber/host_egress_count, pdBIG_ENDIAN);
         }
+        #if HAS_DATA_COHERENCY
+        if (0 < host_egress_count) {
+        #else
         if (host_egress_count > 0 && (!sys_msa.check_multi_word_flag(0x909C)) ) {
+        #endif
             sys_msa.internal_write_float(0x909C, pm_count_all[1].accum_postfec_ber/host_egress_count, pdBIG_ENDIAN);
         }
 

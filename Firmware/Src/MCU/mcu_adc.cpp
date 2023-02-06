@@ -225,11 +225,10 @@ uint16_t ADC_Sequencer::dval(int id, bool wait) {
 
     
 }
-#define Measure_adc_timing  0
 
-#if Measure_adc_timing
+#if TIMING_DEBUG
 static uint64_t last_ticks = sys_hrc.current();
-static uint64_t ticks_used;
+static uint64_t ticks_used_period;
 static uint64_t ticks_used_isr;
 #endif
 // adc total period measured as 58-60us(291-300 ticks); 78us(after adding rxpower_calib)
@@ -237,7 +236,7 @@ static uint64_t ticks_used_isr;
 // sequence_isr() used 18us(90ticks); 36us(after adding rxpower_calib)
 void ADC_Sequencer::sequence_isr(void)
 {
-    #if Measure_adc_timing
+    #if TIMING_DEBUG
     uint64_t ticks_start = sys_hrc.current();
     #endif
     uint32_t status = pADI_ADC->ADCIRQSTAT;
@@ -266,8 +265,8 @@ void ADC_Sequencer::sequence_isr(void)
             }
 
             #if defined(MCU_MAIN)
-                #if Measure_adc_timing
-                ticks_used = sys_hrc.current() - last_ticks;
+                #if TIMING_DEBUG
+                ticks_used_period = sys_hrc.current() - last_ticks;
                 last_ticks = sys_hrc.current();                 //adc period measured as 291-300 ticks, 58-60us, adc_sequence period calc as 15 * 1/(32M/16) + 4 *1/(32M/80) = 17.5us,
                 #endif
                 siop_rxLosCheck();
@@ -299,7 +298,7 @@ void ADC_Sequencer::sequence_isr(void)
     }
     // AdcGo(ENUM_ADC_ADCCON_CONVTYPE_CONT);//ADC continous conversion
     // pADI_ADC->ADCSEQ |= (1<<BITP_ADC_ADCSEQ_SEQEN);
-    #if Measure_adc_timing
+    #if TIMING_DEBUG
     ticks_used_isr = sys_hrc.current() - ticks_start; // 90ticks, 18us
     #endif
 

@@ -185,6 +185,11 @@ void CDB::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endi
     }
 }
 
+void CDB::write_exponent_odcc(uint16_t addr, float val) {
+    uint16_t reg_val = app::odcc::reg_val_from_exponent_odcc(val);
+    internal_write(addr, reg_val);
+}
+
 uint16_t CDB::internal_read(uint16_t addr) {
     if(within(addr) && CDB_BASEADDR != addr) {
         return _regs[addr - CDB_BASEADDR];
@@ -346,7 +351,7 @@ int CDB::pcs_bip() {
                 if(0 != sys_ddm.pcs_err_stat_frm_dir[framer_idx][direct_idx]) {
                     rsp = &sys_odcc.PcsErrorStatistics_buf[framer_idx][direct_idx];
                     if (rsp->accum_bip8_count > 0) {
-                        sys_msa.write_exponent_odcc(0xAC02 + direct_idx*9*5 + framer_idx*9, (float)rsp->accum_bip8_error_count/(float)rsp->accum_bip8_count);
+                        write_exponent_odcc(0xAC02 + direct_idx*9*5 + framer_idx*9, (float)rsp->accum_bip8_error_count/(float)rsp->accum_bip8_count);
                         internal_write_uint64(0xAC03 + direct_idx*9*5 + framer_idx*9, rsp->accum_bip8_error_count, pdBIG_ENDIAN); 
                         internal_write_uint64(0xAC07 + direct_idx*9*5 + framer_idx*9, rsp->accum_bip8_count, pdBIG_ENDIAN); 
                     }
@@ -379,11 +384,11 @@ int CDB::host_fec() {
                 rsp = &sys_odcc.HostErrorCorrection_buf[framer_idx];
                 if(rsp->accum_bit_count > 0) { // valid rsp
                     //Post FEC                       
-                    sys_msa.write_exponent_odcc(0xAC02 + framer_idx*9, (float)rsp->accum_uncorrected_codeword_count/(float)rsp->accum_codeword_count);//BER
+                    write_exponent_odcc(0xAC02 + framer_idx*9, (float)rsp->accum_uncorrected_codeword_count/(float)rsp->accum_codeword_count);//BER
                     internal_write_uint64(0xAC03 + framer_idx*9, rsp->accum_uncorrected_codeword_count, pdBIG_ENDIAN);                    
                     internal_write_uint64(0xAC07 + framer_idx*9, rsp->accum_codeword_count, pdBIG_ENDIAN); 
                     //Pre FEC
-                    sys_msa.write_exponent_odcc(0xAC2F + framer_idx*9, (float)rsp->accum_corrected_error_count/(float)rsp->accum_bit_count);//BER
+                    write_exponent_odcc(0xAC2F + framer_idx*9, (float)rsp->accum_corrected_error_count/(float)rsp->accum_bit_count);//BER
                     internal_write_uint64(0xAC30 + framer_idx*9, rsp->accum_corrected_error_count, pdBIG_ENDIAN);                   
                     internal_write_uint64(0xAC34 + framer_idx*9, rsp->accum_bit_count, pdBIG_ENDIAN);                
                 }
@@ -512,13 +517,13 @@ int CDB::prbs() {
                 if(0 != sys_ddm.pcs_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) {//only one direction 
                     rsp_pcs = &sys_odcc.PcsTestPattern_buf[framer_idx][direct_idx];
                     if (rsp_pcs->accum_bit_count != 0 && rsp_pcs->max_bit_count !=0 && rsp_pcs->min_bit_count != 0) {
-                        sys_msa.write_exponent_odcc(0xAC02 + framer_idx*27, (float)rsp_pcs->accum_error_count/(float)rsp_pcs->accum_bit_count);
+                        write_exponent_odcc(0xAC02 + framer_idx*27, (float)rsp_pcs->accum_error_count/(float)rsp_pcs->accum_bit_count);
                         internal_write_uint64(0xAC03 + framer_idx*27, rsp_pcs->accum_error_count, pdBIG_ENDIAN);   
                         internal_write_uint64(0xAC07 + framer_idx*27, rsp_pcs->accum_bit_count, pdBIG_ENDIAN); 
-                        sys_msa.write_exponent_odcc(0xAC0B + framer_idx*27, (float)rsp_pcs->max_error_count/(float)rsp_pcs->max_bit_count);
+                        write_exponent_odcc(0xAC0B + framer_idx*27, (float)rsp_pcs->max_error_count/(float)rsp_pcs->max_bit_count);
                         internal_write_uint64(0xAC0C + framer_idx*27, rsp_pcs->max_error_count, pdBIG_ENDIAN);   
                         internal_write_uint64(0xAC10 + framer_idx*27, rsp_pcs->max_bit_count, pdBIG_ENDIAN); 
-                        sys_msa.write_exponent_odcc(0xAC14 + framer_idx*27, (float)rsp_pcs->min_error_count/(float)rsp_pcs->min_bit_count);
+                        write_exponent_odcc(0xAC14 + framer_idx*27, (float)rsp_pcs->min_error_count/(float)rsp_pcs->min_bit_count);
                         internal_write_uint64(0xAC15 + framer_idx*27, rsp_pcs->min_error_count, pdBIG_ENDIAN);   
                         internal_write_uint64(0xAC19 + framer_idx*27, rsp_pcs->min_bit_count, pdBIG_ENDIAN);
                     }
@@ -529,16 +534,16 @@ int CDB::prbs() {
                 if(0 != sys_ddm.otu_server_tpcheck_stat_frm_dir_odcc[framer_idx][direct_idx]) { //odcc: only one frame(x00GE), only one direction(egress)
                     rsp_otu = &sys_odcc.OtuTestPattern_buf;
                     if (rsp_otu->accum_prbs_bit_count != 0 && rsp_otu->max_prbs_bit_count !=0 && rsp_otu->min_prbs_bit_count != 0 && rsp_otu->instant_prbs_bit_count) {
-                        sys_msa.write_exponent_odcc(0xAC89, (float)rsp_otu->accum_prbs_error_count/(float)rsp_otu->accum_prbs_bit_count);
+                        write_exponent_odcc(0xAC89, (float)rsp_otu->accum_prbs_error_count/(float)rsp_otu->accum_prbs_bit_count);
                         internal_write_uint64(0xAC8A, rsp_otu->accum_prbs_error_count, pdBIG_ENDIAN);     
                         internal_write_uint64(0xAC8E, rsp_otu->accum_prbs_bit_count, pdBIG_ENDIAN); 
-                        sys_msa.write_exponent_odcc(0xAC92, (float)rsp_otu->max_prbs_error_count/(float)rsp_otu->max_prbs_bit_count);
+                        write_exponent_odcc(0xAC92, (float)rsp_otu->max_prbs_error_count/(float)rsp_otu->max_prbs_bit_count);
                         internal_write_uint64(0xAC93, rsp_otu->max_prbs_error_count, pdBIG_ENDIAN);     
                         internal_write_uint64(0xAC97, rsp_otu->max_prbs_bit_count, pdBIG_ENDIAN); 
-                        sys_msa.write_exponent_odcc(0xAC9B, (float)rsp_otu->min_prbs_error_count/(float)rsp_otu->min_prbs_bit_count);
+                        write_exponent_odcc(0xAC9B, (float)rsp_otu->min_prbs_error_count/(float)rsp_otu->min_prbs_bit_count);
                         internal_write_uint64(0xAC9C, rsp_otu->min_prbs_error_count, pdBIG_ENDIAN);     
                         internal_write_uint64(0xACA0, rsp_otu->min_prbs_bit_count, pdBIG_ENDIAN);
-                        sys_msa.write_exponent_odcc(0xACA4, (float)rsp_otu->instant_prbs_error_count/(float)rsp_otu->instant_prbs_bit_count);
+                        write_exponent_odcc(0xACA4, (float)rsp_otu->instant_prbs_error_count/(float)rsp_otu->instant_prbs_bit_count);
                         internal_write_uint64(0xACA5, rsp_otu->instant_prbs_error_count, pdBIG_ENDIAN);     
                         internal_write_uint64(0xACA9, rsp_otu->instant_prbs_bit_count, pdBIG_ENDIAN);    
                     }

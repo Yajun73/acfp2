@@ -627,110 +627,142 @@ class Broker(serial.Serial):
     def mdio_read_nvr(self, start_addr):
         return self.mdio_read_nvr_uint16(start_addr)
 
-    def mdio_read_float(self, start_addr, endian):
+    # return bytearray()
+    def mdio_read_multiword(self, start_addr, endian, reg_num):
+        # note multi word read need lower addr firstly, refer to MSA
+        data = [0] * reg_num
+        if endian == self.BIG_ENDIAN:
+            for i in range(reg_num):
+                data[reg_num - 1 - i] = self.mdio_read(start_addr + i)
+        else:
+            for i in range(reg_num):
+                data[i] = self.mdio_read(start_addr + i)
         bs = bytearray()
-        for i in range(2):
-            if endian == self.BIG_ENDIAN:
-                bs.extend(struct.pack('<H', self.mdio_read(start_addr + 1 - i)))
-            else:
-                bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+        for i in range(reg_num):
+            bs.extend(struct.pack('<H', data[i]))
+        return bs
+
+    # bs: bytearray
+    def mdio_write_multiword(self, start_addr, endian, bs):
+        # multi word write lower addr firstly, consistent with read
+        reg_num = len(bs)//2 # each reg 2 bytes
+        data = [0] * reg_num
+        if endian == self.BIG_ENDIAN:
+            for i in range(reg_num):
+                data[reg_num - 1 - i] = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
+        else:
+            for i in range(reg_num):
+                data[i] = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
+        for i in range(reg_num):
+            self.mdio_write(start_addr + i, data[i])
+
+    def mdio_read_float(self, start_addr, endian):
+        bs = self.mdio_read_multiword(start_addr, endian, 2)
+        # print(bs)
         return struct.unpack('<f', bs)[0]
 
     def mdio_write_float(self, start_addr, val,endian):  # write float32
         bs = struct.pack('<f', val)
-        reg_val = []
-        for i in range(2):
-            reg_val.append(struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0])
-        for i in range(2):
-            if endian == self.BIG_ENDIAN:
-                self.mdio_write(start_addr + i, reg_val[1-i])
-            else:
-                self.mdio_write(start_addr + i, reg_val[i])
+        self.mdio_write_multiword(start_addr,endian, bs)
 
     def mdio_read_double(self, start_addr, endian):
-        bs = bytearray()
-        for i in range(4):
-            if endian == self.BIG_ENDIAN:
-                bs.extend(struct.pack('<H', self.mdio_read(start_addr + 3 - i)))
-            else:
-                bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+        bs = self.mdio_read_multiword(start_addr, endian, 4)
         return struct.unpack('<d', bs)[0]
 
     def mdio_write_double(self, start_addr, val, endian):
         bs = struct.pack('<d', val)
-        reg_val = []
-        for i in range(4):
-            reg_val.append(struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0])
-        for i in range(4):
-            if endian == self.BIG_ENDIAN:
-                self.mdio_write(start_addr + i, reg_val[3-i])
-            else:
-                self.mdio_write(start_addr + i, reg_val[i])
+        self.mdio_write_multiword(start_addr, endian, bs)
 
-    def mdio_read_double_cfg(self, start_addr):  # read double in cfg, little_endian
-        bs = bytearray()
-        for i in range(4):
-            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
-        return struct.unpack('<d', bs)[0]
+    def mdio_read_int16(self, start_addr):
+        return ctypes.c_int16(self.mdio_read(start_addr)).value
 
-    def mdio_write_double_cfg(self, start_addr, val):  # write double in cfg, little_endian
-        bs = bytearray()
-        bs = struct.pack('<d', val)
-        for i in range(4):
-            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
-            self.mdio_write(start_addr + i, reg_val)
+    def mdio_read_int32(self, start_addr, endian):
+        return ctypes.c_int32(self.mdio_read_uint32(start_addr, endian)).value
 
-    def mdio_read_float_cfg(self, start_addr):  # read float32 in cfg, little_endian
-        bs = bytearray()
-        for i in range(2):
-            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
-        return struct.unpack('<f', bs)[0]
-
-    def mdio_write_float_cfg(self, start_addr, val):  # write float32 in cfg, little_endian
-        bs = bytearray()
-        bs = struct.pack('<f', val)
-        for i in range(2):
-            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
-            self.mdio_write(start_addr + i, reg_val)
-
-    def mdio_read_int16_cfg(self, start_addr):  # read int16 in cfg, little_endian
-        bs = bytearray()
-        for i in range(1):
-            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
-        return struct.unpack('<h', bs)[0]
-
-    def mdio_write_int16_cfg(self, start_addr, val):  # write int16 in cfg, little_endian
-        bs = bytearray()
-        bs = struct.pack('<h', val)
-        for i in range(1):
-            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
-            self.mdio_write(start_addr + i, reg_val)
-
-    def mdio_read_int32_cfg(self, start_addr):  # read int32 in cfg, little_endian
-        bs = bytearray()
-        for i in range(2):
-            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
-        return struct.unpack('<i', bs)[0]
-
-    def mdio_write_int32_cfg(self, start_addr, val):  # write int32 in cfg, little_endian
-        bs = bytearray()
-        bs = struct.pack('<i', val)
-        for i in range(2):
-            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
-            self.mdio_write(start_addr + i, reg_val)
-
-    def mdio_read_uint32_cfg(self, start_addr):  # read uint32 in cfg, little_endian
-        bs = bytearray()
-        for i in range(2):
-            bs.extend(struct.pack('<H', self.mdio_read(start_addr + i)))
+    def mdio_read_uint32(self, start_addr, endian):
+        bs = self.mdio_read_multiword(start_addr, endian, 2)
         return struct.unpack('<I', bs)[0]
 
-    def mdio_write_uint32_cfg(self, start_addr, val):  # write uint32 in cfg, little_endian
-        bs = bytearray()
-        bs = struct.pack('<I', val)
+    def mdio_read_uint48(self, start_addr, endian):
+        bs = self.mdio_read_multiword(start_addr, endian, 3)
         for i in range(2):
-            reg_val = struct.unpack('<H', bs[2 * i:2 * (i + 1)])[0]
-            self.mdio_write(start_addr + i, reg_val)
+            bs.append(0)  # padding 0 to 8bytes
+        return struct.unpack('<Q', bs)[0]
+
+    def mdio_read_uint64(self, start_addr, endian):
+        bs = self.mdio_read_multiword(start_addr, endian, 4)
+        return struct.unpack('<Q', bs)[0]
+
+    def mdio_write_uint32(self, start_addr, value, endian, step=1):
+        bs = struct.pack('<I', value)
+        self.mdio_write_multiword(start_addr, endian, bs)
+        # if endian == self.LITTLE_ENDIAN:
+        #     self.mdio_write(start_addr, value & 0xffff)
+        #     self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
+        # else:
+        #     self.mdio_write(start_addr, value >> 16 & 0xffff)
+        #     self.mdio_write(start_addr + step * 1, value & 0xffff)
+
+    def mdio_write_int32(self, start_addr, value, endian):
+        bs = struct.pack('<i', value)
+        self.mdio_write_multiword(start_addr, endian, bs)
+
+    def mdio_write_uint48(self, start_addr, value, endian, step=1):
+        bs = struct.pack('<Q', value)
+        self.mdio_write_multiword(start_addr, endian, bs[0:6])
+        # if endian == self.LITTLE_ENDIAN:
+        #     self.mdio_write(start_addr + step * 0, value & 0xffff)
+        #     self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
+        #     self.mdio_write(start_addr + step * 2, value >> 32 & 0xffff)
+        # else:
+        #     self.mdio_write(start_addr + step * 0, value >> 32 & 0xffff)
+        #     self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
+        #     self.mdio_write(start_addr + step * 2, value & 0xffff)
+
+    def mdio_write_uint64(self, start_addr, value, endian, step=1):
+        bs = struct.pack('<Q', value)
+        self.mdio_write_multiword(start_addr, endian, bs)
+
+        # if endian == self.LITTLE_ENDIAN:
+        #     self.mdio_write(start_addr + step * 0, value & 0xffff)
+        #     self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
+        #     self.mdio_write(start_addr + step * 2, value >> 32 & 0xffff)
+        #     self.mdio_write(start_addr + step * 3, value >> 48 & 0xffff)
+        # else:
+        #     self.mdio_write(start_addr + step * 0, value >> 48 & 0xffff)
+        #     self.mdio_write(start_addr + step * 1, value >> 32 & 0xffff)
+        #     self.mdio_write(start_addr + step * 2, value >> 16 & 0xffff)
+        #     self.mdio_write(start_addr + step * 3, value & 0xffff)
+
+    def mdio_read_double_cfg(self, start_addr):  # read double in cfg, little_endian
+        return self.mdio_read_double(start_addr, self.LITTLE_ENDIAN)
+
+    def mdio_write_double_cfg(self, start_addr, val):  # write double in cfg, little_endian
+        self.mdio_write_double(start_addr,val,self.LITTLE_ENDIAN)
+
+    def mdio_read_float_cfg(self, start_addr):  # read float32 in cfg, little_endian
+        return self.mdio_read_float(start_addr, self.LITTLE_ENDIAN)
+
+    def mdio_write_float_cfg(self, start_addr, val):  # write float32 in cfg, little_endian
+        self.mdio_write_float(start_addr, val, self.LITTLE_ENDIAN)
+
+    def mdio_read_int16_cfg(self, start_addr):  # read int16 in cfg, little_endian
+        return self.mdio_read(start_addr)
+
+    def mdio_write_int16_cfg(self, start_addr, val):  # write int16 in cfg, little_endian
+        self.mdio_write(start_addr, val)
+
+    def mdio_read_int32_cfg(self, start_addr):  # read int32 in cfg, little_endian
+        return self.mdio_read_int32(start_addr, self.LITTLE_ENDIAN)
+
+    def mdio_write_int32_cfg(self, start_addr, val):  # write int32 in cfg, little_endian
+        self.mdio_write_int32(start_addr, val, self.LITTLE_ENDIAN)
+
+    def mdio_read_uint32_cfg(self, start_addr):  # read uint32 in cfg, little_endian
+        return self.mdio_read_uint32(start_addr, self.LITTLE_ENDIAN)
+
+    def mdio_write_uint32_cfg(self, start_addr, val):  # write uint32 in cfg, little_endian
+        self.mdio_write_uint32(start_addr, val, self.LITTLE_ENDIAN)
 
     def reload_common_cfg_regs_from_exflash(self):
         self.enter_vendor_password()
@@ -761,64 +793,6 @@ class Broker(serial.Serial):
 
     def h(self, start_addr, len = 1, step = 1, width = 0x10):
         return self.mdio_hex(start_addr, len, step, width)
-
-    def mdio_read_int16(self, start_addr):
-        return ctypes.c_int16(self.mdio_read(start_addr)).value
-
-    def mdio_read_int32(self, start_addr, endian, step=1):
-        return ctypes.c_int32(self.mdio_read_uint32(start_addr, endian, step)).value
-
-    def mdio_read_uint32(self, start_addr, endian, step=1):
-        if endian == self.LITTLE_ENDIAN:
-            return self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr)
-        else:
-            return self.mdio_read(start_addr) << 16 | self.mdio_read(start_addr + step * 1)
-
-    def mdio_read_uint48(self, start_addr, endian, step=1):
-        if endian == self.LITTLE_ENDIAN:
-            return self.mdio_read(start_addr + step * 2) << 32 | self.mdio_read(
-                start_addr + step * 1) << 16 | self.mdio_read(start_addr)
-        else:
-            return self.mdio_read(start_addr) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(
-                start_addr + step * 2)
-
-    def mdio_read_uint64(self, start_addr, endian, step=1):
-        if endian == self.LITTLE_ENDIAN:
-            return self.mdio_read(start_addr + step * 3) << 48 | self.mdio_read(
-                start_addr + step * 2) << 32 | self.mdio_read(start_addr + step * 1) << 16 | self.mdio_read(start_addr)
-        else:
-            return self.mdio_read(start_addr) << 48 | self.mdio_read(start_addr + step * 1) << 32 | self.mdio_read(
-                start_addr + step * 2) << 16 | self.mdio_read(start_addr + step * 3)
-
-    def mdio_write_uint32(self, start_addr, value, endian, step=1):
-        if endian == self.LITTLE_ENDIAN:
-            self.mdio_write(start_addr, value & 0xffff)
-            self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
-        else:
-            self.mdio_write(start_addr, value >> 16 & 0xffff)
-            self.mdio_write(start_addr + step * 1, value & 0xffff)
-
-    def mdio_write_uint48(self, start_addr, value, endian, step=1):
-        if endian == self.LITTLE_ENDIAN:
-            self.mdio_write(start_addr + step * 0, value & 0xffff)
-            self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
-            self.mdio_write(start_addr + step * 2, value >> 32 & 0xffff)
-        else:
-            self.mdio_write(start_addr + step * 0, value >> 32 & 0xffff)
-            self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
-            self.mdio_write(start_addr + step * 2, value & 0xffff)
-
-    def mdio_write_uint64(self, start_addr, value, endian, step=1):
-        if endian == self.LITTLE_ENDIAN:
-            self.mdio_write(start_addr + step * 0, value & 0xffff)
-            self.mdio_write(start_addr + step * 1, value >> 16 & 0xffff)
-            self.mdio_write(start_addr + step * 2, value >> 32 & 0xffff)
-            self.mdio_write(start_addr + step * 3, value >> 48 & 0xffff)
-        else:
-            self.mdio_write(start_addr + step * 0, value >> 48 & 0xffff)
-            self.mdio_write(start_addr + step * 1, value >> 32 & 0xffff)
-            self.mdio_write(start_addr + step * 2, value >> 16 & 0xffff)
-            self.mdio_write(start_addr + step * 3, value & 0xffff)
 
     def mdio_read_exponent_mantissa(self, addr, exponent_base=2):
         val = self.mdio_read(addr)

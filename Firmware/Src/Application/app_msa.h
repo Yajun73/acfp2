@@ -58,6 +58,12 @@ typedef struct
 	uint64_t	accum_prbs_error_count;
 } PM_PRBS;
 
+typedef struct __attribute__((__packed__)) 
+{
+    uint16_t startAddr; 
+    uint16_t endAddr; 
+} MULTI_WORD_REGS;
+
 //Module Tx Turn Up State, 0x9008
 static constexpr uint8_t Bit_9008_RSVD0 = 0;            //RSVD
 static constexpr uint8_t Bit_9008_DspFwLoad = 1;        //DSP frimware load Procedure
@@ -146,6 +152,26 @@ extern const uint8_t CFP_NVR1_VAL[];
 extern const uint8_t CFP_NVR2_VAL[];
 extern const uint8_t CFP_NVR3_VAL[];
 extern const uint8_t CFP_NVR4_VAL[];
+
+// extern const MULTI_WORD_REGS USER_NVR_MULTI_WORD_ADDR[]; // start addr of multi-word
+// extern const MULTI_WORD_REGS VENDOR_NVR_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS MODULE_VR1_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS NETWORK_VR1_MULTI_WORD_ADDR[]; // start addr of multi-word 
+extern const MULTI_WORD_REGS NETWORK_VR2_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS HOST_VR1_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS NETWORK_PM_VR2_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS BULK_DATA_VR_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS BULK1_DATA_VR_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS VENDOR_PRIVATE_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS EXT_VENDOR_PRIVATE_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS ODCC_PRIVATE_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS VENDOR_0x9600_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS VENDOR_0x9700_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS VENDOR_0x9800_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS VENDOR_0x9E00_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS CFG_COMMON_PRIVATE_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS CFG_OTHER_PRIVATE_MULTI_WORD_ADDR[]; // start addr of multi-word
+extern const MULTI_WORD_REGS VENDOR_0xD800_MULTI_WORD_ADDR[]; // start addr of multi-word
 
 /*Call Back function*/
 /*0xB000 - 0xB100*/
@@ -752,7 +778,7 @@ class MSA {
         EXT_VENDOR_PRIVATE,
 #if HAS_ODCC        
         ODCC_PRIVATE,
-        // VENDOR_0xAC00, 
+        // CDB_0xAC00,
 #endif        
         VENDOR_0x9600,      //Test Function
         VENDOR_0x9700,      //Alarms&OpticalMons
@@ -921,6 +947,9 @@ class MSA {
     static void internal_write_bit_latch(uint16_t addr, uint8_t idx, uint8_t val);
     static void internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
     static void internal_write_bitx_latch(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
+    static void internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t datasize);
+    static void internal_write_multiword_sub(uint16_t start_addr, uint8_t* data, uint8_t datasize, REG_TYPE regType);
+
     static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
     static void internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len, uint8_t endian);
@@ -1082,6 +1111,10 @@ class MSA {
         _multi_word_flags = old_flags;
     }
 
+    static void set_multi_word_read_flag(REG_TYPE regType, uint8_t val);
+    static bool check_multi_word_read_flag(REG_TYPE regType);
+    static void auto_set_multi_word_read_flag(uint16_t addr, REG_TYPE regType);
+
     static void msa_init_variable();
     static uint32_t itlaStatusF; //0x20 reg, init: 0
     static uint32_t itlaStatusW; //0x21 reg, init: 0
@@ -1178,6 +1211,7 @@ class MSA {
     static uint16_t _vendor_0xD800[VENDOR_0xD800_SIZE];
     // static uint16_t _v9f02;
     uint32_t _multi_word_flags;
+    uint8_t _multi_word_read_flag[32]; // 1:read in process, 0: not in read, idx = (int)(REG_TYPE) - 1, each REG_TYPE share one flag   
     static uint8_t _v81ff, _v807f;  //NVRChecksum
 
 };
