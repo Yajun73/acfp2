@@ -148,14 +148,15 @@ class TestRxMonitor(unittest.TestCase):
 
     def test_Rx_ddm(self):
         print("test_Rx_ddm")
+        looptime = int(input("loop times: "))
         rx_mpd = Ain(self.b, "RX_MPD_ADC")
         tx_mpd_dc = Ain(self.b, 'TX_MPD_DC_ADC')
         self.log_file.write(
             'TXPwr_set, Round,Case_temp,DDM_TX_PWR,DDM_RX_PWR,Tx_ADC,Rx_ADC,Tx_ADC_VOL,Rx_ADC_VOL\n')
         for tx_set in floatrange(-38,-4,step=0.5):
             self.ddm.tx_power = tx_set
-            time.sleep(10)
-            for i in range(50):
+            time.sleep(1)
+            for i in range(looptime):
                 self.log_file.write('{},{},{},{},{},{},{},{},{}\n'.format(tx_set,
                                                               i,
                                                               self.ddm.case_temp,

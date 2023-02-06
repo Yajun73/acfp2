@@ -1,6 +1,22 @@
 
 # Release Note for ACFP2 Module Firmware
 ### 2022-12-27(Formal version)
+    Release 01020200(v0.1.2.2.0), customer version (1.2.2), hitless_magic_version = 0x20221103
+    1.fixed bug that FEC statistics count increased even if dsp is unlocked(module in rxlos)
+    2.optimized data coherency design for MDIO Multi-Word Reading, mainly oriented to PM statistics registers, host must read lower addr first, then upper addr, in multi word reading procedure
+    3.added ICR OA loop control based on DSP line RMS, switch key in config-tab could choose the OA control method(based on RMS or ICR PI)
+    4.added fourth-order polynomial piecewise fitting calibration for rxpower monitor
+    5.added Linear compensation for PDL monitor, including regs 0xB940, 0xB950, 0xB960, 0xB970
+    6.enabled watchdog, which was temporarily disabled in the previous releases
+
+    python update:
+    1.added parameters for pdl and irc oa loop control in Python\chameleon\configuration.py 
+    2.fixed bug in saveAll() in Python\chameleon\configuration.py 
+    3.redesigned Multi-Word Read Procedure in Python\chameleon\broker.py, refer to MSA, including mdio_read_float(), mdio_read_uint32(), mdio_read_uint48(),mdio_read_uint64() 
+
+ 
+
+### 2022-12-27(Formal version)
     Release 01020100(v0.1.2.1.0), customer version (1.2.1), hitless_magic_version = 0x20221103
     1.added TXpower compensation based on case temperature and itla frequency.
     2.optimized ABC performance in bias voltage control stability, by adjusting internal vga gain to improve demod snr.
