@@ -86,61 +86,79 @@ class cfpTest(unittest.TestCase):
         return input
 
     def test_data_coherency(self):
-        Float_start_addr = [0x9050, 0x9098, 0x909a, 0x909c, 0x905a, 0x905c, 0x905e, 0x9060, 0x9062, 0x9064, 0x9066,
-                            0x9068, 0x906a, 0x906c]
-        Uint32_start_addr = [0xb5c3,0xb5c5,0xb5c7, 0xb740, 0xb742, 0x9441, 0x968c, 0x9699]
-        Uint48_start_addr = [0xb5c0]
-        Uint64_start_addr = [0xb5d0, 0xb5d4, 0x9052, 0x9056, 0x906e, 0x9072, 0x9076, 0x907a, 0x907e, 0x9082, 0x9086,
-                             0x908a, 0x908e, 0x9092, 0x909e, 0x90a2, 0x94dc, 0x94E0, 0x94E5, 0x94E9, 0x94ee, 0x94f2,
-                             0x9501, 0x9505, 0x950a, 0x950e, 0x9513, 0x9517]
-        for i in range(23): # 0x9630 - 0x968b
-            Uint64_start_addr.append(0x9630 + i * 4)
-        for i in range(20): # 0x969b - 0x96ea
-            Uint64_start_addr.append(0x969b + i * 4)
-        for i in range(252): # 0x9800 - 0x9BEF
-            Uint64_start_addr.append(0x9800 + i * 4)
-        for i in range(40): # 0x9e00 - 0x9f5f
-            Uint64_start_addr.append(0x9e00 + i * 9)
-        for i in range(40): # 0x9e04 - 0x9f63
-            Uint64_start_addr.append(0x9e04 + i * 9)
+        from collections import deque
+        fec_bit_count_A_reg = deque(maxlen=5)
+        fec_bit_count_A_api = deque(maxlen=5)
+        maxloops=200
+        print("max test loops={}".format(maxloops))
+        for i in range(maxloops):
+            fec_bit_count_A_reg_val = b.mdio_read_uint64(0x9800,1)
+            fec_bit_count_A_api_val = ca.GetErrorCorrectionStatistics(0,1)['accum_bit_count']
+            fec_bit_count_A_reg.append(fec_bit_count_A_reg_val)
+            fec_bit_count_A_api.append(fec_bit_count_A_api_val)
+            print("loop={}, \treg={}, \tapi={}".format(i,fec_bit_count_A_reg_val, fec_bit_count_A_api_val))
+            if len(fec_bit_count_A_reg) <5:
+                continue
+            if fec_bit_count_A_reg[2] not in fec_bit_count_A_api:
+                print("Error: regs={},api={}".format(fec_bit_count_A_reg,fec_bit_count_A_api))
+                raise ValueError("multi word do not match")
 
-        # for addr in Float_start_addr:
-        # TODO
-        looptimes = 1000
-        ratio = 1e7
-        berA_read_last = 0
-        berA_read_int_last = 0
-        corr_count_A_last = 0
-        bit_count_A_last = 1
-        for i in range(looptimes):
-            corr_count_A= b.mdio_read_uint64(0x9804, 1)
-            bit_count_A = b.mdio_read_uint64(0x9800, 1)
-            berA_cal = corr_count_A / bit_count_A
-            berA_cal_last1 = corr_count_A_last / bit_count_A
-            berA_cal_last2 = corr_count_A / bit_count_A_last
-            berA_cal_last3 = corr_count_A_last / bit_count_A_last
-            berA_cal_int_last1 = int(ratio * berA_cal_last1)
-            berA_cal_int_last2 = int(ratio * berA_cal_last2)
-            berA_cal_int_last3 = int(ratio * berA_cal_last3)
-            berA_cal_int = int(ratio *berA_cal)
-            berA_read= b.mdio_read_float(0x905a, 1)
-            berA_int_read = int(ratio * berA_read)
-
-            if berA_int_read not in [berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3]\
-                    and berA_read_int_last not in [berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3]:
-                print("loop:{}, do not match, berA_cal:{}, last1={}, last2={}, last3={}, "
-                      "corr_count_A=({}, {}), bit_count_A= ({},{}), "
-                      "berA_read= ({}, {})".format(i, berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3,
-                                             corr_count_A,corr_count_A_last,bit_count_A, bit_count_A_last, berA_int_read, berA_read_int_last))
-                # raise ValueError("multi word do not match")
-                # break
-            else:
-                corr_count_A_last = corr_count_A
-                bit_count_A_last = bit_count_A
-                berA_read_last = berA_read
-                berA_read_int_last = berA_int_read
-                print("loop:{}, berA_cal={},berA_read={}, corr_count_A={}, bit_count_A={}".format(i, berA_cal, berA_read,
-                                                                                                  corr_count_A, bit_count_A))
+    # def est_data_coherency(self):
+    #     Float_start_addr = [0x9050, 0x9098, 0x909a, 0x909c, 0x905a, 0x905c, 0x905e, 0x9060, 0x9062, 0x9064, 0x9066,
+    #                         0x9068, 0x906a, 0x906c]
+    #     Uint32_start_addr = [0xb5c3,0xb5c5,0xb5c7, 0xb740, 0xb742, 0x9441, 0x968c, 0x9699]
+    #     Uint48_start_addr = [0xb5c0]
+    #     Uint64_start_addr = [0xb5d0, 0xb5d4, 0x9052, 0x9056, 0x906e, 0x9072, 0x9076, 0x907a, 0x907e, 0x9082, 0x9086,
+    #                          0x908a, 0x908e, 0x9092, 0x909e, 0x90a2, 0x94dc, 0x94E0, 0x94E5, 0x94E9, 0x94ee, 0x94f2,
+    #                          0x9501, 0x9505, 0x950a, 0x950e, 0x9513, 0x9517]
+    #     for i in range(23): # 0x9630 - 0x968b
+    #         Uint64_start_addr.append(0x9630 + i * 4)
+    #     for i in range(20): # 0x969b - 0x96ea
+    #         Uint64_start_addr.append(0x969b + i * 4)
+    #     for i in range(252): # 0x9800 - 0x9BEF
+    #         Uint64_start_addr.append(0x9800 + i * 4)
+    #     for i in range(40): # 0x9e00 - 0x9f5f
+    #         Uint64_start_addr.append(0x9e00 + i * 9)
+    #     for i in range(40): # 0x9e04 - 0x9f63
+    #         Uint64_start_addr.append(0x9e04 + i * 9)
+    #
+    #     # for addr in Float_start_addr:
+    #     # TODO
+    #     looptimes = 1000
+    #     ratio = 1e7
+    #     berA_read_last = 0
+    #     berA_read_int_last = 0
+    #     corr_count_A_last = 0
+    #     bit_count_A_last = 1
+    #     for i in range(looptimes):
+    #         corr_count_A= b.mdio_read_uint64(0x9804, 1)
+    #         bit_count_A = b.mdio_read_uint64(0x9800, 1)
+    #         berA_cal = corr_count_A / bit_count_A
+    #         berA_cal_last1 = corr_count_A_last / bit_count_A
+    #         berA_cal_last2 = corr_count_A / bit_count_A_last
+    #         berA_cal_last3 = corr_count_A_last / bit_count_A_last
+    #         berA_cal_int_last1 = int(ratio * berA_cal_last1)
+    #         berA_cal_int_last2 = int(ratio * berA_cal_last2)
+    #         berA_cal_int_last3 = int(ratio * berA_cal_last3)
+    #         berA_cal_int = int(ratio *berA_cal)
+    #         berA_read= b.mdio_read_float(0x905a, 1)
+    #         berA_int_read = int(ratio * berA_read)
+    #
+    #         if berA_int_read not in [berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3]\
+    #                 and berA_read_int_last not in [berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3]:
+    #             print("loop:{}, do not match, berA_cal:{}, last1={}, last2={}, last3={}, "
+    #                   "corr_count_A=({}, {}), bit_count_A= ({},{}), "
+    #                   "berA_read= ({}, {})".format(i, berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3,
+    #                                          corr_count_A,corr_count_A_last,bit_count_A, bit_count_A_last, berA_int_read, berA_read_int_last))
+    #             # raise ValueError("multi word do not match")
+    #             # break
+    #         else:
+    #             corr_count_A_last = corr_count_A
+    #             bit_count_A_last = bit_count_A
+    #             berA_read_last = berA_read
+    #             berA_read_int_last = berA_int_read
+    #             print("loop:{}, berA_cal={},berA_read={}, corr_count_A={}, bit_count_A={}".format(i, berA_cal, berA_read,
+    #                                                                                               corr_count_A, bit_count_A))
 
     def est_mdio_write_stress(self):
         print('current mdio_speed=', b.mdio_speed)
