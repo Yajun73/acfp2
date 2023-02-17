@@ -1,6 +1,11 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2022-12-27(Formal version)
+### 2022-02-17(Temporary version)
+    Release 01020201(v0.1.2.2.1), customer version (1.2.2), hitless_magic_version = 0x20221103
+    1.added moving average for SOP monitor(0x97B2), and average period could be configured via private reg 0x90f0.
+    2.mdio timing optimized
+
+### 2022-02-06(Formal version)
     Release 01020200(v0.1.2.2.0), customer version (1.2.2), hitless_magic_version = 0x20221103
     1.fixed bug that FEC statistics count increased even if dsp is unlocked(module in rxlos)
     2.optimized data coherency design for MDIO Multi-Word Reading, mainly oriented to PM statistics registers, host must read lower addr first, then upper addr, in multi word reading procedure

@@ -386,7 +386,14 @@ class DDM {
     uint8_t rxpower_calib_type;     // 0:RXPOWER_1_ORDER_CALIB   1:RXPOWER_4_ORDER_CALIB
     uint8_t reserved1[2];           // reserved, for 4 byte alignment
     volatile float rx_power_ddm;    // global rxpwer, refreshed in mcu_adc.sequence_isr() 
+    #if HAS_SOP_AVERAGE
+    uint16_t sop_moving_buf[16];
+    uint16_t sop_index;
+    uint8_t reserved2[2];
+    uint8_t reserved[3*0x400 - 4 - 4 - 16*2 - 4]; //reserved for new hitless params, consider addr alignment(4byte)
+    #else
     uint8_t reserved[3*0x400 - 4 - 4]; //reserved for new hitless params, consider addr alignment(4byte)
+    #endif
 
     void init_hardware_version_id();
     void initializeAll();

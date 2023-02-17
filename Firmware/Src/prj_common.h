@@ -128,6 +128,9 @@
 
 #define TIMING_DEBUG            0
 #define MDIO_TIMING_OPTIMIZE    1
+
+#define HAS_SOP_AVERAGE         1
+
 namespace a_cfp2 {
     
 constexpr uint8_t NO_SWAP = 0;

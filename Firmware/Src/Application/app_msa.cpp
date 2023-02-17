@@ -5418,6 +5418,7 @@ void MSA::regs_init() {
     internal_word_write_sub(0xD81D, 110, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0xD81F, 70, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0xD820, 7, REG_TYPE::VENDOR_0xD800);
+    internal_word_write_sub(0x90f0, 3, REG_TYPE::VENDOR_PRIVATE);
 #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;
@@ -7038,6 +7039,10 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
                 regMask = 0xf003; //0b1111000000000011
             }  else if (addr == 0x90EF) {
                 regMask = 0x7FFF; //only bit15 RW
+            #if HAS_SOP_AVERAGE
+            }   else if (addr == 0x90f0) {
+                regMask = 0xfff0; //bit0~3 RW
+            #endif
             } else if ((addr >= 0x90A8 && addr <= 0x90AB)
                         || (addr >= 0x90AD && addr <= 0x90B2)
                         || (addr >= 0x90D4 && addr <= 0x90DA)
