@@ -197,6 +197,84 @@ int(b.mdio_read(0x9305))/1000   # TX_VOA_DAC
 XI_V = Aout(b, 'PH_XI_DAC')
 XI_V.aval = 4.5
 """
+def record_tx_rxpower(timeout=60):
+    ver = Version(b)
+    test_dir = "../../TestLog/RxLos_issue"
+    if not (os.path.exists(test_dir)):
+        os.makedirs(test_dir)
+    log_file = open(os.path.join(test_dir, "Rxpower-{}-FW({:#010x})-{}.csv".format(b.get_module_sn(),
+                                                                                           ver.active_fw_version(),
+                                                                                           time.strftime("%Y%m%d%H%M%S"))),
+                         'a')
+    log_file.write("time, txpower, rxpower, soa_curr_adc\n")
+    soa_curr_adc = Ain(b,"SOA_CURR_ADC")
+    log_file.flush()
+    time_start = time.time()
+    while 1:
+        line = "{}, {:.3f}, {:.3f}, {:.3f},\n".format(time.time()-time_start,
+                                                      ddm.tx_power,
+                                                      ddm.rx_power,
+                                                      soa_curr_adc.aval)
+        print(line)
+        log_file.write(line)
+        log_file.flush()
+        if (time.time() - time_start) > timeout:
+            break
+    log_file.close()
+
+def GetLineIngressDspStatus_mse(avertimes=5):
+    mse_mean_sum = 0.0
+    for i in range(avertimes):
+        ret = ca.GetLineIngressDspStatus()
+        mse_mean = (ret['mse_hi'] + ret['mse_hq'] + ret['mse_vi']+ ret['mse_vq'])/4
+        mse_mean_sum +=mse_mean
+    return mse_mean_sum/avertimes
+
+# record_mse(cycle=60,test_dir="../TestLog/ONSR_Stability")
+def record_mse(cycle=60,test_dir=None):
+    ver = Version(b)
+    if test_dir is None:
+        test_dir = "../../TestLog/ONSR_Stability"
+    if not (os.path.exists(test_dir)):
+        os.makedirs(test_dir)
+    avertimes = 5
+    log_file = open(os.path.join(test_dir, "MSE(aver={})-{}-FW({:#010x})-{}.csv".format(avertimes,
+                                                                                        b.get_module_sn(),
+                                                                                        ver.active_fw_version(),
+                                                                                        time.strftime("%Y%m%d%H%M%S"))),
+                         'a')
+    log_file.write("time, mse_mean\n")
+    log_file.flush()
+    mse_mean_min=0
+    mse_mean_max=0
+    osnr_min=0
+    osnr_max=0
+    time_start = time.time()
+    for idx in range(cycle):
+        mse_mean = GetLineIngressDspStatus_mse(avertimes)
+        osnr = ddm.osnr
+        if 0 == idx:
+            mse_mean_min = mse_mean
+            mse_mean_max = mse_mean
+            osnr_min = osnr
+            osnr_max= osnr
+        else:
+            if mse_mean < mse_mean_min:
+                mse_mean_min = mse_mean
+            if mse_mean > mse_mean_max:
+                mse_mean = mse_mean
+            if osnr < osnr_min:
+                osnr_min = osnr
+            if osnr > osnr_max:
+                osnr_max = osnr
+        line = "{:.3f}, {:.3f}, {:.3f}\n".format(   time.time()-time_start,
+                                        mse_mean, osnr)
+        print(line)
+        log_file.write(line)
+        log_file.flush()
+    print("mse ripple = {:.3f}, osnr ripple = {:.3f}".format(mse_mean_max-mse_mean_min, osnr_max-osnr_min))
+    log_file.close()
+
 def GetLineIngressAgcStatus(avertimes=1):
     ret2 = {
         'amplitude_hi': 0,
@@ -216,6 +294,27 @@ def GetLineIngressAgcStatus(avertimes=1):
         # ret2[key] /= avertimes
         ret2[key] = int(ret2[key]/avertimes)
     return ret2
+
+# def GetLineOpticalChannelMonitorsAll(avertimes=1):
+#     ret2 = {
+#         'sop_average': 0,
+#         "sop_min": 0,
+#         "sop_max": 0,
+#     }
+#     ret2_list = {
+#         'sop_average': [],
+#         "sop_min": [],
+#         "sop_max": [],
+#     }
+#     for i in range(avertimes):
+#         ret = ca.GetLineOpticalChannelMonitorsAll()
+#         for key in ret2.keys():
+#             ret2[key] += ret[key]
+#             ret2_list[key].append(ret[key])
+#     for key in ret2.keys():
+#         # ret2[key] /= avertimes
+#         ret2[key] = int(ret2[key]/avertimes)
+#     return ret2,ret2_list
 
 def getTEC_Aval(tec):
     r = 1000 * 10**(3892 * (1/(273.15+tec) - 1/(25+273.15)))

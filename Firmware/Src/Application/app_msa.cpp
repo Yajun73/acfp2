@@ -6945,25 +6945,36 @@ void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType)
         }
     }
 }
-
+#if TIMING_DEBUG
+static uint64_t mdio_write_sub_ticks_used;  //57ticks
+static uint64_t mdio_write_sub1_ticks_used; //7ticks
+static uint64_t mdio_write_sub2_ticks_used; //19ticks
+#endif
 // external write, with regMask/RegCb
 void MSA::external_write(uint16_t addr, uint16_t val) {
-    sys_msa.external_write_sub(addr, val);
+    REG_TYPE regType = within(addr);
+    sys_msa.external_write_sub(addr, val, regType);
 }
 
-void MSA::external_write_sub(uint16_t addr, uint16_t val) {
-    REG_TYPE regType = within(addr);
+void MSA::external_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
+    #if TIMING_DEBUG
+    uint64_t ticks_start = sys_hrc.current();
+    #endif
     uint16_t regMask;
     uint16_t postion;
     uint16_t finalVal;
-    uint16_t oldVal;
+    uint16_t oldVal = internal_read_sub(addr, regType);
+    // oldVal = MSA::internal_read(addr);
 
-    oldVal = MSA::internal_read(addr);
+    #if TIMING_DEBUG
+    mdio_write_sub1_ticks_used = sys_hrc.current() - ticks_start; //7ticks(before), 4ticks(optimized)
+    #endif
+
     switch (regType /* expression */) {
     case REG_TYPE::CFP_NVR /* All RO  */:
         break;
     case REG_TYPE::USER_NVR /* All  */:
-        if (anyNvrPasswordIsVerified()) {
+        if (sys_msa.anyNvrPasswordIsVerified()) {
             _user_nvr[addr - CFP_USER_NVR_BASEADDR] = val;
         }
         break;
@@ -7132,9 +7143,21 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val) {
     default:
         break;
     }
+    #if TIMING_DEBUG
+    mdio_write_sub2_ticks_used = sys_hrc.current() - ticks_start; //30ticks(before),19ticks(optimized)
+    #endif
+
+    #if MDIO_TIMING_OPTIMIZE
+    pin_dip.lookup_cb(addr, val, oldVal);
+    #else
     if (lookup_regCb_only(addr, val, oldVal)) {
         task_dip.write(addr, val, oldVal);
     }
+    #endif
+
+    #if TIMING_DEBUG
+    mdio_write_sub_ticks_used = sys_hrc.current() - ticks_start; //105ticks(before),57ticks(optimized)
+    #endif
 }
 // Disabled, TOBE edited
 bool check_before(uint16_t addr, uint16_t val, uint16_t oldVal) {
@@ -7348,7 +7371,7 @@ uint16_t MSA::external_read(uint16_t addr) { // add cor func at last
 }
 
 #if TIMING_DEBUG
-static uint64_t mdio_read_ticks_used;
+static uint64_t mdio_read_sub_ticks_used;
 #endif
 
 uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor func at last, exec in mdio ISR
@@ -7551,7 +7574,8 @@ uint16_t MSA::external_read_sub(uint16_t addr, REG_TYPE regType) { // add cor fu
     }
     sys_msa.cor_sub(addr, regType);
     #if TIMING_DEBUG
-    mdio_read_ticks_used = sys_hrc.gettime_diff(tickstart); //max 45ticks/5= 9us
+    // sys_hrc.wait_us(16);
+    mdio_read_sub_ticks_used = sys_hrc.gettime_diff(tickstart); //max 45ticks/5= 9us
     #endif
     return ret;
 }

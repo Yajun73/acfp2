@@ -49,6 +49,13 @@
 namespace mcu {
 namespace mdio {
 
+#if TIMING_DEBUG
+static uint64_t mdio_isr_addr_ticks_used =0;
+static uint64_t mdio_isr_read_ticks_used =0;
+static uint64_t mdio_isr_write_ticks_used =0;
+static uint64_t mdio_isr_inc_addr_ticks_used = 0;
+#endif
+
 MDIO_SETUP_t gMdioSetup = 
 {
    .mdEn = 1,                                        //MDIO Enable
@@ -118,6 +125,9 @@ extern "C" {
 static int current_register_addr;
 
 void MDIO_Int_Handler(void) {
+    #if TIMING_DEBUG
+    uint64_t ticks_start= sys_hrc.current();
+    #endif
     int iMdioSta = MdSta(); // Clears interrupt.
     int val;
     app::msa::MSA::REG_TYPE regType;
@@ -131,11 +141,14 @@ void MDIO_Int_Handler(void) {
         } else if (app::msa::cdb::CDB::within(adr)) {
             app::msa::cdb::CDB::write(adr, val);
 #endif
-        } else if (app::msa::MSA::REG_TYPE::INVALID_REG != app::msa::MSA::within(adr)) {
-            app::msa::MSA::external_write(adr, val);
+        } else if (app::msa::MSA::REG_TYPE::INVALID_REG != (regType = app::msa::MSA::within(adr))) {
+            app::msa::MSA::external_write_sub(adr, val, regType);
         } else {
             app::msa::MSA::write_command_error(adr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_COMMAND_NOT_VALID, true);   
         }
+        #if TIMING_DEBUG
+        mcu::mdio::mdio_isr_write_ticks_used = sys_hrc.current() -ticks_start; //116ticks(before), 72ticks(optimized)
+        #endif
     } else if (iMdioSta & BITM_MDIO_MDSTA_MD_ADRF) {   // if Address Frame Status
         current_register_addr = MdAdr();
         if (app::debug::DDB::within(current_register_addr)) {
@@ -150,6 +163,9 @@ void MDIO_Int_Handler(void) {
             val = 0;
         }
         MdTxd(val);
+        #if TIMING_DEBUG
+        mcu::mdio::mdio_isr_addr_ticks_used = sys_hrc.current() -ticks_start; //70ticks, must less than 20+11us
+        #endif
     } else if (iMdioSta & BITM_MDIO_MDSTA_MD_INCF) {//if Post Read Increment Address Frame Status
         current_register_addr++;
         if (app::debug::DDB::within(current_register_addr)) {
@@ -164,7 +180,14 @@ void MDIO_Int_Handler(void) {
             val = 0;
         }
         MdTxd(val);
+        #if TIMING_DEBUG
+        mcu::mdio::mdio_isr_inc_addr_ticks_used = sys_hrc.current() -ticks_start; //50ticks, must less than 20+11us
+        #endif
+
     } else if (iMdioSta & BITM_MDIO_MDSTA_MD_RDF) { //if Read Frame Status
+        #if TIMING_DEBUG
+        mcu::mdio::mdio_isr_read_ticks_used = sys_hrc.current() -ticks_start;  //5ticks
+        #endif
         // do all COR register bits.
         // sys_msa.cor(MdAdr());
     } else { // do nothing

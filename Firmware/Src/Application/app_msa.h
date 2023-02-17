@@ -936,6 +936,7 @@ class MSA {
     static void write_command_error(uint16_t addr, uint16_t val, uint16_t status, bool needAlarm);
     //external_write
     static void external_write(uint16_t addr, uint16_t val);
+    static void external_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType);
     //internal_write
     static void internal_write(uint16_t addr, uint16_t val);
     static void internal_write_latch(uint16_t addr, uint16_t val);
@@ -1183,7 +1184,7 @@ class MSA {
     B023VAL val_b023;   //Module General Status Latch
 
   private:
-    void external_write_sub(uint16_t addr, uint16_t val);
+
     static void internal_word_write(uint16_t addr, uint16_t val);
     static void internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType);
 

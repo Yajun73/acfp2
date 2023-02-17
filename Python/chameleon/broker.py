@@ -94,6 +94,13 @@ class Broker(serial.Serial):
             b.append(data[i * 2])
         return b
 
+    def s2d(self, string):
+        data_list=[]
+        reg_num = len(string) // 4
+        for i in range(reg_num):
+            data_list.append(int(string[i * 4:i * 4 + 4], 16))
+        return data_list
+
     def timeout_set(self, time):
         self.timeout = time
 
@@ -181,16 +188,17 @@ class Broker(serial.Serial):
         self.close()
         return bin(int(str(rx).split('>')[1].split('\\')[0], 16))
 
-    # def mdio_sr(self, addr, len):
-    #     self.open()
-    #     tx = ("*MDIR -g %s %d\r\n" % (hex(addr), len)).encode()
-    #     self.write(tx)
-    #     self.readline()
-    #     rx = self.readline()
-    #     self.close()
-    #     status = int(str(rx).split('>')[0].split(';')[0].split('$')[1], 16)
-    #     data = str(rx).split('>')[1].split('\\')[0]
-    #     return status, self.s2b(data)
+    def mdio_sr(self, addr, len):
+        self.open()
+        tx = ("*MDIR -g %s %d\r\n" % (hex(addr), len)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        # status = int(str(rx).split('>')[0].split(';')[0].split('$')[1], 16)
+        data = str(rx).split('>')[1].split('\\')[0]
+        # return status, self.s2b(data), self.s2d(data)
+        return self.s2d(data)
 
     def mdio_sw(self, addr, data):
         self.open()
@@ -202,6 +210,18 @@ class Broker(serial.Serial):
         self.close()
         status = int(str(rx).split('>')[0].split(';')[0].split('$')[1], 16)
         return status
+
+    def mdio_sr_loop(self,start_addr, reg_len, loopnum=1, delay=0):
+        self.open()
+        tx = ("*MDIO1 -g %s %d %d %d\r\n" % (hex(start_addr), reg_len, loopnum, delay)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        # status = int(str(rx).split('>')[0].split(';')[0].split('$')[1], 16)
+        data = str(rx).split('>')[1].split('\\')[0].split(',')
+        # print(data)
+        return self.s2d(data[0]), self.s2d(data[1])
 
     def mdio_write_nowait(self, addr, val):
         # print("mdio_write_nowait:addr={:#x} val={:#x}".format(addr, val))

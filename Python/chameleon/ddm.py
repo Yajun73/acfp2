@@ -180,6 +180,17 @@ class DDM:
         else:
             return calc_rxPower, leakpower
 
+    @property
+    def pm_interval(self):
+        return ((self._b.mdio_read(0xb00b) >> 4) & 0b111111) + 1 #bit 9~4
+
+    @pm_interval.setter
+    def pm_interval(self, val):
+        if 1 > val:
+            print("error: val must>=1")
+            return
+        self._b.mdio_write_bitx(0xb00b, 9, 4, val -1) # bit 9~4
+
 def linear(x_ref, y_ref, x_input):
     if len(x_ref) != len(y_ref):
         print("error reference")
