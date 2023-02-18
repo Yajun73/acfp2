@@ -2467,20 +2467,7 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
         sys_msa.internal_write(0xB8b0, (int16_t)rsp->dgd_max / (1 << 4));
         
         // sys_msa.internal_write(0x97B2, rsp->pdl_average * 10 / (1 << 8)); //0.1dB
-        #if HAS_SOP_AVERAGE
-        uint16_t sop_aver_num = (sys_msa.internal_read_sub(0x90f0, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE) & 0xf) + 1; //max=16
-        if(sop_aver_num <= 16 && sop_aver_num > 0) {
-            sys_ddm.sop_moving_buf[sop_index++ % sop_aver_num] = rsp->sop_max;      
-            uint32_t sum = 0;
-            for (uint8_t i = 0; i < sop_aver_num; i++) {        
-                sum += sys_ddm.sop_moving_buf[i];    
-            }    
-            uint16_t sop_max_aver =  (uint16_t)(sum / sop_aver_num);
-            sys_msa.internal_write(0x97B2, sop_max_aver); //raw data
-        }
-        #else
-        sys_msa.internal_write(0x97B2, rsp->sop_max); //raw data
-        #endif
+        sys_msa.internal_write(0x97B2, rsp->pdl_average); //raw data
         // sys_msa.internal_write(0xB940, rsp->pdl_average * 10 / (1 << 8));
         // sys_msa.internal_write(0xB950, rsp->pdl_average * 10 / (1 << 8));
         // sys_msa.internal_write(0xB960, rsp->pdl_min * 10 / (1 << 8));
@@ -2563,7 +2550,22 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
         sys_msa.internal_write(0x97C7, (uint16_t)((float)rsp->rx_csr_average_v / (1<<8)));
         #else //raw data
         sys_msa.internal_write(0x97B6, rsp->evm_average);
-        sys_msa.internal_write(0x97B7, rsp->sop_average);
+
+        #if HAS_SOP_AVERAGE
+        uint16_t sop_aver_num = (sys_msa.internal_read_sub(0x90f0, app::msa::MSA::REG_TYPE::VENDOR_PRIVATE) & 0xf) + 1; //max=16
+        if(sop_aver_num <= 16 && sop_aver_num > 0) {
+            sys_ddm.sop_moving_buf[sop_index++ % sop_aver_num] = rsp->sop_max;      
+            uint32_t sum = 0;
+            for (uint8_t i = 0; i < sop_aver_num; i++) {        
+                sum += sys_ddm.sop_moving_buf[i];    
+            }    
+            uint16_t sop_max_aver =  (uint16_t)(sum / sop_aver_num);
+            sys_msa.internal_write(0x97B7, sop_max_aver); //raw data
+        }
+        #else
+        sys_msa.internal_write(0x97B7, rsp->sop_max); //raw data
+        #endif
+        // sys_msa.internal_write(0x97B7, rsp->sop_average);
         sys_msa.internal_write(0x97B8, rsp->rx_angle_average_h);
         sys_msa.internal_write(0x97B9, rsp->rx_angle_average_v);
         sys_msa.internal_write(0x97BA, rsp->rx_gain_mism_average_h);
