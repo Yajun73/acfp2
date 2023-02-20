@@ -1,6 +1,16 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2022-02-17(Temporary version)
+### 2022-02-20(Temporary version)
+    Release 01020203(v0.1.2.2.3), customer version (1.2.2), hitless_magic_version = 0x20221103
+    1.added moving average for SOP monitor(0x97B7), and average period could be configured via private reg 0x90f0.
+    2.(removed)mdio timing optimized
+
+### 2022-02-17(Temporary version, Cancelled)
+    Release 01020202(v0.1.2.2.2), customer version (1.2.2), hitless_magic_version = 0x20221103
+    1.added moving average for SOP monitor(0x97B7), and average period could be configured via private reg 0x90f0.
+    2.mdio timing optimized
+
+### 2022-02-17(Temporary version, Cancelled)
     Release 01020201(v0.1.2.2.1), customer version (1.2.2), hitless_magic_version = 0x20221103
     1.added moving average for SOP monitor(0x97B2), and average period could be configured via private reg 0x90f0.
     2.mdio timing optimized

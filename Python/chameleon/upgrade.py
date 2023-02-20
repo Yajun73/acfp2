@@ -270,7 +270,7 @@ class Upgrade:
                                                                                    blockSize,
                                                                                    (int)(sendindex/blockSize) +1,
                                                                                    len0//blockSize),
-                      end='')
+                      end='',flush=True)
                 data = bin0[sendindex:(sendindex + blockSize)]
 
                 self.wait_upgrade_data_block_is_ready()
@@ -279,16 +279,18 @@ class Upgrade:
                 # High speed
                 self._b.mdio_sw(0xbc01, data)
                 # slow speed
+                # print()
                 # for i in range(0, sendlen):
                 #     # big order, MSA standard
                 #     self._b.mdio_write_nowait(0xbc01 + i, (data[2 * i] << 8) | data[2 * i + 1])
+                #     print("\rblock idx:{}".format(i), end= '',flush=True)
                 stream = []
                 stream = data
                 crc32 = CRC32(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
                 # crc32_new = CRC32_new(DEFAULT_CRC32_INIT_VALUE, stream, len(stream))
                 self._b.mdio_write_nowait(0xbc01 + sendlen, crc32 >> 16)            # big-endian
                 self._b.mdio_write_nowait(0xbc01 + sendlen + 1, crc32 & 0xffff)     # big-endian
-                print(' crc: {:#x}'.format(crc32), end='')
+                print(' crc: {:#x}'.format(crc32), end='',flush=True)
                 # print('crc: {:#x}, crc_new: {:#x}\t'.format(crc32, crc32_new), end='')
                 self._b.mdio_write_nowait(0xbc00, sendlen)  # length, little-endian
 

@@ -6,6 +6,7 @@ python upgrade-fw.py -r 01010101 -p COM13
 
 python upgrade-fw.py -b ../../Release/01010904/Release-FW_01010904.bin -p COM3
 python upgrade-fw.py -b ../../Release/01010108/Release-FW_01010108.bin -p COM3
+python upgrade-fw.py -b ../../Release/01020200/Release-FW_01020200.bin -p COM30
 python upgrade-fw.py -b ../../Release/01010300/Release-FW_01010300-DSP_010E0200.bin -p COM3
 
 python upgrade-fw.py -b ../../Release/01010108/Release-FW_01010108-ITLA_0A030E00.bin -p COM3
