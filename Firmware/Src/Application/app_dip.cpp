@@ -232,16 +232,6 @@ void PIN_DIP::update_module_alarm_temp_time() {
     _mq.put(data, 0, 0);
 }
 
-#if MDIO_TIMING_OPTIMIZE
-void PIN_DIP::lookup_cb(uint16_t addr, uint16_t val, uint16_t oldVal) {
-    uint16_t data[4];
-    data[0] = LOOKUP_CB_ACTION;
-    data[1] = addr;
-    data[2] = val;
-    data[3] = oldVal;
-    _mq.put(data, 0, 0);
-}
-#endif
 
 void PIN_DIP::spin() {
 
@@ -314,16 +304,7 @@ void PIN_DIP::spin() {
             if (UPDATE_ALRM_TEMP_TIME_ACTION == data[0]) {
                 sys_ddm.update_module_alarm_temp_time();
             }
-            #if MDIO_TIMING_OPTIMIZE
-            if (LOOKUP_CB_ACTION == data[0]) {
-                uint16_t addr = data[1];
-                uint16_t val = data[2];
-                uint16_t oldVal = data[3];
-                if (app::msa::lookup_regCb_only(addr, val, oldVal)) {
-                    task_dip.write(addr, val, oldVal);
-                }
-            }
-            #endif
+
         }
     }
 }

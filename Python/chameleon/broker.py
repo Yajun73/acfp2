@@ -223,6 +223,52 @@ class Broker(serial.Serial):
         # print(data)
         return self.s2d(data[0]), self.s2d(data[1])
 
+    def mdio_sr_multiword_loop(self,start_addr, reg_len, loopnum=1, delay=0, endian=1):
+        self.open()
+        tx = ("*MDIO1 -g %s %d %d %d\r\n" % (hex(start_addr), reg_len, loopnum, delay)).encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        # status = int(str(rx).split('>')[0].split(';')[0].split('$')[1], 16)
+        data = str(rx).split('>')[1].split('\\')[0].split(',')
+        # print(data)
+        data_list = self.s2d(data[0]), self.s2d(data[1])
+        multiword_fisrt = 0
+        multiword_last = 0
+        if endian == self.BIG_ENDIAN:
+            for i in range(reg_len):
+                multiword_fisrt |= data_list[0][i] << 16*(reg_len -i - 1)
+                multiword_last |= data_list[1][i] << 16*(reg_len -i - 1)
+        else:
+            for i in range(reg_len):
+                multiword_fisrt |= data_list[0][i] << 16*i
+                multiword_last |= data_list[1][i] << 16*i
+
+        return multiword_fisrt, multiword_last
+
+    def mdio_wait_test(self, addr, target, timeout, loop_delay):
+        print("mdio wait test, wait for addr({:#x}) == {}, timeout ={}".format(addr,target,timeout))
+
+        self.open()
+        tx = ("*MDIO2 -t %s %d %d %d\r\n" % (hex(addr), target, timeout, loop_delay)).encode()
+        self.write(tx)
+        self.close()
+        # self.readline()
+        # self.readline()
+        time.sleep(timeout)
+        return self.mdio_wait_time()
+
+    def mdio_wait_time(self):
+        # print("mdio_wait_time")
+        self.open()
+        tx = ("*MDIO2 -g\r\n").encode()
+        self.write(tx)
+        self.readline()
+        rx = self.readline()
+        self.close()
+        return int(str(rx).split('>')[1].split('\\')[0], 16) # unit:s, timeout=0xffff,
+
     def mdio_write_nowait(self, addr, val):
         # print("mdio_write_nowait:addr={:#x} val={:#x}".format(addr, val))
         self.open()
@@ -897,20 +943,24 @@ class Broker(serial.Serial):
         tmp = self.mdio_read(addr)
         return ((tmp & 0xff) << 8) | ((tmp >> 8) & 0xff)
 
-    def wait_register_withoutprint(self, addr, value, timeout, sleep_time=1):
-        epoch = time.time()
-        while self.mdio_read(addr) != value:
-            if time.time() - epoch > timeout:
-                return self.WAIT_REGISTER_TIMEOUT
-            time.sleep(sleep_time)
-        # print('wait register OK, addr=', hex(addr), 'value=', hex(value), 'time=', time.time() - epoch)
-        return time.time() - epoch
-
     def wait_register(self, addr, value, timeout, sleep_time=1):
         epoch = time.time()
         while self.mdio_read(addr) != value:
             if time.time() - epoch > timeout:
                 return self.WAIT_REGISTER_TIMEOUT
+            time.sleep(sleep_time)
+        print('wait register OK, addr=', hex(addr), 'value=', hex(value), 'time=', time.time() - epoch)
+        return time.time() - epoch
+
+    def wait_register_sr_loop(self, addr, value, timeout, sleep_time=1, reg_num=1, loop_times=512, loop_delay=0):
+        epoch = time.time()
+        val_list = self.mdio_sr_loop(addr, reg_num, loop_times, loop_delay)
+        # if val_list[0][0] != val_list[1][0]:
+        #     return self.WAIT_REGISTER_TIMEOUT
+        while val_list[0][0] != value:
+            if time.time() - epoch > timeout:
+                return self.WAIT_REGISTER_TIMEOUT
+            val_list = self.mdio_sr_loop(addr, reg_num, loop_times, loop_delay)
             time.sleep(sleep_time)
         print('wait register OK, addr=', hex(addr), 'value=', hex(value), 'time=', time.time() - epoch)
         return time.time() - epoch
@@ -1175,3 +1225,17 @@ class Broker(serial.Serial):
 #                 arr[j] = arr[j+1]
 #                 arr[j+1] = temp
 #     return arr
+
+def BinarySearch(arr, len_arr, target):
+    low = 0
+    high = len_arr -1
+    mid = 0
+    while low <= high:
+        mid = int((low + high) / 2)
+        if target < arr[mid]:
+            high = mid -1
+        elif target > arr[mid]:
+            low = mid + 1
+        else:
+            return mid
+    return -1

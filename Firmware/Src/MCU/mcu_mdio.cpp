@@ -124,6 +124,7 @@ extern "C" {
 
 static int current_register_addr;
 
+//RTOS API is forbidden in ISR priority < 2, #define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY  2
 void MDIO_Int_Handler(void) {
     #if TIMING_DEBUG
     uint64_t ticks_start= sys_hrc.current();
@@ -147,7 +148,7 @@ void MDIO_Int_Handler(void) {
             app::msa::MSA::write_command_error(adr, val, 1 << mcu::mdio::COMMAND_ERROR_STATUS_COMMAND_NOT_VALID, true);   
         }
         #if TIMING_DEBUG
-        mcu::mdio::mdio_isr_write_ticks_used = sys_hrc.current() -ticks_start; //116ticks(before), 72ticks(optimized)
+        mcu::mdio::mdio_isr_write_ticks_used = sys_hrc.current() -ticks_start; //116ticks(before), 52-70ticks(optimized)
         #endif
     } else if (iMdioSta & BITM_MDIO_MDSTA_MD_ADRF) {   // if Address Frame Status
         current_register_addr = MdAdr();

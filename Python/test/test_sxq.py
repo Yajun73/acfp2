@@ -85,7 +85,76 @@ class cfpTest(unittest.TestCase):
                 break
         return input
 
-    def test_data_coherency(self):
+    def est_mdio1_stress(self):
+        en_highpwrup_test = False
+        en_ready_test = True
+        if en_highpwrup_test:
+            # MDIO stress test in transient state
+            print("MDIO stress test in transient state")
+            test_loop_times1 = 10
+            time_poweron=[]
+            for i in range(test_loop_times1):
+                b.MOD_LOPWR = 1
+                b.TX_DIS = 1
+                b.MOD_LOPWR = 0
+                b.TX_DIS = 0
+                time_used = b.wait_register_sr_loop(0xb016, 0x20, 180, 0,
+                                                            reg_num=4, loop_times=512, loop_delay=0)
+                time_poweron.append(time_used)
+                print("loop: {}, PowerOn time_used: {}".format(i,time_used))
+
+        if en_ready_test:
+            # MDIO stress test in Ready state
+            timeout = 100
+            print("MDIO stress test in Ready state")
+            if (1 == b.MOD_LOPWR) or (1 == b.TX_DIS):
+                b.MOD_LOPWR = 0
+                b.TX_DIS = 0
+            if b.mdio_read(0xb010) != 0:
+                b.mdio_write(0xb010, 0)
+            self.assertNotEqual(b.wait_register(0xb016, 0x20, 180, 0.01), b.WAIT_REGISTER_TIMEOUT)
+            self.assertNotEqual(b.wait_register(0x9008, 0x3f, 180), b.WAIT_REGISTER_TIMEOUT)  # wait abc/apc lock in 180s
+            self.assertNotEqual(b.wait_register(0x9007, 0xff, 120, 1), b.WAIT_REGISTER_TIMEOUT)  # wait to DSP locked
+            time_start = time.time()
+            last_bit_count = b.mdio_sr_multiword_loop(0x9800, 4, 512)[0]
+            last_pm_time = time.time()
+            time.sleep(1)
+            while True:
+                current_bit_count = b.mdio_sr_multiword_loop(0x9800, 4, 512)[0]
+
+                if current_bit_count != last_bit_count:
+                    last_bit_count = current_bit_count
+                    pm_interval = time.time() - last_pm_time
+                    last_pm_time = time.time()
+                    print('time = {:.2f} \tbit_count = {}, \tinterval = {:.2f}'.format(last_pm_time,
+                                                                                      last_bit_count,
+                                                                                      pm_interval))
+                    if pm_interval < 0.5 or pm_interval > 1.5:
+                        print("error pm interval")
+                        break
+                if time.time() - time_start > timeout:
+                    break
+
+    def est_mdio2_stress(self):
+        # MDIO stress test in transient state
+        print("MDIO stress test in transient state")
+        test_loop_times1 = 1
+        time_out = 65
+        time_poweron = []
+        for i in range(test_loop_times1):
+            b.MOD_LOPWR = 1
+            b.TX_DIS = 1
+            b.MOD_LOPWR = 0
+            b.TX_DIS = 0
+            time_used = b.mdio_wait_test(0xb016, 0x20, time_out, 0)
+            if 0xffff == time_used:
+                print('Fail, timeout')
+            else:
+                print("Poweron used {}s".format(time_used))
+            time_poweron.append(time_used)
+            print("loop: {}, PowerOn time_used: {}".format(i, time_used))
+
+    def est_data_coherency(self):
         from collections import deque
         fec_bit_count_A_reg = deque(maxlen=5)
         fec_bit_count_A_api = deque(maxlen=5)
@@ -102,63 +171,6 @@ class cfpTest(unittest.TestCase):
             if fec_bit_count_A_reg[2] not in fec_bit_count_A_api:
                 print("Error: regs={},api={}".format(fec_bit_count_A_reg,fec_bit_count_A_api))
                 raise ValueError("multi word do not match")
-
-    # def est_data_coherency(self):
-    #     Float_start_addr = [0x9050, 0x9098, 0x909a, 0x909c, 0x905a, 0x905c, 0x905e, 0x9060, 0x9062, 0x9064, 0x9066,
-    #                         0x9068, 0x906a, 0x906c]
-    #     Uint32_start_addr = [0xb5c3,0xb5c5,0xb5c7, 0xb740, 0xb742, 0x9441, 0x968c, 0x9699]
-    #     Uint48_start_addr = [0xb5c0]
-    #     Uint64_start_addr = [0xb5d0, 0xb5d4, 0x9052, 0x9056, 0x906e, 0x9072, 0x9076, 0x907a, 0x907e, 0x9082, 0x9086,
-    #                          0x908a, 0x908e, 0x9092, 0x909e, 0x90a2, 0x94dc, 0x94E0, 0x94E5, 0x94E9, 0x94ee, 0x94f2,
-    #                          0x9501, 0x9505, 0x950a, 0x950e, 0x9513, 0x9517]
-    #     for i in range(23): # 0x9630 - 0x968b
-    #         Uint64_start_addr.append(0x9630 + i * 4)
-    #     for i in range(20): # 0x969b - 0x96ea
-    #         Uint64_start_addr.append(0x969b + i * 4)
-    #     for i in range(252): # 0x9800 - 0x9BEF
-    #         Uint64_start_addr.append(0x9800 + i * 4)
-    #     for i in range(40): # 0x9e00 - 0x9f5f
-    #         Uint64_start_addr.append(0x9e00 + i * 9)
-    #     for i in range(40): # 0x9e04 - 0x9f63
-    #         Uint64_start_addr.append(0x9e04 + i * 9)
-    #
-    #     # for addr in Float_start_addr:
-    #     # TODO
-    #     looptimes = 1000
-    #     ratio = 1e7
-    #     berA_read_last = 0
-    #     berA_read_int_last = 0
-    #     corr_count_A_last = 0
-    #     bit_count_A_last = 1
-    #     for i in range(looptimes):
-    #         corr_count_A= b.mdio_read_uint64(0x9804, 1)
-    #         bit_count_A = b.mdio_read_uint64(0x9800, 1)
-    #         berA_cal = corr_count_A / bit_count_A
-    #         berA_cal_last1 = corr_count_A_last / bit_count_A
-    #         berA_cal_last2 = corr_count_A / bit_count_A_last
-    #         berA_cal_last3 = corr_count_A_last / bit_count_A_last
-    #         berA_cal_int_last1 = int(ratio * berA_cal_last1)
-    #         berA_cal_int_last2 = int(ratio * berA_cal_last2)
-    #         berA_cal_int_last3 = int(ratio * berA_cal_last3)
-    #         berA_cal_int = int(ratio *berA_cal)
-    #         berA_read= b.mdio_read_float(0x905a, 1)
-    #         berA_int_read = int(ratio * berA_read)
-    #
-    #         if berA_int_read not in [berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3]\
-    #                 and berA_read_int_last not in [berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3]:
-    #             print("loop:{}, do not match, berA_cal:{}, last1={}, last2={}, last3={}, "
-    #                   "corr_count_A=({}, {}), bit_count_A= ({},{}), "
-    #                   "berA_read= ({}, {})".format(i, berA_cal_int, berA_cal_int_last1, berA_cal_int_last2, berA_cal_int_last3,
-    #                                          corr_count_A,corr_count_A_last,bit_count_A, bit_count_A_last, berA_int_read, berA_read_int_last))
-    #             # raise ValueError("multi word do not match")
-    #             # break
-    #         else:
-    #             corr_count_A_last = corr_count_A
-    #             bit_count_A_last = bit_count_A
-    #             berA_read_last = berA_read
-    #             berA_read_int_last = berA_int_read
-    #             print("loop:{}, berA_cal={},berA_read={}, corr_count_A={}, bit_count_A={}".format(i, berA_cal, berA_read,
-    #                                                                                               corr_count_A, bit_count_A))
 
     def est_mdio_write_stress(self):
         print('current mdio_speed=', b.mdio_speed)

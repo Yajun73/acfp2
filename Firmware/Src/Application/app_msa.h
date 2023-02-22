@@ -293,7 +293,8 @@ bool cb_D816(uint16_t val, uint16_t oldVal);
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
-
+int BinarySearch_regcb(uint16_t addr);
+int BinarySearch_multi_regs(const MULTI_WORD_REGS * multi_regs, int arr_len, uint16_t addr, int type); //type 0:startaddr, 1:endaddr
 
 // void init_9000();
 void init_9001();
@@ -876,11 +877,11 @@ class MSA {
     static constexpr int NETWORK_PM_VR2_BASEADDR = 0xB800; //NETWORK Lane Modulation Format Dependent
     static constexpr int NETWORK_PM_VR2_SIZE = 0xBA40 - 0xB800; // 0x240;      // 0xB800-BA40
 
-    static constexpr int BULK_DATA_VR_BASEADDR = 0xBC00;
-    static constexpr int BULK_DATA_SIZE = 0x200; //just host to module,  0xBC00-BDFF(Actually to )  total 256*2 address space
+    static constexpr int BULK_DATA_VR_BASEADDR = 0xBC00; //0xbc00
+    static constexpr int BULK_DATA_SIZE = 0x200; //used for download, memeory located at sys_ddbg._regs +1, 0xBC00-BDFF, total 256*2 address space
 
-    static constexpr int BULK1_DATA_VR_BASEADDR = 0xBE00;
-    static constexpr int BULK1_DATA_SIZE = 0x200; //just module to host,  0xBE00-BFFF(Actually to )  total 256*2 address space
+    static constexpr int BULK1_DATA_VR_BASEADDR = 0xBE00;   //0xbe00
+    static constexpr int BULK1_DATA_SIZE = 0x200; //used for upload, memeory located at sys_ddbg._regs +1, 0xBE00-BFFF, total 256*2 address space
 
     static constexpr int CFG_COMMON_BASEADDR = 0xD000;
     static constexpr int CFG_COMMON_SIZE = 0x400; // 0xD000 - 0xD400 

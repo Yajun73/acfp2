@@ -555,6 +555,7 @@ const MULTI_WORD_REGS VENDOR_0xD800_MULTI_WORD_ADDR[] = {  // 0xD800 - 0xD9ff
 };
 
 // REG_CALLBACK LIST
+// warning: *******addr MUST be incremental arranged for Binary Search*****
 REG_CALLBACK reg_cb[] = {
 /*0x9000 - 0x9100*/
     {0x9000, cb_9000},
@@ -676,8 +677,7 @@ REG_CALLBACK reg_cb[] = {
 /*0x9800 - 0x9C00 */
 
 /*0xB000 - 0xB100*/
-    {0xB04C, cb_B04C},
-    {0xB04D, cb_B04D},
+
     {0xB001, cb_B001},
     {0xB004, cb_B004},
     // {0xB005, cb_B005},
@@ -697,6 +697,8 @@ REG_CALLBACK reg_cb[] = {
     {0xB04A, cb_B04A},
     {0xB04B, cb_B04B},
 #endif
+    {0xB04C, cb_B04C},
+    {0xB04D, cb_B04D},
 /*0xB400 - 0xB500*/
     {0xB400, cb_B400},
     {0xB410, cb_B410},
@@ -6947,7 +6949,7 @@ void MSA::internal_word_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType)
     }
 }
 #if TIMING_DEBUG
-static uint64_t mdio_write_sub_ticks_used;  //57ticks
+static uint64_t mdio_write_sub_ticks_used;  //34-54ticks
 static uint64_t mdio_write_sub1_ticks_used; //7ticks
 static uint64_t mdio_write_sub2_ticks_used; //19ticks
 #endif
@@ -7152,16 +7154,12 @@ void MSA::external_write_sub(uint16_t addr, uint16_t val, REG_TYPE regType) {
     mdio_write_sub2_ticks_used = sys_hrc.current() - ticks_start; //30ticks(before),19ticks(optimized)
     #endif
 
-    #if MDIO_TIMING_OPTIMIZE
-    pin_dip.lookup_cb(addr, val, oldVal);
-    #else
     if (lookup_regCb_only(addr, val, oldVal)) {
         task_dip.write(addr, val, oldVal);
     }
-    #endif
 
     #if TIMING_DEBUG
-    mdio_write_sub_ticks_used = sys_hrc.current() - ticks_start; //105ticks(before),57ticks(optimized)
+    mdio_write_sub_ticks_used = sys_hrc.current() - ticks_start; //105ticks(before),34 -54ticks(binarysearch)
     #endif
 }
 // Disabled, TOBE edited
@@ -7183,15 +7181,28 @@ bool check_before(uint16_t addr, uint16_t val, uint16_t oldVal) {
 }
 
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal) {
+    if ((addr >= 0xbc00) && (addr <= 0xbdff)) { //bulk data donot support cb
+        return false;
+    }
     if ((addr >= 0xB640) && (addr <= 0xB647)) { // set host ingress pre emp, lane 0 - 7
         return true;
     }
+    #if 1
 
+    int idx= 0;
+    if( -1 != (idx = BinarySearch_regcb(addr))) {
+        return true;
+    }
+    
+    #else 
     for (int i = 0; i < (sizeof(reg_cb) / sizeof(REG_CALLBACK)); i++) {
         if (addr == reg_cb[i].regAddr) {
             return true;
         }
     }
+    
+    #endif
+
     return false;
 }
 
@@ -7200,6 +7211,20 @@ bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal) {
         (addr <= 0xB647)) { // set host ingress pre emp, lane 0 - 7
         return cb_B64x(addr, val, oldVal);
     }
+
+    #if 1
+
+    int idx= 0;
+    if( -1 != (idx = BinarySearch_regcb(addr))) {
+        #if HAS_LOGGER
+        if(addr!=0xb001) { //not record msa password
+            logger.log_MSA(addr, val, oldVal);
+        }
+        #endif
+        return reg_cb[idx].reg_callback(val, oldVal); 
+    }
+
+    #else
     for (int i = 0; i < (sizeof(reg_cb) / sizeof(REG_CALLBACK)); i++) {
         if (addr == reg_cb[i].regAddr) {            
             // if (!check_before(addr, val, oldVal)) { // on-demand
@@ -7213,8 +7238,61 @@ bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal) {
             return reg_cb[i].reg_callback(val, oldVal); 
         }
     }
+    #endif
+
     return false;
+
+
 }
+
+int BinarySearch_regcb(uint16_t addr) {
+    int low = 0;
+    int high = (sizeof(reg_cb) / sizeof(REG_CALLBACK)) - 1;
+    int mid = 0;
+    while(low <= high) {
+        mid = (low + high) /2;
+        if(addr < reg_cb[mid].regAddr) {
+            high = mid - 1;
+        } else if (addr > reg_cb[mid].regAddr) {
+            low = mid + 1;
+        } else {
+            return mid;
+        }
+    }
+    return -1;
+}
+
+int BinarySearch_multi_regs(const MULTI_WORD_REGS * multi_regs, int arr_len, uint16_t addr, int type) {
+    int low = 0;
+    int high = arr_len - 1;
+    int mid = 0;
+    if(0 == type) {  //startAddr
+        while(low <= high) {
+            mid = (low + high) /2;
+            if(addr < multi_regs[mid].startAddr) {
+                high = mid - 1;
+            } else if (addr > multi_regs[mid].startAddr) {
+                low = mid + 1;
+            } else {
+                return mid;
+            }
+        }
+    } else { //endAddr
+        while(low <= high) {
+            mid = (low + high) /2;
+            if(addr < multi_regs[mid].endAddr) {
+                high = mid - 1;
+            } else if (addr > multi_regs[mid].endAddr) {
+                low = mid + 1;
+            } else {
+                return mid;
+            }
+        }    
+    }
+
+    return -1;
+}
+
 //clear buff addr 0x9630-0x96ff
 void MSA::clear_all_9600_test_buffer() {
     memset((void*)(&_vendor_0x9600[VENDOR_0x9600_BUFF_ADDR - VENDOR_0x9600_BASEADDR]), 0, (size_t)(2*(VENDOR_0x9600_SIZE +VENDOR_0x9600_BASEADDR-VENDOR_0x9600_BUFF_ADDR)));
@@ -7664,6 +7742,14 @@ void MSA::auto_set_multi_word_read_flag(uint16_t addr, REG_TYPE regType) {
                 // sys_msa.multi_word_flag((int)(regType) - 1, false);
             }
         } else {
+            #if 0
+            int idx =0;
+            if( -1 != (idx = BinarySearch_multi_regs(VENDOR_PRIVATE_MULTI_WORD_ADDR, sizeof(VENDOR_PRIVATE_MULTI_WORD_ADDR)/sizeof(MULTI_WORD_REGS), addr, 0))) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+            } else if( -1 != (idx = BinarySearch_multi_regs(VENDOR_PRIVATE_MULTI_WORD_ADDR, sizeof(VENDOR_PRIVATE_MULTI_WORD_ADDR)/sizeof(MULTI_WORD_REGS), addr, 1))) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+            }
+            #else
             for(uint16_t i = 0; i < (sizeof(VENDOR_PRIVATE_MULTI_WORD_ADDR)/sizeof(MULTI_WORD_REGS)); i ++) {
                 if(addr == VENDOR_PRIVATE_MULTI_WORD_ADDR[i].startAddr) {
                     sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
@@ -7673,6 +7759,7 @@ void MSA::auto_set_multi_word_read_flag(uint16_t addr, REG_TYPE regType) {
                     // sys_msa.multi_word_flag((int)(regType) - 1, false);
                 }
             } 
+            #endif
         }       
     } break;
     case REG_TYPE::ODCC_PRIVATE: {

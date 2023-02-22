@@ -260,6 +260,7 @@ loop:
     return (_txi >= _txl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
 }
 
+//RTOS API is forbidden in ISR priority < 2, #define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY  2
 void I2C_BasicMaster::isr(void) {
     int status = I2cSta(_pi2c, MASTER);
     int state = 0;
@@ -421,6 +422,7 @@ void I2C_BasicSlave::reset(void) {
     }
 }
 
+//RTOS API is forbidden in ISR priority < 2, #define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY  2
 void I2C_BasicSlave::isr(void) {
     int status =
         I2cSta(_pi2c, SLAVE);  // read I2C0 Slave status
