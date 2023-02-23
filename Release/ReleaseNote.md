@@ -1,5 +1,10 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2022-02-23(Temporary version)
+    Release 01020204(v0.1.2.2.4), customer version (1.2.2), hitless_magic_version = 0x20221103
+    1.added SOP linear calibration
+    2.update python lib, fixed bug at downloading config tab
+
 ### 2022-02-20(Temporary version)
     Release 01020203(v0.1.2.2.3), customer version (1.2.2), hitless_magic_version = 0x20221103
     1.added moving average for SOP monitor(0x97B7), and average period could be configured via private reg 0x90f0.
