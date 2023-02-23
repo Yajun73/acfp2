@@ -90,7 +90,7 @@ class FLASH{
       IMAGE_USTATE,
       ID_MAX
     };
-    // static constexpr uint32_t MAX_PAGE_ITEM_NUM = (uint32_t)(PAGE_L2nd_ID::ID_MAX); //NOW Last 2nd page > Last 3rd page
+    static constexpr uint32_t MAX_PAGE_ITEM_NUM = (uint32_t)(PAGE_L2nd_ID::ID_MAX); //NOW Last 2nd page > Last 3rd page, carefully notice stack size
 
     static constexpr uint32_t ACTIVE_IMAGE_SIZE_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_SIZE)*8;            //0x7C000, Header info
     static constexpr uint32_t ACTIVE_IMAGE_CRC32_ADDRESS = ACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_CRC32)*8;          //0x7C008, Header info      
@@ -108,7 +108,7 @@ class FLASH{
     static constexpr uint32_t INACTIVE_IMAGE_COMMIT_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_COMMIT)*8;        //0xFC018
     static constexpr uint32_t INACTIVE_IMAGE_VALID_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::IMAGE_VALID)*8;          //0xFC020
     static constexpr uint32_t INACTIVE_HW_VERSION_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::HW_VERSION)*8;            //0xFC028
-    static constexpr uint32_t INACTIVE_DSP_E_TYPE_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::DSP_E_TYPE)*8;            //0x7C030
+    static constexpr uint32_t INACTIVE_DSP_E_TYPE_ADDRESS = INACTIVE_LAST_2nd_PAGE_ADDRESS + (uint32_t)(PAGE_L2nd_ID::DSP_E_TYPE)*8;            //0xFC030
     
     static constexpr uint32_t INACTIVE_IMAGE_USTATE_ADDRESS = INACTIVE_LAST_3rd_PAGE_ADDRESS+ (uint32_t)(PAGE_L3rd_ID::IMAGE_USTATE)*8;         //0xFA000
   

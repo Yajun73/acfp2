@@ -91,11 +91,11 @@ class S25FL064 {
     static constexpr U32 DSP_ENCRYPT_FLAG_VAL = 0xeeeeeeee;
     //MSA Upgrade flags,  4k bytes 0x440000 - 0x440fff
     static constexpr U32 MSA_UPGRADE_FLAGS_ADDR = 0x440000;     // 1 sector reserved    0x440000 - 0x440fff
-    static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 1;             // MSA_UPGRADE_FLAGS len: 64 bytes
+    static constexpr U32 MSA_UPGRADE_FLAGS_NUM = 1;             // MSA_UPGRADE_FLAGS len: 64 bytes, must<MAX_SECTOR_BUF_NUM
     static constexpr U32 MSA_UPGRADE_FLAG_IMAGE_STATE = 0;      // image_state, addr_offset = 0, len =1
     // cfg-flag
     static constexpr U32 CFG_FLAGS_ADDR = 0x441000;     // cfg flags. 1 sector reserved, 0x441000 - 0x441fff
-    static constexpr U32 CFG_FLAG_NUM = 1;              // cfg flag total lens, bytes
+    static constexpr U32 CFG_FLAG_NUM = 1;              // cfg flag total lens, bytes, must<MAX_SECTOR_BUF_NUM
     static constexpr U8  CFG_DLD_FLAG_VAL = 0x5a;
     static constexpr U32 CFG_DLD_FLAG = 0;              // cfg downloaded flag offset = 0, len = 1
     // NVR
@@ -103,7 +103,7 @@ class S25FL064 {
     // NVR-flag
     static constexpr U32 NVR_FLAGS_ADDR = 0x443000;        // NVR_DATA flags. 1 sector reserved, 0x443000 - 0x443fff
     // static constexpr U32 NVR_FLAG_NUM = 10;                 // NVR_DATA flags lens, bytes
-    static constexpr U32 NVR_FLAG_NUM = 10;                 // NVR_DATA flags lens, bytes
+    static constexpr U32 NVR_FLAG_NUM = 10;                 // NVR_DATA flags lens, bytes, must<MAX_SECTOR_BUF_NUM
     static constexpr U8  NVR_DLD_FLAG_VAL = 0x5a;
     static constexpr U8  USERNVR_DLD_FLAG_VAL = 0x6a;
     static constexpr U32 NVR_DATA_CRC = 0;                          // offset = 0 len = 4 
@@ -121,13 +121,13 @@ class S25FL064 {
     static constexpr U32 USER_NVR_PASSWORD_DEFAULT_VALUE = 0x01011100;
     static constexpr U32 VENDOR_NVR_PASSWORD_VALUE = 0x87654321;
     // module_running_status_buffer, clear by 0xd816.bit15
-    static constexpr U32 STA_BUF_NUM = 4;                           // total bytes
+    static constexpr U32 STA_BUF_NUM = 4;                           // total bytes, must<MAX_SECTOR_BUF_NUM
     static constexpr U32 MODULE_STATUS_BASEADDR = 0x447000;         // reserve 1 sector
     static constexpr U32 MODULE_OPERATION_TIME = 0;          // MODULE_OPERATION_TIME, offset = 0 len = 2
     static constexpr U32 MODULE_ALARM_TEMP_DAYS = MODULE_OPERATION_TIME + 2;          // MODULE_ALARM_TEMP_DAYS, offset = 2 len = 2
 
     static constexpr U32 VGA_CALIB_STATUS_BASEADDR = 0x448000;
-    static constexpr U32 VGA_CALIB_STAT_BUF_NUM = 4;                           // total bytes
+    static constexpr U32 VGA_CALIB_STAT_BUF_NUM = 4;                           // total bytes, must<MAX_SECTOR_BUF_NUM
     static constexpr U32 VGA_CALIB_STATUS_CHILD_SUM = 0;
     static constexpr U32 VGA_CALIB_STATUS_PARENT_SUM = VGA_CALIB_STATUS_CHILD_SUM + 2;
 
@@ -168,6 +168,8 @@ class S25FL064 {
     static constexpr U32 LOG_DATA_SIZE = 0x8000;        // 32k log data in total,   8 Sector, 2048 logs(16bytes per log)
 
 #endif
+    
+    static constexpr U32 MAX_SECTOR_BUF_NUM = 20;
 
     // new Common parameters
     static constexpr uint16_t crc32_common = 0;                 // 4bytes

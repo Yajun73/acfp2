@@ -630,15 +630,17 @@ void S25FL064::sector_flags_write(U32 flag_offset, U8 *val, U32 count, U32 secto
     if((flag_offset + count) > max_num){
         return;
     }
-    // uint8_t buf[max_num]; // 
-    uint8_t *buf = (uint8_t *)malloc(max_num * sizeof(uint8_t));
-    // uint8_t *buf = new uint8_t[max_num];  
+    uint8_t buf[MAX_SECTOR_BUF_NUM];  //stack need 1*MAX_SECTOR_BUF_NUM
+    if (max_num > MAX_SECTOR_BUF_NUM) {
+        return;
+    }
+    // uint8_t *buf = (uint8_t *)malloc(max_num * sizeof(uint8_t));
+
     read(sector_start_addr, buf, max_num);
     memcpy((buf + flag_offset), val, count);
     erase_sector(sector_start_addr / SECTOR_SIZE);
     program(sector_start_addr, buf, max_num );
-    // delete [] buf;
-    free(buf);
+    // free(buf);
 }
 
 

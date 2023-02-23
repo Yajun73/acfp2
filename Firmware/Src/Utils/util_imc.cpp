@@ -251,8 +251,8 @@ void IMC_Master::regw_dld(uint16_t reg_addr, const uint8_t *datap, size_t len) {
 #endif
     uint8_t addr_size = 1;
     uint8_t len_buf = len + addr_size;
-    // uint8_t buf[len_buf];
-    uint8_t *buf = (uint8_t *)malloc(len_buf * sizeof(uint8_t));
+    uint8_t buf[20]; //max support 20bytes data
+    // uint8_t *buf = (uint8_t *)malloc(len_buf * sizeof(uint8_t));
     uint16_t timout_count_tx = 0;
 loop:
     buf[0] = reg_addr & 0xff;
@@ -265,12 +265,12 @@ loop:
 #endif
         timout_count_tx++;
         if (timout_count_tx > IMC_TRY_COUNT) {
-            free(buf);
+            // free(buf);
             return;
         }
         goto loop;
     }
-    free(buf);
+    // free(buf);
 }
 
 void IMC_Master::regr_dld(uint16_t reg_addr, uint8_t *datap, size_t len) {
