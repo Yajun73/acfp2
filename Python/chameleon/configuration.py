@@ -200,7 +200,10 @@ DSP_CFG_PARAMETERS = [
     ('rms_tar_dval_offset_YQ_hi', 628, 2, '<H', IS_INT, '', 'rms control dval target offset for YQ(hi) ', 'D53A'),
     ('en_pdl_calib', 630, 2, '<h', IS_INT, 'PDL_calibration', '0/-1: disable calib, 1:enable', 'D53B'),
     ('pdl_k', 632, 4, '<f', IS_FLOAT, '', '', 'D53C'),
-    ('pdl_b', 636, 4, '<f', IS_FLOAT, '', '', 'D53E'),
+    ('pdl_b', 636, 4, '<f', IS_FLOAT, '', 'unit:0.1dB', 'D53E'),
+    ('en_sop_calib', 640, 2, '<h', IS_INT, 'SOP_calibration', '0/-1: disable calib, 1:enable', 'D540'),
+    ('sop_k', 642, 4, '<f', IS_FLOAT, '', '', 'D541'),
+    ('sop_b', 646, 4, '<f', IS_FLOAT, '', 'U16.4, unit:kHz', 'D543'),
 
 ]
 

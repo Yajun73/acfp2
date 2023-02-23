@@ -254,7 +254,10 @@ typedef struct __attribute__((__packed__)) {
     int16_t en_pdl_calib;
     float pdl_k;
     float pdl_b;
-    uint8_t reserved[2*0x400 -4*2-2-2*8 - 2 - 4*2]; //reserved for new hitless params
+    int16_t en_sop_calib;
+    float sop_k;
+    float sop_b;
+    uint8_t reserved[2*0x400 -4*2-2-2*8 - 2 - 4*2 - 2 - 4*2]; //reserved for new hitless params
 }DDM_OTHER_V1;
 
 

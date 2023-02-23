@@ -2560,6 +2560,9 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
                 sum += sys_ddm.sop_moving_buf[i];    
             }    
             uint16_t sop_max_aver =  (uint16_t)(sum / sop_aver_num);
+            if(1==sys_ddm.ddm_other_inram.en_sop_calib) {
+                sop_max_aver = sys_ddm.ddm_other_inram.sop_k * sop_max_aver + sys_ddm.ddm_other_inram.sop_b;
+            }
             sys_msa.internal_write(0x97B7, sop_max_aver); //raw data
         }
         #else
