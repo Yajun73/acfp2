@@ -86,9 +86,11 @@ def getSheetDataStream(wb, sheetName):
 
     for i,value in enumerate(itemsValList):
         if IS_INT == itemsValTypeList[i] and 2 == itemsByteLenList[i]:  # int16(short)
-            sheetDataStream.extend(struct.pack('<h', value))
+            pack_type = '<h' if value < 0 else '<H'
+            sheetDataStream.extend(struct.pack(pack_type, value))
         elif IS_INT == itemsValTypeList[i] and 4 == itemsByteLenList[i]:    # int32
-            sheetDataStream.extend(struct.pack('<i', value))
+            pack_type = '<i' if value < 0 else '<I'
+            sheetDataStream.extend(struct.pack(pack_type, value))
         elif IS_FLOAT32 == itemsValTypeList[i]:
             if 'NAN' == value:
                 sheetDataStream.extend(b'\xff\xff\xff\xff')
