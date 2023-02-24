@@ -82,13 +82,13 @@ class Upgrade:
         return err_code
 
     def get_curr_running_info(self):
-        feecon1, = struct.unpack('<I', self._flash.mem_read(Flash.FEECON1_ADDR, 2))
-        k1b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.K1B0_ADDR, 2))
-        k2b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B0_ADDR, 2))
-        k1b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K1B1_ADDR, 2))
-        k2b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B1_ADDR, 2))
-        kernel_dld_b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.B0_KERNEL_DLD_TIMEOUT_ADDR, 2))
-        kernel_dld_b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.B1_KERNEL_DLD_TIMEOUT_ADDR, 2))
+        feecon1, = struct.unpack('<Q', self._flash.mem_read(Flash.FEECON1_ADDR, 4))
+        k1b0_m, = struct.unpack('<Q', self._flash.mem_read(Flash.K1B0_ADDR, 4))
+        k2b0_m, = struct.unpack('<Q', self._flash.mem_read(Flash.K2B0_ADDR, 4))
+        k1b1_m, = struct.unpack('<Q', self._flash.mem_read(Flash.K1B1_ADDR, 4))
+        k2b1_m, = struct.unpack('<Q', self._flash.mem_read(Flash.K2B1_ADDR, 4))
+        kernel_dld_b0_m, = struct.unpack('<Q', self._flash.mem_read(Flash.B0_KERNEL_DLD_TIMEOUT_ADDR, 4))
+        kernel_dld_b1_m, = struct.unpack('<Q', self._flash.mem_read(Flash.B1_KERNEL_DLD_TIMEOUT_ADDR, 4))
         active_image = 'Image_B' if feecon1&(1<<3) else 'Image_A'
         inactive_image = 'Image_A' if feecon1 & (1 << 3) else 'Image_B'
         # return {'FEECON1':hex(feecon1),
@@ -102,17 +102,17 @@ class Upgrade:
               )
 
     def get_ustate_inmcuflash(self):
-        image_state, = struct.unpack('<I', self._flash.mem_read(Flash.USTATE_ADDR, 2))
+        image_state, = struct.unpack('<Q', self._flash.mem_read(Flash.USTATE_ADDR, 4))
         return self.USTATE_LIST[int(image_state)]
 
     def get_ustate_flag_inmcuflash(self):
-        image_state, = struct.unpack('<I', self._flash.mem_read(Flash.USTATE_ADDR, 2))
-        active_running, = struct.unpack('<I', self._flash.mem_read(Flash.ACTIVE_RUN_FLAG_ADDR, 2))
-        active_committed, = struct.unpack('<I', self._flash.mem_read(Flash.ACTIVE_COMMIT_FLAG_ADDR, 2))
-        active_valid, = struct.unpack('<I', self._flash.mem_read(Flash.ACTIVE_VALID_FLAG_ADDR, 2))
-        inactive_running, = struct.unpack('<I', self._flash.mem_read(Flash.INACTIVE_RUN_FLAG_ADDR, 2))
-        inactive_committed, = struct.unpack('<I', self._flash.mem_read(Flash.INACTIVE_COMMIT_FLAG_ADDR, 2))
-        inactive_valid, = struct.unpack('<I', self._flash.mem_read(Flash.INACTIVE_VALID_FLAG_ADDR, 2))
+        image_state, = struct.unpack('<Q', self._flash.mem_read(Flash.USTATE_ADDR, 4))
+        active_running, = struct.unpack('<Q', self._flash.mem_read(Flash.ACTIVE_RUN_FLAG_ADDR, 4))
+        active_committed, = struct.unpack('<Q', self._flash.mem_read(Flash.ACTIVE_COMMIT_FLAG_ADDR, 4))
+        active_valid, = struct.unpack('<Q', self._flash.mem_read(Flash.ACTIVE_VALID_FLAG_ADDR, 4))
+        inactive_running, = struct.unpack('<Q', self._flash.mem_read(Flash.INACTIVE_RUN_FLAG_ADDR, 4))
+        inactive_committed, = struct.unpack('<Q', self._flash.mem_read(Flash.INACTIVE_COMMIT_FLAG_ADDR, 4))
+        inactive_valid, = struct.unpack('<Q', self._flash.mem_read(Flash.INACTIVE_VALID_FLAG_ADDR, 4))
         results = {}
         results["upgrade_state:"] = self.USTATE_LIST[int(image_state)]
         results["active_running"] = active_running == Flash.RUNNING_VALUE
@@ -124,15 +124,15 @@ class Upgrade:
         return results
 
     def get_keys_info(self):
-        k1b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.K1B0_ADDR, 2))
-        k2b0_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B0_ADDR, 2))
-        k1b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K1B1_ADDR, 2))
-        k2b1_m, = struct.unpack('<I', self._flash.mem_read(Flash.K2B1_ADDR, 2))
+        k1b0_m, = struct.unpack('<Q', self._flash.mem_read(Flash.K1B0_ADDR, 4))
+        k2b0_m, = struct.unpack('<Q', self._flash.mem_read(Flash.K2B0_ADDR, 4))
+        k1b1_m, = struct.unpack('<Q', self._flash.mem_read(Flash.K1B1_ADDR, 4))
+        k2b1_m, = struct.unpack('<Q', self._flash.mem_read(Flash.K2B1_ADDR, 4))
 
-        k1b0_s, = struct.unpack('<I', self._imc.mem_read(Flash.K1B0_ADDR, 2))
-        k2b0_s, = struct.unpack('<I', self._imc.mem_read(Flash.K2B0_ADDR, 2))
-        k1b1_s, = struct.unpack('<I', self._imc.mem_read(Flash.K1B1_ADDR, 2))
-        k2b1_s, = struct.unpack('<I', self._imc.mem_read(Flash.K2B1_ADDR, 2))
+        k1b0_s, = struct.unpack('<Q', self._imc.mem_read(Flash.K1B0_ADDR, 4))
+        k2b0_s, = struct.unpack('<Q', self._imc.mem_read(Flash.K2B0_ADDR, 4))
+        k1b1_s, = struct.unpack('<Q', self._imc.mem_read(Flash.K1B1_ADDR, 4))
+        k2b1_s, = struct.unpack('<Q', self._imc.mem_read(Flash.K2B1_ADDR, 4))
         results = {}
         results["k1b0_m"] = k1b0_m
         results["k2b0_m"] = k2b0_m
@@ -486,19 +486,41 @@ class Upgrade:
         running_image = self.ReadCurrentImage()
         print('running is {}, before'.format(running_image))
 
-        k1b0_m, = struct.unpack('<I', flash.mem_read(Flash.K1B0_ADDR, 2))
-        K2B0_COMMIT = b'\x00' * 8
-        MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00' * 3 + b'\x00' * 4
-        flash.mem_erase(Flash.K1B1_ADDR)
-        flash.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_m + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
+        k1b0_m, = struct.unpack('<Q', flash.mem_read(Flash.K1B0_ADDR, 4))
+        flash.mem_erase(Flash.INACTIVE_LAST_1st_PAGE_ADDRESS)
+        flash.mem_write(Flash.K1B1_ADDR, struct.pack('<Q', k1b0_m + 1))
+        flash.mem_write(Flash.K2B1_ADDR, struct.pack('<Q', 0))
+        flash.mem_write(Flash.B0_KERNEL_DLD_TIMEOUT_ADDR, struct.pack('<Q', Flash.KERNEL_DLD_TIMEOUT))
+        # flash.mem_write(Flash.K1B1_ADDR, struct.pack('<Q', k1b0_m + 1) + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
         flash.mem_erase(Flash.INACTIVE_LAST_2nd_PAGE_ADDRESS)
-        flash.mem_write(Flash.INACTIVE_COMMIT_FLAG_ADDR, struct.pack('<q', Flash.COMMITED_VALUE))
-        flash.mem_write(Flash.INACTIVE_VALID_FLAG_ADDR, struct.pack('<q', Flash.STA_VALID_VALUE))
+        flash.mem_write(Flash.INACTIVE_COMMIT_FLAG_ADDR, struct.pack('<Q', Flash.COMMITED_VALUE))
+        flash.mem_write(Flash.INACTIVE_VALID_FLAG_ADDR, struct.pack('<Q', Flash.STA_VALID_VALUE))
 
-        k1b0_s, = struct.unpack('<I', imc.mem_read(Flash.K1B0_ADDR, 2))
-        imc.mem_erase(Flash.K1B1_ADDR)
-        imc.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_s + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
+        k1b0_s, = struct.unpack('<Q', imc.mem_read(Flash.K1B0_ADDR, 4))
+        imc.mem_erase(Flash.INACTIVE_LAST_1st_PAGE_ADDRESS)
+        imc.mem_write(Flash.K1B1_ADDR, struct.pack('<Q', k1b0_s + 1))
+        imc.mem_write(Flash.K2B1_ADDR, struct.pack('<Q', 0))
+        imc.mem_write(Flash.B0_KERNEL_DLD_TIMEOUT_ADDR, struct.pack('<Q', Flash.KERNEL_DLD_TIMEOUT))
+        # imc.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b0_s + 1) + b'\x00' * 4 + K2B0_COMMIT + b'\xff' * 8+ MAIN_KERNEL_TIMEOUT)
         imc.mem_erase(Flash.INACTIVE_LAST_2nd_PAGE_ADDRESS)
-        imc.mem_write(Flash.INACTIVE_COMMIT_FLAG_ADDR, struct.pack('<q', Flash.COMMITED_VALUE))
-        imc.mem_write(Flash.INACTIVE_VALID_FLAG_ADDR, struct.pack('<q', Flash.STA_VALID_VALUE))
-        print("Force to activate OK, Please restart module!")
+        imc.mem_write(Flash.INACTIVE_COMMIT_FLAG_ADDR, struct.pack('<Q', Flash.COMMITED_VALUE))
+        imc.mem_write(Flash.INACTIVE_VALID_FLAG_ADDR, struct.pack('<Q', Flash.STA_VALID_VALUE))
+        # print("Force to activate OK, Please restart module!")
+        self.image_ustate = 'SB3' if running_image == 'A' else 'SA3'
+        flash.mem_reset()
+        print("Force to activate OK")
+
+    @property
+    def image_ustate(self):
+        image_state, = struct.unpack('<I', self._flash.mem_read(Flash.USTATE_ADDR, 2))
+        return self.USTATE_LIST[int(image_state)]
+
+    @image_ustate.setter
+    def image_ustate(self,val):
+        if val in self.USTATE_LIST:
+            ustate_idx = self.USTATE_LIST.index(val)
+            flash = Flash(self._b)
+            flash.write_flash_page_item(Flash.ACTIVE_LAST_3rd_PAGE_ADDRESS, Flash.PAGE_L3rd_ID_IMAGE_USTATE, ustate_idx,
+                                   Flash.PAGE_L3rd_ID_ID_MAX)
+            flash.write_flash_page_item(Flash.INACTIVE_LAST_3rd_PAGE_ADDRESS, Flash.PAGE_L3rd_ID_IMAGE_USTATE, ustate_idx,
+                                        Flash.PAGE_L3rd_ID_ID_MAX)

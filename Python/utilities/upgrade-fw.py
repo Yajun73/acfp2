@@ -396,24 +396,21 @@ if __name__ == '__main__':
         version = int(arguments.release, 16)
         print('version=', hex(version), 'tag=', arguments.tag)
         if arguments.tag:
-            dir_name = mainMap = '../../Release/' + '-'.join([arguments.release, arguments.tag])
+            dir_name = '../../Release/' + '-'.join([arguments.release, arguments.tag])
         else:
-            dir_name = mainMap = '../../Release/' + arguments.release
+            dir_name = '../../Release/' + arguments.release
 
-        # main_bin = '../../Release/main_read.bin'
         main_bin = '../../Firmware/Segger/Output/Main Release/Exe/A_Cfp2-m.bin'
         main_map = '../../Firmware/Segger/Output/Main Release/Exe/A_Cfp2-m.map'
-        # main_hex = '../../Firmware/CrossWorks/build for Main Release/CFP2DCO.hex'
         slave_bin = '../../Firmware/Segger/Output/ABC Release/Exe/A_Cfp2-s.bin'
         slave_map = '../../Firmware/Segger/Output/ABC Release/Exe/A_Cfp2-s.map'
-        # slave_hex = '../../Firmware/CrossWorks/build for ABC Release/CFP2DCO.hex'
-        mergeBin = dir_name + '/chameleon-merged-fw-' + arguments.release + '.bin'
+        # mergeBin = dir_name + '/chameleon-merged-fw-' + arguments.release + '.bin'
         mainBin = dir_name + '/chameleon-main-' + arguments.release + '.bin'
         mainMap = dir_name + '/chameleon-main-' + arguments.release + '.map'
-        # mainHex = dir_name + '/chameleon-main-' + arguments.release + '.hex'
+
         slaveBin = dir_name + '/chameleon-slave-' + arguments.release + '.bin'
         slaveMap = dir_name + '/chameleon-slave-' + arguments.release + '.map'
-        # slaveHex = dir_name + '/chameleon-slave-' + arguments.release + '.hex'
+
         mainBin2Face = dir_name + '/chameleon-main-dimg-' + arguments.release + '.bin'
         slaveBin2Face = dir_name + '/chameleon-slave-dimg-' + arguments.release + '.bin'
 
@@ -450,11 +447,11 @@ if __name__ == '__main__':
             os.makedirs(dir_name)
         else:
             shutil.rmtree(dir_name, True)
-            os.makedirs(dir_name)
+            # os.makedirs(dir_name)
 
-        for filename in [mergeBin, mainBin, mainMap, slaveBin, slaveMap, ]:
-            if os.path.exists(filename):
-                os.remove(filename)
+        # for filename in [mainBin, mainMap, slaveBin, slaveMap, mainBin2Face, slaveBin2Face]:
+        #     if os.path.exists(filename):
+        #         os.remove(filename)
 
                 # status = package(main_bin, slave_bin, mergeBin)
         # if status != 'Success!':
@@ -462,11 +459,11 @@ if __name__ == '__main__':
         #     sys.exit(0)
 
         package = Package()
-        status = package.package_mainfile(main_bin, mainBin2Face)
+        status = package.package_dimg(main_bin, mainBin2Face)
         if status != 'Success!':
             print('package main 2 images failed:', status)
             sys.exit(0)
-        status = package.package_abcfile(slave_bin, slaveBin2Face)
+        status = package.package_dimg(slave_bin, slaveBin2Face)
         if status != 'Success!':
             print('package slave 2 images failed:', status)
             sys.exit(0)
@@ -616,17 +613,7 @@ if __name__ == '__main__':
 
         if arguments.force:
             print('force....')
-            k1b0_m, = struct.unpack('<I', flash.mem_read(Flash.K1B0_ADDR, 2))
-            k2b0_m, = struct.unpack('<I', flash.mem_read(Flash.K2B0_ADDR, 2))
-            k1b1_m = k1b0_m + 1
-            flash.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b1_m) + b'\x00' * 8)
-            flash.mem_write(Flash.K2B1_ADDR, struct.pack('<I', 0) * 2)
-
-            k1b0_s, = struct.unpack('<I', imc.mem_read(Flash.K1B0_ADDR, 2))
-            k2b0_s, = struct.unpack('<I', imc.mem_read(Flash.K2B0_ADDR, 2))
-            k1b1_s = k1b0_s + 1
-            imc.mem_write(Flash.K1B1_ADDR, struct.pack('<I', k1b1_s) + b'\x00' * 8)
-            imc.mem_write(Flash.K2B1_ADDR, struct.pack('<I', 0) * 2)
+            upgrade.activatex()
             print('Force commit successfully without trial run.')
         else:
             current_image = upgrade.ReadCurrentImage()

@@ -5688,6 +5688,7 @@ void MSA::image_state_init(){
 #ifdef DEBUG
     utils::debug::printf("state_val = 0x%x \n", state_val.word);
 #endif    
+    // utils::debug::write_log("0x%x, %d\n",state_val.word,  (uint16_t)(image_state()));
     switch(state_val.word & 0b111111)
     {
     case 0b000111:{

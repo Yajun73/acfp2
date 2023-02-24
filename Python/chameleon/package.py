@@ -19,6 +19,7 @@ from .crc32 import DEFAULT_CRC32_INIT_VALUE
 from .version import Version
 from .common import dumpHex
 from .flash import Flash
+from .upgrade import Upgrade
 from .imc import IMC
 from .crc32 import CRC32_old
 from .crc32 import DEFAULT_CRC32_INIT_VALUE_OLD
@@ -65,6 +66,10 @@ class Package:
         name_mainfile = mainfilepath.split('.')
         if (name_mainfile[len(name_mainfile) - 1] != 'bin'):
             return "main file type error!"
+        k1b0=4
+        k2b0=0
+        k1b1=3
+        k2b1=0
         with open(mainfilepath, 'rb') as mainfile:
             # origin bin
             bin = mainfile.read()
@@ -80,49 +85,50 @@ class Package:
             # bin_master_tmp.extend(bin[Flash.SIGNATURE_END_ADDR:])
             bin_master_tmp.extend(bin)
             flash0_data = bin_master_tmp
-            length = len(flash0_data)
 
-            # padding till ACTIVE_VALID_FLAG_ADDR, then set valid flag
+            # padding till ACTIVE_IMAGE_USTATE_ADDRESS, then set image ustate
+            length = len(flash0_data)
+            while length < Flash.ACTIVE_IMAGE_USTATE_ADDRESS:
+                flash0_data.append(0xFF)
+                length = length + 1
+            flash0_data.extend(struct.pack('<Q', Upgrade.USTATE_LIST.index('SA3'))) # 0x0007A000
+            # padding till ACTIVE_VALID_FLAG_ADDR, then set valid flag, for run_flag, commit_flag are not necessary
+            length = len(flash0_data)
             while length < Flash.ACTIVE_VALID_FLAG_ADDR:
                 flash0_data.append(0xFF)
                 length = length + 1
-            flash0_data.extend(struct.pack('<q', Flash.STA_VALID_VALUE))
-            length = len(flash0_data)
+            flash0_data.extend(struct.pack('<Q', Flash.STA_VALID_VALUE)) # 0x7C020
             # padding till Flash.K1B0_ADDR(0x7FFC0)
-            while length < Flash.K1B0_ADDR:
+            length = len(flash0_data)
+            while length < Flash.K1B0_ADDR:  # 0x0007FFC0
                 flash0_data.append(0xFF)
                 length = length + 1
 
-            MAIN_K1B0 = b'\x04' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B0 = 0x00000004
-            flash0_data.extend(MAIN_K1B0) 
-            MAIN_K2B0 = b'\x00'*4 + b'\x00'*4 #MAIN_K2B0 = 0x00000000
-            flash0_data.extend(MAIN_K2B0)
-            flash0_data.extend(b'\xff'*8)
-            MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #MAIN_KERNEL_TIMEOUT = 0x000000c8
-            flash0_data.extend(MAIN_KERNEL_TIMEOUT)
-            length = len(flash0_data)
+            flash0_data.extend(struct.pack('<Q', k1b0)) # K1B0, 0x0007FFC0
+            flash0_data.extend(struct.pack('<Q', k2b0))  # K2B0, 0x0007FFC8
+            flash0_data.extend(b'\xff'*8)  # 0x0007FFD0
+            flash0_data.extend(struct.pack('<Q', Flash.KERNEL_DLD_TIMEOUT))  # Block 1 KERNEL_TIMEOUT, 0x0007FFD8
             # print('mainfile block length after append key = ',hex(length))
             # padding till MAX_MAIN_BLOCK_SIZE(0x80000)
+            length = len(flash0_data)
             while length < self.MAX_MAIN_BLOCK_SIZE:
                 flash0_data.append(0xFF)
                 length = length + 1 
             length = len(flash0_data)
             # print('mainfile block length after append 0xff = ',hex(length))
+
             # BLOCK_B, COPY A_bin except KEY1/2
-            # till Flash.K1B0_ADDR
+            # till Flash.K1B0_ADDR, to keep valid_flag and image_state the same
             flash0_data.extend(flash0_data[0:Flash.K1B0_ADDR])
             # print('copy mainfile block A to block B the length before key after append = ',hex(len(flash0_data)))
             # modify key
-            MAIN_K1B1 = b'\x03' + b'\x00'*3 + b'\x00'*4 #MAIN_K1B1 = 0x00000003
-            flash0_data.extend(MAIN_K1B1) 
-            MAIN_K2B1 = b'\x00'*4 +  b'\x00'*4#MAIN_K2B1 = 0x00000000
-            flash0_data.extend(MAIN_K2B1)
-            flash0_data.extend(b'\xff'*8)
-            MAIN_KERNEL_TIMEOUT = b'\xC8' + b'\x00'*3 + b'\x00'*4   #MAIN_KERNEL_TIMEOUT = 0x000000c8
-            flash0_data.extend(MAIN_KERNEL_TIMEOUT)
-            length = len(flash0_data)
+            flash0_data.extend(struct.pack('<Q', k1b1))  # K1B1, 0x000FFFC0
+            flash0_data.extend(struct.pack('<Q', k2b1))  # K2B1, 0x000FFFC8
+            flash0_data.extend(b'\xff'*8)  # 0x000FFFD0
+            flash0_data.extend(struct.pack('<Q', Flash.KERNEL_DLD_TIMEOUT))  # Block 0 KERNEL_TIMEOUT, 0x000FFFD8
             # print('mainfile block length after append key = ',hex(length))
             # padding till MAX_MAIN_BLOCK_SIZE*2
+            length = len(flash0_data)
             while length < (self.MAX_MAIN_BLOCK_SIZE*2):
                 flash0_data.append(0xFF)
                 length = length + 1 
@@ -132,10 +138,10 @@ class Package:
             packagedfile.write(flash0_data)
         print("Succeed: {} package done, Image A(K1={}, K2={}),Image B(K1={}, K2={}), len={}".format(
                                                                 os.path.normpath(packaged_file),
-                                                                struct.unpack('<q', MAIN_K1B0)[0],
-                                                                struct.unpack('<q', MAIN_K2B0)[0],
-                                                                struct.unpack('<q', MAIN_K1B1)[0],
-                                                                struct.unpack('<q', MAIN_K2B1)[0],
+                                                                k1b0,
+                                                                k2b0,
+                                                                k1b1,
+                                                                k2b1,
                                                                 len(flash0_data),
                                                                 ))
         return "Success!"
@@ -224,4 +230,91 @@ class Package:
             struct.unpack('<q', ABC_K2B1)[0],
             len(flash0_data),
         ))
+        return "Success!"
+
+    def package_dimg(self, src_bin_filepath, packaged_file):
+        if not os.path.exists(src_bin_filepath):
+            return "{} does not exists".format(os.path.basename(src_bin_filepath))
+        if src_bin_filepath.split('.')[-1] != 'bin':
+            return "{} type error!".format(os.path.basename(src_bin_filepath))
+        k1b0=4
+        k2b0=0
+        k1b1=3
+        k2b1=0
+        with open(src_bin_filepath, 'rb') as src_bin_f:
+            # origin src_bin
+            src_bin = src_bin_f.read()
+            length = len(src_bin)
+            if length > Flash.MAX_MAIN_CODE_SIZE:
+                print('{} code size is too large, file size ={},limit is{}\n'.format(os.path.basename(src_bin_filepath),
+                                                                                     length,
+                                                                                     Flash.MAX_MAIN_CODE_SIZE))
+                sys.exit(0)
+            # modify signature,moved to Firmware
+            bin_tmp = bytearray()
+            # bin_tmp.extend(src_bin[0:Flash.SIGNATURE_START_ADDR])
+            # bin_tmp.extend(b'\xff'*(Flash.SIGNATURE_END_ADDR-Flash.SIGNATURE_START_ADDR))
+            # bin_tmp.extend(src_bin[Flash.SIGNATURE_END_ADDR:])
+            bin_tmp.extend(src_bin)
+            flash0_data = bin_tmp
+            length = len(flash0_data)
+
+            # padding till ACTIVE_IMAGE_USTATE_ADDRESS, then set image ustate
+            while length < Flash.ACTIVE_IMAGE_USTATE_ADDRESS:
+                flash0_data.append(0xFF)
+                length = length + 1
+            flash0_data.extend(struct.pack('<Q', Upgrade.USTATE_LIST.index('SA3'))) # 0x0007A000
+            length = len(flash0_data)
+            # padding till ACTIVE_VALID_FLAG_ADDR, then set valid flag, for run_flag, commit_flag are not necessary
+            while length < Flash.ACTIVE_VALID_FLAG_ADDR:
+                flash0_data.append(0xFF)
+                length = length + 1
+            flash0_data.extend(struct.pack('<Q', Flash.STA_VALID_VALUE)) # 0x7C020
+            length = len(flash0_data)
+            # padding till Flash.K1B0_ADDR(0x7FFC0)
+            while length < Flash.K1B0_ADDR:  # 0x0007FFC0
+                flash0_data.append(0xFF)
+                length = length + 1
+
+            flash0_data.extend(struct.pack('<Q', k1b0)) # K1B0, 0x0007FFC0
+            flash0_data.extend(struct.pack('<Q', k2b0))  # K2B0, 0x0007FFC8
+            flash0_data.extend(b'\xff'*8)  # 0x0007FFD0
+            flash0_data.extend(struct.pack('<Q', Flash.KERNEL_DLD_TIMEOUT))  # Block 1 KERNEL_TIMEOUT, 0x0007FFD8
+            length = len(flash0_data)
+            # print('src_bin_f block length after append key = ',hex(length))
+            # padding till MAX_MAIN_BLOCK_SIZE(0x80000)
+            while length < self.MAX_MAIN_BLOCK_SIZE:
+                flash0_data.append(0xFF)
+                length = length + 1
+            length = len(flash0_data)
+            # print('src_bin_f block length after append 0xff = ',hex(length))
+
+            # BLOCK_B, COPY A_bin except KEY1/2
+            # till Flash.K1B0_ADDR, to keep valid_flag and image_state the same
+            flash0_data.extend(flash0_data[0:Flash.K1B0_ADDR])
+            # print('copy src_bin_f block A to block B the length before key after append = ',hex(len(flash0_data)))
+            # modify key
+            flash0_data.extend(struct.pack('<Q', k1b1))  # K1B1, 0x000FFFC0
+            flash0_data.extend(struct.pack('<Q', k2b1))  # K2B1, 0x000FFFC8
+            flash0_data.extend(b'\xff'*8)  # 0x000FFFD0
+            flash0_data.extend(struct.pack('<Q', Flash.KERNEL_DLD_TIMEOUT))  # Block 0 KERNEL_TIMEOUT, 0x000FFFD8
+
+            length = len(flash0_data)
+            # print('src_bin_f block length after append key = ',hex(length))
+            # padding till MAX_MAIN_BLOCK_SIZE*2
+            while length < (self.MAX_MAIN_BLOCK_SIZE*2):
+                flash0_data.append(0xFF)
+                length = length + 1
+            # length = len(flash0_data)
+            # print('the whole length of {} after copy = {:#x}'.format(os.path.basename(packaged_file),len(flash0_data)))
+        with open(packaged_file, 'wb') as packagedfile:
+            packagedfile.write(flash0_data)
+        print("Succeed: {} package done, Image A(K1={}, K2={}),Image B(K1={}, K2={}), len={}".format(
+                                                                os.path.normpath(packaged_file),
+                                                                k1b0,
+                                                                k2b0,
+                                                                k1b1,
+                                                                k2b1,
+                                                                len(flash0_data),
+                                                                ))
         return "Success!"

@@ -22,11 +22,13 @@ class Flash:
     RESET_HANDLER_ADDR = 0x1ec  # 0x1ec Reset_Handler
 
     # Last 3rd page allocation in mcu-flash
+    ACTIVE_LAST_3rd_PAGE_ADDRESS = 0x0007A000
+    INACTIVE_LAST_3rd_PAGE_ADDRESS = 0x000FA000
     PAGE_L3rd_ID_IMAGE_USTATE = 0
     PAGE_L3rd_ID_ID_MAX = 1
-    ACTIVE_IMAGE_USTATE_ADDRESS = 0x7A000
-    INACTIVE_IMAGE_USTATE_ADDRESS = 0xFA000
-    USTATE_ADDR = 0x0007A000
+    ACTIVE_IMAGE_USTATE_ADDRESS = 0x0007A000  # write addr
+    INACTIVE_IMAGE_USTATE_ADDRESS = 0x000FA000  # write addr
+    USTATE_ADDR = 0x0007A000 # read addr
 
     # Last 2nd page allocation in mcu-flash
     PAGE_L2nd_ID_IMAGE_SIZE = 0
@@ -52,6 +54,8 @@ class Flash:
     INACTIVE_DSP_E_TYPE_ADDRESS = 0xFC030
 
     # Last 1st page allocation in mcu-flash
+    ACTIVE_LAST_1st_PAGE_ADDRESS = 0x7E000
+    INACTIVE_LAST_1st_PAGE_ADDRESS = 0xFE000
     K1B0_ADDR = 0x0007FFC0
     K2B0_ADDR = 0x0007FFC8
     K1B1_ADDR = 0x000FFFC0
@@ -63,6 +67,7 @@ class Flash:
     RUNNING_VALUE = 0x1234abcd
     COMMITED_VALUE = 0xabcd1234
     STA_VALID_VALUE = 0x5aa5cdef
+    KERNEL_DLD_TIMEOUT = 200
 
     FEECON1_ADDR = 0x40048038
     SIGNATURE_START_ADDR = 0x1ffc
@@ -577,7 +582,7 @@ class Flash:
         while self._b.ddb_cip():
             pass
 
-    def mem_write(self, addr, data):  # write mcu_flash
+    def mem_write(self, addr, data):  # write mcu_flash, note 410 only support 64bits write(8bytes)
         while not self._b.ddb_idle():
             pass
         self._b.mdio_write(0x9c02, 0x11)
@@ -853,3 +858,4 @@ class Flash:
         ret['child'] = self.vga_status_child()
         ret['parent'] = self.vga_status_parent()
         return ret
+
