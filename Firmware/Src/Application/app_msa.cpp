@@ -5420,7 +5420,7 @@ void MSA::regs_init() {
     internal_word_write_sub(0xD81D, 110, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0xD81F, 70, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0xD820, 7, REG_TYPE::VENDOR_0xD800);
-    internal_word_write_sub(0x90f0, 3, REG_TYPE::VENDOR_PRIVATE);
+    internal_word_write_sub(0x90f0, 15, REG_TYPE::VENDOR_PRIVATE);
 #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;
