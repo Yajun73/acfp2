@@ -26,13 +26,14 @@ from .crc32 import DEFAULT_CRC32_INIT_VALUE
 from .crc32 import CRC16
 from .crc32 import DEFAULT_CRC16_INIT_VALUE
 #SHEET collumn definition
-COL_API = 'A'
-COL_ItemName = 'B'
-COL_ByteLen = 'C'
-COL_StoredVal = 'D'
-COL_ValType = 'E'
-COL_Notes = 'F'
-COL_Regs = 'G'
+COL_API = 'A'           # no used in download
+COL_ItemName = 'B'      # no used in download
+COL_ByteLen = 'C'       # used in download
+COL_StoredVal = 'D'     # used in download
+COL_ValType = 'E'       # used in download
+COL_Notes = 'F'         # no used in download
+COL_Regs = 'G'          # no used in download
+COL_SignedType = 'H'    # no used in download
 
 IS_INT = 0
 IS_FLOAT32 = 1
