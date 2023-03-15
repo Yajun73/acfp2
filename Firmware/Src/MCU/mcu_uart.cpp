@@ -153,7 +153,7 @@ int UART::write(const uint8_t *datap, size_t len) {
 
     if (timeOutEnable) {
         while (!_state) {
-            if (abs(sys_hrc.current() - lastTime) > timeout_ms * utils::clock::hrc::MS_TICKS) {
+            if (llabs(sys_hrc.current() - lastTime) > timeout_ms * utils::clock::hrc::MS_TICKS) {
                 break;
             }
         }
@@ -188,7 +188,7 @@ int UART::read(uint8_t *datap, size_t len) {
 
     if (timeOutEnable) {
         while (!_state) {
-            if (abs(sys_hrc.current() - lastTime) > timeout_ms * utils::clock::hrc::MS_TICKS) {
+            if (llabs(sys_hrc.current() - lastTime) > timeout_ms * utils::clock::hrc::MS_TICKS) {
                 break;
             }
         }

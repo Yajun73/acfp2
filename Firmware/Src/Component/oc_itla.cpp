@@ -268,7 +268,7 @@ bool ITLA::wip(void) {
 void ITLA::wait_wip(uint16_t timeout_secs) {
     uint64_t lastTime = sys_hrc.current();
     while (wip()) {
-        if (abs(sys_hrc.current() - lastTime) > timeout_secs * utils::clock::hrc::TICKS_PER_S) {
+        if (llabs(sys_hrc.current() - lastTime) > timeout_secs * utils::clock::hrc::TICKS_PER_S) {
                 app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
                 task_fsm.goto_fault(app::msa::FAULT_OTHER_UART_ITLA);
                 return;
@@ -315,7 +315,7 @@ void ITLA::change_channel(int channel, int grid) {
     int local_channel = 1;
     if (6250 == grid) {
         /*
-            (Laser_Channel �1) * Grid_Spacing_GHz = (MSA_Channel -1) * Grid_MSA_GHz
+            (Laser_Channel - 1 ) * Grid_Spacing_GHz = (MSA_Channel -1) * Grid_MSA_GHz
             Grid_Spacing_GHz = 0.1GHz
             Grid_MSA = 6.25GHz
             Laser_Channel = 1 + 62.5*(MSA_Channel -1)

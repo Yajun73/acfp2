@@ -145,7 +145,7 @@ uint64_t hrc::gettime_diff(uint64_t start) {
     // while(now < start){
     //     now = current();
     // }
-    uint64_t diff = abs(now - start);
+    uint64_t diff = llabs(now - start);
     return diff;
 }
 

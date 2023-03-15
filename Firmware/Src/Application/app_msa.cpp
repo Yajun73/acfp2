@@ -8056,7 +8056,7 @@ void MSA::wait_itla_is_ready(uint8_t seconds) {
     while (true) {
         if (!sys_msa.flag_ItlaRdy) { // wait itla ready
             utils::rtos::delay(50);
-            if (abs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
+            if (llabs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
                 sys_msa.check_itla_isReady_en = false;
                 break;
             }
@@ -8073,7 +8073,7 @@ void MSA::wait_abc_is_ready(uint8_t seconds) {
     while (true) {
         if (!sys_msa.flag_AbcLock) { // wait abc ready
             utils::rtos::delay(50);
-            if (abs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
+            if (llabs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
                 sys_msa.check_abc_isReady_en = false;
                 break;
             }
@@ -8094,7 +8094,7 @@ void MSA::wait_itla_abc_is_ready(uint8_t seconds) {
             sys_msa.check_abc_isReady_en = false;
             break;
         }
-        if (abs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
+        if (llabs(sys_hrc.current() - lastTime) > seconds * utils::clock::hrc::TICKS_PER_S) {
             sys_msa.check_itla_isReady_en = false;
             sys_msa.check_abc_isReady_en = false;
             break;
