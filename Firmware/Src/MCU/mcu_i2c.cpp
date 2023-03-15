@@ -212,7 +212,7 @@ int I2C_BasicMaster::rx(const uint16_t addr, uint8_t *datap, size_t len) {
         }
     }
 
-    return (_txi >= _txl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
+    return (_rxi >= _rxl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
 }
 
 int I2C_BasicMaster::rrx(const uint16_t addr, const uint16_t regaddr,
@@ -257,7 +257,7 @@ loop:
     slaveAddr = 0;
     pmRLen = 0;
 
-    return (_txi >= _txl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
+    return (_rxi >= _rxl) ? I2C_RETURN_OK : I2C_RETURN_ERROR;
 }
 
 //RTOS API is forbidden in ISR priority < 2, #define configLIBRARY_MAX_SYSCALL_INTERRUPT_PRIORITY  2
