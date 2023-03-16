@@ -2004,7 +2004,7 @@ class ABC:
     def calib_vga(self, en_print=False, save_cfg=True):
         self.calib_vga_gain_base(demod_tar=1100, tar_offset=int(1100*0.1), vga_type=0, bias_offset=0.05, cycle=10,
                                  en_print=en_print, save_cfg=save_cfg, en_check=True)
-        self.calib_vga_gain_base(demod_tar=70, tar_offset=int(70*0.1), vga_type=1, bias_offset=0.05, cycle=10,
+        self.calib_vga_gain_base(demod_tar=70, tar_offset=int(70*0.1), vga_type=1, bias_offset=0.05, cycle=30,
                                  en_print=en_print, save_cfg=save_cfg, en_check=True)
 
     def calib_theta(self, theta, csv_path, ref_len=ABC_LCM_LEN, p_div=ABC_P_DIV, i_div=ABC_I_DIV, method=Theta_Method):

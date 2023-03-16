@@ -482,7 +482,7 @@ class Upgrade:
     def activatex(self):
         flash = Flash(self._b)
         imc = IMC(self._b)
-        print(hex(self._b.mdio_read(0xb051)))
+        # print(hex(self._b.mdio_read(0xb051)))
         running_image = self.ReadCurrentImage()
         print('running is {}, before'.format(running_image))
 
