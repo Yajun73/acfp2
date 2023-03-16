@@ -2450,14 +2450,19 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
 
         // sys_msa.internal_write(0x97B0, (int16_t)(-1 * (float)rsp->cd_average / (1 << 6))); //ns/nm
         sys_msa.internal_write(0x97B0, rsp->cd_average); //raw data
-        sys_msa.internal_write(0xB800, (int16_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)) >> 16);    // current ns->ps
-        sys_msa.internal_write(0xB810, (int16_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)) & 0xFFFF); 
-        sys_msa.internal_write(0xB820, (int16_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)) >> 16); // average ns->ps
-        sys_msa.internal_write(0xB830, (int16_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)) & 0xFFFF);
-        sys_msa.internal_write(0xB840, (int16_t)(-1 * rsp->cd_min * 1000.0f / (1 << 6)) >> 16);
-        sys_msa.internal_write(0xB850, (int16_t)(-1 * rsp->cd_min * 1000.0f / (1 << 6)) & 0xFFFF);
-        sys_msa.internal_write(0xB860, (int16_t)(-1 * rsp->cd_max * 1000.0f / (1 << 6)) >> 16);
-        sys_msa.internal_write(0xB870, (int16_t)(-1 * rsp->cd_max * 1000.0f / (1 << 6)) & 0xFFFF);
+        // int16_t test_val = 2512;
+        int32_t cd_aver = (int32_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)); // ns->ps
+        // int32_t cd_test = (int32_t)(-1 * test_val * 1000.0f / (1 << 6));
+        int32_t cd_min = (int32_t)(-1 * rsp->cd_min * 1000.0f / (1 << 6));  // ns->ps
+        int32_t cd_max = (int32_t)(-1 * rsp->cd_max * 1000.0f / (1 << 6));  // ns->ps
+        sys_msa.internal_write(0xB800, (int16_t)( cd_aver >> 16) );    // current
+        sys_msa.internal_write(0xB810, (int16_t)( cd_aver & 0xFFFF)); 
+        sys_msa.internal_write(0xB820, (int16_t)( cd_aver >> 16));      // average
+        sys_msa.internal_write(0xB830, (int16_t)( cd_aver & 0xFFFF));
+        sys_msa.internal_write(0xB840, (int16_t)( cd_min >> 16) );      // min
+        sys_msa.internal_write(0xB850, (int16_t)( cd_min & 0xFFFF));
+        sys_msa.internal_write(0xB860, (int16_t)( cd_max >> 16) );      // max
+        sys_msa.internal_write(0xB870, (int16_t)( cd_max & 0xFFFF));
 
         // sys_msa.internal_write(0x97B1, (int16_t)rsp->dgd_average / (1 << 4));
         sys_msa.internal_write(0x97B1, rsp->dgd_average); //raw data
