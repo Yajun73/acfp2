@@ -1,6 +1,10 @@
 
 # Release Note for ACFP2 Module Firmware
-### 2022-02-24(Formal version)
+### 2023-03-16(Temporary version)
+    Release 01020301(v0.1.2.3.1), customer version (1.2.3), hitless_magic_version = 0x20221103
+    1.fixed bug in Chromatic Dispersion monitor(0xb800, 0xb810), that large cd(>2097ns/nm) would cause data overflow in previous version.
+
+### 2023-02-24(Formal version)
     Release 01020300(v0.1.2.3.0), customer version (1.2.3), hitless_magic_version = 0x20221103
     1.added linear calibration for SOP monitor(0x97B7)
     2.added moving average for SOP monitor(0x97B7), and average period could be configured via private reg 0x90f0.
@@ -9,27 +13,27 @@
     1.fixed bug at downloading config tab in release v1.2.2.0
     2.addded new config params, added signed type in config tab template
 
-### 2022-02-23(Temporary version)
+### 2023-02-23(Temporary version)
     Release 01020204(v0.1.2.2.4), customer version (1.2.2), hitless_magic_version = 0x20221103
     1.added SOP linear calibration
     2.update python lib, fixed bug at downloading config tab
 
-### 2022-02-20(Temporary version)
+### 2023-02-20(Temporary version)
     Release 01020203(v0.1.2.2.3), customer version (1.2.2), hitless_magic_version = 0x20221103
     1.added moving average for SOP monitor(0x97B7), and average period could be configured via private reg 0x90f0.
     2.(removed)mdio timing optimized
 
-### 2022-02-17(Temporary version, Cancelled)
+### 2023-02-17(Temporary version, Cancelled)
     Release 01020202(v0.1.2.2.2), customer version (1.2.2), hitless_magic_version = 0x20221103
     1.added moving average for SOP monitor(0x97B7), and average period could be configured via private reg 0x90f0.
     2.mdio timing optimized
 
-### 2022-02-17(Temporary version, Cancelled)
+### 2023-02-17(Temporary version, Cancelled)
     Release 01020201(v0.1.2.2.1), customer version (1.2.2), hitless_magic_version = 0x20221103
     1.added moving average for SOP monitor(0x97B2), and average period could be configured via private reg 0x90f0.
     2.mdio timing optimized
 
-### 2022-02-06(Formal version)
+### 2023-02-06(Formal version)
     Release 01020200(v0.1.2.2.0), customer version (1.2.2), hitless_magic_version = 0x20221103
     1.fixed bug that FEC statistics count increased even if dsp is unlocked(module in rxlos)
     2.optimized data coherency design for MDIO Multi-Word Reading, mainly oriented to PM statistics registers, host must read lower addr first, then upper addr, in multi word reading procedure
