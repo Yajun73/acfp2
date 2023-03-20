@@ -164,8 +164,14 @@ class EventLog:
         self._log_len = 0
         self.raw_data_log = bytearray()
         self.raw_data_log_idx_list =[]
+        self._initialized = False
+        # ver = Version(self._b)
+        # self.supported_fsm_state = ver.active_fw_version()>=0x01010B00
+
+    def initialize(self):
         ver = Version(self._b)
         self.supported_fsm_state = ver.active_fw_version()>=0x01010B00
+        self._initialized = True
 
     @property
     def level(self):
@@ -387,6 +393,8 @@ class EventLog:
         return result
 
     def get_log_info(self,data): # data: bytearray(),len = 20
+        if not self._initialized:
+            self.initialize()
         result = {}
         elog_index = struct.unpack('<I', data[0:4])[0]
         elog_raw = data[4: 20]
@@ -552,6 +560,8 @@ class EventLog:
         print("Done")
 
     def disp_one(self, log_idx):
+        if not self._initialized:
+            self.initialize()
         if len(self._index_list) == 0:
             print('No logs.')
             return

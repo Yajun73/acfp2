@@ -71,13 +71,20 @@ class ABC:
         for ph in range(6):
             self._bias_aout.append(Aout(self._b, bias_list[ph]))
         # self.get_bias_default_cfg()
+        self._initialized = False
+        # from .version import Version
+        # ver = Version(self._b)
+        # self.support_vga_gain_base = ver.active_fw_version() >= 0x01011306
+        # self.support_vga_debug_gain = ver.active_fw_version() >= 0x01011201
+        # self.support_demodCalcFactor = ver.active_fw_version() >= 0x01020004
+
+    def initialize(self):
         from .version import Version
         ver = Version(self._b)
         self.support_vga_gain_base = ver.active_fw_version() >= 0x01011306
         self.support_vga_debug_gain = ver.active_fw_version() >= 0x01011201
         self.support_demodCalcFactor = ver.active_fw_version() >= 0x01020004
-
-            
+        self._initialized = True
     # @property
     # def setting(self):
     #     while not self._b.ddb_idle():
@@ -1407,6 +1414,8 @@ class ABC:
 
     @property
     def vga_debug_gain(self):
+        if not self._initialized:
+            self.initialize()
         if not self.support_vga_debug_gain:
             return 1
         while not self._b.ddb_idle():
@@ -1420,6 +1429,8 @@ class ABC:
 
     @vga_debug_gain.setter
     def vga_debug_gain(self, val):
+        if not self._initialized:
+            self.initialize()
         if not self.support_vga_debug_gain:
             return
         while not self._b.ddb_idle():
@@ -1466,6 +1477,8 @@ class ABC:
 
     @property
     def vga_gain_base(self):
+        if not self._initialized:
+            self.initialize()
         if not self.support_vga_gain_base:
             return self.vga_base * self.vga_debug_gain
         while not self._b.ddb_idle():
@@ -1479,6 +1492,8 @@ class ABC:
 
     @vga_gain_base.setter
     def vga_gain_base(self, val):
+        if not self._initialized:
+            self.initialize()
         if not self.support_vga_gain_base:
             self.vga_base= int(val / self.vga_debug_gain)
             return
@@ -1515,6 +1530,8 @@ class ABC:
 
     @property
     def demodCalcFactor_child(self):
+        if not self._initialized:
+            self.initialize()
         if not self.support_demodCalcFactor:
             print("unsupported")
             return 156.0
@@ -1529,6 +1546,8 @@ class ABC:
 
     @demodCalcFactor_child.setter
     def demodCalcFactor_child(self, val):
+        if not self._initialized:
+            self.initialize()
         if not self.support_demodCalcFactor:
             print("unsupported")
             return
@@ -1543,6 +1562,8 @@ class ABC:
 
     @property
     def demodCalcFactor_parent(self):
+        if not self._initialized:
+            self.initialize()
         if not self.support_demodCalcFactor:
             print("unsupported")
             return 156.0
@@ -1557,6 +1578,8 @@ class ABC:
 
     @demodCalcFactor_parent.setter
     def demodCalcFactor_parent(self, val):
+        if not self._initialized:
+            self.initialize()
         if not self.support_demodCalcFactor:
             print("unsupported")
             return
@@ -1682,6 +1705,8 @@ class ABC:
     #     return ret
 
     def test_demod_under_offset_and_vga_gain_base(self, vga_gain_base_set=1, vga_type=0, bias_offset=0.05, cycle=10, en_print=False, demodFactor=156.0, en_demodfactor=False):
+        if not self._initialized:
+            self.initialize()
         if not self.wait_ready():
             return
         self.enDacSet = 0
@@ -1866,6 +1891,8 @@ class ABC:
 
 
     def calib_vga_gain_base(self,demod_tar=1000, tar_offset=300, vga_type=0, bias_offset=0.05, cycle=10, en_print=False, save_cfg=False,en_check=False):
+        if not self._initialized:
+            self.initialize()
         if not self.support_vga_gain_base:
             print("unsupported")
             return
@@ -2067,6 +2094,8 @@ class ABC:
             self._bias_aout[ph].aval = self._bias_default_cfg[ph]
 
     def force_relock(self,vga_gain_base=1,vga_gain_base_parent=5):
+        if not self._initialized:
+            self.initialize()
         if not self.support_vga_gain_base:
             self.vga_base = vga_gain_base
         else:
