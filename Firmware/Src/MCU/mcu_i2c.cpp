@@ -264,7 +264,7 @@ loop:
 void I2C_BasicMaster::isr(void) {
     int status = I2cSta(_pi2c, MASTER);
     int state = 0;
-    if (status & (1 << 2 /* MTXREQ */)) {
+    if (status & (1 << 2 /* MTXREQ */)) { //  IENMTX
         if ((nullptr != _txp) && (_txi < _txl)) {
             I2cTx(_pi2c, MASTER, _txp[_txi++]);
             if(_txi >= _txl)
@@ -275,12 +275,12 @@ void I2C_BasicMaster::isr(void) {
             I2cMRdCfg(_pi2c, slaveAddr, pmRLen, pmRLen > 256 ? 1 : 0);
         }
     }
-    if (status & (1 << 3 /* MRXREQ */)) {
+    if (status & (1 << 3 /* MRXREQ */)) {   // IENMRX
         if (_rxi >= _rxl) {
             state |= 1 << 3;
         }
 #if 1
-        while(_pi2c->STAT & BITM_I2C_STAT_MRXFSTA){
+        while(_pi2c->STAT & BITM_I2C_STAT_MRXFSTA){ //Master Fifo, usually one byte in fifo, sometimes it may has 2?
             if (nullptr != _rxp && _rxi < _rxl) {
                 _rxp[_rxi++] = I2cRx(_pi2c, MASTER);
             }
@@ -291,22 +291,22 @@ void I2C_BasicMaster::isr(void) {
         }
 #endif
     }
-    if (status & (1 << 4 /* NACKADDR */)) {
+    if (status & (1 << 4 /* NACKADDR */)) { // IENNACK
         state |= 1 << 4;
     }
-    if (status & (1 << 5 /* ALOST */)) {
+    if (status & (1 << 5 /* ALOST */)) {    // IENALOST
         state |= 1 << 5;
     }
     if (status & (1 << 6 /* MBUSY */)) {
     }
-    if (status & (1 << 7 /* NACKDATA */)) {
+    if (status & (1 << 7 /* NACKDATA */)) { // IENNACK
         state |= 1 << 7;
     }
-    if (status & (1 << 8 /* TCOMP */)) {
+    if (status & (1 << 8 /* TCOMP */)) {  // IENCMP
         state |= 1 << 8;
     }
-    if (status & (1 << 9 /* MRXOF */)) {
-        if (nullptr != _rxp && _rxi < _rxl) _rxp[_rxi++] = I2cRx(_pi2c, MASTER);
+    if (status & (1 << 9 /* MRXOF */)) {  // Master Receive FIFO Overflow
+        if (nullptr != _rxp && _rxi < _rxl) _rxp[_rxi++] = I2cRx(_pi2c, MASTER); // clear rx fifo
     }
     if (status & (1 << 10 /* LINEBUSY */)) {
 //         state |= 1 << 10;
@@ -348,6 +348,8 @@ void i2cSSetupInit() {
     //Tstretch = Tuclk*(preDiv*256+highTime+lowTime)*2^autoStretchTime
     //for instance, if uclk=160Mhz, preDiv=4,highTime=230,lowTime=246,autoStretchTime=5
     //then Tstretch = 300us
+    // (4*256+230+246)/160*2**5 = 300us
+    // (1*256+198+199)/160*2**8 = 1044.8us
     gI2CSIsrSetup.highTime = 198;
     gI2CSIsrSetup.lowTime = 199;
     gI2CSIsrSetup.preDiv = 1;
@@ -434,11 +436,11 @@ void I2C_BasicSlave::isr(void) {
     }
     if (status & (1 << 1 /* STXUR Slave Transmit FIFO Underflow */)) {
     }
-    if (status & (1 << 2 /* STXREQ Slave Transmit Request */)) {
+    if (status & (1 << 2 /* STXREQ Slave Transmit Request */)) { //received addr frame with read direction bit(1) from master, IENSTX
         I2cTx(_pi2c, SLAVE, _tx_buf[_tx_idx++]);
         // _pi2c->STX = _tx_buf[_tx_idx++]; //qdd
     }
-    if (status & (1 << 3 /* SRXREQ Slave Receive Request */)) {
+    if (status & (1 << 3 /* SRXREQ Slave Receive Request */)) { //receive FIFO is not empty, IENSRX
         _rx_buf[_rx_idx++] = I2cRx(_pi2c, SLAVE);
         // _rx_buf[_rx_idx++] = (_pi2c->SRX & BITM_I2C_SRX_I2CSRX) >> BITP_I2C_SRX_I2CSRX; // qdd
         writeFlag = true;
@@ -449,7 +451,7 @@ void I2C_BasicSlave::isr(void) {
     }
     if (status & (1 << 7 /* GCINT General Call Interrupt */)) {
     }
-    if (status & (1 << 10 /* STOP Stop after start and matching address. */)) {
+    if (status & (1 << 10 /* STOP Stop after start and matching address. */)) { // IENSTOP
         if (4 == _rx_idx) {  // write
         // if (4 <= _rx_idx) {  // write qdd?
             uint16_t regAddr = (_rx_buf[1] << 8) | _rx_buf[0];
