@@ -95,7 +95,10 @@ using namespace ec::dsp; // in order to solve register.cpp include m200.h
 
 namespace app {
 namespace msa {
-
+#if TIMING_DEBUG
+static uint64_t poll_ticks_used = 0;
+static uint64_t pollslow_ticks_used = 0;
+#endif
 #if SIOP_CTRL_LOOP_EN
 
 static bool VOA_FINE_FLAG = false;
@@ -1315,6 +1318,9 @@ void POLLING::spin() {
 #endif
     utils::rtos::thread::threadStartReleaseMutex();
     while (true) {
+        #if TIMING_DEBUG
+        uint64_t ticks_start = sys_hrc.current();
+        #endif
         _breath_ticks ++;
         if (app::msa::MSA::DISABLE_POLLING()) {
         // if (1) {
@@ -1406,6 +1412,9 @@ void POLLING::spin() {
 
         p.end(100, 0x9ce0, 0x9ce1); // 150 ~190ms
 #endif
+        #if TIMING_DEBUG
+        poll_ticks_used = sys_hrc.current() - ticks_start;
+        #endif
     }
 }
 
@@ -1431,6 +1440,9 @@ void POLLING_SLOW::spin() {
 #endif
     utils::rtos::thread::threadStartReleaseMutex();
     while (true) {
+        #if TIMING_DEBUG
+        uint64_t ticks_start = sys_hrc.current();
+        #endif
         _breath_ticks ++;
         if (app::msa::MSA::DISABLE_POLLING()) {
         // if (1) {
@@ -1543,6 +1555,9 @@ void POLLING_SLOW::spin() {
         p.end(100, 0x9ce2, 0x9ce3); //10 ~ 300ms, mean value 200ms
 #endif
 
+        #if TIMING_DEBUG
+        pollslow_ticks_used = sys_hrc.current() - ticks_start;
+        #endif
     }
 }
 
