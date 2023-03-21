@@ -448,10 +448,22 @@ class EventLog:
         elif 'DIO' == result["type"]:
             result["id"] = DPin.IDS[elog_id]
             result["info"] = struct.unpack('<H', elog_recordraw[0:2])[0]
+        elif 'ITLA' == result["type"]:
+            result["id"] = 0
+            result["info"] = struct.unpack('<H', elog_recordraw[0:2])[0]
+            itla_command=[]
+            itla_response=[]
+            for i in range(4):
+                itla_command.append(struct.unpack('<B', elog_recordraw[i: i+1])[0])
+                itla_response.append(struct.unpack('<B', elog_recordraw[i+4: i + 1 +4])[0])
+            result["info"] = "cmd=[{} {} {} {}]; resp=[{} {} {} {}]".format(
+                itla_command[0], itla_command[1], itla_command[2], itla_command[3],
+                itla_response[0], itla_response[1], itla_response[2], itla_response[3],)
+            # print(result["info"])
         else:
             result["id"] = 0
             result["info"] = "unknown"
-        if self.supported_fsm_state:
+        if self.supported_fsm_state and 'ITLA' != result["type"]: # type_itla has no fsm info
             fsm_id = struct.unpack('<B', elog_recordraw[7:8])[0]
             if fsm_id < 10 and fsm_id > 0: # reset state has no event log
                 result["fsm"] = self.FSM_ID[fsm_id]

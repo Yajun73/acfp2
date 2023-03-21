@@ -399,6 +399,26 @@ bool Recorder::log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::dene
     // }    
 }
 
+bool Recorder::log_ITLA(uint8_t* command, uint8_t* response) {
+    struct {
+        uint8_t command[4];
+        uint8_t response[4];
+    } info;
+    memset(&info, 0, sizeof(info));
+    memcpy(&info.command, command, 4);
+    memcpy(&info.response, response, 4);
+    return log(utils::log::LEVEL_WARNING, utils::log::TYPE_ITLA, 0, &info, osWaitForever);
+}
+
+// bool Recorder::logInfoPrintf(const char* format, ...) {
+//     char info[8]={0};
+//     va_list args;
+//     va_start(args, format);
+//     int len = vsprintf(info, format, args);
+//     va_end(args);    
+//     return log(utils::log::LEVEL_ASSERT, utils::log::TYPE_INFO, 0, info, osWaitForever); // first frame
+// }
+
 #endif
 
 } // namespace log

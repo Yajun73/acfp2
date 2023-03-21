@@ -103,6 +103,7 @@ enum {
     TYPE_AOUT,  //ID: AIO_id, INFO: val
     TYPE_DIO,   //ID: AIO_id, INFO: val 
     TYPE_OTHER, 
+    // TYPE_INFO, 
 };
 
 //FAULT log Definition
@@ -274,10 +275,11 @@ class Recorder {
     bool log_AOUT(uint8_t id, float aval);
     bool log_DIO(uint8_t id, uint16_t val);
 
+    bool log_ITLA(uint8_t* command, uint8_t* response);
     bool log_Canopus_DSP(ec::dsp::canopus::ArgHeader *argHeader, ec::dsp::canopus::RspHeader *rspHeader);
     bool log_Deneb_DSP(ec::dsp::deneb::ArgHeader *argHeader, ec::dsp::deneb::RspHeader *rspHeader);
     // bool log_OTHER(uint8_t type_id, uint16_t count, uint16_t val = 0); 
-    
+    // bool logInfoPrintf(const char* format, ...);
     bool clear_all_log();
     uint16_t export_log(uint8_t *buf, size_t buf_size, uint16_t index_offset, uint16_t export_log_count, uint16_t *remain_count); 
     utils::rtos::mutex mutex_;
