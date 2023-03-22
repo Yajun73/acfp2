@@ -38,7 +38,8 @@ class ITLA:
         self._b.mdio_write(0x9c00, 0x0f09)
         while self._b.ddb_cip():
             pass
-        #return (self._b.mdio_read(0x9c02) << 16) | self._b.mdio_read(0x9c03) #return result
+        print(hex((self._b.mdio_read(0x9c02) << 16) | self._b.mdio_read(0x9c03))) #return result
+
         return self._b.mdio_read(0x9c03) #return result
 
     def write(self, regAddr, val):
@@ -428,8 +429,21 @@ class ITLA:
         bip_4 = bip_8 ^ (bip_8 << 4)
         if insert:
             command[0] = (command[0] & 0x0f) | (bip_4 & 0xf0)
+            print(command)
 
         if (command[0] & 0xf0) == (bip_4 & 0xf0):
             return True
         else:
             return False
+
+    def read_withClr(self, regAddr):
+        while not self._b.ddb_idle():
+            pass
+        self._b.mdio_write(0x9c03, regAddr)
+        self._b.mdio_write(0x9c02, 11) # sub cmd
+        self._b.mdio_write(0x9c01, 2) # payload size
+        self._b.mdio_write(0x9c00, 0x0f09)
+        while self._b.ddb_cip():
+            pass
+        print(hex((self._b.mdio_read(0x9c02) << 16) | self._b.mdio_read(0x9c03))) #return result
+        return self._b.mdio_read(0x9c03) #return result

@@ -50,13 +50,14 @@ namespace uart {
 
 static constexpr int UART_RETURN_OK = 0;
 static constexpr int UART_RETURN_ERROR = 1;
-static constexpr int UART_CHIP_TRY_COUNT = 9;
+// static constexpr int UART_CHIP_TRY_COUNT = 9;
 
 class UART {
    public:
     UART(ADI_UART_TypeDef* uart);
     ~UART() = default;
     int write(const uint8_t *datap, size_t len);
+    void clear_rx(uint16_t maxtimes = 10); 
     int read(uint8_t *datap, size_t len);
     void isr();
     void baud_rate(uint32_t baud);

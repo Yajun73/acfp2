@@ -45,6 +45,7 @@
 #include <cstring>
 #include "util_clock.h"
 #include "prj_common.h"
+#include "util_debug.h"
 
 namespace mcu {
 namespace uart {
@@ -136,6 +137,16 @@ uint32_t UART::baud_rate() {
     return _baud_rate;
 }
 
+void UART::clear_rx(uint16_t maxtimes) {
+    uint16_t idx=0;
+    while(UrtLinSta(_uart) & BITM_UART_LSR_DR) {
+        UrtRx(_uart);
+        if(idx++ >= maxtimes){
+            break;
+        }
+    }
+}
+
 int UART::write(const uint8_t *datap, size_t len) {
     UrtIntCfg(_uart, COMIEN_ETBEI);  // COMIEN_ERBFI to enable UART RX IRQ.
                                      // COMIEN_ETBEI to enable UART TX IRQ.
@@ -143,10 +154,9 @@ int UART::write(const uint8_t *datap, size_t len) {
     _txl = len;
     _txi = 0;
     _state = 0;
-    uint32_t delay = len * 1000000; // 1 * 1000000 is about 0.5s
-
+    // uint32_t delay = len * 1000000; // 1 * 1000000 is about 100-150ms
     uint64_t lastTime = sys_hrc.current();
-    uint32_t timeout_ms = len * 200; //500ms per byte, 200ms/byte could reduce polling period
+    uint32_t timeout_ms = len * 200; //1 * 1000000 is about 100-150ms, previous is 500ms per byte, 200ms/byte could reduce polling period
 
 
     UrtTx(_uart, _txp[_txi++]);
@@ -179,9 +189,9 @@ int UART::read(uint8_t *datap, size_t len) {
     _rxl = len;
     _rxi = 0;
     _state = 0;
-    uint32_t delay = len * 1000000;
+    // uint32_t delay = len * 1000000; // 1 * 1000000 is about 100-150ms
     uint64_t lastTime = sys_hrc.current();
-    uint32_t timeout_ms = len * 200; //500ms per byte, 200ms/byte could reduce polling period
+    uint32_t timeout_ms = len * 200; //1 * 1000000 is about 100-150ms, previous is 500ms per byte, 200ms/byte could reduce polling period
 
     UrtIntCfg(_uart, COMIEN_ERBFI);  // COMIEN_ERBFI to enable UART RX IRQ.
                                      // COMIEN_ETBEI to enable UART TX IRQ.
@@ -189,6 +199,10 @@ int UART::read(uint8_t *datap, size_t len) {
     if (timeOutEnable) {
         while (!_state) {
             if (llabs(sys_hrc.current() - lastTime) > timeout_ms * utils::clock::hrc::MS_TICKS) {
+                #ifdef DEBUG
+                    utils::debug::printf("uart read timeout, current= %llu, lasttime=%llu, timeout_ms=%llu\n", sys_hrc.current(), lastTime, (uint64_t)timeout_ms * utils::clock::hrc::MS_TICKS);
+                    utils::debug::printf("uart read timeout, _rxi=%d, _rxl=%d, _rxp = %d, %d, %d, %d,\n", _rxi, _rxl, _rxp[0], _rxp[1],_rxp[2],_rxp[3]);
+                #endif 
                 break;
             }
         }

@@ -1330,10 +1330,13 @@ void POLLING::spin() {
 
 #ifdef STRESS_TEST
 #warning "stress-test"
-        fill_ph_dac();
-        imc_abc.stage_get_all();
+        // fill_ph_dac();
+        // imc_abc.stage_get_all();
         // itla.read(oc::itla::ITLA::CMD_STATUS_F);
         // sys_msa.prgAlrm_process();
+        if(itla.is_power_on()) {
+            itla.refreshRegister();
+        }
         continue;
 #endif
 
@@ -1452,13 +1455,16 @@ void POLLING_SLOW::spin() {
 
 #ifdef STRESS_TEST
 #warning "stress-test"
-        if (ec::dsp::dsp_is_ready()) {
-            // IPHI_GetLineOpticalChannelMonitorsAll_rsp_t _pm_buf;
-            // IPHI_GetLineOpticalChannelMonitorsAll_rsp_t *rsp; //  = &_pm_buf;
-            // rsp = dsp_canopus.GetLineOpticalChannelMonitorsAll((IPHI_GetLineOpticalChannelMonitorsAll_rsp_t*)&_pm_buf);
-            canopus::IPHI_GetTemperature_rsp_t _poll_slow_buf;
-            canopus::IPHI_GetTemperature_rsp_t *rsp;
-            rsp = dsp_canopus.GetTemperature(CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_HRX_2, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_LRX, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_LTX_V, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_HTX_TOP_0, (canopus::IPHI_GetTemperature_rsp_t *)&_poll_slow_buf); // 2,8,10,11
+        // if (ec::dsp::dsp_is_ready()) {
+        //     // IPHI_GetLineOpticalChannelMonitorsAll_rsp_t _pm_buf;
+        //     // IPHI_GetLineOpticalChannelMonitorsAll_rsp_t *rsp; //  = &_pm_buf;
+        //     // rsp = dsp_canopus.GetLineOpticalChannelMonitorsAll((IPHI_GetLineOpticalChannelMonitorsAll_rsp_t*)&_pm_buf);
+        //     canopus::IPHI_GetTemperature_rsp_t _poll_slow_buf;
+        //     canopus::IPHI_GetTemperature_rsp_t *rsp;
+        //     rsp = dsp_canopus.GetTemperature(CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_HRX_2, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_LRX, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_LTX_V, CANOPUS_IPHI_TEMPERATURE_SENSOR_ID_HTX_TOP_0, (canopus::IPHI_GetTemperature_rsp_t *)&_poll_slow_buf); // 2,8,10,11
+        // }
+        if(itla.is_power_on()) {
+            itla.refreshRegister();
         }
         continue;
 #endif

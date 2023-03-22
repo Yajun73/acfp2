@@ -844,12 +844,12 @@ void Canopus_DSP::avs() {
         switch (rsp->Flag) {
         case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_GOOD:
 #ifdef DEBUG
-            utils::debug::printf("good \n");
+            utils::debug::printf("AVS: good \n");
 #endif
             break;
         case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_LOW:
 #ifdef DEBUG
-            utils::debug::printf("decrease,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
+            utils::debug::printf("AVS: decrease,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
 #endif
             if (ltc3884.vout_val - avs_step_dac >= ltc3884.get_dac_by_mv(0.540f * 1000)) { // 540, 0.54v minimum
                 ltc3884.write_word(bd::dsp::LTC3884::VOUT_COMMAND, ltc3884.vout_val - avs_step_dac);
@@ -857,7 +857,7 @@ void Canopus_DSP::avs() {
             break;
         case CANOPUS_IPHI_CONTROL_AVS_FLAG_AVS_HIGH:
 #ifdef DEBUG
-            utils::debug::printf("increase,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
+            utils::debug::printf("AVS: increase,vout=%d,step_dac=%d,avs_ratio=%d\n", ltc3884.vout_val, avs_step_dac, sys_ddm.ddm_other_inram.avs_ratio);
 #endif
             if (ltc3884.vout_val + avs_step_dac <=
                 ltc3884.get_dac_by_mv(0.7f * 1.05 * 1000)) { //maximum 0.648v->0.7v

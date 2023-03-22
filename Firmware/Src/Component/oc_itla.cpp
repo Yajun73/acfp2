@@ -77,6 +77,7 @@ ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart}, mutex_{&ITLA_MUTEX_ATTR}, rst_n
 ITLA::ITLA(mcu::uart::UART &uart) : _uart{uart} {}
 #endif
 
+#if 0
 uint32_t ITLA::send_and_recv() {
     int result;
     uint32_t ret;
@@ -107,6 +108,38 @@ uint32_t ITLA::send_and_recv() {
     ret = has_error ? ITLA_RETURN_ERROR : ((response_[0] << 24) | (response_[1] << 16) | (response_[2] << 8) | response_[3]);
     return ret;
 }
+#endif
+
+uint32_t ITLA::send_and_recv(const uint16_t cmdDelay_ms, const uint8_t retryTimes, bool clearRX) {
+    int retWr, retRd;
+    uint32_t ret;
+    uint8_t times = 0;
+    bool has_error = false;
+loop:
+    if(clearRX) {
+        _uart.clear_rx();
+    }
+    retWr= _uart.write(command_, 4);
+    memset(response_, 0, 4);
+    sys_hrc.delay(cmdDelay_ms);
+    retRd = _uart.read(response_, 4);
+
+    if (    retRd != mcu::uart::UART_RETURN_OK || retWr != mcu::uart::UART_RETURN_OK 
+            || !bip4(response_, false) || response_[1] != command_[1]) { // response_[1] = command_[1] =regaddr
+
+        if (times++ >= retryTimes) {
+#ifdef DEBUG
+            utils::debug::printf("itla: send_and_recv retry fail, regaddr=0x%x, retRd=%d, retWr=%d\n", command_[1], retRd, retWr);
+#endif  
+            has_error = true;
+        } else {
+            utils::rtos::delay(1);
+            goto loop; 
+        }      
+    }
+    ret = has_error ? ITLA_RETURN_ERROR : ((response_[0] << 24) | (response_[1] << 16) | (response_[2] << 8) | response_[3]);
+    return ret;
+}
 
 bool ITLA::read_is_untrusted() {
     // return task_fsm.is_Ready() && (sys_msa.internal_read(0x9008) >> 3 & 0b111) != 0b111;
@@ -117,13 +150,13 @@ bool ITLA::read_is_untrusted() {
     #endif
 }
 
-uint32_t ITLA::read(uint8_t regaddr) {
+uint32_t ITLA::read(uint8_t regaddr, bool clearRX) {
 #if !HAS_ITLA
     return 0;
 #endif
     mutex_acquire();
 
-    int result;
+    int resultRd, resultWr;
     uint32_t ret;
     uint16_t retry_times =0;
 loop:
@@ -131,15 +164,22 @@ loop:
     command_[1] = regaddr;
     command_[2] = command_[3] = 0;
     bip4(command_, true);
+    if(clearRX) {
+        _uart.clear_rx();
+    }
+    resultWr = _uart.write(command_, 4);
+    sys_hrc.delay(sys_msa.itla_delay_ms);          //itla need time to prepare data
     memset(response_, 0, 4);
-    
-    _uart.write(command_, 4);
-    result = _uart.read(response_, 4);
-    if (result != mcu::uart::UART_RETURN_OK || !bip4(response_, false) || response_[1] != regaddr) {
+    resultRd = _uart.read(response_, 4);
+    if (resultRd != mcu::uart::UART_RETURN_OK || resultWr != mcu::uart::UART_RETURN_OK || !bip4(response_, false) || response_[1] != regaddr) {
         ret = ITLA_RETURN_ERROR; // can not call send_and_recv() to loop for regaddr = 0xB
 #ifdef DEBUG
-        utils::debug::printf("itla::read error, regaddr=%x \n", regaddr);
-#endif          
+        utils::debug::printf("itla::read error, regaddr=0x%x,  resultRd=%d, resultWr=%d\n", regaddr, resultRd, resultWr);
+        // #if HAS_LOGGER
+        // logger.log_ITLA(command_, response_);
+        // #endif 
+#endif   
+      
     } else {
         ret = (response_[0] << 24) | (response_[1] << 16) | (response_[2] << 8) | response_[3];
     }
@@ -147,9 +187,10 @@ loop:
     if (ret == ITLA_RETURN_ERROR && regaddr!=CMD_RESET_ENABLE) {
         
         sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_UART_RETRY,1); //flag
-        if(retry_times>mcu::uart::UART_CHIP_TRY_COUNT){
+        if(retry_times>ITLA_MAX_RETRY_TIMES){
 
             #if HAS_LOGGER
+            logger.log_ITLA(command_, response_);
             logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_UART_ITLA);
             #endif          
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
@@ -170,10 +211,11 @@ loop:
 #endif 
 
     mutex_release();
+    sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_ITLA_RST,0);// clear flag
     return ret;
 }
 
-uint32_t ITLA::write(uint8_t regaddr, uint16_t regval) {
+uint32_t ITLA::write(uint8_t regaddr, uint16_t regval, bool clearRX) {
 #if !HAS_ITLA
     return 0;
 #endif
@@ -189,7 +231,7 @@ uint32_t ITLA::write(uint8_t regaddr, uint16_t regval) {
     }
 
 #ifdef DEBUG
-    utils::debug::printf("itla::write,regaddr=%x,regval=%x\n", regaddr, regval);
+    utils::debug::printf("itla::write,regaddr=0x%x,regval=%x\n", regaddr, regval);
 #endif
 
     uint32_t ret;
@@ -202,18 +244,19 @@ loop:
     bip4(command_, true);
     // memset(response_, 0, 4);
 
-    ret = send_and_recv();
-#ifdef DEBUG
-    if (ret == ITLA_RETURN_ERROR) {
-        utils::debug::printf("itla::write ERROR!,regaddr=%x,regval=%x\n", regaddr, regval);
-    }
-#endif
+    ret = send_and_recv(sys_msa.itla_delay_ms, 5, clearRX);
+
 #if defined(MCU_MAIN)
     if (ret == ITLA_RETURN_ERROR && regaddr!=CMD_RESET_ENABLE) {
-        
+#ifdef DEBUG
+        if (ret == ITLA_RETURN_ERROR) {
+            utils::debug::printf("itla::write ERROR!,regaddr=0x%x,regval=%x\n", regaddr, regval);
+        }
+#endif        
         sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_UART_RETRY,1); //flag
-        if(retry_times>mcu::uart::UART_CHIP_TRY_COUNT){
+        if(retry_times>ITLA_MAX_RETRY_TIMES){
             #if HAS_LOGGER
+            logger.log_ITLA(command_, response_);
             logger.log_FAULT((uint8_t)utils::log::FAULT_ID::FAULT_OTHER, (uint16_t)utils::log::FAULT_INFO::FAULT_OTHER_UART_ITLA);
             #endif 
             app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
@@ -232,8 +275,9 @@ loop:
         }
         goto loop;
     }
-#endif 
+#endif
     mutex_release();
+    sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_ITLA_RST,0);// clear flag
     return ret;
 }
 
@@ -277,6 +321,8 @@ void ITLA::wait_wip(uint16_t timeout_secs) {
     }
 }
 void ITLA::reset(){
+    sys_msa.internal_write_bit(app::msa::COM_FLAG_ADDR,app::msa::COM_FLAG_ITLA_RST,1);//flag
+
     app::vio::DIO itla_oif_modsel(app::vio::DIO::ID::ITLA_OIF_MODSEL);
     itla_oif_modsel.state(app::vio::DIO::State::LOW);
     sys_hrc.wait_us(10000);

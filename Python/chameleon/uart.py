@@ -28,7 +28,9 @@ class UART:
         data = bytearray()
         len = self._b.mdio_read(0x9c01)
         for i in range(len):
-            data.append(self._b.mdio_read(0x9c02 + i))
+            val = self._b.mdio_read(0x9c02 + i)
+            data.append(val)
+            print(val)
         return data
 
     # dumpHex(uart.trx([0x81, 0x32, 0x00, 0x08], 4))
@@ -49,4 +51,4 @@ class UART:
         bytes_len = self._b.mdio_read(0x9c01)
         for i in range(bytes_len):
             data.append(self._b.mdio_read(0x9c02 + i))
-        return data        
+        return data

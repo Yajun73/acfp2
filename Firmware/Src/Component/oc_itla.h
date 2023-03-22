@@ -46,9 +46,11 @@
 #include "util_rtos.h"
 #include "mcu_uart.h"
 
-#define ITLA_MUTEX_EN 1
-#define ITLA_RETURN_ERROR  0xDEADDEAD
-#define ITLA_RETRY_TIMES_BEFORE_RESET  2
+#define ITLA_MUTEX_EN                   1
+#define ITLA_RETURN_ERROR               0xDEADDEAD
+#define ITLA_RETRY_TIMES_BEFORE_RESET   4
+#define ITLA_MAX_RETRY_TIMES            9
+#define ITLA_READ_DELAY_MS              10
 namespace oc {
 namespace itla {
 
@@ -57,8 +59,8 @@ class ITLA {
     ITLA(mcu::uart::UART&);
     ~ITLA() = default;
 
-    uint32_t read(uint8_t regaddr);
-    uint32_t write(uint8_t regaddr, uint16_t regval);
+    uint32_t read(uint8_t regaddr, bool clearRX=false);
+    uint32_t write(uint8_t regaddr, uint16_t regval, bool clearRX=false);
     bool check_resp_valid(uint32_t ret);
     void Initialize();
     uint32_t getMHz();
@@ -167,7 +169,7 @@ class ITLA {
 #endif
     }
     uint32_t send_and_recv();
-
+    uint32_t send_and_recv(const uint16_t cmdDelay_ms, const uint8_t retryTimes, bool clearRX=false);
     uint8_t command_[4];
     uint8_t response_[4];
 

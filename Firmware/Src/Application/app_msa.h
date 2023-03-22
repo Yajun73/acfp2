@@ -132,6 +132,7 @@ static constexpr uint8_t COM_FLAG_IMC_RWTXIP = 6; //Regw_Tx in Process
 static constexpr uint8_t COM_FLAG_IMC_RRTXIP = 7; //Regr_Tx in Process
 static constexpr uint8_t COM_FLAG_IMC_RRRXIP = 8; //Regr_Rx in Process
 static constexpr uint8_t COM_FLAG_DSP_WHLIP = 9;   //DSP Wait high-level in Process
+static constexpr uint8_t COM_FLAG_ITLA_RST = 10;   //itla reset in current write/read process
 
 //DSP_STATE_ADDR
 static constexpr uint16_t DSP_STATE_ADDR = 0xD80A;  // 0xD80A, copy is 0x90e1;
@@ -290,6 +291,7 @@ bool cb_D803(uint16_t val, uint16_t oldVal);
 bool cb_D813(uint16_t val, uint16_t oldVal);
 bool cb_D814(uint16_t val, uint16_t oldVal);
 bool cb_D816(uint16_t val, uint16_t oldVal);
+bool cb_D822(uint16_t val, uint16_t oldVal);
 
 bool lookup_regCb(uint16_t addr, uint16_t val, uint16_t oldVal);
 bool lookup_regCb_only(uint16_t addr, uint16_t val, uint16_t oldVal);
@@ -1184,8 +1186,9 @@ class MSA {
     B01DVAL val_b01d;   //Module General Status
     B023VAL val_b023;   //Module General Status Latch
 
+    uint16_t itla_delay_ms;
     bool hold_power_after_fault = false;
-
+    
   private:
 
     static void internal_word_write(uint16_t addr, uint16_t val);

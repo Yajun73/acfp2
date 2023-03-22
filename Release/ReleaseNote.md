@@ -1,5 +1,12 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2023-03-22(Temporary version)
+    Release f1020301(v15.1.2.3.1), customer version (1.2.3), hitless_magic_version = 0x20221103
+    1.added itla detailed eventlog.
+    2.added 0xd822 to configure delay in itla write and read process
+    3.added 0xd803.bit12 as switch of "hold on power in Fault state".
+    
+
 ### 2023-03-16(Temporary version)
     Release 01020301(v0.1.2.3.1), customer version (1.2.3), hitless_magic_version = 0x20221103
     1.fixed bug in Chromatic Dispersion monitor(0xb800, 0xb810), that large cd(>2097ns/nm) would cause data overflow in previous version.
@@ -128,7 +135,7 @@
     1.special release for hitless test with v1.1.18, with the same hitless_magic_version(0x20220928)
 
 ### 2022-09-30(Formal version)
-    Release 01011200(v0.1.1.18.1), customer version (1.1.18), hitless_magic_version = 0x20220928
+    Release 01011201(v0.1.1.18.1), customer version (1.1.18), hitless_magic_version = 0x20220928
     1.optimized Bias Control stability, including demod filter, demod caculation and pid parameters, added several ABC debug interface
     2. updated case temp monitor interval, from 500ms to 200ms
 

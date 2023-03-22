@@ -720,6 +720,7 @@ REG_CALLBACK reg_cb[] = {
     {0xD813, cb_D813}, 
     {0xD814, cb_D814},
     {0xD816, cb_D816},
+    {0xD822, cb_D822},
 };
 
 /****** Register Initializing******/
@@ -4461,6 +4462,16 @@ bool cb_D816(uint16_t val, uint16_t oldVal) {
     return true;
 }
 
+bool cb_D822(uint16_t val, uint16_t oldVal) {
+    if (!sys_msa.vendorNvrPasswordVerified ) {
+        MSA::internal_write(0xD822, oldVal);
+        return false;
+    }
+    sys_msa.itla_delay_ms = val;
+    MSA::internal_write(0xD822, val);  
+    return true;
+}
+
 /*****            MSA regs call-back function        *****/
 /*0xB000 - 0xB100*/
 bool cb_B001(uint16_t val, uint16_t oldVal) {
@@ -5363,6 +5374,7 @@ MSA::MSA() {
     overtemp_hour_accum = 0;
     memset(&val_97dd,0,sizeof(val_97dd));
     memset(&val_97e0,0,sizeof(val_97e0));
+    itla_delay_ms = ITLA_READ_DELAY_MS;
 
 }
 
@@ -5424,6 +5436,7 @@ void MSA::regs_init() {
     internal_word_write_sub(0xD81F, 70, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0xD820, 7, REG_TYPE::VENDOR_0xD800);
     internal_word_write_sub(0x90f0, 15, REG_TYPE::VENDOR_PRIVATE);
+    internal_word_write_sub(0xD822, sys_msa.itla_delay_ms, REG_TYPE::VENDOR_0xD800);
 #if HAS_MODULE_HITLESS
     if(a_cfp2::hitless_flag) {
         return;

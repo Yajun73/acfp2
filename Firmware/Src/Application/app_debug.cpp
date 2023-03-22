@@ -1936,6 +1936,13 @@ int DDB::laser() {
         }
 
     } break; 
+    case 11: { // length is 1, means read
+        regAddr = _regs[3];
+        ret = itla.read(regAddr, true);
+        _regs[1] = 2;            // payload size
+        _regs[2] = ret >> 16;    // paload
+        _regs[3] = ret & 0xFFFF; // paload
+    } break;
     default: {
         _regs[1] = 0;
     } break;

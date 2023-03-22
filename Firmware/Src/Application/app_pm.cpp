@@ -133,7 +133,10 @@ void PM::spin() {
                     #warning "stress-test"
                     // fill_ph_dac();
                     // sys_msa.prgAlrm_process();
-                    // continue;
+                    if(itla.is_power_on()) {
+                        itla.refreshRegister();
+                    }
+                    continue;
                     #endif
 
                     MSA::internal_write_bit(0xB01D, 2, 0); // clear complete status

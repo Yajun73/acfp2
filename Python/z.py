@@ -30,6 +30,7 @@ from chameleon.eventlog import EventLog
 from chameleon.odcc import ODCC
 from chameleon.oha import OHA
 from chameleon.cbreg import CBREG
+from chameleon.uart import UART
 import configparser
 import argparse
 
@@ -82,4 +83,5 @@ elog = EventLog(b)
 odcc = ODCC(b)
 oha = OHA(b)
 cb = CBREG(b)
+uart = UART(b)
 # b.enter_vendor_password()
