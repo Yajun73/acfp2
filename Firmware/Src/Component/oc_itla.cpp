@@ -312,7 +312,7 @@ bool ITLA::wip(void) {
 void ITLA::wait_wip(uint16_t timeout_secs) {
     uint64_t lastTime = sys_hrc.current();
     while (wip()) {
-        if (llabs(sys_hrc.current() - lastTime) > timeout_secs * utils::clock::hrc::TICKS_PER_S) {
+        if (llabs(sys_hrc.current() - lastTime) > (uint64_t)timeout_secs * (uint64_t)utils::clock::hrc::TICKS_PER_S) {
                 app::msa::MSA::set_status_latch_bit(0xB01E, app::msa::FAULT_OTHER, 0xB024, app::msa::FAULT_OTHER, 1, false);
                 task_fsm.goto_fault(app::msa::FAULT_OTHER_UART_ITLA);
                 return;
