@@ -87,40 +87,42 @@ void State_Fault::enter(void) {
     sys_msa.prgAlrm_process();
 
 #if !DEBUG_FAULT_HOLDON_POWER
-    // app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
-    // itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
+    if(!sys_msa.hold_power_after_fault) {
+        // app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
+        // itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
 
 
-    app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
-    psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
+        app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
+        psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
 
-    app::vio::DIO en_icr_n(app::vio::DIO::ID::EN_3V3_ICR);
-    en_icr_n.state(app::vio::DIO::State::LOW);// Poweroff ICR
+        app::vio::DIO en_icr_n(app::vio::DIO::ID::EN_3V3_ICR);
+        en_icr_n.state(app::vio::DIO::State::LOW);// Poweroff ICR
 
-    app::vio::DIO en_drv_n(app::vio::DIO::ID::EN_3V3_DRV);
-    en_drv_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_DRV
+        app::vio::DIO en_drv_n(app::vio::DIO::ID::EN_3V3_DRV);
+        en_drv_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_DRV
 
-    app::vio::DIO en_tec_n(app::vio::DIO::ID::EN_3V3_TEC);
-    en_tec_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_TEC
+        app::vio::DIO en_tec_n(app::vio::DIO::ID::EN_3V3_TEC);
+        en_tec_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_TEC
 
-    app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
-    soa_dac.aval(0);
-    #if ITLA_RST_LOWPWR
-    itla.power_down();
-    #endif
-    imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
-    // #if HAS_LOGGER
-    // logger.log_FSM(utils::log::FSM_ID::state_Fault, utils::log::FSM_INFO::ENTER);
-    // logger.enable(false);
-    // sys_msa.internal_write(0xd816,((!logger.enable()) << 8) | logger.level());
-    // #endif  
-    imc_abc.service(0);
-    apc.active(false);
-    soa_dac.aval(0);
-    dsp_canopus.reset_state();
-    dsp_canopus.dsp_power_down();
-    oc_cdm.power(false);
-    oc_cdm.tec.active(false);
+        app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
+        soa_dac.aval(0);
+        #if ITLA_RST_LOWPWR
+        itla.power_down();
+        #endif
+        imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
+        // #if HAS_LOGGER
+        // logger.log_FSM(utils::log::FSM_ID::state_Fault, utils::log::FSM_INFO::ENTER);
+        // logger.enable(false);
+        // sys_msa.internal_write(0xd816,((!logger.enable()) << 8) | logger.level());
+        // #endif  
+        imc_abc.service(0);
+        apc.active(false);
+        soa_dac.aval(0);
+        dsp_canopus.reset_state();
+        dsp_canopus.dsp_power_down();
+        oc_cdm.power(false);
+        oc_cdm.tec.active(false);
+    } //sys_msa.hold_power_after_fault
 #endif
     sys_msa.DISABLE_POLLING(false);
     sys_msa.DISABLE_PM(false);

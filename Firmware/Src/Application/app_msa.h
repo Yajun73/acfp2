@@ -1184,6 +1184,8 @@ class MSA {
     B01DVAL val_b01d;   //Module General Status
     B023VAL val_b023;   //Module General Status Latch
 
+    bool hold_power_after_fault = false;
+
   private:
 
     static void internal_word_write(uint16_t addr, uint16_t val);

@@ -242,25 +242,26 @@ void PIN_DIP::spin() {
             if (LPWR_INT_ACTION == data[0]) {
                 sys_msa.dis_vcc_detect = false;
 #if !DEBUG_FAULT_HOLDON_POWER
+                if(!sys_msa.hold_power_after_fault) {
+                    app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
+                    psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
 
-                app::vio::DIO psen(app::vio::DIO::ID::EN_PS);
-                psen.state(app::vio::DIO::State::LOW); // shutdown EN_PS
+                    app::vio::DIO en_icr_n(app::vio::DIO::ID::EN_3V3_ICR);
+                    en_icr_n.state(app::vio::DIO::State::LOW);// Poweroff ICR
 
-                app::vio::DIO en_icr_n(app::vio::DIO::ID::EN_3V3_ICR);
-                en_icr_n.state(app::vio::DIO::State::LOW);// Poweroff ICR
+                    app::vio::DIO en_drv_n(app::vio::DIO::ID::EN_3V3_DRV);
+                    en_drv_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_DRV
 
-                app::vio::DIO en_drv_n(app::vio::DIO::ID::EN_3V3_DRV);
-                en_drv_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_DRV
+                    app::vio::DIO en_tec_n(app::vio::DIO::ID::EN_3V3_TEC);
+                    en_tec_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_TEC
 
-                app::vio::DIO en_tec_n(app::vio::DIO::ID::EN_3V3_TEC);
-                en_tec_n.state(app::vio::DIO::State::LOW);// Poweroff CDM_TEC
-
-                app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
-                soa_dac.aval(0);
-                #if ITLA_RST_LOWPWR
-                itla.power_down();
-                #endif
-                imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
+                    app::vio::AOUT soa_dac(app::vio::AOUT::ID::SOA_DAC);
+                    soa_dac.aval(0);
+                    #if ITLA_RST_LOWPWR
+                    itla.power_down();
+                    #endif
+                    imc_abc_mcu.ABC_Process_Lowpwr();   //shutdown 2nd switch in slave-mcu
+                } //sys_msa.hold_power_after_fault
 #endif
                 sys_msa.DISABLE_POLLING(true);
                 sys_msa.DISABLE_PM(true);

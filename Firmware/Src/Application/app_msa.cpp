@@ -4400,8 +4400,11 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
         sys_ddm.store_cfg_other_to_exflash();
     }
 #endif
+    if ((val >> 12 & 1) != sys_msa.hold_power_after_fault) { //bit12: hold_power_after_fault
+        sys_msa.hold_power_after_fault = 1==(val >> 12 & 1);
+    }
     // MSA::internal_write(0xD803, 0);
-    MSA::internal_write(0xD803, val&1);
+    MSA::internal_write(0xD803, val&(1<<12 |1)); //keep bit12, 0
     return true;
 }
 
