@@ -59,8 +59,8 @@ class ITLA {
     ITLA(mcu::uart::UART&);
     ~ITLA() = default;
 
-    uint32_t read(uint8_t regaddr, bool clearRX=true);
-    uint32_t write(uint8_t regaddr, uint16_t regval, bool clearRX=true);
+    uint32_t read(uint8_t regaddr, bool clearRX=false);
+    uint32_t write(uint8_t regaddr, uint16_t regval, bool clearRX=false);
     bool check_resp_valid(uint32_t ret);
     void Initialize();
     uint32_t getMHz();
