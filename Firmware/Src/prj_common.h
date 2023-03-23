@@ -130,6 +130,7 @@
 #define TIMING_DEBUG            1
 
 #define HAS_SOP_AVERAGE         1
+#define HAS_ITLA_DELAY          1
 
 namespace a_cfp2 {
     

@@ -5355,7 +5355,7 @@ MSA::MSA() {
         0x80; // maximum upgrade block size 128*2 = 256 bytes
     _module_vr1[0xb04d - MODULE_VR1_BASEADDR] =
         0x200; // MDIO upgrade ready time 1*5s 
-
+    itla_delay_ms = ITLA_READ_DELAY_MS;
 #if HAS_MODULE_HITLESS
     if (a_cfp2::hitless_flag) {
         return;
@@ -5374,8 +5374,6 @@ MSA::MSA() {
     overtemp_hour_accum = 0;
     memset(&val_97dd,0,sizeof(val_97dd));
     memset(&val_97e0,0,sizeof(val_97e0));
-    itla_delay_ms = ITLA_READ_DELAY_MS;
-
 }
 
 void MSA::msa_init_variable() {

@@ -121,7 +121,9 @@ loop:
     }
     retWr= _uart.write(command_, 4);
     memset(response_, 0, 4);
+    #if HAS_ITLA_DELAY
     sys_hrc.delay(cmdDelay_ms);
+    #endif
     retRd = _uart.read(response_, 4);
 
     if (    retRd != mcu::uart::UART_RETURN_OK || retWr != mcu::uart::UART_RETURN_OK 
@@ -168,7 +170,9 @@ loop:
         _uart.clear_rx();
     }
     resultWr = _uart.write(command_, 4);
+    #if HAS_ITLA_DELAY
     sys_hrc.delay(sys_msa.itla_delay_ms);          //itla need time to prepare data
+    #endif
     memset(response_, 0, 4);
     resultRd = _uart.read(response_, 4);
     if (resultRd != mcu::uart::UART_RETURN_OK || resultWr != mcu::uart::UART_RETURN_OK || !bip4(response_, false) || response_[1] != regaddr) {

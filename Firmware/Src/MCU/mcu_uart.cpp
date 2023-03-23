@@ -200,7 +200,7 @@ int UART::read(uint8_t *datap, size_t len) {
         while (!_state) {
             if (llabs(sys_hrc.current() - lastTime) > (uint64_t)timeout_ms * (uint64_t)utils::clock::hrc::MS_TICKS) {
                 #ifdef DEBUG
-                    utils::debug::printf("uart read timeout, current= %llu, lasttime=%llu, timeout_ms=%llu\n", sys_hrc.current(), lastTime, (uint64_t)timeout_ms * utils::clock::hrc::MS_TICKS);
+                    utils::debug::printf("uart read timeout, current= %llu, lasttime=%llu, timeout=%llu\n", sys_hrc.current(), lastTime, (uint64_t)timeout_ms * utils::clock::hrc::MS_TICKS);
                     utils::debug::printf("uart read timeout, _rxi=%d, _rxl=%d, _rxp = %d, %d, %d, %d,\n", _rxi, _rxl, _rxp[0], _rxp[1],_rxp[2],_rxp[3]);
                 #endif 
                 break;
