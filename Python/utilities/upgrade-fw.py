@@ -492,10 +492,12 @@ if __name__ == '__main__':
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_30_0_0_S.bin': '0x011E0000',
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_31_0_0_N.bin': '0x011F0000',
                         # '../../Release/dsp_bin/canopus/flash_image_normal_v1_31_0_0_S.bin': '0x011F0000',
-                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_33_2_0_N.bin': '0x01210200',
-                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_33_2_0_S.bin': '0x01210200',
+                        # '../../Release/dsp_bin/canopus/flash_image_normal_v1_33_2_0_N.bin': '0x01210200',
+                        # '../../Release/dsp_bin/canopus/flash_image_normal_v1_33_2_0_S.bin': '0x01210200',
                         '../../Release/dsp_bin/canopus/flash_image_normal_v1_34_1_2_N.bin': '0x01220102',
                         '../../Release/dsp_bin/canopus/flash_image_normal_v1_34_1_2_S.bin': '0x01220102',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_35_1_1_N.bin': '0x01230101',
+                        '../../Release/dsp_bin/canopus/flash_image_normal_v1_35_1_1_S.bin': '0x01230101',
                             }
 
         itla_bin2ver_dict = {'None': 'None',    # without itla

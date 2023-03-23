@@ -66,7 +66,7 @@
 #define MCUFLASH_STATE  1   // 1: mcu_flash 0: ex-flash
 
 #define DEBUG_FAULT_HOLDON_POWER    0       //for debug ,assert 0 in release version
-#define STRESS_TEST     1
+// #define STRESS_TEST     1
 
 #define HAS_IMC         1
 #define HAS_DSP         1
@@ -97,7 +97,7 @@
 #define REDEFINE_9008           1
 #define REDEFINE_9012           1
 #define HAS_DSP_FW_TYPE_CHECK   1
-#define HAS_WDT_BREATH          0
+#define HAS_WDT_BREATH          1  // watch dog
 #define HAS_IMC_NOTIFY          1
 
 #if defined(MCU_MAIN)
@@ -127,7 +127,7 @@
 #define DATA_COHERENCY_TIMEOUT      20  //ms
 #define MULTI_WORD_WRITE_DIS_ISR    1   //1: disable ISR() during multiword writing
 
-#define TIMING_DEBUG            1
+#define TIMING_DEBUG            0
 
 #define HAS_SOP_AVERAGE         1
 #define HAS_ITLA_DELAY          1
