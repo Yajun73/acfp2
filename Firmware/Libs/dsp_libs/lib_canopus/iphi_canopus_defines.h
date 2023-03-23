@@ -1,6 +1,6 @@
 /*
 #######################################################
-#        Copyright (c) 2022 Marvell Technology        #
+#        Copyright (c) 2023 Marvell Technology        #
 #######################################################
 #######################################################
 #                Marvell Confidential                 #
@@ -51,7 +51,7 @@
 
 
 // API hash to check compatibility
-#define CANOPUS_IPHI_API_HASH {0x3d,0x24,0xf5,0xe9,0x95,0x4d,0xa3,0xdf,0xc3,0x53,0x6a,0x29,0x78,0xea,0xf9,0x4b,0x4f,0x1f,0xcc,0x16}    // 3d24f5e9954da3dfc3536a2978eaf94b4f1fcc16
+#define CANOPUS_IPHI_API_HASH {0x2e,0xdd,0xfe,0x99,0xe9,0xe1,0xda,0xbc,0x93,0x6f,0x8f,0x3f,0xb7,0xc1,0x94,0x6e,0xf5,0xe0,0x0a,0x98}    // 2eddfe99e9e1dabc936f8f3fb7c1946ef5e00a98
 
 
 // enum Path
@@ -543,6 +543,8 @@
 #define CANOPUS_IPHI_ERROR_CODE_INFO_ERROR_CODE_INFO__OHA_CRC_FAIL_INVALID 67
 #define CANOPUS_IPHI_ERROR_CODE_INFO_ERROR_CODE_INFO__OHA_CRC_FAIL_NOT_AVAILABLE 68
 #define CANOPUS_IPHI_ERROR_CODE_INFO_ERROR_CODE_INFO__RESERVED_1 69
+#define CANOPUS_IPHI_ERROR_CODE_INFO_ERROR_CODE_INFO__DU_IN_USE 70
+#define CANOPUS_IPHI_ERROR_CODE_INFO_ERROR_CODE_INFO__EGRESS_NOT_ALLOWED 71
 
 // enum Hardware_Pins
 #define CANOPUS_IPHI_HARDWARE_PINS_HARDWARE_PINS__SSD 0
@@ -881,6 +883,9 @@
 #define CANOPUS_IPHI_API_IDS_CANOPUSAPI_GETEXTLRXSTATE_ID 713
 #define CANOPUS_IPHI_API_IDS_CANOPUSAPI_SETEXTLRXCALDELAYS_ID 715
 #define CANOPUS_IPHI_API_IDS_CANOPUSAPI_GETEXTLRXCALDELAYS_ID 717
+#define CANOPUS_IPHI_API_IDS_CANOPUSAPI_SETOTLCGROUPCONFIG_ID 728
+#define CANOPUS_IPHI_API_IDS_CANOPUSAPI_GETOTLCGROUPCONFIG_ID 729
+#define CANOPUS_IPHI_API_IDS_CANOPUSAPI_GETLINEESNR_ID 730
 
 // enum Set_Oha_Fw_Action
 #define CANOPUS_IPHI_SET_OHA_FW_ACTION_SET_OHA_FW_ACTION_START 0

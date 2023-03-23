@@ -1,5 +1,5 @@
 #######################################################
-#        Copyright (c) 2022 Marvell Technology        #
+#        Copyright (c) 2023 Marvell Technology        #
 #######################################################
 #######################################################
 #                Marvell Confidential                 #
@@ -27,7 +27,7 @@ class CanopusApi:
         self.com = com
         self.apis_call_info_list = []
         self.add_api_exec_cb = lambda:None
-        self.api_hash = [0x3d,0x24,0xf5,0xe9,0x95,0x4d,0xa3,0xdf,0xc3,0x53,0x6a,0x29]    # 3d24f5e9954da3dfc3536a2978eaf94b4f1fcc16
+        self.api_hash = [0x2e,0xdd,0xfe,0x99,0xe9,0xe1,0xda,0xbc,0x93,0x6f,0x8f,0x3f]    # 2eddfe99e9e1dabc936f8f3fb7c1946ef5e00a98
     #ca.SetSnrGaussianNoiseGeneratorConfig(1, 32*2**16, 32*2**16, 0)
     def SetSnrGaussianNoiseGeneratorConfig (self, enable, snr1, snr2, scale_factor):
         #Default header
@@ -3846,6 +3846,85 @@ class CanopusApi:
                           ],
         }
         self.check_response(apiResponse, CanopusApi.GetFlexoGroupConfig)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def SetOtlcGroupConfig (self, channel_sync):
+        #Default header
+        header=ArgHeader()
+        header.Length = 12
+        header.Command = 0x2D8
+        header.Tag = 0
+        header.MaxResponse = 4
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*12
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+        command_array[8] = channel_sync[0]>>0
+        # assert: (x >= 0 && x <= 1)
+        command_array[9] = channel_sync[1]>>0
+        # assert: (x >= 0 && x <= 1)
+        command_array[10] = channel_sync[2]>>0
+        # assert: (x >= 0 && x <= 1)
+        command_array[11] = channel_sync[3]>>0
+        # assert: (x >= 0 && x <= 1)
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+        }
+        self.check_response(apiResponse, CanopusApi.SetOtlcGroupConfig)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetOtlcGroupConfig (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2D9
+        header.Tag = 0
+        header.MaxResponse = 8
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'channel_sync' : [                          (response[4] & 0xFF),
+                          (response[5] & 0xFF),
+                          (response[6] & 0xFF),
+                          (response[7] & 0xFF),
+                          ],
+        }
+        self.check_response(apiResponse, CanopusApi.GetOtlcGroupConfig)
         self.add_api_exec_cb()
         return apiResponse
 
@@ -20632,6 +20711,43 @@ class CanopusApi:
              'angle_v' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
         }
         self.check_response(apiResponse, CanopusApi.GetOpticalMonitorAngle)
+        self.add_api_exec_cb()
+        return apiResponse
+
+    def GetLineEsnr (self, ):
+        #Default header
+        header=ArgHeader()
+        header.Length = 8
+        header.Command = 0x2DA
+        header.Tag = 0
+        header.MaxResponse = 12
+        header.Reserved = 0
+
+        #Command stream
+        command_array=[0]*8
+        command_array[0] = header.Length>>0
+        command_array[1] = header.Length>>8
+        command_array[2] = header.Command>>0
+        command_array[3] = header.Command>>8
+        command_array[4] = header.MaxResponse>>0
+        command_array[5] = header.MaxResponse>>8
+        command_array[6] = header.Tag>>0
+        command_array[7] = header.Reserved>>0
+
+        #Do the call
+        response = self.com.send_command( command_array )
+
+        #Response stream
+        apiResponse = {
+             'Length' : (response[0] & 0xFF)|((response[1]<<8) & (0xFF<<8)),
+             'Status' : (response[2] & 0xFF),
+             'Info' : (response[3] & 0xFF),
+             'instant' : (response[4] & 0xFF)|((response[5]<<8) & (0xFF<<8)),
+             'max' : (response[6] & 0xFF)|((response[7]<<8) & (0xFF<<8)),
+             'min' : (response[8] & 0xFF)|((response[9]<<8) & (0xFF<<8)),
+             'average' : (response[10] & 0xFF)|((response[11]<<8) & (0xFF<<8)),
+        }
+        self.check_response(apiResponse, CanopusApi.GetLineEsnr)
         self.add_api_exec_cb()
         return apiResponse
 

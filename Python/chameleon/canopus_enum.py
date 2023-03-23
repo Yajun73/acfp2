@@ -1,5 +1,5 @@
 #######################################################
-#        Copyright (c) 2022 Marvell Technology        #
+#        Copyright (c) 2023 Marvell Technology        #
 #######################################################
 #######################################################
 #                Marvell Confidential                 #
@@ -522,6 +522,8 @@ class Error_Code_Info:
     ERROR_CODE_INFO__OHA_CRC_FAIL_INVALID = 67
     ERROR_CODE_INFO__OHA_CRC_FAIL_NOT_AVAILABLE = 68
     ERROR_CODE_INFO__RESERVED_1 = 69
+    ERROR_CODE_INFO__DU_IN_USE = 70
+    ERROR_CODE_INFO__EGRESS_NOT_ALLOWED = 71
 
 class Hardware_Pins:
     HARDWARE_PINS__SSD = 0
@@ -860,6 +862,9 @@ class Api_IDs:
     CANOPUSAPI_GETEXTLRXSTATE_ID = 713
     CANOPUSAPI_SETEXTLRXCALDELAYS_ID = 715
     CANOPUSAPI_GETEXTLRXCALDELAYS_ID = 717
+    CANOPUSAPI_SETOTLCGROUPCONFIG_ID = 728
+    CANOPUSAPI_GETOTLCGROUPCONFIG_ID = 729
+    CANOPUSAPI_GETLINEESNR_ID = 730
 
 class Set_Oha_Fw_Action:
     SET_OHA_FW_ACTION_START = 0

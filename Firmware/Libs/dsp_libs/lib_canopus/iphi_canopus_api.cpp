@@ -1,6 +1,6 @@
 /*
 #######################################################
-#        Copyright (c) 2022 Marvell Technology        #
+#        Copyright (c) 2023 Marvell Technology        #
 #######################################################
 #######################################################
 #                Marvell Confidential                 #
@@ -568,6 +568,24 @@ void IPHI_GetFlexoGroupConfig (IPHI_GetFlexoGroupConfig_arg_t *arg)
 {
 	arg->header.Length = 8;
 	arg->header.Command = 0x152;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_SetOtlcGroupConfig (IPHI_SetOtlcGroupConfig_arg_t *arg)
+{
+	arg->header.Length = 12;
+	arg->header.Command = 0x2D8;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 4;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetOtlcGroupConfig (IPHI_GetOtlcGroupConfig_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2D9;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 8;
 	arg->header.Reserved = 0;
@@ -2838,6 +2856,15 @@ void IPHI_GetOpticalMonitorAngle (IPHI_GetOpticalMonitorAngle_arg_t *arg)
 	arg->header.Command = 0x2B1;
 	arg->header.Tag = 0;
 	arg->header.MaxResponse = 8;
+	arg->header.Reserved = 0;
+}
+
+void IPHI_GetLineEsnr (IPHI_GetLineEsnr_arg_t *arg)
+{
+	arg->header.Length = 8;
+	arg->header.Command = 0x2DA;
+	arg->header.Tag = 0;
+	arg->header.MaxResponse = 12;
 	arg->header.Reserved = 0;
 }
 

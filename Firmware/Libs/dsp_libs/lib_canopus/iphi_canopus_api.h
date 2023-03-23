@@ -1,12 +1,12 @@
 /*
 #######################################################
-#        Copyright (c) 2022 Marvell Technology        #
+#        Copyright (c) 2023 Marvell Technology        #
 #######################################################
 #######################################################
 #                Marvell Confidential                 #
 #######################################################
 */
-/*	V1.31.0.0 */
+/*	V1.35.1.1 */
 #pragma once
 
 #include <stdint.h>
@@ -1129,6 +1129,34 @@ typedef struct __attribute__ ((__packed__))
 } IPHI_GetFlexoGroupConfig_rsp_t;
 
 void IPHI_GetFlexoGroupConfig (IPHI_GetFlexoGroupConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+	uint8_t	channel_sync[4];
+} IPHI_SetOtlcGroupConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+} IPHI_SetOtlcGroupConfig_rsp_t;
+
+void IPHI_SetOtlcGroupConfig (IPHI_SetOtlcGroupConfig_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
+} IPHI_GetOtlcGroupConfig_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint8_t	channel_sync[4];
+} IPHI_GetOtlcGroupConfig_rsp_t;
+
+void IPHI_GetOtlcGroupConfig (IPHI_GetOtlcGroupConfig_arg_t *arg);
 
 
 typedef struct __attribute__ ((__packed__))
@@ -5770,6 +5798,23 @@ void IPHI_GetOpticalMonitorAngle (IPHI_GetOpticalMonitorAngle_arg_t *arg);
 typedef struct __attribute__ ((__packed__))
 {
 	ArgHeader	header;
+} IPHI_GetLineEsnr_arg_t;
+
+typedef struct __attribute__ ((__packed__))
+{
+	RspHeader	header;
+	uint16_t	instant;
+	uint16_t	max;
+	uint16_t	min;
+	uint16_t	average;
+} IPHI_GetLineEsnr_rsp_t;
+
+void IPHI_GetLineEsnr (IPHI_GetLineEsnr_arg_t *arg);
+
+
+typedef struct __attribute__ ((__packed__))
+{
+	ArgHeader	header;
 	uint8_t	Ctrl;
 	uint8_t	Vstep;
 	uint16_t	CurrentV;
@@ -5922,6 +5967,8 @@ typedef union
 	IPHI_GetOtnOhpPmCounters_arg_t IPHI_GetOtnOhpPmCounters_t;
 	IPHI_SetFlexoGroupConfig_arg_t IPHI_SetFlexoGroupConfig_t;
 	IPHI_GetFlexoGroupConfig_arg_t IPHI_GetFlexoGroupConfig_t;
+	IPHI_SetOtlcGroupConfig_arg_t IPHI_SetOtlcGroupConfig_t;
+	IPHI_GetOtlcGroupConfig_arg_t IPHI_GetOtlcGroupConfig_t;
 	IPHI_GetFlexOOhpSinkFieldsAccepted_arg_t IPHI_GetFlexOOhpSinkFieldsAccepted_t;
 	IPHI_SetPcsFramePauseConfig_arg_t IPHI_SetPcsFramePauseConfig_t;
 	IPHI_GetPcsFramePauseConfig_arg_t IPHI_GetPcsFramePauseConfig_t;
@@ -6174,6 +6221,7 @@ typedef union
 	IPHI_GetOsnrCalibrationTable_arg_t IPHI_GetOsnrCalibrationTable_t;
 	IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_arg_t IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_t;
 	IPHI_GetOpticalMonitorAngle_arg_t IPHI_GetOpticalMonitorAngle_t;
+	IPHI_GetLineEsnr_arg_t IPHI_GetLineEsnr_t;
 	IPHI_ControlAvs_arg_t IPHI_ControlAvs_t;
 	IPHI_ArmAvsBoost_arg_t IPHI_ArmAvsBoost_t;
 	IPHI_GetAvsBoostConfig_arg_t IPHI_GetAvsBoostConfig_t;
@@ -6245,6 +6293,8 @@ typedef union
 	IPHI_GetOtnOhpPmCounters_rsp_t IPHI_GetOtnOhpPmCounters_t;
 	IPHI_SetFlexoGroupConfig_rsp_t IPHI_SetFlexoGroupConfig_t;
 	IPHI_GetFlexoGroupConfig_rsp_t IPHI_GetFlexoGroupConfig_t;
+	IPHI_SetOtlcGroupConfig_rsp_t IPHI_SetOtlcGroupConfig_t;
+	IPHI_GetOtlcGroupConfig_rsp_t IPHI_GetOtlcGroupConfig_t;
 	IPHI_GetFlexOOhpSinkFieldsAccepted_rsp_t IPHI_GetFlexOOhpSinkFieldsAccepted_t;
 	IPHI_SetPcsFramePauseConfig_rsp_t IPHI_SetPcsFramePauseConfig_t;
 	IPHI_GetPcsFramePauseConfig_rsp_t IPHI_GetPcsFramePauseConfig_t;
@@ -6497,6 +6547,7 @@ typedef union
 	IPHI_GetOsnrCalibrationTable_rsp_t IPHI_GetOsnrCalibrationTable_t;
 	IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_rsp_t IPHI_GetLineOpticalChannelMonitorsOccurrenceInfo_t;
 	IPHI_GetOpticalMonitorAngle_rsp_t IPHI_GetOpticalMonitorAngle_t;
+	IPHI_GetLineEsnr_rsp_t IPHI_GetLineEsnr_t;
 	IPHI_ControlAvs_rsp_t IPHI_ControlAvs_t;
 	IPHI_ArmAvsBoost_rsp_t IPHI_ArmAvsBoost_t;
 	IPHI_GetAvsBoostConfig_rsp_t IPHI_GetAvsBoostConfig_t;
