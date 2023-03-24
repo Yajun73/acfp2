@@ -169,7 +169,7 @@ class ITLA {
 #endif
     }
     uint32_t send_and_recv();
-    uint32_t send_and_recv(const uint16_t cmdDelay_ms, const uint8_t retryTimes, bool clearRX=false);
+    uint32_t send_and_recv(const uint8_t retryTimes, bool clearRX=false);
     uint8_t command_[4];
     uint8_t response_[4];
 

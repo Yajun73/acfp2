@@ -130,7 +130,7 @@
 #define TIMING_DEBUG            0
 
 #define HAS_SOP_AVERAGE         1
-#define HAS_ITLA_DELAY          1
+#define HAS_ITLA_DELAY          0  //will cause bug in switch channel
 
 namespace a_cfp2 {
     

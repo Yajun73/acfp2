@@ -110,7 +110,7 @@ uint32_t ITLA::send_and_recv() {
 }
 #endif
 
-uint32_t ITLA::send_and_recv(const uint16_t cmdDelay_ms, const uint8_t retryTimes, bool clearRX) {
+uint32_t ITLA::send_and_recv(const uint8_t retryTimes, bool clearRX) {
     int retWr, retRd;
     uint32_t ret;
     uint8_t times = 0;
@@ -122,7 +122,7 @@ loop:
     retWr= _uart.write(command_, 4);
     memset(response_, 0, 4);
     #if HAS_ITLA_DELAY
-    sys_hrc.delay(cmdDelay_ms);
+    sys_hrc.delay(sys_msa.itla_delay_ms);
     #endif
     retRd = _uart.read(response_, 4);
 
@@ -248,7 +248,7 @@ loop:
     bip4(command_, true);
     // memset(response_, 0, 4);
 
-    ret = send_and_recv(sys_msa.itla_delay_ms, 5, clearRX);
+    ret = send_and_recv(5, clearRX);
 
 #if defined(MCU_MAIN)
     if (ret == ITLA_RETURN_ERROR && regaddr!=CMD_RESET_ENABLE) {
