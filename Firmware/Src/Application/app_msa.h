@@ -951,16 +951,17 @@ class MSA {
     static void internal_write_bit_latch(uint16_t addr, uint8_t idx, uint8_t val);
     static void internal_write_bitx(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
     static void internal_write_bitx_latch(uint16_t addr, uint8_t bit_end, uint8_t bit_start, uint16_t data);
-    static void internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t datasize);
+    // static void internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t datasize);
+    static void internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t datasize, uint16_t step=1);
     static void internal_write_multiword_sub(uint16_t start_addr, uint8_t* data, uint8_t datasize, REG_TYPE regType);
 
-    static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian);
-    static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian);
+    static void internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian, uint16_t step=1);
+    static void internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian, uint16_t step=1);
     static void internal_write_string(uint16_t start_addr, uint8_t *data, uint16_t data_len, uint8_t endian);
     
-    static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian); 
-    static void internal_write_uint32_latch(uint16_t start_addr, uint32_t data, uint8_t endian);   
-    static void internal_write_float(uint16_t start_addr, float data, uint8_t endian);
+    static void internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian, uint16_t step=1); 
+    static void internal_write_uint32_latch(uint16_t start_addr, uint32_t data, uint8_t endian, uint16_t step=1);   
+    static void internal_write_float(uint16_t start_addr, float data, uint8_t endian, uint16_t step=1);
     static bool set_status_latch_bit(uint16_t status_addr, uint8_t status_bit_idx, uint16_t latch_addr, uint8_t latch_bit_idx, uint8_t status_bit_value, bool is_two_way);
     void clear_all_9600_test_buffer();
     void clear_all_9700_alarm_opmon_buf();

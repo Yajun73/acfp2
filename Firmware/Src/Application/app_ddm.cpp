@@ -2425,7 +2425,7 @@ void DDM::GetFlexEAlarms(){
     }
     
 }
-
+// static uint8_t testIdx=0;
 void DDM::GetLineOpticalChannelMonitorsAll() {
     // if (app::msa::MSA::DISABLE_CD_REPORT() || !ec::dsp::dsp_is_ready()) {
     //     return;
@@ -2450,19 +2450,28 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
 
         // sys_msa.internal_write(0x97B0, (int16_t)(-1 * (float)rsp->cd_average / (1 << 6))); //ns/nm
         sys_msa.internal_write(0x97B0, rsp->cd_average); //raw data
+
         // int16_t test_val = 2512;
-        int32_t cd_aver = (int32_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)); // ns->ps
         // int32_t cd_test = (int32_t)(-1 * test_val * 1000.0f / (1 << 6));
+        // if(testIdx ++ %2) {
+        //     cd_test = 0;
+        // }
+        int32_t cd_aver = (int32_t)(-1 * rsp->cd_average * 1000.0f / (1 << 6)); // ns->ps
         int32_t cd_min = (int32_t)(-1 * rsp->cd_min * 1000.0f / (1 << 6));  // ns->ps
         int32_t cd_max = (int32_t)(-1 * rsp->cd_max * 1000.0f / (1 << 6));  // ns->ps
-        sys_msa.internal_write(0xB800, (int16_t)( cd_aver >> 16) );    // current
-        sys_msa.internal_write(0xB810, (int16_t)( cd_aver & 0xFFFF)); 
-        sys_msa.internal_write(0xB820, (int16_t)( cd_aver >> 16));      // average
-        sys_msa.internal_write(0xB830, (int16_t)( cd_aver & 0xFFFF));
-        sys_msa.internal_write(0xB840, (int16_t)( cd_min >> 16) );      // min
-        sys_msa.internal_write(0xB850, (int16_t)( cd_min & 0xFFFF));
-        sys_msa.internal_write(0xB860, (int16_t)( cd_max >> 16) );      // max
-        sys_msa.internal_write(0xB870, (int16_t)( cd_max & 0xFFFF));
+        sys_msa.internal_write_uint32(0xB800, cd_aver, pdBIG_ENDIAN, 0x10); // 0xB800, 0xB810
+        sys_msa.internal_write_uint32(0xB820, cd_aver, pdBIG_ENDIAN, 0x10); // 0xB820, 0xB830
+        sys_msa.internal_write_uint32(0xB840, cd_min, pdBIG_ENDIAN, 0x10);  // 0xB840, 0xB850
+        sys_msa.internal_write_uint32(0xB860, cd_max, pdBIG_ENDIAN, 0x10);  // 0xB860, 0xB870
+
+        // sys_msa.internal_write(0xB800, (int16_t)( cd_aver >> 16) );    // current
+        // sys_msa.internal_write(0xB810, (int16_t)( cd_aver & 0xFFFF)); 
+        // sys_msa.internal_write(0xB820, (int16_t)( cd_aver >> 16));      // average
+        // sys_msa.internal_write(0xB830, (int16_t)( cd_aver & 0xFFFF));
+        // sys_msa.internal_write(0xB840, (int16_t)( cd_min >> 16) );      // min
+        // sys_msa.internal_write(0xB850, (int16_t)( cd_min & 0xFFFF));
+        // sys_msa.internal_write(0xB860, (int16_t)( cd_max >> 16) );      // max
+        // sys_msa.internal_write(0xB870, (int16_t)( cd_max & 0xFFFF));
 
         // sys_msa.internal_write(0x97B1, (int16_t)rsp->dgd_average / (1 << 4));
         sys_msa.internal_write(0x97B1, rsp->dgd_average); //raw data

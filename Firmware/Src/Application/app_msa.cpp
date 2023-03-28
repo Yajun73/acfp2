@@ -475,7 +475,8 @@ const MULTI_WORD_REGS HOST_VR1_MULTI_WORD_ADDR[] = {  //0xB600-B750
     {0xb740, 0xb741}, {0xb742, 0xb743},
 };
 const MULTI_WORD_REGS NETWORK_PM_VR2_MULTI_WORD_ADDR[] = { //0xB800-BA40
-
+    //uint32
+    // {0xb800, 0xb810}, {0xb820, 0xb830}, {0xb840, 0xb850}, {0xb860, 0xb870},
 };
 const MULTI_WORD_REGS BULK_DATA_VR_MULTI_WORD_ADDR[] = { //0xBC00-BDFF
 
@@ -6633,9 +6634,44 @@ void MSA::write_command_error(uint16_t addr, uint16_t val, uint16_t status, bool
     }
 }
 
-void MSA::internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t datasize) {
+// void MSA::internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t datasize) {
+//     REG_TYPE regType = within(start_addr);
+//     if(regType != within(start_addr + (datasize / sizeof(uint16_t) - 1))) { // end_addr= start_addr + (datasize / sizeof(uint16_t) - 1)
+//         return;
+//     }
+
+//     uint64_t startTick = sys_hrc.current();
+//     while (sys_hrc.gettime_diff(startTick) < (DATA_COHERENCY_TIMEOUT * sys_hrc.MS_TICKS)) {
+//         #if MULTI_WORD_WRITE_DIS_ISR
+//         taskDISABLE_INTERRUPTS(); //dis read isr before check flag
+//         #endif
+//         if (!sys_msa.check_multi_word_read_flag(regType)) {
+
+//             internal_write_multiword_sub(start_addr, data, datasize, regType);
+
+//             #if MULTI_WORD_WRITE_DIS_ISR
+//             taskENABLE_INTERRUPTS();
+//             #endif
+//             return;
+//         }
+//         #if MULTI_WORD_WRITE_DIS_ISR
+//         taskENABLE_INTERRUPTS();
+//         #endif
+//     }
+//     //if timeout, write val and clear flag
+//     internal_write_multiword_sub(start_addr, data, datasize, regType);
+//     sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0; 
+
+// }
+
+void MSA::internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t datasize, uint16_t step) {
     REG_TYPE regType = within(start_addr);
-    if(regType != within(start_addr + (datasize / sizeof(uint16_t) - 1))) { // end_addr= start_addr + (datasize / sizeof(uint16_t) - 1)
+    if(regType != within(start_addr + step *(datasize / sizeof(uint16_t) - 1))) { // end_addr= start_addr + step *(datasize / sizeof(uint16_t) - 1)
+        return;
+    }
+    uint16_t *data_ptr = (uint16_t *)data;
+    uint16_t dataRegLen = datasize / sizeof(uint16_t);
+    if( dataRegLen > 4) { //max uint64_t
         return;
     }
 
@@ -6646,7 +6682,13 @@ void MSA::internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t d
         #endif
         if (!sys_msa.check_multi_word_read_flag(regType)) {
 
-            internal_write_multiword_sub(start_addr, data, datasize, regType);
+            if(step ==1) { //method 1
+                internal_write_multiword_sub(start_addr, data, datasize, regType);
+            } else {    //method 2
+                for(uint16_t i=0; i<dataRegLen; i++) {
+                    internal_word_write_sub(start_addr + i*step, data_ptr[i], regType);
+                }
+            }
 
             #if MULTI_WORD_WRITE_DIS_ISR
             taskENABLE_INTERRUPTS();
@@ -6658,7 +6700,13 @@ void MSA::internal_write_multiword(uint16_t start_addr, uint8_t* data, uint8_t d
         #endif
     }
     //if timeout, write val and clear flag
-    internal_write_multiword_sub(start_addr, data, datasize, regType);
+    if(step ==1) { //method 1
+        internal_write_multiword_sub(start_addr, data, datasize, regType);
+    } else {    //method 2
+        for(uint16_t i=0; i<dataRegLen; i++) {
+            internal_word_write_sub(start_addr + i*step, data_ptr[i], regType);
+        }
+    }
     sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0; 
 
 }
@@ -6735,7 +6783,7 @@ void MSA::internal_write_multiword_sub(uint16_t start_addr, uint8_t* data, uint8
 
 }
 
-void MSA::internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian) {
+void MSA::internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endian, uint16_t step) {
     #if HAS_DATA_COHERENCY
     uint16_t memdata[4];
 
@@ -6748,7 +6796,7 @@ void MSA::internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endi
         memdata[3] = (data >> 0 & 0xffff);
     }
 
-    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata));
+    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata), step);
     
     #else
 
@@ -6766,7 +6814,7 @@ void MSA::internal_write_uint64(uint16_t start_addr, uint64_t data, uint8_t endi
     #endif
 }
 
-void MSA::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian) {
+void MSA::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endian, uint16_t step) {
     #if HAS_DATA_COHERENCY
     uint16_t memdata[3];
 
@@ -6778,7 +6826,7 @@ void MSA::internal_write_uint48(uint16_t start_addr, uint64_t data, uint8_t endi
         memdata[2] = (data >> 0 & 0xffff);
     }
 
-    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata));
+    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata), step);
     
     #else
 
@@ -6822,7 +6870,7 @@ void MSA::internal_read_string(uint16_t start_addr, uint16_t reg_len, uint8_t *d
         }
 }
 
-void MSA::internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian) {
+void MSA::internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endian, uint16_t step) {
     #if HAS_DATA_COHERENCY
     uint16_t memdata[2];
 
@@ -6833,7 +6881,7 @@ void MSA::internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endi
         memdata[1] = (data >> 0 & 0xffff);
     }
 
-    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata));
+    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata), step);
     
     #else
 
@@ -6848,14 +6896,14 @@ void MSA::internal_write_uint32(uint16_t start_addr, uint32_t data, uint8_t endi
     #endif
 }
 
-void MSA::internal_write_uint32_latch(uint16_t start_addr, uint32_t data, uint8_t endian) {
+void MSA::internal_write_uint32_latch(uint16_t start_addr, uint32_t data, uint8_t endian, uint16_t step) {
     uint32_t oldval = internal_read_uint32(start_addr, endian);
     if(oldval == 0 && data != 0) {
         internal_write_uint32(start_addr, data, endian);
     }
 }
 
-void MSA::internal_write_float(uint16_t start_addr, float data, uint8_t endian) {
+void MSA::internal_write_float(uint16_t start_addr, float data, uint8_t endian, uint16_t step) {
     #if HAS_DATA_COHERENCY
     uint16_t memdata[2];
 
@@ -6868,7 +6916,7 @@ void MSA::internal_write_float(uint16_t start_addr, float data, uint8_t endian) 
         memdata[1] = ratioInt[0];
     }
 
-    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata));
+    internal_write_multiword(start_addr, (uint8_t *)memdata, sizeof(memdata), step);
     
     #else
 
@@ -7735,6 +7783,15 @@ void MSA::auto_set_multi_word_read_flag(uint16_t addr, REG_TYPE regType) {
             if(addr == HOST_VR1_MULTI_WORD_ADDR[i].startAddr) {
                 sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
             } else if(addr == HOST_VR1_MULTI_WORD_ADDR[i].endAddr) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
+            }
+        } 
+    } break;
+    case REG_TYPE::NETWORK_PM_VR2: {
+        if(addr >= 0xb800 && addr <= 0xb870) {  // 0xb800 - 0xb870
+            if(0 == (addr - 0xb800) % 0x20) {
+                sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 1;
+            } else if(0 == (addr - 0xb810) % 0x20) {
                 sys_msa._multi_word_read_flag[(uint8_t)(regType) - 1] = 0;
             }
         } 
