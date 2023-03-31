@@ -64,6 +64,7 @@
 #include "util_fsm.h"
 #include "util_imc.h"
 #include "util_rtos.h"
+#include "app_wdt.h"
 
 #if defined(MCU_MAIN) 
 #include "app_ddm.h"
@@ -293,6 +294,11 @@ void DDB::cmdDecode(uint16_t val) {
         case DDB_CMD_CODE::LTC:
             ret = ltc();
             break;
+    #if HAS_WDT_BREATH
+        case DDB_CMD_CODE::WDT:
+            ret = wdt(val);
+            break;
+    #endif
     #if defined(MCU_ABC)
         case DDB_CMD_CODE::UPGRADE:
             ret = upgrade();
@@ -2739,6 +2745,49 @@ void DDB::print_RtosTask_status(){
 
 #endif //MCU_MAIN
 
+#if HAS_WDT_BREATH
+#if defined(MCU_MAIN)
+int DDB::wdt(uint16_t _9c00) {
+    switch (_regs[2]) {
+        case 0x0001: /* enable */ {
+            if (_regs[1] == 2) { //set
+                bool en = _regs[3]==1;
+                wdt_task.wdg_enable(en);
+                wdt_task.init();
+                _regs[1] = 0;
+            } else if (_regs[1] == 1) { // get
+                _regs[2] = wdt_task.wdg_enable();
+                _regs[1] = 1;
+            } 
+        } break;
+        default: {
+            imc_master.forward_to_slave(_9c00);
+        } break;
+    }    
+    return 0;
+}
+#elif defined(MCU_ABC)
+
+int DDB::wdt(uint16_t _9c00) {
+    switch (_regs[2]) {
+        case 0x0100: /* enable */ {
+            if (_regs[1] == 2) { //set
+                bool en = _regs[3]==1;
+                wdt_task.wdg_enable(en);
+                wdt_task.init();
+                _regs[1] = 0;
+            } else if (_regs[1] == 1) { // get
+                _regs[2] = wdt_task.wdg_enable();
+                _regs[1] = 1;
+            }
+        } break;
+        default: break;        
+    }
+    return 0;
+}
+#endif
+
+#endif
 
 } // namespace debug
 } // namespace app

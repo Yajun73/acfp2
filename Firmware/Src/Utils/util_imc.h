@@ -305,6 +305,16 @@ class IMC_FLASH {
 
 };
 
+#if HAS_WDT_BREATH
+class IMC_WDT {
+  public:
+    IMC_WDT()= default;
+    ~IMC_WDT() = default;
+    void enable(bool en);
+    bool enable();
+};
+#endif
+
 } // namespace imc
 } // namespace utils
 
@@ -314,6 +324,9 @@ extern utils::imc::IMC_UPGRADE imc_upgrade;
 extern utils::imc::IMC_ABC imc_abc;
 extern utils::imc::IMC_ABC_MCU imc_abc_mcu;
 extern utils::imc::IMC_FLASH imc_flash;
+#if HAS_WDT_BREATH
+extern utils::imc::IMC_WDT imc_wdt;
+#endif
 #else
 //extern utils::imc::IMC_Slave imc_slave;
 #endif

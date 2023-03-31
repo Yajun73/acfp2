@@ -2390,6 +2390,48 @@ loop:
     }
     */
 }
+#if HAS_WDT_BREATH
+void IMC_WDT::enable(bool en) {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c03, (uint16_t)en);
+    imc_master.regw(0x9c02, 0x0100);
+    imc_master.regw(0x9c01, 2);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f0e);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
 
+    if (imc_master.crc_check()) {
+        imc_master.mutex_release();
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }    
+}
+
+bool IMC_WDT::enable() {
+    imc_master.mutex_acquire();
+loop: 
+    imc_master.wait_for_idle();
+    imc_master.regw(0x9c02, 0x0100);
+    imc_master.regw(0x9c01, 1);
+    imc_master.crc_insert();
+    imc_master.regw(0x9c00, 0x0f0e);
+    sys_hrc.delay(2);
+    imc_master.wait_for_idle();
+
+    if (imc_master.crc_check()) {
+        bool en = false;
+        en = (1 == imc_master.regr(0x9c02));
+        imc_master.mutex_release();
+        return en;
+    } else {
+        sys_hrc.delay(1);
+        goto loop;
+    }
+}
+#endif
 } // namespace imc
 } // namespace utils

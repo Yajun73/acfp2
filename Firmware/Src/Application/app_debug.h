@@ -119,7 +119,8 @@ class DDB : public utils::ActiveObject {
         CDM = 0x0f0a,
         LTC = 0x0f0b,
         UPGRADE = 0x0f0c,
-        ABC_MCU = 0x0f0d
+        ABC_MCU = 0x0f0d,
+        WDT = 0x0f0e
     };
 
     static constexpr int DDB_BASEADDR = 0x9C00;
@@ -177,6 +178,7 @@ class DDB : public utils::ActiveObject {
 #endif    
     int cfg_x();
     int log_x();
+    int wdt(uint16_t);
 
 
 #if defined(MCU_ABC)

@@ -64,6 +64,7 @@
 #include "util_fsm.h"
 #include "util_imc.h"
 #include "util_rtos.h"
+#include "app_wdt.h"
 
 #if defined(MCU_MAIN) 
 #include "app_ddm.h"
@@ -4306,7 +4307,7 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
     if (!sys_msa.vendorNvrPasswordVerified) {
         return false;
     }
-
+    uint16_t mask = (1<<12) | (1<<13);
 #ifdef DEBUG
     if ((val >> 0 & 1) == 1) { // bit 0
         utils::rtos::delay(1000 * 60);
@@ -4405,8 +4406,15 @@ bool cb_D803(uint16_t val, uint16_t oldVal) {
     if ((val >> 12 & 1) != sys_msa.hold_power_after_fault) { //bit12: hold_power_after_fault
         sys_msa.hold_power_after_fault = 1==(val >> 12 & 1);
     }
-    // MSA::internal_write(0xD803, 0);
-    MSA::internal_write(0xD803, val&(1<<12 |1)); //keep bit12, 0
+    #if HAS_WDT_BREATH
+    if ((0==(val >> 13 & 1)) != wdt_task.wdg_enable()) { //bit13: watch dog enable, 0: enable(default), 1: disable
+        bool en = 0==(val >> 13 & 1);
+        wdt_task.wdg_enable(en);
+        wdt_task.init();
+        imc_wdt.enable(en);
+    }
+    #endif
+    MSA::internal_write(0xD803, val&mask);
     return true;
 }
 
