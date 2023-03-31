@@ -1,5 +1,15 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2023-03-31(Formal version)
+    Release 01020400(v0.1.2.4.0), customer version (1.2.4), hitless_magic_version = 0x20221103
+    1. fixed bug in Chromatic Dispersion monitor (0xb800 - 0xb810), that large cd(out of [-32768 ~ 32767] ps/nm) would cause data overflow, and value range is extended from (-32768 ~ 32767) ps/nm (previous release) to (-512000 ~ 511984) ps/nm.  
+    2. optimized data coherency design for multi-words(0xb800-0xb810, 0xb820-0xb830, 0xb840-0xb850, 0xb860-0xb870). 
+    3. optimized ITLA uart robustness, to avoid the risk of response array shift.
+    4. optimized OSNR monitor calibration, by adding average filter for EVM(Error Vector Magnitude) of DSP line ingress signal.
+    Pyhon Lib:
+    1. supported multi words write/read with step>1, e.g. b.mdio_read_int32(0xb800,1,step=0x10)
+    2. added wdt.py
+
 ### 2023-03-23(Temporary version)
     Release 01020302(v0.1.2.3.2), customer version (1.2.3), hitless_magic_version = 0x20221103
     1.fixed bug in Chromatic Dispersion monitor(0xb800, 0xb810), that large cd(>2097ns/nm) would cause data overflow in previous version.
