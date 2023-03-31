@@ -1245,29 +1245,37 @@ float DDM::OSNR_calc() {
     }
     int16_t ddm_osnr_calibnum = sys_ddm.ddm_other_inram.num_calib;
     if(ddm_osnr_calibnum > DDM_OSNR_CALIBRATE_MAX_NUM || ddm_osnr_calibnum <= 0) return -1;
-    float siopValue, mseValue =0, osnr_Value;
+    float siopValue, mseValue =0, evmValue=0, osnr_Value;
     // uint8_t times = 5; //Average times for mseValue
     canopus::IPHI_GetLineIngressDspStatus_rsp_t line_status_buf;
     canopus::IPHI_GetLineIngressDspStatus_rsp_t *line_rsp;
     siopValue = siopCal();
     for(uint8_t i = 0; i < DDM_OSNR_CALIB_SAMPLE_COUNT; i++) {
         line_rsp = dsp_canopus.GetLineIngressDspStatus((canopus::IPHI_GetLineIngressDspStatus_rsp_t*)&line_status_buf);
-        float mse_hi_dB = 10*log10(((float)(line_rsp->mse_hi))/2048);
-        float mse_hq_dB = 10*log10(((float)(line_rsp->mse_hq))/2048);
-        float mse_vi_dB = 10*log10(((float)(line_rsp->mse_vi))/2048);
-        float mse_vq_dB = 10*log10(((float)(line_rsp->mse_vq))/2048);
-        mseValue += ((mse_hi_dB + mse_hq_dB + mse_vi_dB + mse_vq_dB)/4);
+        if(sys_ddm.ddm_other_inram.osnr_cali_type !=1) { //MSE
+            float mse_hi_dB = 10*log10(((float)(line_rsp->mse_hi))/2048);
+            float mse_hq_dB = 10*log10(((float)(line_rsp->mse_hq))/2048);
+            float mse_vi_dB = 10*log10(((float)(line_rsp->mse_vi))/2048);
+            float mse_vq_dB = 10*log10(((float)(line_rsp->mse_vq))/2048);
+            mseValue += ((mse_hi_dB + mse_hq_dB + mse_vi_dB + mse_vq_dB)/4);
+        } else {    //EVM
+            float evm_h = (float)(line_rsp->evm_h)/(1<<11);
+            float evm_v = (float)(line_rsp->evm_v)/(1<<11);
+            evmValue += ((evm_h + evm_v)/2);
+        }
     }
-    mseValue = mseValue / DDM_OSNR_CALIB_SAMPLE_COUNT;
+    mseValue /= DDM_OSNR_CALIB_SAMPLE_COUNT;
+    evmValue /= DDM_OSNR_CALIB_SAMPLE_COUNT;
+    float calib_x = sys_ddm.ddm_other_inram.osnr_cali_type !=1? mseValue: evmValue;
     float osnr_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
     float siop_arr[DDM_OSNR_CALIBRATE_MAX_NUM];
     for(uint8_t i = 0; i < ddm_osnr_calibnum; i++) {
 
         siop_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].siop_re; 
-        osnr_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[0] * pow((double)mseValue, 4.0) +
-                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[1]* pow((double)mseValue, 3.0) +
-                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[2]* pow((double)mseValue, 2.0) +
-                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[3]* pow((double)mseValue, 1.0) +
+        osnr_arr[i] =   sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[0] * pow((double)calib_x, 4.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[1]* pow((double)calib_x, 3.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[2]* pow((double)calib_x, 2.0) +
+                        sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[3]* pow((double)calib_x, 1.0) +
                         sys_ddm.ddm_other_inram.osnr_calib[i].mse_xparam[4];
 
     }
@@ -2514,16 +2522,16 @@ void DDM::GetLineOpticalChannelMonitorsAll() {
             sys_msa.internal_write(0x951B, (uint16_t)(rsp->osnr_average / 256.f * 100));  // unit 0.01dB
 #endif            
         } else {
-            float ddm_osnr;
-            #if HAS_OSNR_CALI_EVM
-            if(sys_ddm.ddm_other_inram.osnr_cali_type !=1) { //MSE
-            #endif
-                ddm_osnr = sys_ddm.OSNR_calc(); //dB
-            #if HAS_OSNR_CALI_EVM
-            } else {    //EVM
-                ddm_osnr = sys_ddm.OSNR_calc_EVM(rsp->evm_average); //dB
-            }
-            #endif
+            float ddm_osnr = sys_ddm.OSNR_calc(); //dB
+            // #if HAS_OSNR_CALI_EVM
+            // if(sys_ddm.ddm_other_inram.osnr_cali_type !=1) { //MSE
+            // #endif
+            //     ddm_osnr = sys_ddm.OSNR_calc(); //dB
+            // #if HAS_OSNR_CALI_EVM
+            // } else {    //EVM
+            //     ddm_osnr = sys_ddm.OSNR_calc_EVM(rsp->evm_average); //dB
+            // }
+            // #endif
             // sys_msa.internal_write(0x97B3, (uint16_t)(ddm_osnr * 10)); //0.1dB
             sys_msa.internal_write(0xBA00, (uint16_t)(ddm_osnr * 10)); //0.1dB
             sys_msa.internal_write(0xBA10, (uint16_t)(ddm_osnr * 10));
