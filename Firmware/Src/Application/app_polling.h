@@ -34,7 +34,7 @@ class POLLING_SLOW : public utils::ActiveObject {
 
 void siop_check_VOA_flag(float siopDbm);
 void siop_ctrl_loop();
-void check_alarm_siop(int16_t siop_dbm);
+void check_alarm_siop(int16_t siop_0p01_dbm);
 float att_fun(float Att);
 float linear(float *x, float *y, float input);
 void icr_pi_ctrl_loop();

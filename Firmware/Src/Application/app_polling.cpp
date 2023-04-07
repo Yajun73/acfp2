@@ -327,18 +327,18 @@ void soa_pw_ctrl_loop() {
 
 #endif // HAS_SOA_PW_CTRL_LOOP
 
-void check_alarm_siop(int16_t siop_dbm) {
+void check_alarm_siop(int16_t siop_0p01_dbm) { // unit: 0.01dbm
     if (isnan(sys_ddm.ddm_other_inram.siop_low_alarm)) { // if siop alarm threshold does not exist in config table
         return;
     }
     int16_t lowAlarmTh, highAlarmTh, lowWarningTh, highWarningTh;
 
-    highAlarmTh = sys_ddm.ddm_other_inram.siop_high_alarm;
-    highWarningTh = sys_ddm.ddm_other_inram.siop_high_warning;
-    lowWarningTh = sys_ddm.ddm_other_inram.siop_low_alarm;
-    lowAlarmTh = sys_ddm.ddm_other_inram.siop_low_alarm;
+    highAlarmTh = (int16_t)(sys_ddm.ddm_other_inram.siop_high_alarm * 100.0f);  //unit: 0.01dbm
+    highWarningTh = (int16_t)(sys_ddm.ddm_other_inram.siop_high_warning * 100.0f);
+    lowWarningTh = (int16_t)(sys_ddm.ddm_other_inram.siop_low_alarm * 100.0f);
+    lowAlarmTh = (int16_t)(sys_ddm.ddm_other_inram.siop_low_alarm * 100.0f);
 
-    handle_alarm_warning_int(siop_dbm, highAlarmTh, highWarningTh, lowWarningTh, lowAlarmTh,
+    handle_alarm_warning_int(siop_0p01_dbm, highAlarmTh, highWarningTh, lowWarningTh, lowAlarmTh,
                              0x9096, 3, 2, 1, 0,
                              0x9097, 3, 2, 1, 0);
 }
@@ -398,10 +398,10 @@ void register_scan_fill() { // MSA registers need to scan fill value, such as po
     //SIOP
     if (task_fsm.is_txOffOrAbove()) {
         // sys_msa.internal_write(0xB5CF, (int16_t)(sys_ddm.siopCal() * 100.0f));
-        int16_t siop_dbm = (int16_t)(sys_ddm.siopCalTotal() * 100.0f);
-        sys_msa.internal_write(0xB5CF, siop_dbm);
+        int16_t siop_0p01_dbm = (int16_t)(sys_ddm.siopCalTotal() * 100.0f); //unit: 0.01dbm
+        sys_msa.internal_write(0xB5CF, siop_0p01_dbm);
         if (task_fsm.is_Ready()) {
-            check_alarm_siop(siop_dbm);
+            check_alarm_siop(siop_0p01_dbm);
         }
     } else {
         sys_msa.internal_write(0xB5CF, -40 * 100);

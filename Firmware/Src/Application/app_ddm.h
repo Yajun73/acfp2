@@ -221,10 +221,10 @@ typedef struct __attribute__((__packed__)) {
     float rxvoa_att[7];    
     float rxvoa_vol[7];
     float rxvoa_siop_target;
-    float siop_high_alarm;
-    float siop_high_warning;
-    float siop_low_warning;
-    float siop_low_alarm;
+    float siop_high_alarm;      //unit: dbm
+    float siop_high_warning;    //unit: dbm
+    float siop_low_warning;     //unit: dbm
+    float siop_low_alarm;       //unit: dbm
     //Trace Tone ctrl
     uint16_t trace_tone_enable;
     uint16_t mi_mode_sel;
