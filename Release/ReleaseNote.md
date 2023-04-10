@@ -1,5 +1,10 @@
 
 # Release Note for ACFP2 Module Firmware
+### 2023-04-10(Formal version)
+    Release 01020500(v0.1.2.5.0), customer version (1.2.5), hitless_magic_version = 0x20221103
+    1. fixed bug in SIOP alarm/warning(0x9096,0x9097), previous release version would always report Low alarm by error.
+    2. added switch for disabling 400GE(dis_400ge) in non_ZR mode(400g16qamps/400g16qam sdfec), 0x9003 cannot be set as 0x6666 if dis_400ge ==1 in these dsp modes, and "dis_400ge" can be set via vendor register 0xd183.
+    3. added evm source select option for ONSR calibration, 0/-1(default) means EVM value using GetLineOpticalChannelMonitorsAll, 1 means GetLineIngressDspStatus, and item value is ignored if osnr_cali_type = MSE.
 ### 2023-03-31(Formal version)
     Release 01020400(v0.1.2.4.0), customer version (1.2.4), hitless_magic_version = 0x20221103
     1. fixed bug in Chromatic Dispersion monitor (0xb800 - 0xb810), that large cd(out of [-32768 ~ 32767] ps/nm) would cause data overflow, and value range is extended from (-32768 ~ 32767) ps/nm (previous release) to (-512000 ~ 511984) ps/nm.  
