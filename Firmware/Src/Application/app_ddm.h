@@ -243,7 +243,7 @@ typedef struct __attribute__((__packed__)) {
     double soa_fit_coeff_a2;
     double soa_fit_coeff_a1;
     double soa_fit_coeff_a0;
-    int16_t osnr_cali_type;
+    int16_t osnr_cali_type; // 0/-1: MSE, 1: EVM
     uint16_t vga_parent; //reserved point
     //below is new added
     float demodCalcFactor_child;
@@ -257,6 +257,7 @@ typedef struct __attribute__((__packed__)) {
     int16_t en_sop_calib;
     float sop_k;
     float sop_b;
+    int16_t evm_src; //0/-1(default): GetLineOpticalChannelMonitorsAll, 1:GetLineIngressDspStatus
     uint8_t reserved[2*0x400 -4*2-2-2*8 - 2 - 4*2 - 2 - 4*2]; //reserved for new hitless params
 }DDM_OTHER_V1;
 
@@ -454,7 +455,7 @@ class DDM {
     static constexpr uint16_t DDM_OSNR_CALIBRATE_MAX_NUM = 4;
     static constexpr uint16_t DDM_OSNR_CALIB_SAMPLE_COUNT = 5;  //Average times for mseValue
     float get_min_osnr();
-    float OSNR_calc();
+    float OSNR_calc(uint16_t evm_average);
     float OSNR_calc_EVM(uint16_t evm_average);
     //SIOP
     float get_ga_average();

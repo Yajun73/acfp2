@@ -185,7 +185,7 @@ DSP_CFG_PARAMETERS = [
     ('soa_fit_coeff_A2', 576, 8, '<d', IS_DOUBLE, '', '', 'D520', 1),
     ('soa_fit_coeff_A1', 584, 8, '<d', IS_DOUBLE, '', '', 'D524', 1),
     ('soa_fit_coeff_A0', 592, 8, '<d', IS_DOUBLE, '', '', 'D528', 1),
-    ('osnr_cali_type', 600, 2, '<h', IS_INT, 'OSNR Cali Type', '0: MSE, 1: EVM', 'D52C', 1),
+    ('osnr_cali_type', 600, 2, '<h', IS_INT, 'OSNR Cali Type', '0/-1: MSE, 1: EVM', 'D52C', 1),
     ('vga_parent', 602, 2, '<h', IS_INT, 'ABC Cali', 'parent phase vga', 'D52D', 1),
     ('demodCalcFactor_child', 604, 4, '<f', IS_FLOAT, '', '', 'D52E', 1),
     ('demodCalcFactor_parent', 608, 4, '<f', IS_FLOAT, '', '', 'D530', 1),
@@ -205,6 +205,9 @@ DSP_CFG_PARAMETERS = [
     ('en_sop_calib', 640, 2, '<h', IS_INT, 'SOP_calibration', '0/-1: disable calib, 1:enable', 'D540', 1),
     ('sop_k', 642, 4, '<f', IS_FLOAT, '', '', 'D541', 1),
     ('sop_b', 646, 4, '<f', IS_FLOAT, '', 'U16.4, unit:kHz', 'D543', 1),
+    ('evm_src', 650, 2, '<h', IS_INT, 'OSNR_EVM_Source_select',
+     '0/-1(default): GetLineOpticalChannelMonitorsAll, 1:GetLineIngressDspStatus, evm source for ONSR calib', 'D545',
+     1),
 
 ]
 
