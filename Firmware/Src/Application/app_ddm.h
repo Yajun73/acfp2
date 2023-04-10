@@ -136,8 +136,8 @@ typedef struct __attribute__((__packed__)) {
     double rx_x2param;
     double rx_x1param;
     double rx_x0param;
-
-    uint8_t reserved[0x400 - 2 - 3*2 - 3*4 - 2 - 2*4 - 5*8]; //reserved for new hitless params
+    int16_t dis_400ge; //0/-1(default): enable 400GE, 1: disable 400GE, only for ITU map(non-ZR)
+    uint8_t reserved[0x400 - 2 - 3*2 - 3*4 - 2 - 2*4 - 5*8 - 2]; //reserved for new hitless params
 }DDM_COMMON_V1;
 
 
@@ -431,6 +431,7 @@ class DDM {
     
     bool set_host_lane_use_flag();
     bool dsp_is_S02();
+    bool dsp_is_below_S03();
     bool is_above_200G();
     bool is_Canopus_200G_Mode();
     bool is_Canopus_400G_Mode();

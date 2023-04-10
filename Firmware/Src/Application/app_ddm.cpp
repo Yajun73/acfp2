@@ -955,6 +955,9 @@ bool DDM::dsp_is_S02() {
     return sys_ddm.ddm_common_inram.dsp_version_id == 2;
 }
 
+bool DDM::dsp_is_below_S03() {
+    return sys_ddm.ddm_common_inram.dsp_version_id < 3;
+}
 // uint32_t DDM::ddm_pow10(uint8_t n) {
 //     uint32_t m = 1;
 //     for (uint8_t i = 0; i < n; i++) {

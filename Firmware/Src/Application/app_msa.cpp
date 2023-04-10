@@ -1123,6 +1123,12 @@ bool cb_9003(uint16_t val, uint16_t oldVal) {
     if(!sys_ddm.cfg_val_arr_is_valid((uint8_t*)signal_type_val, 0, 7, IS_INT16, 4)) { 
         return false;
     }
+    // if(sys_ddm.dsp_is_below_S03() && !sys_ddm.is_ZR_Mode() && val== 0x6666) { //S01/S02 do not support 400GE-ITU map
+    //     return false;
+    // }
+    if((1 == sys_ddm.ddm_common_inram.dis_400ge) && !sys_ddm.is_ZR_Mode() && (0x6666 == val)) { //disable 400ge in ITU map
+        return false;
+    }
     memcpy(sys_ddm.ddm_other_inram.signal_type, signal_type_val, sizeof(signal_type_val));
     uint16_t val_9003=0, val_9004=0;
     for (int i =0; i<4; i++) {

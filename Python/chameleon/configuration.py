@@ -438,6 +438,8 @@ COMMON_PARAMETERS = [
     ('rx_x2param', 750, 8, '<d', IS_DOUBLE, '', '', 'D177', 1),
     ('rx_x1param', 758, 8, '<d', IS_DOUBLE, '', '', 'D17B', 1),
     ('rx_x0param', 766, 8, '<d', IS_DOUBLE, '', '', 'D17F', 1),
+    ('dis_400ge', 774, 2, '<h', IS_INT, 'Switch for disabling 400GE',
+     '0/-1(default): enable 400GE, 1: disable 400GE, only for ITU map(non-ZR)', 'D183', 1),
 
 ]
 
