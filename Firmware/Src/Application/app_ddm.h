@@ -258,7 +258,7 @@ typedef struct __attribute__((__packed__)) {
     float sop_k;
     float sop_b;
     int16_t evm_src; //0/-1(default): GetLineOpticalChannelMonitorsAll, 1:GetLineIngressDspStatus
-    uint8_t reserved[2*0x400 -4*2-2-2*8 - 2 - 4*2 - 2 - 4*2]; //reserved for new hitless params
+    uint8_t reserved[2*0x400 -4*2-2-2*8 - 2 - 4*2 - 2 - 4*2 - 2]; //reserved for new hitless params
 }DDM_OTHER_V1;
 
 
