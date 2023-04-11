@@ -7968,7 +7968,8 @@ void MSA::cor_sub(uint16_t addr, REG_TYPE regType) {
         }
         break;
     case REG_TYPE::VENDOR_PRIVATE:
-        if ((addr >=0x9100) && (addr <=0x91ae)) {
+        if (((addr >=0x9100) && (addr <=0x91ae))
+            ||(addr == 0x9097)) {
             _vendor_private[addr - VENDOR_PRIVATE_BASEADDR] = 0;
         }
         break;
