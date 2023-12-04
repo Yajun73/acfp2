@@ -391,7 +391,7 @@ void ITLA::Initialize() {
     utils::rtos::delay(1000);
 #endif 
     app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
-    itla_dis.state(app::vio::DIO::State::LOW);
+    // itla_dis.state(app::vio::DIO::State::LOW);
     utils::rtos::delay(100);
     task_fsm.point(151);
     auto minMHz = app::msa::MSA::getNvrMinLaserFrequency();

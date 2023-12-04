@@ -1168,27 +1168,27 @@ class MSA {
     static bool flag_AbcLock;
     static bool flag_ApcLock;
 
-    bool check_itla_isReady_en;
-    bool check_abc_isReady_en;
-    bool upgrade_with_itla;
-    bool upgrade_between_encrrypt_unencrypt_dsp;
+    static bool check_itla_isReady_en;
+    static bool check_abc_isReady_en;
+    static bool upgrade_with_itla;
+    static bool upgrade_between_encrrypt_unencrypt_dsp;
     
-    uint32_t overtemp_sec_start;
-    uint32_t overtemp_sec_current;
+    static uint32_t overtemp_sec_start;
+    static uint32_t overtemp_sec_current;
     // uint32_t overtemp_sec_end;
     // uint32_t overtemp_hour_current;
-    uint32_t overtemp_hour_keep_current;
-    uint32_t overtemp_hour_keep;
-    uint32_t overtemp_hour_accum;
+    static uint32_t overtemp_hour_keep_current;
+    static uint32_t overtemp_hour_keep;
+    static uint32_t overtemp_hour_accum;
     // uint32_t overtemp_hour_keep_max;
 
-    VAL97DD val_97dd; //ethernet alarm
-    VAL97E0 val_97e0; //OTUCn/OTU4 Alarm
-    B01DVAL val_b01d;   //Module General Status
-    B023VAL val_b023;   //Module General Status Latch
+    static VAL97DD val_97dd; //ethernet alarm
+    static VAL97E0 val_97e0; //OTUCn/OTU4 Alarm
+    static B01DVAL val_b01d;   //Module General Status
+    static B023VAL val_b023;   //Module General Status Latch
 
-    uint16_t itla_delay_ms;
-    bool hold_power_after_fault = false;
+    static uint16_t itla_delay_ms;
+    static bool hold_power_after_fault;
     
   private:
 

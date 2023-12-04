@@ -755,8 +755,8 @@ void State_HighPowerDown::enter(void) {
 
     imc_abc_mcu.ABC_Process_Lowpwr();
     // Shutdown ITLA
-    app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
-    itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
+    // app::vio::DIO itla_dis_n(app::vio::DIO::ID::ITLA_DIS);
+    // itla_dis_n.state(app::vio::DIO::State::LOW);// shutdown itla
     sys_hrc.wait_us(50);
     app::vio::AOUT rx_voa(app::vio::AOUT::ID::RX_VOA_DAC);
     rx_voa.aval(0); // Shutdown RX-VOA

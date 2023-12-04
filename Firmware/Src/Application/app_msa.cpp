@@ -4652,8 +4652,8 @@ bool cb_B010(uint16_t regval, uint16_t oldVal) { // Module General Control
     if (b010Val.bit.softModuleRst_RWSC) {  //no hitless reset
         b010Val.bit.softModuleRst_RWSC = 0; // Self clear
         sys_msa.internal_write(0xB010, b010Val.word);
-        app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
-        itla_dis.state(app::vio::DIO::State::LOW);
+        // app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
+        // itla_dis.state(app::vio::DIO::State::LOW);
         sys_hrc.wait_us(100);
         mcu::gpio::Pin pin(mcu::gpio::ID::INNER_RST1);
         pin.state(mcu::gpio::State::LOW);
@@ -5108,7 +5108,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     // imc_cdm_drv.squelch_all(true);
 
     app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
-    itla_dis.state(app::vio::DIO::State::LOW);
+    // itla_dis.state(app::vio::DIO::State::LOW);
     cb_B400_sub(regval, oldVal);
     itla_dis.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(50);
@@ -5333,6 +5333,26 @@ bool MSA::flag_ItlaRdy __attribute__((section(".state_hitless")));
 bool MSA::flag_AbcLock __attribute__((section(".state_hitless")));
 bool MSA::flag_ApcLock __attribute__((section(".state_hitless")));
 
+bool MSA::check_itla_isReady_en __attribute__((section(".state_hitless")));
+bool MSA::check_abc_isReady_en __attribute__((section(".state_hitless")));
+bool MSA::upgrade_with_itla __attribute__((section(".state_hitless")));
+bool MSA::upgrade_between_encrrypt_unencrypt_dsp __attribute__((section(".state_hitless")));
+
+uint32_t MSA::overtemp_sec_start __attribute__((section(".state_hitless")));
+uint32_t MSA::overtemp_sec_current __attribute__((section(".state_hitless")));
+
+uint32_t MSA::overtemp_hour_keep_current __attribute__((section(".state_hitless")));
+uint32_t MSA::overtemp_hour_keep __attribute__((section(".state_hitless")));
+uint32_t MSA::overtemp_hour_accum __attribute__((section(".state_hitless")));
+
+VAL97DD MSA::val_97dd __attribute__((section(".state_hitless")));
+VAL97E0 MSA::val_97e0 __attribute__((section(".state_hitless")));
+B01DVAL MSA::val_b01d __attribute__((section(".state_hitless")));
+B023VAL MSA::val_b023 __attribute__((section(".state_hitless")));
+
+uint16_t MSA::itla_delay_ms __attribute__((section(".state_hitless")));
+bool MSA::hold_power_after_fault __attribute__((section(".state_hitless")));
+
 // uint8_t MSA::_cfp_nvr[CFP_NVR_SIZE];
 uint8_t MSA::_vendor_nvr[CFP_VEDNOR_NVR_SIZE] __attribute__((section(".state_hitless")));
 uint8_t MSA::_user_nvr[CFP_USER_NVR_SIZE] __attribute__((section(".state_hitless")));
@@ -5389,6 +5409,7 @@ MSA::MSA() {
     overtemp_hour_accum = 0;
     memset(&val_97dd,0,sizeof(val_97dd));
     memset(&val_97e0,0,sizeof(val_97e0));
+    hold_power_after_fault = false;
 }
 
 void MSA::msa_init_variable() {

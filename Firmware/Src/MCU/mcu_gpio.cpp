@@ -534,8 +534,8 @@ void GPIO_INTA_Int_Handler(void) {
             // uint16_t i;
             // for (i = 0; i < 2000; i++); //delay
             // #endif
-            mcu::gpio::Pin itla_dis(mcu::gpio::ID::ITLA_DIS);
-            itla_dis.state(mcu::gpio::State::LOW);
+            // mcu::gpio::Pin itla_dis(mcu::gpio::ID::ITLA_DIS);
+            // itla_dis.state(mcu::gpio::State::LOW);
             pADI_GPIO2->POL &= (~(0b1 << 0)); // Interrupt on falling edge		
         } else {    //MOD_LOPWRs_Deasserted
             pADI_GPIO2->POL |= (0b1 << 0); // Interrupt on raising edge      

@@ -1853,7 +1853,7 @@ int DDB::laser() {
             sys_hrc.wait_us(1000 * 500);
             itla.write(0x32, 8); //soft enable
         } else if (0 == _regs[3]) {
-            itla_dis_n.state(app::vio::DIO::State::LOW);
+            // itla_dis_n.state(app::vio::DIO::State::LOW);
         }
         _regs[1] = 0;
     } break;

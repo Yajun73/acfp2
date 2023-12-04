@@ -279,7 +279,7 @@ void I2C_BasicMaster::isr(void) {
         if (_rxi >= _rxl) {
             state |= 1 << 3;
         }
-#if 1
+#if 0
         while(_pi2c->STAT & BITM_I2C_STAT_MRXFSTA){ //Master Fifo, usually one byte in fifo, sometimes it may has 2?
             if (nullptr != _rxp && _rxi < _rxl) {
                 _rxp[_rxi++] = I2cRx(_pi2c, MASTER);
@@ -288,6 +288,16 @@ void I2C_BasicMaster::isr(void) {
 #else
         if (nullptr != _rxp && _rxi < _rxl) {
             _rxp[_rxi++] = I2cRx(_pi2c, MASTER);
+        } else {
+            // uint8_t bufTemp = I2cRx(_pi2c, MASTER);
+            //RESET i2c
+            _pi2c->MCTL &= ~BITM_I2C_MCTL_MASEN;
+            _pi2c->SHCTL |= 1;//
+            _pi2c->MCTL |= BITM_I2C_MCTL_MASEN;
+            #if defined(MCU_MAIN)
+            sys_msa.internal_write_bit(0x922c, 0, 1);
+            #endif
+            
         }
 #endif
     }
