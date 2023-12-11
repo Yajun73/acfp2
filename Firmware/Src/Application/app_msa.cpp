@@ -5108,7 +5108,7 @@ bool cb_B400(uint16_t regval, uint16_t oldVal) { // Network Lane n TX Channel Co
     // imc_cdm_drv.squelch_all(true);
 
     app::vio::DIO itla_dis(app::vio::DIO::ITLA_DIS);
-    // itla_dis.state(app::vio::DIO::State::LOW);
+    itla_dis.state(app::vio::DIO::State::LOW);
     cb_B400_sub(regval, oldVal);
     itla_dis.state(app::vio::DIO::State::HIGH);
     utils::rtos::delay(50);
